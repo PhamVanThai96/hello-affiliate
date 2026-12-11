@@ -1,0 +1,179 @@
+# 02-decision-router.yaml — câu hỏi/tình huống -> module + công thức + playbook (module đầu là chính)
+routes:
+  - id: r_hiring_plan
+    situation: "Cần tuyển bao nhiêu người, kế hoạch tuyển, phễu hồ sơ"
+    triggers: [FTE, định biên, thiếu hồ sơ, time to fill, phễu tuyển dụng, kế hoạch tuyển dụng, cần tuyển bao nhiêu, mở chi nhánh cần người]
+    modules: [m01, m06]
+    key_formulas: [m01_headcount_demand, m01_backward_funnel, m01_funnel_conversion, m01_time_to_fill]
+    playbook: pb_hiring_plan
+  - id: r_selection_interview
+    situation: "Thiết kế phỏng vấn, tiêu chí chọn, thiên kiến"
+    triggers: [lọc CV, thẻ điểm, phỏng vấn, câu hỏi STAR, chọn ứng viên, mô tả công việc, trắc nghiệm tính cách, thiên kiến tuyển dụng]
+    modules: [m01]
+    key_formulas: [m01_weighted_scorecard, m01_spearman_brown, m01_air]
+    playbook: pb_structured_selection
+  - id: r_hiring_cost
+    situation: "Chi phí tuyển, so sánh kênh, tuyển sai tốn bao nhiêu"
+    triggers: [headhunt, referral, tuyển sai, cost per hire, kênh tuyển nào, chất lượng tuyển, chi phí tuyển dụng, nghỉ trong thử việc]
+    modules: [m01, m09]
+    key_formulas: [m01_cph, m01_cph_retained, m01_bad_hire_cost, m01_expected_loss_roi, m01_early_turnover]
+    playbook: pb_cost_of_bad_hire
+  - id: r_onboarding
+    situation: "Nhân viên mới nghỉ sớm, cần lộ trình hội nhập, thử việc"
+    triggers: [hội nhập, thử việc, 30-60-90, onboarding, nhân viên mới nghỉ, đào tạo nhân viên mới]
+    modules: [m01, m02, m06]
+    key_formulas: [m01_early_turnover, m01_probation_pass_rate, m06_early_turnover]
+    playbook: pb_onboarding_early_attrition
+  - id: r_training_need
+    situation: "Nhân viên yếu kỹ năng, có nên đào tạo, thiết kế khóa học"
+    triggers: [TNA, training, đào tạo gì, cho đi học, e-learning, thiếu kỹ năng, nhu cầu đào tạo, thiết kế khóa học]
+    modules: [m02, m03]
+    key_formulas: [m02_competency_gap, m02_priority_score, m02_total_training_cost]
+    playbook: pb_training_needs_design
+  - id: r_training_roi
+    situation: "Đánh giá hiệu quả, ROI đào tạo"
+    triggers: [Phillips, ROI đào tạo, Kirkpatrick, hiệu quả đào tạo, ngân sách đào tạo, học xong không áp dụng]
+    modules: [m02]
+    key_formulas: [m02_normalized_gain, m02_transfer_rate, m02_did_effect, m02_phillips_roi, m02_bcr, m02_breakeven_uplift]
+    playbook: pb_training_roi
+  - id: r_training_bond
+    situation: "Cam kết làm việc sau đào tạo, hoàn trả chi phí"
+    triggers: [bồi hoàn, cam kết đào tạo, đi học về rồi nghỉ, hoàn trả chi phí đào tạo]
+    modules: [m02, m05]
+    key_formulas: [m02_clawback, m02_total_training_cost]
+    playbook: pb_training_needs_design
+  - id: r_kpi_okr
+    situation: "Xây KPI/OKR, chấm điểm, gaming"
+    triggers: [KPI, OKR, MBO, chạy số, chỉ tiêu, trọng số, giao mục tiêu, đánh giá nhân viên]
+    modules: [m03, m04]
+    key_formulas: [m03_kpi_forward, m03_kpi_reverse, m03_kpi_weighted_score, m03_okr_kr_score, m03_economic_contribution]
+    playbook: pb_kpi_okr_design
+  - id: r_360_calibration
+    situation: "Đánh giá 360, hiệu chỉnh, xếp hạng cưỡng bức"
+    triggers: [360 độ, họp 1-1, phản hồi, calibration, stack ranking, xếp hạng cưỡng bức, đánh giá không công bằng]
+    modules: [m03, m07]
+    key_formulas: [m03_360_group_score, m03_360_rater_bias_adjust, m03_360_blind_spot_gap, m07_forced_ranking_hit_rate]
+    playbook: pb_appraisal_calibration
+  - id: r_low_performer
+    situation: "Nhân viên làm việc kém, PIP"
+    triggers: [PIP, thái độ kém, không đạt KPI, hiệu suất thấp, nhân viên yếu kém]
+    modules: [m03, m05]
+    key_formulas: [m03_kpi_weighted_score, m03_error_cost]
+    playbook: pb_low_performer_pip
+  - id: r_salary_structure
+    situation: "Chưa có thang lương, lương loạn, tăng lương"
+    triggers: [lương 3P, nén lương, compa-ratio, khảo sát lương, công bằng lương, thang bảng lương, trả lương bao nhiêu, tăng lương cuối năm]
+    modules: [m04, m06]
+    key_formulas: [m04_midpoint, m04_compa_ratio, m04_range_penetration, m04_market_ratio, m04_merit_scaling_factor, m04_pay_gap]
+    playbook: pb_salary_structure
+  - id: r_variable_pay
+    situation: "Thiết kế hoa hồng, thưởng"
+    triggers: [ESOP, hoa hồng, tháng 13, thưởng KPI, quỹ thưởng, sale giảm giá, thưởng doanh số]
+    modules: [m04, m03]
+    key_formulas: [m04_commission_on_gp_accelerator, m04_gp_after_discount, m04_ote, m03_payout_curve, m03_bonus_pool_coverage]
+    playbook: pb_variable_pay
+  - id: r_labor_cost
+    situation: "Tổng chi phí một nhân viên, Gross-Net, làm thêm giờ"
+    triggers: [OT, tăng ca, gross net, thuế TNCN, làm thêm giờ, đóng bảo hiểm, chi phí nhân sự, tổng chi phí lao động]
+    modules: [m04, m05]
+    key_formulas: [m04_total_cost_employment, m04_employer_cost_gross, m04_net_income, m04_overtime_pay, m05_ot_annual_cap_check, m05_ot_vs_hire_cost]
+    playbook: pb_total_labor_cost
+  - id: r_discipline_termination
+    situation: "Kỷ luật, sa thải, chấm dứt HĐLĐ, cắt giảm"
+    triggers: [sa thải, kỷ luật, đuổi việc, nghỉ ngang, cắt giảm nhân sự, nội quy lao động, chấm dứt hợp đồng, trợ cấp thôi việc]
+    modules: [m05, m03]
+    key_formulas: [m05_severance_allowance, m05_job_loss_allowance]
+    playbook: pb_discipline_or_termination
+  - id: r_dispute
+    situation: "Tranh chấp, kiến nghị tập thể, đình công"
+    triggers: [đình công, công đoàn, truy lĩnh, ngừng việc, kiện công ty, kiến nghị tập thể, tranh chấp lao động]
+    modules: [m05]
+    key_formulas: [m05_expected_dispute_cost, m05_ot_shortfall_backpay, m05_strike_cost, m05_prevention_net_benefit]
+    playbook: pb_labor_dispute
+  - id: r_compliance
+    situation: "Nền tảng tuân thủ, đối thoại, an toàn, kiểm toán khách hàng, dữ liệu nhân sự"
+    triggers: [BSCI, SA8000, thỏa ước, quấy rối, đối thoại, an toàn lao động, tuân thủ lao động, dữ liệu nhân viên]
+    modules: [m05, m06]
+    key_formulas: [m05_ltifr, m05_supplier_compliance_score, m05_on_time_resolution_rate]
+    playbook: pb_labor_compliance_foundation
+  - id: r_turnover
+    situation: "Nghỉ việc nhiều, cần biết vì sao và mất bao nhiêu"
+    triggers: [eNPS, turnover, vắng mặt, nghỉ việc nhiều, chi phí nghỉ việc, giữ chân nhân viên, nhân viên ra vào liên tục]
+    modules: [m06, m07, m09]
+    key_formulas: [m06_turnover, m06_turnover_voluntary_split, m06_segment_turnover_index, m06_cost_per_leaver, m06_retention_roi]
+    playbook: pb_turnover_diagnosis
+  - id: r_workforce_forecast
+    situation: "Dự báo cung cầu nhân lực"
+    triggers: [Markov, dự báo nhân lực, ngân sách nhân sự, kế hoạch nhân sự năm sau, doanh thu trên nhân viên]
+    modules: [m06, m01]
+    key_formulas: [m06_markov_12m, m06_hiring_need, m06_rpe]
+    playbook: pb_workforce_forecast
+  - id: r_hr_dashboard
+    situation: "Báo cáo, dashboard, chỉ số nhân sự"
+    triggers: [HCROI, chỉ số HR, HR analytics, AI tuyển dụng, báo cáo nhân sự, dashboard nhân sự, dự đoán nghỉ việc]
+    modules: [m06]
+    key_formulas: [m06_avg_headcount, m06_turnover, m06_hcroi, m06_hr_cost_factor, m06_adverse_impact_ratio]
+    playbook: pb_hr_dashboard
+  - id: r_ninebox
+    situation: "Xác định nhân tài, vị trí then chốt, 9-box"
+    triggers: [HiPo, 9-box, nhân tài, talent review, tiềm năng cao, vị trí then chốt]
+    modules: [m07, m03]
+    key_formulas: [m07_position_score, m07_performance_axis, m07_potential_axis, m07_ninebox_cell]
+    playbook: pb_9box_talent_review
+  - id: r_retain_key
+    situation: "Người giỏi sắp nghỉ, bị săn"
+    triggers: [flight risk, counter offer, giữ người giỏi, stay interview, bị săn đầu người, người giỏi xin nghỉ]
+    modules: [m07, m06]
+    key_formulas: [m07_flight_risk, m07_turnover_probability, m07_expected_loss, m07_retention_roi, m07_breakeven_efficiency]
+    playbook: pb_retain_key_talent
+  - id: r_succession
+    situation: "Kế nhiệm vị trí then chốt, rủi ro người chủ chốt"
+    triggers: [kế nhiệm, key person, người thay thế, đội ngũ kế cận, bench strength, trưởng phòng nghỉ không ai thay]
+    modules: [m08, m07]
+    key_formulas: [m08_criticality_score, m08_readiness_index, m08_scr, m08_rnr, m08_vacancy_probability, m08_cost_of_vacancy]
+    playbook: pb_succession_plan
+  - id: r_family_business
+    situation: "Chuyển giao doanh nghiệp gia đình, bán công ty, thuê CEO"
+    triggers: [thuê CEO, bán công ty, giao lại cho con, chuyển giao thế hệ, hiến chương gia đình, doanh nghiệp gia đình]
+    modules: [m08]
+    key_formulas: [m08_normalized_ebitda, m08_ev_multiple_equity, m08_pmt_annuity, m08_payment_capacity, m08_sale_net_proceeds]
+    playbook: pb_family_business_succession
+  - id: r_emergency_vacancy
+    situation: "Chủ hoặc người ký đột ngột vắng mặt"
+    triggers: [Emergency Binder, chủ đột ngột vắng, kế nhiệm khẩn cấp, ủy quyền khẩn cấp, người nắm hết việc nghỉ]
+    modules: [m08]
+    key_formulas: [m08_documentation_ratio, m08_cost_of_vacancy]
+    playbook: pb_emergency_succession
+  - id: r_employer_brand
+    situation: "Khó thu hút ứng viên, EVP, thương hiệu tuyển dụng"
+    triggers: [EVP, từ chối offer, lương không cao, trang tuyển dụng, không ai ứng tuyển, thương hiệu tuyển dụng]
+    modules: [m09, m01]
+    key_formulas: [m09_evp_gap_index, m09_offer_acceptance_rate, m09_referral_rate, m09_eb_roi, m09_breakeven_attribution]
+    playbook: pb_employer_branding_evp
+  - id: r_bad_review
+    situation: "Review xấu về công ty"
+    triggers: [bóc phốt, Glassdoor, review xấu, đánh giá tiêu cực, tai tiếng tuyển dụng]
+    modules: [m09, m05]
+    key_formulas: [m09_candidate_nps_enps, m09_evp_gap_index]
+    playbook: pb_review_response
+
+chaining_rules:
+  - when: "Nghỉ việc nhiều"
+    chain: ["m06 đo và phân tách turnover, chi phí", "m04 kiểm tra compa-ratio/công bằng", "m09 EVP Gap", "m01 chất lượng tuyển và onboarding", "playbook: pb_turnover_diagnosis rồi playbook của nguyên nhân chính"]
+  - when: "Sa thải vì hiệu suất kém"
+    chain: ["m03 chẩn đoán, PIP, bằng chứng", "m05 trình tự và khoản phải trả (luật sư soát)", "playbook: pb_low_performer_pip rồi pb_discipline_or_termination"]
+  - when: "Gắn KPI với lương thưởng"
+    chain: ["m03 thiết kế KPI, cổng", "m04 hoa hồng, quỹ thưởng, tổng chi phí", "playbook: pb_kpi_okr_design rồi pb_variable_pay"]
+  - when: "Giữ người giỏi và chuẩn bị kế nhiệm"
+    chain: ["m07 9-box, flight risk", "m08 CS, RI, bench", "m02 IDP 70-20-10", "playbook: pb_9box_talent_review rồi pb_succession_plan"]
+  - when: "Mở rộng quy mô nhanh"
+    chain: ["m06 dự báo cung cầu", "m01 phễu và nguồn", "m09 EVP", "m02 onboarding", "playbook: pb_workforce_forecast rồi pb_hiring_plan"]
+  - when: "Công nhân phản ứng về tăng ca/lương"
+    chain: ["m05 xử lý kiến nghị", "m04 tính OT và truy lĩnh", "m06 turnover", "playbook: pb_labor_dispute rồi pb_total_labor_cost"]
+
+clarifying_questions_default:
+  - "Doanh nghiệp ngành gì, bao nhiêu người, ở đâu, loại lao động (văn phòng, ca, công nhân, bán hàng)?"
+  - "Vấn đề cụ thể là gì, từ khi nào, có số liệu nào (nghỉ việc, hồ sơ, lương, KPI, chi phí)?"
+  - "Mục tiêu và ràng buộc (ngân sách, thời hạn, quy chế/thỏa ước đang có)?"
+  - "Đã có hợp đồng, nội quy, quy chế lương thưởng bằng văn bản chưa?"
+  - "Ai được xem dữ liệu và ai ra quyết định cuối cùng?"

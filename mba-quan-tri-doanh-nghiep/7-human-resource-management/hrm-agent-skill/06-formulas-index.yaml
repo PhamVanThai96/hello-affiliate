@@ -1,0 +1,2591 @@
+# 06-formulas-index.yaml — SINH TỰ ĐỘNG bởi tools/build_and_validate.py từ modules/*.yaml. Không sửa tay.
+total: 213
+formulas:
+- id: m01_headcount_demand
+  module: m01
+  name_vi: Nhu cầu tuyển theo khối lượng công việc
+  name_en: Headcount Demand from Workload
+  expression_latex: N_{tuyen} = \dfrac{W}{h} - N_{co} + N_{nghi}
+  expression_python: W/h - N_have + N_leave
+  excel: =W/h-N_have+N_leave
+  variables:
+  - W
+  - h
+  - N_have
+  - N_leave
+  when_to_use: Mở cửa hàng mới, tăng ca, bù người nghỉ (F&B, bán lẻ, call center).
+- id: m01_turnover_rate
+  module: m01
+  name_vi: Tỷ lệ nghỉ việc
+  name_en: Turnover Rate
+  expression_latex: T = \dfrac{S}{N_{bq}} \times 100\%
+  expression_python: S / N_avg * 100
+  excel: =S/N_avg*100
+  variables:
+  - S
+  - N_avg
+  when_to_use: Đầu vào hoạch định; tách riêng nghỉ sớm 60-90 ngày.
+- id: m01_time_to_fill
+  module: m01
+  name_vi: Thời gian lấp đầy vị trí
+  name_en: Time-to-Fill
+  expression_latex: TTF = D_{accept} - D_{open}
+  expression_python: day_accept - day_open
+  excel: null
+  variables:
+  - day_accept
+  - day_open
+  when_to_use: Đo vị trí trống bao lâu, mất doanh thu/năng suất.
+- id: m01_time_to_hire_weighted
+  module: m01
+  name_vi: Time-to-hire trung bình theo số hire
+  name_en: Weighted Time-to-Hire
+  expression_latex: TTH = \dfrac{\sum n_i t_i}{\sum n_i}
+  expression_python: sum(n*t for n,t in zip(hires,days))/sum(hires)
+  excel: null
+  variables:
+  - hires
+  - days
+  when_to_use: Đo tốc độ quy trình toàn doanh nghiệp.
+- id: m01_hourly_cost
+  module: m01
+  name_vi: Chi phí giờ của người làm tuyển dụng
+  name_en: Hourly Cost of Staff Time
+  expression_latex: c_h = \dfrac{L_{thang}}{G_{thang}}
+  expression_python: monthly_salary / hours_per_month
+  excel: =salary/hours
+  variables:
+  - monthly_salary
+  - hours_per_month
+  when_to_use: Quy thời gian HR/quản lý ra tiền.
+- id: m01_internal_recruit_cost
+  module: m01
+  name_vi: Chi phí nội bộ của một nguồn tuyển
+  name_en: Internal Recruiting Cost
+  expression_latex: C_{nb} = n_{CV}\frac{m}{60}c_{HR} + n_{PV}h_{PV}(c_{HR}+c_{QL}) + n_{of}h_{of}c_{HR}
+  expression_python: n_cv*min_screen/60*rate_hr + n_pv*h_pv*(rate_hr+rate_mgr) + n_offer*h_offer*rate_hr
+  excel: =n_cv*5/60*60000+n_pv*0.75*(60000+80000)+n_offer*0.5*60000
+  variables:
+  - n_cv
+  - min_screen
+  - n_pv
+  - h_pv
+  - n_offer
+  - h_offer
+  - rate_hr
+  - rate_mgr
+  when_to_use: Phần chi phí nội bộ của CPH theo nguồn.
+- id: m01_cph
+  module: m01
+  name_vi: Chi phí mỗi người tuyển
+  name_en: Cost-per-Hire
+  expression_latex: CPH = \dfrac{C_{nb} + C_{ngoai}}{N_{hire}}
+  expression_python: (C_internal + C_external) / N_hire
+  excel: =(C_internal+C_external)/N_hire
+  variables:
+  - C_internal
+  - C_external
+  - N_hire
+  when_to_use: Đo mỗi người nhận việc tốn bao nhiêu; so nguồn.
+- id: m01_cph_retained
+  module: m01
+  name_vi: CPH trên người qua thử việc
+  name_en: Cost per Retained Hire
+  expression_latex: CPH_{tv} = \dfrac{C_{tong}}{N_{tv}}
+  expression_python: C_total / N_pass
+  excel: =C_total/N_pass
+  variables:
+  - C_total
+  - N_pass
+  when_to_use: Hiệu quả thật của đầu tư tuyển; chi phí tuyển thay thế.
+- id: m01_offer_acceptance_rate
+  module: m01
+  name_vi: Tỷ lệ chấp nhận offer
+  name_en: Offer Acceptance Rate
+  expression_latex: OAR = \dfrac{O_{nhan}}{O_{gui}} \times 100\%
+  expression_python: accepted / sent * 100
+  excel: =accepted/sent*100
+  variables:
+  - accepted
+  - sent
+  when_to_use: Đánh giá sức hấp dẫn offer và tốc độ quy trình.
+- id: m01_funnel_conversion
+  module: m01
+  name_vi: Tỷ lệ chuyển đổi từng bước
+  name_en: Funnel Step Conversion
+  expression_latex: p = \dfrac{N_{n+1}}{N_n}
+  expression_python: next_stage / prev_stage
+  excel: =next/prev
+  variables:
+  - next_stage
+  - prev_stage
+  when_to_use: Tìm điểm nghẽn theo bước và nguồn.
+- id: m01_source_effectiveness
+  module: m01
+  name_vi: Hiệu quả nguồn tuyển
+  name_en: Source Effectiveness
+  expression_latex: SE = \dfrac{N_{hire}}{N_{hs}} \times 100\%
+  expression_python: hires / applications * 100
+  excel: null
+  variables:
+  - hires
+  - applications
+  when_to_use: Chọn nguồn đầu tư, kèm CPH theo nguồn.
+- id: m01_early_turnover
+  module: m01
+  name_vi: Tỷ lệ nghỉ sớm
+  name_en: Early Turnover Rate
+  expression_latex: ET = \dfrac{N_{nghi90}}{N_{tuyen}} \times 100\%
+  expression_python: left_90 / hired * 100
+  excel: null
+  variables:
+  - left_90
+  - hired
+  when_to_use: Đo chất lượng tuyển + onboarding.
+- id: m01_probation_pass_rate
+  module: m01
+  name_vi: Tỷ lệ qua thử việc
+  name_en: Probation Pass Rate
+  expression_latex: PR = \dfrac{N_{qua}}{N_{nhan}} \times 100\%
+  expression_python: passed / started * 100
+  excel: null
+  variables:
+  - passed
+  - started
+  when_to_use: Đánh giá chất lượng đầu vào.
+- id: m01_qoh
+  module: m01
+  name_vi: Chất lượng tuyển dụng
+  name_en: Quality-of-Hire
+  expression_latex: QoH = \dfrac{\sum w_i X_i}{\sum w_i}
+  expression_python: sum(wi*xi for wi,xi in zip(w,x)) / sum(w)
+  excel: null
+  variables:
+  - w
+  - x
+  when_to_use: So chất lượng giữa nguồn sau 3-12 tháng.
+- id: m01_backward_funnel
+  module: m01
+  name_vi: Phễu ngược
+  name_en: Backward Funnel
+  expression_latex: N_{hs} = \dfrac{N_{muctieu}}{p_1 p_2 p_3 p_4 p_5}
+  expression_python: N_target / (p1*p2*p3*p4*p5)
+  excel: =N_target/(p1*p2*p3*p4*p5)
+  variables:
+  - N_target
+  - p1
+  - p2
+  - p3
+  - p4
+  - p5
+  when_to_use: Lập kế hoạch số hồ sơ và ngân sách kênh.
+- id: m01_sd_y
+  module: m01
+  name_vi: Độ lệch chuẩn hiệu suất bằng tiền
+  name_en: SD of Performance in Money
+  expression_latex: SD_y \approx 0{,}4 \times L_{nam}
+  expression_python: 0.4 * annual_salary
+  excel: null
+  variables:
+  - annual_salary
+  when_to_use: Đầu vào utility analysis khi thiếu dữ liệu.
+- id: m01_mean_z_selected
+  module: m01
+  name_vi: Điểm chuẩn trung bình của người được chọn
+  name_en: Mean Standard Score of Selected
+  expression_latex: \bar{Z}_x = \dfrac{\phi(z)}{p}
+  expression_python: NormalDist().pdf(NormalDist().inv_cdf(1-p)) / p
+  excel: =NORM.S.DIST(NORM.S.INV(1-p),FALSE)/p
+  variables:
+  - p
+  when_to_use: Tính Zbar cho utility.
+- id: m01_utility_bcg
+  module: m01
+  name_vi: Lợi ích ròng của chọn lọc tốt hơn
+  name_en: Selection Utility Gain (BCG)
+  expression_latex: \Delta U = N \times T \times \Delta r \times SD_y \times \bar{Z}_x - C
+  expression_python: N*T*dr*SD_y*Zbar - C
+  excel: null
+  variables:
+  - N
+  - T
+  - dr
+  - SD_y
+  - Zbar
+  - C
+  when_to_use: Biện minh đầu tư phỏng vấn có cấu trúc, work sample, đào tạo giám khảo.
+- id: m01_spearman_brown
+  module: m01
+  name_vi: Độ tin cậy khi dùng k giám khảo
+  name_en: Spearman-Brown Prophecy
+  expression_latex: \rho_k = \dfrac{k\rho}{1 + (k-1)\rho}
+  expression_python: k*rho / (1 + (k-1)*rho)
+  excel: =k*rho/(1+(k-1)*rho)
+  variables:
+  - k
+  - rho
+  when_to_use: Quyết định số giám khảo/vòng.
+- id: m01_weighted_scorecard
+  module: m01
+  name_vi: Điểm thẻ phỏng vấn có trọng số
+  name_en: Weighted Scorecard Score
+  expression_latex: Score = \sum_i w_i \bar{s}_i
+  expression_python: sum(wi*si for wi,si in zip(w,s))
+  excel: =SUMPRODUCT(w,s)
+  variables:
+  - w
+  - s
+  when_to_use: Quyết định có bằng chứng sau khi chấm độc lập.
+- id: m01_air
+  module: m01
+  name_vi: Tỷ lệ tác động bất lợi
+  name_en: Adverse Impact Ratio
+  expression_latex: AIR = \dfrac{SR_{thap}}{SR_{cao}}
+  expression_python: (sel_low/apply_low) / (sel_high/apply_high)
+  excel: =(sel_low/apply_low)/(sel_high/apply_high)
+  variables:
+  - sel_low
+  - apply_low
+  - sel_high
+  - apply_high
+  when_to_use: Tự kiểm tra thiên kiến từng bước phễu; kiểm tra AI lọc CV.
+- id: m01_bad_hire_cost
+  module: m01
+  name_vi: Chi phí một ca tuyển sai
+  name_en: Cost of a Bad Hire
+  expression_latex: C_{sai} = \sum_{k=1}^{6} C_k
+  expression_python: cph_sunk + salary*months*(1-productivity) + coach_hours*coach_rate + equipment + impact + cph_replace
+  excel: null
+  variables:
+  - cph_sunk
+  - salary
+  - months
+  - productivity
+  - coach_hours
+  - coach_rate
+  - equipment
+  - impact
+  - cph_replace
+  when_to_use: Biện minh đầu tư cuối phễu.
+- id: m01_bad_hire_ratio
+  module: m01
+  name_vi: Chi phí tuyển sai vị trí chủ chốt so với lương năm
+  name_en: Bad Hire Cost to Annual Salary Ratio
+  expression_latex: R = \dfrac{\sum C_k}{L_{nam}}
+  expression_python: sum(components) / annual_salary
+  excel: null
+  variables:
+  - components
+  - annual_salary
+  when_to_use: Vị trí quản lý/chủ chốt, đặc biệt qua headhunt.
+- id: m01_expected_loss_roi
+  module: m01
+  name_vi: ROI giảm thiệt hại kỳ vọng do tuyển sai
+  name_en: Expected Bad-Hire Loss Reduction ROI
+  expression_latex: ROI = \dfrac{(p_{cu}-p_{moi})C_{sai} - C_{qt}}{C_{qt}}
+  expression_python: ((p_old - p_new)*C_bad - C_process) / C_process
+  excel: null
+  variables:
+  - p_old
+  - p_new
+  - C_bad
+  - C_process
+  when_to_use: Biện minh work sample + phỏng vấn cấu trúc + tham chiếu.
+- id: m01_improvement_roi
+  module: m01
+  name_vi: ROI cải tiến quy trình tuyển
+  name_en: Recruitment Improvement ROI
+  expression_latex: ROI = \dfrac{B - C}{C} \times 100\%
+  expression_python: (benefit - cost) / cost * 100
+  excel: =(benefit-cost)/cost*100
+  variables:
+  - benefit
+  - cost
+  when_to_use: Đánh giá cải tiến JD/RJP, thẻ điểm, work sample, buddy, referral.
+- id: m02_competency_gap
+  module: m02
+  name_vi: Khoảng cách năng lực (Gap)
+  name_en: Competency Gap
+  expression_latex: \text{Gap}_i = \text{Yêu cầu}_i - \text{Hiện tại}_i
+  expression_python: yeu_cau - hien_tai
+  excel: =yeu_cau-hien_tai
+  variables:
+  - yeu_cau
+  - hien_tai
+  when_to_use: 'Bước TNA cấp cá nhân/nhóm: xác định chênh lệch năng lực cần lấp.'
+- id: m02_priority_score
+  module: m02
+  name_vi: Điểm ưu tiên đào tạo (Gap x Mức quan trọng)
+  name_en: Training Priority Score
+  expression_latex: \text{Ưu tiên}_i = \text{Gap}_i \times \text{Quan trọng}_i
+  expression_python: (yeu_cau - hien_tai) * quan_trong
+  excel: =(yeu_cau-hien_tai)*quan_trong
+  variables:
+  - yeu_cau
+  - hien_tai
+  - quan_trong
+  when_to_use: Xếp thứ tự ưu tiên khi ngân sách đào tạo hạn chế.
+- id: m02_normalized_gain
+  module: m02
+  name_vi: Mức tăng chuẩn hóa L2 (Hake)
+  name_en: Normalized Gain
+  expression_latex: g = \dfrac{\text{Sau} - \text{Trước}}{100 - \text{Trước}}
+  expression_python: (sau - truoc) / (100 - truoc)
+  excel: =(sau-truoc)/(100-truoc)
+  variables:
+  - truoc
+  - sau
+  when_to_use: Đo cấp L2 (học tập), so sánh các nhóm có điểm đầu vào khác nhau.
+- id: m02_forgetting_curve
+  module: m02
+  name_vi: Đường cong lãng quên Ebbinghaus
+  name_en: Forgetting Curve
+  expression_latex: R = e^{-t/S}
+  expression_python: exp(-t / S)
+  excel: =EXP(-t/S)
+  variables:
+  - t
+  - S
+  when_to_use: Giải thích vì sao cần ôn lại/áp dụng sớm; thiết kế lịch microlearning, coaching.
+- id: m02_total_training_cost
+  module: m02
+  name_vi: Tổng chi phí đào tạo đầy đủ (C)
+  name_en: Fully-loaded Training Cost
+  expression_latex: C = C_{\text{trực tiếp}} + N \times H \times w + C_{\text{coaching}}
+  expression_python: c_truc_tiep + N * H * w + c_coaching
+  excel: =D2+B2*C2*E2+G2
+  variables:
+  - c_truc_tiep
+  - N
+  - H
+  - w
+  - c_coaching
+  when_to_use: Gom chi phí đầy đủ trước khi tính ROI hoặc lập ngân sách (bài 3, case Nắng Mai).
+- id: m02_cost_per_person
+  module: m02
+  name_vi: Chi phí đào tạo/người
+  name_en: Training Cost per Person
+  expression_latex: \dfrac{C}{N}
+  expression_python: C / N
+  excel: =H2/B2
+  variables:
+  - C
+  - N
+  when_to_use: Đo quy mô đầu tư mỗi người; so sánh nội bộ qua các năm.
+- id: m02_cost_per_hour
+  module: m02
+  name_vi: Chi phí đào tạo/giờ/người
+  name_en: Training Cost per Hour per Person
+  expression_latex: \dfrac{C}{N \times H}
+  expression_python: C / (N * H)
+  excel: =H2/(B2*C2)
+  variables:
+  - C
+  - N
+  - H
+  when_to_use: So sánh hiệu quả chi phí giữa các phương pháp (workshop vs e-learning...).
+- id: m02_payroll_pct
+  module: m02
+  name_vi: '% quỹ lương dành cho đào tạo'
+  name_en: Training Spend as % of Payroll
+  expression_latex: \dfrac{C_{\text{đào tạo}}}{\text{Quỹ lương}} \times 100
+  expression_python: c_dao_tao / quy_luong * 100
+  excel: =H2/QuyLuong*100
+  variables:
+  - c_dao_tao
+  - quy_luong
+  when_to_use: Lập ngân sách từ trên xuống và kiểm tra chéo với từ dưới lên.
+- id: m02_transfer_rate
+  module: m02
+  name_vi: Tỷ lệ chuyển giao (L3)
+  name_en: Transfer Rate
+  expression_latex: \dfrac{\text{Số người áp dụng sau 90 ngày}}{\text{Số người học}}
+  expression_python: n_ap_dung / n_hoc
+  excel: =n_ap_dung/n_hoc
+  variables:
+  - n_ap_dung
+  - n_hoc
+  when_to_use: Đo cấp L3 (hành vi); phát hiện 'gãy' giữa L2 và L3.
+- id: m02_did_effect
+  module: m02
+  name_vi: Hiệu ứng ròng của đào tạo (Difference-in-Differences)
+  name_en: Net Training Effect (DiD)
+  expression_latex: \text{Hiệu ứng} = \Delta_{\text{nhóm học}} - \Delta_{\text{nhóm đối chứng}}
+  expression_python: d_hoc - d_doi_chung
+  excel: =B2-B3
+  variables:
+  - d_hoc
+  - d_doi_chung
+  when_to_use: Cô lập hiệu ứng đào tạo khỏi mùa vụ, khuyến mãi, thị trường (bước 2 Phillips).
+- id: m02_effective_months
+  module: m02
+  name_vi: Số tháng hiệu dụng (tính theo hiệu lực)
+  name_en: Effective Months of Benefit
+  expression_latex: M_{\text{hd}} = m_1 \times e_1 + m_2 \times e_2
+  expression_python: m1 * e1 + m2 * e2
+  excel: =m1*e1+m2*e2
+  variables:
+  - m1
+  - e1
+  - m2
+  - e2
+  when_to_use: Quy đổi lợi ích 12 tháng khi hiệu lực chưa đạt 100% ngay từ đầu.
+- id: m02_phillips_benefit
+  module: m02
+  name_vi: Lợi ích ròng B của đào tạo (đã cô lập, điều chỉnh tin cậy, theo lợi nhuận gộp)
+  name_en: Phillips Net Benefit B
+  expression_latex: B = R_{\text{nền}} \times \text{Hiệu ứng} \times \text{GM} \times \text{TC} \times M_{\text{hd}}
+  expression_python: doanh_thu_nen * hieu_ung * bien_gop * tin_cay * thang_hieu_dung
+  excel: =B5*B4*B7*B9*B10
+  variables:
+  - doanh_thu_nen
+  - hieu_ung
+  - bien_gop
+  - tin_cay
+  - thang_hieu_dung
+  when_to_use: Quy đổi kết quả L4 ra tiền (bước 3-5 Phillips) khi lợi ích đến từ tăng doanh thu.
+- id: m02_phillips_roi
+  module: m02
+  name_vi: ROI Phillips (%)
+  name_en: Phillips ROI
+  expression_latex: ROI(\%) = \dfrac{B - C}{C} \times 100
+  expression_python: (B - C) / C * 100
+  excel: =(B-C)/C*100
+  variables:
+  - B
+  - C
+  when_to_use: 'Báo cáo cấp 5: đào tạo có lời hơn chi phí không; quyết định nhân rộng/chỉnh/dừng.'
+- id: m02_bcr
+  module: m02
+  name_vi: Tỷ lệ lợi ích/chi phí (BCR)
+  name_en: Benefit-Cost Ratio
+  expression_latex: BCR = \dfrac{B}{C}
+  expression_python: B / C
+  excel: =B/C
+  variables:
+  - B
+  - C
+  when_to_use: 'Báo cáo cùng ROI: bao nhiêu đồng lợi ích trên 1 đồng chi phí.'
+- id: m02_payback_simple
+  module: m02
+  name_vi: Hoàn vốn đơn giản (tháng)
+  name_en: Simple Payback (months)
+  expression_latex: \text{Payback} = \dfrac{C}{B_{\text{tháng}}}
+  expression_python: C / B_thang
+  excel: =B1/(B8*B9)
+  variables:
+  - C
+  - B_thang
+  when_to_use: Ước tính nhanh thời gian thu hồi vốn đào tạo.
+- id: m02_breakeven_uplift
+  module: m02
+  name_vi: Mức tăng doanh thu hòa vốn
+  name_en: Break-even Revenue Uplift
+  expression_latex: u^{*} = \dfrac{C}{R_{\text{nền}} \times \text{GM} \times \text{TC} \times M_{\text{hd}}}
+  expression_python: C / (doanh_thu_nen * bien_gop * tin_cay * thang_hieu_dung)
+  excel: =C/(doanh_thu_nen*bien_gop*tin_cay*thang_hieu_dung)
+  variables:
+  - C
+  - doanh_thu_nen
+  - bien_gop
+  - tin_cay
+  - thang_hieu_dung
+  when_to_use: 'Phân tích độ nhạy: cần tăng doanh thu tối thiểu bao nhiêu để ROI = 0.'
+- id: m02_clawback
+  module: m02
+  name_vi: Hoàn trả chi phí đào tạo theo tỷ lệ thời gian (giảm dần)
+  name_en: Pro-rata Training Cost Repayment
+  expression_latex: \text{Hoàn trả} = C_{\text{đào tạo}} \times \dfrac{T_{\text{cam kết}} - T_{\text{đã làm}}}{T_{\text{cam
+    kết}}}
+  expression_python: c_dao_tao * (t_cam_ket - t_da_lam) / t_cam_ket
+  excel: =c_dao_tao*(t_cam_ket-t_da_lam)/t_cam_ket
+  variables:
+  - c_dao_tao
+  - t_cam_ket
+  - t_da_lam
+  when_to_use: Minh họa cách tính hoàn trả khi người học nghỉ trước hạn cam kết (cần soát pháp lý, không phải quy định bắt
+    buộc).
+- id: m02_mentor_cost
+  module: m02
+  name_vi: Chi phí mentor tính trên mỗi học viên
+  name_en: Mentor Cost per Trainee
+  expression_latex: \dfrac{L_{\text{mentor}} \times p \times T}{k}
+  expression_python: luong_mentor * ty_le_thoi_gian * so_thang / so_nguoi_kem
+  excel: =luong_mentor*ty_le_thoi_gian*so_thang/so_nguoi_kem
+  variables:
+  - luong_mentor
+  - ty_le_thoi_gian
+  - so_thang
+  - so_nguoi_kem
+  when_to_use: Tính chi phí chương trình fresher/học việc có mentor.
+- id: m02_turnover_benefit
+  module: m02
+  name_vi: Lợi ích từ giảm nghỉ việc
+  name_en: Benefit from Reduced Turnover
+  expression_latex: B = N \times (r_{\text{ngoài}} - r_{\text{nội bộ}}) \times c_{\text{thay thế}}
+  expression_python: N * (r_ngoai - r_noi_bo) * c_thay_the
+  excel: =N*(r_ngoai-r_noi_bo)*c_thay_the
+  variables:
+  - N
+  - r_ngoai
+  - r_noi_bo
+  - c_thay_the
+  when_to_use: Quy đổi lợi ích của chương trình nội bộ (fresher, học việc) thông qua giảm nghỉ việc.
+- id: m02_cost_per_applier
+  module: m02
+  name_vi: Chi phí trên mỗi người thực sự áp dụng
+  name_en: Cost per Effective Adopter
+  expression_latex: \dfrac{C}{N_{\text{áp dụng}}}
+  expression_python: C / n_ap_dung
+  excel: =C/n_ap_dung
+  variables:
+  - C
+  - n_ap_dung
+  when_to_use: Cho thấy chi phí thật của chuyển giao thấp (case chương trình lãnh đạo thất bại).
+- id: m03_kpi_forward
+  module: m03
+  name_vi: '% hoàn thành KPI chiều thuận (càng cao càng tốt)'
+  name_en: KPI achievement - higher is better
+  expression_latex: A_i = \min\left(\frac{X_i}{T_i},\ C\right)
+  expression_python: min(X/T, C)
+  excel: =MIN(E2/D2, $K$1)
+  variables:
+  - X
+  - T
+  - C
+  when_to_use: 'KPI mà số càng lớn càng tốt: doanh thu, biên lợi nhuận, OTIF, tuân thủ CRM, FEFO, điểm 5S.'
+- id: m03_kpi_reverse
+  module: m03
+  name_vi: '% hoàn thành KPI chiều ngược (càng thấp càng tốt)'
+  name_en: KPI achievement - lower is better
+  expression_latex: A_i = \max\left(0,\ \min\left(\frac{2T_i - X_i}{T_i},\ C\right)\right)
+  expression_python: max(0, min((2*T - X)/T, C))
+  excel: =MAX(0, MIN((2*D2-E2)/D2, $K$1))
+  variables:
+  - X
+  - T
+  - C
+  when_to_use: 'KPI càng thấp càng tốt: tỷ lệ trả hàng, sai đơn, nợ quá hạn, chênh lệch kiểm kê, tỷ lệ sự cố.'
+- id: m03_kpi_weighted_score
+  module: m03
+  name_vi: Điểm KPI tổng hợp có trọng số
+  name_en: Weighted KPI Score
+  expression_latex: S = \sum_{i=1}^{n} w_i A_i, \qquad \sum_{i=1}^{n} w_i = 1
+  expression_python: sum(wi*Ai for wi, Ai in zip(w, A))
+  excel: =SUMIFS(H:H, A:A, "An")
+  variables:
+  - w
+  - A
+  when_to_use: Gộp nhiều KPI khác đơn vị thành một điểm để xếp loại và tính thưởng.
+- id: m03_okr_kr_score
+  module: m03
+  name_vi: Điểm Key Result (thang 0-1)
+  name_en: OKR Key Result Score
+  expression_latex: S_{KR} = \min\left(1,\ \max\left(0,\ \frac{X_{actual} - X_{start}}{X_{target} - X_{start}}\right)\right)
+  expression_python: min(1, max(0, (X_actual - X_start)/(X_target - X_start)))
+  excel: =MAX(0, MIN(1, (G2-E2)/(F2-E2)))
+  variables:
+  - X_actual
+  - X_start
+  - X_target
+  when_to_use: Chấm điểm từng KR cuối quý, cho cả KR cần tăng lẫn cần giảm.
+- id: m03_okr_objective_score
+  module: m03
+  name_vi: Điểm Objective (trung bình các KR)
+  name_en: OKR Objective Score
+  expression_latex: S_{O} = \frac{1}{n}\sum_{i=1}^{n} S_{KR_i}
+  expression_python: sum(s)/len(s)
+  excel: =AVERAGE(H2:H4)
+  variables:
+  - s
+  when_to_use: Tổng hợp điểm Objective cuối quý.
+- id: m03_360_group_score
+  module: m03
+  name_vi: Điểm năng lực 360° theo trọng số nhóm
+  name_en: 360° Weighted Competency Score
+  expression_latex: S_{360,k} = \sum_{g} w_g \cdot \bar{x}_{g,k}, \qquad \bar{x}_{g,k} = \frac{1}{n_g}\sum_{r \in g} x_{r,k}
+  expression_python: sum(wg*xg for wg, xg in zip(w, xbar))
+  excel: =SUMPRODUCT(B2:E2, $B$1:$E$1)
+  variables:
+  - w
+  - xbar
+  when_to_use: Gộp điểm 360° cho từng năng lực để so với điểm tự đánh giá.
+- id: m03_360_rater_bias_adjust
+  module: m03
+  name_vi: Hiệu chỉnh độ khắt khe của người đánh giá
+  name_en: Rater Bias Adjustment
+  expression_latex: x^{adj}_{r,k} = x_{r,k} - \bar{x}_{r} + \bar{M}
+  expression_python: x - xr_bar + M_bar
+  excel: =B2-C2+$F$1
+  variables:
+  - x
+  - xr_bar
+  - M_bar
+  when_to_use: Khi mỗi người đánh giá chấm từ 3 người trở lên và muốn trung hòa người luôn cho cao hoặc luôn cho thấp.
+- id: m03_360_blind_spot_gap
+  module: m03
+  name_vi: Độ lệch tự đánh giá - người khác (điểm mù)
+  name_en: Blind Spot Gap
+  expression_latex: G_k = \bar{x}_{self,k} - S_{360,k}
+  expression_python: x_self - S360
+  excel: =B2-F2
+  variables:
+  - x_self
+  - S360
+  when_to_use: Đọc kết quả 360° để xác định điểm mù và tiềm năng ẩn.
+- id: m03_payout_curve
+  module: m03
+  name_vi: Đường cong chi trả - hệ số thưởng P(S)
+  name_en: Payout Curve
+  expression_latex: P(S) = \begin{cases} 0 & S < 0.70 \\ 0.5 + \dfrac{S - 0.70}{0.30} \times 0.5 & 0.70 \le S < 1.00 \\ \min\left(1.5,\
+    1 + \dfrac{S - 1.00}{0.20} \times 0.5\right) & S \ge 1.00 \end{cases}
+  expression_python: 0 if S < 0.7 else (0.5 + (S - 0.7)/0.3*0.5 if S < 1 else min(1.5, 1 + (S - 1)/0.2*0.5))
+  excel: =IF(B2<0.7, 0, IF(B2<1, 0.5+(B2-0.7)/0.3*0.5, MIN(1.5, 1+(B2-1)/0.2*0.5)))
+  variables:
+  - S
+  when_to_use: Quy đổi điểm KPI sang hệ số nhân thưởng mục tiêu (dạng giả định minh họa dùng ở case Minh Long Foods).
+- id: m03_bonus_actual
+  module: m03
+  name_vi: Thưởng thực nhận có cổng
+  name_en: Actual Bonus with Gate
+  expression_latex: B_j = B^{target}_j \times P(S_j) \times \mathbb{1}[\text{vuot cong}]
+  expression_python: B_target * P * gate
+  excel: =C2*D2*E2
+  variables:
+  - B_target
+  - P
+  - gate
+  when_to_use: Tính tiền thưởng từng người sau khi có điểm KPI và kiểm tra cổng.
+- id: m03_bonus_pool_coverage
+  module: m03
+  name_vi: Hệ số bao phủ quỹ thưởng
+  name_en: Bonus Pool Coverage Ratio
+  expression_latex: \text{Coverage} = \frac{\text{Quy thuong}}{\sum_j B^{target}_j} \ge 1.1 \sim 1.2
+  expression_python: quy_thuong / sum_B_target
+  excel: =Quy/SUM(Thuong_muc_tieu)
+  variables:
+  - quy_thuong
+  - sum_B_target
+  when_to_use: 'Trước khi chốt công thức thưởng: kiểm tra quỹ có đủ chi cho kịch bản vượt mục tiêu không.'
+- id: m03_economic_contribution
+  module: m03
+  name_vi: Đóng góp kinh tế ước tính của nhân viên kinh doanh
+  name_en: Estimated Economic Contribution
+  expression_latex: \text{Dong gop} = DT \times (1 - r_{ret}) \times m - DT \times d_{qh} \times r_{risk}
+  expression_python: DT*(1 - r_ret)*m - DT*d_qh*r_risk
+  excel: =DT*(1-tra_hang)*bien_gop-DT*no_qua_han*chi_phi_rui_ro
+  variables:
+  - DT
+  - r_ret
+  - m
+  - d_qh
+  - r_risk
+  when_to_use: Kiểm tra giá trị thực so với điểm KPI để phát hiện đảo chiều xếp hạng do KPI bị méo (gaming).
+- id: m03_error_cost
+  module: m03
+  name_vi: Chi phí sai đơn hằng tháng của nhân viên kho
+  name_en: Monthly Order Error Cost
+  expression_latex: \text{Chi phi} = N_{days} \times Q_{orders} \times e \times c
+  expression_python: ngay*don*e*c
+  excel: =ngay*don*ty_le_sai*chi_phi_don
+  variables:
+  - ngay
+  - don
+  - e
+  - c
+  when_to_use: Đối chiếu KPI năng suất (dòng/ngày) với chi phí chất lượng mà nhân viên tạo ra, minh họa vì sao cần cặp đối
+    trọng.
+- id: m03_quota_gap
+  module: m03
+  name_vi: Khoảng cách chỉ tiêu và năng lực thực (tự nhiên)
+  name_en: Quota vs Natural Capacity Gap
+  expression_latex: G_{quota} = Q_{quota} - N_{kh} \times p
+  expression_python: quota - n_kh*p
+  excel: =chi_tieu-so_khach*ty_le
+  variables:
+  - quota
+  - n_kh
+  - p
+  when_to_use: Kiểm tra target có vượt xa năng lực thực không (case Wells Fargo, số minh họa) trước khi giao KPI.
+- id: m03_misrating_cost
+  module: m03
+  name_vi: Chi phí xếp nhầm người giỏi vào nhóm thấp (xếp hạng cưỡng bức)
+  name_en: Cost of Misranking under Forced Distribution
+  expression_latex: \text{Chi phi} = N_{elite} \times k \times L \times f_{replace}
+  expression_python: n_elite*k*L*f_replace
+  excel: =so_nhom*so_nguoi_bi_xep_thap*luong_nam*ty_le_thay_the
+  variables:
+  - n_elite
+  - k
+  - L
+  - f_replace
+  when_to_use: Định lượng cơ chế vì sao xếp hạng cưỡng bức gây tổn thất (minh họa, giả định).
+- id: m03_compa_ratio
+  module: m03
+  name_vi: Compa-ratio
+  name_en: Compa-ratio
+  expression_latex: \text{Compa-ratio} = \frac{\text{Luong hien tai}}{\text{Diem giua thang luong}}
+  expression_python: luong / diem_giua
+  excel: =luong_hien_tai/diem_giua_thang
+  variables:
+  - luong
+  - diem_giua
+  when_to_use: Ma trận tăng lương theo hiệu suất (merit matrix) và vị trí trong thang lương.
+- id: m04_adams_equity_ratio
+  module: m04
+  name_vi: Tỷ lệ công bằng Adams (cảm nhận công bằng)
+  name_en: Adams Equity Ratio
+  expression_latex: \frac{O_a/I_a}{O_b/I_b}
+  expression_python: (O_a/I_a)/(O_b/I_b)
+  excel: =(Oa/Ia)/(Ob/Ib)
+  variables:
+  - O_a
+  - I_a
+  - O_b
+  - I_b
+  when_to_use: Giải thích vì sao nhân viên cũ bất mãn khi người mới lương cao hơn (nén lương); lượng hóa mức thiệt thòi cảm
+    nhận.
+- id: m04_no_shirking_min_premium
+  module: m04
+  name_vi: Premium lương tối thiểu để không trốn việc (lương hiệu quả)
+  name_en: No-shirking Minimum Wage Premium
+  expression_latex: q\,H\,(w-w_0)\ge v \;\Rightarrow\; (w-w_0)_{\min}=\frac{v}{q\,H}
+  expression_python: v/(q*H)
+  excel: =v/(q*H)
+  variables:
+  - v
+  - q
+  - H
+  when_to_use: Ước lượng premium lương trên thị trường cần có cho vị trí khó giám sát (bán hàng lưu động, CSKH, thủ kho).
+- id: m04_midpoint
+  module: m04
+  name_vi: Điểm giữa khoảng lương (Midpoint)
+  name_en: Midpoint
+  expression_latex: \mathrm{Mid}=\frac{\mathrm{Min}+\mathrm{Max}}{2}
+  expression_python: (Min + Max)/2
+  excel: =(B2+C2)/2
+  variables:
+  - Min
+  - Max
+  when_to_use: Xác định neo so sánh với thị trường khi dựng thang lương.
+- id: m04_range_spread
+  module: m04
+  name_vi: Độ rộng khoảng lương (Range spread)
+  name_en: Range Spread
+  expression_latex: \mathrm{Spread}=\frac{\mathrm{Max}-\mathrm{Min}}{\mathrm{Min}}\times 100\%
+  expression_python: (Max - Min)/Min
+  excel: =(C2-B2)/B2
+  variables:
+  - Min
+  - Max
+  when_to_use: Thiết kế hoặc rà soát độ rộng range của từng grade.
+- id: m04_max_from_spread
+  module: m04
+  name_vi: Max và Mid từ Min và spread
+  name_en: Max and Midpoint from Min and Spread
+  expression_latex: \mathrm{Max}=\mathrm{Min}(1+s),\quad \mathrm{Mid}=\mathrm{Min}\left(1+\frac{s}{2}\right)
+  expression_python: (Min*(1+s), Min*(1+s/2))
+  excel: null
+  variables:
+  - Min
+  - s
+  when_to_use: Dựng grade khi đã chọn Min và độ rộng range.
+- id: m04_midpoint_progression
+  module: m04
+  name_vi: Tiến triển giữa các midpoint
+  name_en: Midpoint Progression
+  expression_latex: \mathrm{Prog}_n=\frac{\mathrm{Mid}_{n+1}-\mathrm{Mid}_n}{\mathrm{Mid}_n}\times 100\%
+  expression_python: (Mid_next - Mid_n)/Mid_n
+  excel: =(D3-D2)/D2
+  variables:
+  - Mid_n
+  - Mid_next
+  when_to_use: Kiểm tra bước nhảy khi thăng grade có đủ hấp dẫn.
+- id: m04_overlap
+  module: m04
+  name_vi: Độ chồng lấn giữa hai grade liền kề
+  name_en: Range Overlap
+  expression_latex: \mathrm{Overlap}_n=\frac{\mathrm{Max}_n-\mathrm{Min}_{n+1}}{\mathrm{Max}_n-\mathrm{Min}_n}\times 100\%
+  expression_python: (Max_n - Min_next)/(Max_n - Min_n)
+  excel: =(C2-B3)/(C2-B2)
+  variables:
+  - Max_n
+  - Min_next
+  - Min_n
+  when_to_use: Kiểm soát việc nhân viên giỏi ở grade thấp có thể cao hơn người mới ở grade trên.
+- id: m04_compa_ratio
+  module: m04
+  name_vi: Compa-ratio
+  name_en: Compa-ratio
+  expression_latex: \mathrm{CR}=\frac{\text{Lương hiện tại}}{\mathrm{Midpoint}}
+  expression_python: L / Mid
+  excel: =C2/F2
+  variables:
+  - L
+  - Mid
+  when_to_use: So sánh lương người ở các grade khác nhau; đánh giá tổng thể doanh nghiệp; đầu vào merit matrix.
+- id: m04_range_penetration
+  module: m04
+  name_vi: Vị trí trong khoảng lương (Range penetration)
+  name_en: Range Penetration
+  expression_latex: \mathrm{RP}=\frac{L-\mathrm{Min}}{\mathrm{Max}-\mathrm{Min}}\times 100\%
+  expression_python: (L - Min)/(Max - Min)
+  excel: =(C2-E2)/(G2-E2)
+  variables:
+  - L
+  - Min
+  - Max
+  when_to_use: Biết nhân viên đã đi bao nhiêu % từ đáy đến trần; quyết định tăng nền hay thưởng một lần hay thăng grade.
+- id: m04_step_salary
+  module: m04
+  name_vi: Lương theo bậc (step-based)
+  name_en: Step-based Salary
+  expression_latex: L_k=L_1(1+s)^{k-1}
+  expression_python: L1*(1+s)**(k-1)
+  excel: =L1*(1+s)^(k-1)
+  variables:
+  - L1
+  - s
+  - k
+  when_to_use: Lao động trực tiếp (kho, sản xuất) dùng thang bậc cố định, nâng bậc theo thâm niên + tay nghề.
+- id: m04_salary_aging
+  module: m04
+  name_vi: Cập nhật dữ liệu khảo sát lương (aging)
+  name_en: Salary Data Aging
+  expression_latex: S_{\text{cập nhật}}=S_{\text{khảo sát}}(1+g)^{t/12}
+  expression_python: S*(1+g)**(t/12)
+  excel: =S*(1+g)^(t/12)
+  variables:
+  - S
+  - g
+  - t
+  when_to_use: Trước khi so sánh midpoint với P50 khảo sát cũ.
+- id: m04_market_ratio
+  module: m04
+  name_vi: Chỉ số so với thị trường (Market ratio)
+  name_en: Compa-market Ratio
+  expression_latex: \mathrm{MR}=\frac{\mathrm{Midpoint}}{P_{50}}
+  expression_python: Mid / P50
+  excel: =Mid/P50
+  variables:
+  - Mid
+  - P50
+  when_to_use: Kiểm tra thang lương có khớp triết lý đã chọn.
+- id: m04_company_compa_ratio
+  module: m04
+  name_vi: Compa-ratio toàn công ty
+  name_en: Company-wide Compa-ratio
+  expression_latex: \mathrm{CR}_{\text{cty}}=\frac{\sum L_i}{\sum_g n_g\,\mathrm{Mid}_g}
+  expression_python: total_salary / sum(n*m for n,m in zip(headcounts, mids))
+  excel: null
+  variables:
+  - total_salary
+  - headcounts
+  - mids
+  when_to_use: Đánh giá tổng thể hệ thống lương so với thang.
+- id: m04_job_points
+  module: m04
+  name_vi: Tổng điểm đánh giá công việc (point-factor)
+  name_en: Point-factor Job Score
+  expression_latex: \text{Điểm}=\sum_{f}\text{điểm}_f
+  expression_python: sum(scores)
+  excel: =SUM(B2:E2)
+  variables:
+  - scores
+  when_to_use: Xếp vị trí vào grade bằng điểm yếu tố cho SME từ 50 người trở lên (hoặc 30-100 người).
+- id: m04_ote
+  module: m04
+  name_vi: Thu nhập mục tiêu (OTE)
+  name_en: On-Target Earnings
+  expression_latex: \mathrm{OTE}=\text{Lương cơ bản}+\text{Biến đổi mục tiêu}
+  expression_python: base + target_variable
+  excel: =base+target_variable
+  variables:
+  - base
+  - target_variable
+  when_to_use: Thiết kế gói thu nhập sales/telesale; công bố khi tuyển.
+- id: m04_commission_rate
+  module: m04
+  name_vi: Tỷ lệ hoa hồng theo chỉ tiêu
+  name_en: Commission Rate
+  expression_latex: \text{Tỷ lệ hoa hồng}=\frac{\text{Biến đổi mục tiêu}}{\text{Quota}}
+  expression_python: target_variable / quota
+  excel: =target_variable/quota
+  variables:
+  - target_variable
+  - quota
+  when_to_use: Suy ra tỷ lệ hoa hồng khi đã định OTE và quota.
+- id: m04_commission_on_gp_accelerator
+  module: m04
+  name_vi: Hoa hồng trên lợi nhuận gộp có accelerator
+  name_en: Commission on Gross Profit with Accelerator
+  expression_latex: \mathrm{HH}=r_1\min(G,Q)+r_2\max(0,G-Q)
+  expression_python: r1*min(G,Q) + r2*max(0,G-Q)
+  excel: =r1*MIN(G,Q)+r2*MAX(0,G-Q)
+  variables:
+  - r1
+  - r2
+  - G
+  - Q
+  when_to_use: Nhân viên có quyền quyết định giá; muốn gắn thưởng với lợi nhuận chứ không doanh thu.
+- id: m04_gp_after_discount
+  module: m04
+  name_vi: Lợi nhuận gộp sau khi giảm giá (mô phỏng hành vi)
+  name_en: Gross Profit after Discounting
+  expression_latex: \mathrm{LNG}=R(1-d)(1+u)-C(1+u)
+  expression_python: R*(1-d)*(1+u) - C*(1+u)
+  excel: null
+  variables:
+  - R
+  - d
+  - u
+  - C
+  when_to_use: 'Kiểm thử cơ chế hoa hồng trên doanh thu: nhân viên giảm giá có làm hại lợi nhuận công ty không.'
+- id: m04_proportional_bonus
+  module: m04
+  name_vi: Thưởng theo mức hoàn thành chỉ tiêu chất lượng
+  name_en: Proportional Bonus on Quality Outcome
+  expression_latex: \text{Thưởng}=B_{\max}\times\frac{\text{Outcome thực}}{\text{Chỉ tiêu}}
+  expression_python: B_max * actual / target
+  excel: =B_max*actual/target
+  variables:
+  - B_max
+  - actual
+  - target
+  when_to_use: 'Thiết kế lại thưởng sau bài học Wells Fargo: đo outcome thay vì output; điều kiện tiên quyết không vi phạm
+    tuân thủ.'
+- id: m04_total_cost_employment
+  module: m04
+  name_vi: Tổng chi phí sử dụng lao động hằng tháng
+  name_en: Total Monthly Cost of Employment
+  expression_latex: C=L+A+(r_{BH}+r_{CD})L_{BH}+\frac{L_{13}}{12}+B+P+T
+  expression_python: L + A + (r_BH + r_CD)*L_BH + L13/12 + B + P + T
+  excel: =L+A+(rBH+rCD)*LBH+L13/12+B+P+T
+  variables:
+  - L
+  - A
+  - r_BH
+  - r_CD
+  - L_BH
+  - L13
+  - B
+  - P
+  - T
+  when_to_use: Mọi đề xuất tăng lương/tuyển dụng; báo giá; ngân sách nhân sự.
+- id: m04_cost_factor
+  module: m04
+  name_vi: Hệ số chi phí trên lương cơ bản
+  name_en: Cost-to-Base-Pay Factor
+  expression_latex: \text{Hệ số}=\frac{C}{L}
+  expression_python: C / L
+  excel: null
+  variables:
+  - C
+  - L
+  when_to_use: Báo giá, ngân sách; so sánh theo grade.
+- id: m04_marginal_cost_factor
+  module: m04
+  name_vi: Chi phí biên của mỗi đồng tăng lương nền
+  name_en: Marginal Cost Factor of a Raise
+  expression_latex: f=1+r_{BH}+r_{CD}+\frac{1}{12}+b+t
+  expression_python: 1 + r_BH + r_CD + 1/12 + b + t
+  excel: null
+  variables:
+  - r_BH
+  - r_CD
+  - b
+  - t
+  when_to_use: Tính chi phí tăng thêm thực khi tăng quỹ lương (phụ cấp ăn trưa và bảo hiểm sức khỏe không đổi).
+- id: m04_employer_cost_gross
+  module: m04
+  name_vi: Chi phí doanh nghiệp từ Gross (BH + KPCĐ)
+  name_en: Employer Cost from Gross
+  expression_latex: \text{Chi phí DN}=L\,(1+r_{BH}+r_{CD})
+  expression_python: L*(1 + r_BH + r_CD)
+  excel: null
+  variables:
+  - L
+  - r_BH
+  - r_CD
+  when_to_use: Mẫu tính offer nhanh Gross -> Net -> chi phí DN.
+- id: m04_taxable_income
+  module: m04
+  name_vi: Thu nhập tính thuế TNCN (tham số minh họa)
+  name_en: Taxable Income (illustrative parameters)
+  expression_latex: TN_{tt}=\text{Gross}-BH_{NLĐ}-GT_{bt}-n\cdot GT_{pt}
+  expression_python: max(0, gross - bh_rate*L_bh - personal_deduction - n_dep*dep_deduction)
+  excel: null
+  variables:
+  - gross
+  - bh_rate
+  - L_bh
+  - personal_deduction
+  - n_dep
+  - dep_deduction
+  when_to_use: Chỉ để minh họa quy đổi Gross-Net và mẫu tính offer; KHÔNG dùng khai thuế. Cần đối chiếu mức giảm trừ/biểu
+    thuế hiện hành (có điều chỉnh gần đây).
+- id: m04_progressive_tax
+  module: m04
+  name_vi: Thuế TNCN lũy tiến từng phần (biểu 7 bậc minh họa)
+  name_en: Progressive PIT (illustrative 7 brackets)
+  expression_latex: \text{Thuế}=\sum_{j}\max\bigl(0,\min(TN_{tt},hi_j)-lo_j\bigr)\cdot r_j
+  expression_python: sum(max(0, min(ti, hi) - lo)*r for lo, hi, r in brackets)
+  excel: null
+  variables:
+  - ti
+  - brackets
+  when_to_use: Minh họa cách tính thuế lũy tiến từng phần; không dùng khai thuế khi chưa đối chiếu biểu hiện hành.
+- id: m04_net_income
+  module: m04
+  name_vi: Thu nhập thực nhận (Net)
+  name_en: Net Income
+  expression_latex: \mathrm{Net}=\mathrm{Gross}-BH_{NLĐ}-\text{Thuế TNCN}
+  expression_python: gross - bh_rate*L_bh - tax
+  excel: null
+  variables:
+  - gross
+  - bh_rate
+  - L_bh
+  - tax
+  when_to_use: Quy đổi nhanh offer Gross-Net; tư vấn hợp đồng ghi Gross hay Net.
+- id: m04_hourly_rate
+  module: m04
+  name_vi: Đơn giá giờ
+  name_en: Hourly Rate
+  expression_latex: \text{Đơn giá giờ}=\frac{\text{Lương tháng}}{\text{Ngày công chuẩn}\times 8}
+  expression_python: monthly_salary / (std_days*8)
+  excel: =Luong/(NgayCong*8)
+  variables:
+  - monthly_salary
+  - std_days
+  when_to_use: Cơ sở tính OT và làm đêm.
+- id: m04_ot_night_multiplier
+  module: m04
+  name_vi: Hệ số làm thêm giờ ban đêm
+  name_en: Night Overtime Multiplier
+  expression_latex: k=k_{ot}+0{,}3+0{,}2\,k_{ot}
+  expression_python: k_ot + night_premium + night_ot_extra*k_ot
+  excel: null
+  variables:
+  - k_ot
+  - night_premium
+  - night_ot_extra
+  when_to_use: Tính tiền làm thêm vào ban đêm 22h-6h.
+- id: m04_overtime_pay
+  module: m04
+  name_vi: Tiền làm thêm giờ trong tháng
+  name_en: Monthly Overtime Pay
+  expression_latex: \text{OT}=\text{Đơn giá giờ}\times\sum_i h_i\,k_i
+  expression_python: hourly * sum(h*k for h,k in zip(hours, mults))
+  excel: null
+  variables:
+  - hourly
+  - hours
+  - mults
+  when_to_use: Tính chi phí OT; so với thuê thêm người.
+- id: m04_merit_budget
+  module: m04
+  name_vi: Ngân sách tăng lương (merit pool)
+  name_en: Merit Budget
+  expression_latex: \text{Ngân sách}=p\%\times\sum L_i
+  expression_python: p * total_payroll
+  excel: =p*SUM(L)
+  variables:
+  - p
+  - total_payroll
+  when_to_use: Lập ngân sách tăng lương cuối năm.
+- id: m04_merit_scaling_factor
+  module: m04
+  name_vi: Hệ số điều chỉnh khi chi phí merit vượt ngân sách
+  name_en: Merit Scaling Factor
+  expression_latex: k=\min\left(1,\frac{\text{Ngân sách}}{\sum L_i m_i}\right)
+  expression_python: min(1, budget / proposed_cost)
+  excel: =MIN(1,Ngansach/SUMPRODUCT(L,m))
+  variables:
+  - budget
+  - proposed_cost
+  when_to_use: 'Khi tổng tăng theo ma trận vượt ngân sách: giảm đều theo hệ số k.'
+- id: m04_benefit_roi
+  module: m04
+  name_vi: ROI phúc lợi
+  name_en: Benefits ROI
+  expression_latex: \mathrm{ROI}=\frac{\text{Lợi ích quy đổi}-\text{Chi phí}}{\text{Chi phí}}\times 100\%
+  expression_python: (benefit - cost)/cost
+  excel: =(Loiich-Chiphi)/Chiphi
+  variables:
+  - benefit
+  - cost
+  when_to_use: Đánh giá gói bảo hiểm sức khỏe, phúc lợi tự nguyện.
+- id: m04_turnover_cost
+  module: m04
+  name_vi: Chi phí nghỉ việc/thay thế
+  name_en: Turnover (Replacement) Cost
+  expression_latex: C_{tv}=\lambda\times 12\times L
+  expression_python: lam * 12 * L
+  excel: null
+  variables:
+  - lam
+  - L
+  when_to_use: Lượng hóa thiệt hại nghỉ việc để so với chi phí sửa lương.
+- id: m04_total_labor_cost_turnover
+  module: m04
+  name_vi: Tổng chi phí lao động gồm chi phí nghỉ việc
+  name_en: Total Labor Cost including Turnover
+  expression_latex: TC=N\,w\,h+N\,\tau\,c_{tv}
+  expression_python: N*w*h/1e6 + N*tau*c/1e6
+  excel: null
+  variables:
+  - N
+  - w
+  - h
+  - tau
+  - c
+  when_to_use: Kiểm tra trả cao có hòa vốn nhờ giảm nghỉ việc không (minh họa Costco/Netflix).
+- id: m04_productivity_breakeven
+  module: m04
+  name_vi: Chi phí lao động trên đơn vị sản lượng và ngưỡng hòa vốn năng suất
+  name_en: Unit Labor Cost and Productivity Breakeven
+  expression_latex: \text{Năng suất cần tăng}=\frac{TC_B}{TC_A}-1
+  expression_python: TC_B/TC_A - 1
+  excel: null
+  variables:
+  - TC_B
+  - TC_A
+  when_to_use: 'Trước khi quyết định dẫn đầu thị trường lương: năng suất phải tăng bao nhiêu % để tổng chi phí không đổi.'
+- id: m04_pay_gap
+  module: m04
+  name_vi: Chênh lệch lương chưa điều chỉnh (Pay gap)
+  name_en: Unadjusted Pay Gap
+  expression_latex: \text{Pay Gap}=\frac{\bar L_{\text{ref}}-\bar L_{\text{cmp}}}{\bar L_{\text{ref}}}\times 100\%
+  expression_python: (L_ref - L_cmp)/L_ref
+  excel: =(AVERAGEIFS(...,"Nam")-AVERAGEIFS(...,"Nữ"))/AVERAGEIFS(...,"Nam")
+  variables:
+  - L_ref
+  - L_cmp
+  when_to_use: Bước đầu kiểm toán công bằng lương; sau đó điều chỉnh theo grade/xếp loại/thâm niên hoặc hồi quy ln(L) = b0
+    + b1 grade + b2 kinh nghiệm + b3 xếp loại + b4 giới + e (b4 khác 0 có ý nghĩa là dấu hiệu cần xem xét).
+- id: m05_turnover_rate
+  module: m05
+  name_vi: Tỷ lệ nghỉ việc
+  name_en: Turnover Rate
+  expression_latex: TR = \dfrac{S}{(N_0 + N_1)/2} \times 100\%
+  expression_python: S / ((N0 + N1) / 2) * 100
+  excel: =S/((N0+N1)/2)
+  variables:
+  - S
+  - N0
+  - N1
+  when_to_use: Theo dõi hằng tháng/quý mức bất mãn và chi phí thay thế; so với chuẩn ngành/địa phương.
+- id: m05_dispute_index
+  module: m05
+  name_vi: Chỉ số tranh chấp trên 1.000 NLĐ
+  name_en: Dispute Index per 1,000 Employees
+  expression_latex: DI = \dfrac{D}{N} \times 1{,}000
+  expression_python: D / N * 1000
+  excel: =D/N*1000
+  variables:
+  - D
+  - N
+  when_to_use: So sánh số vụ tranh chấp theo thời gian và với benchmark ngành, độc lập quy mô doanh nghiệp.
+- id: m05_expected_dispute_cost
+  module: m05
+  name_vi: Chi phí kỳ vọng của tranh chấp
+  name_en: Expected Dispute Cost
+  expression_latex: E[C] = \sum_{i=1}^{n} p_i \times C_i
+  expression_python: sum(p * c for p, c in zip(p_list, C_list))
+  excel: =SUMPRODUCT(p_range, C_range)
+  variables:
+  - p_list
+  - C_list
+  when_to_use: Định cỡ rủi ro tranh chấp/đình công/mất khách và so với chi phí phòng ngừa hoặc tuân thủ.
+- id: m05_prevention_net_benefit
+  module: m05
+  name_vi: Lợi ích ròng của chương trình phòng ngừa
+  name_en: Net Benefit of Prevention Program
+  expression_latex: NB = (p_{truoc} - p_{sau}) \times C - C_{pn}
+  expression_python: (p_before - p_after) * C - cost
+  excel: null
+  variables:
+  - p_before
+  - p_after
+  - C
+  - cost
+  when_to_use: Quyết định có chi tiền cho đối thoại, rà soát nội quy, kiểm định an toàn hay không.
+- id: m05_prevention_breakeven_prob
+  module: m05
+  name_vi: Xác suất sau phòng ngừa tối đa để hòa vốn
+  name_en: Break-even Probability of Prevention
+  expression_latex: p_{sau}^{max} = \dfrac{p_{truoc} \times C - C_{pn}}{C}
+  expression_python: (p_before * C - cost) / C
+  excel: null
+  variables:
+  - p_before
+  - C
+  - cost
+  when_to_use: 'Phân tích độ nhạy: chương trình phải giảm xác suất xuống mức nào thì hòa vốn.'
+- id: m05_prevention_cost_ratio
+  module: m05
+  name_vi: Tỷ lệ giá trị sản lượng gián đoạn trên chi phí phòng ngừa
+  name_en: Disruption-to-Prevention Cost Ratio
+  expression_latex: k = \dfrac{C_{giandoan}}{C_{pn}}, \qquad \Delta p_{hv} = \dfrac{C_{pn}}{C_{giandoan}}
+  expression_python: (disruption / prevention, prevention / disruption)
+  excel: null
+  variables:
+  - disruption
+  - prevention
+  when_to_use: Thước đo quy mô rủi ro so với chi phí phòng ngừa (minh họa case đình công tự phát).
+- id: m05_severance_allowance
+  module: m05
+  name_vi: Trợ cấp thôi việc
+  name_en: Severance Allowance
+  expression_latex: TC_{tv} = T_{tc} \times \dfrac{1}{2} \times L_{bq}
+  expression_python: T_tc * 0.5 * L_bq
+  excel: =D2*0.5*E2
+  variables:
+  - T_tc
+  - L_bq
+  when_to_use: Tính chi phí khi NLĐ nghỉ đúng quy định/hết hạn HĐLĐ hoặc NSDLĐ chấm dứt đúng quy trình.
+- id: m05_job_loss_allowance
+  module: m05
+  name_vi: Trợ cấp mất việc làm
+  name_en: Job-Loss Allowance
+  expression_latex: TC_{mv} = \max\left(T_{tc} \times 1 \times L_{bq},\ 2 \times L_{bq}\right)
+  expression_python: max(T_tc * 1 * L_bq, 2 * L_bq)
+  excel: =MAX(D2*1*E2,2*E2)
+  variables:
+  - T_tc
+  - L_bq
+  when_to_use: NLĐ mất việc do thay đổi cơ cấu, công nghệ hoặc lý do kinh tế (cắt giảm, Điều 47, cần đối chiếu).
+- id: m05_replacement_cost
+  module: m05
+  name_vi: Chi phí thay thế một NLĐ
+  name_en: Employee Replacement Cost
+  expression_latex: RC = C_{tuyen} + C_{daotao} + C_{nangsuat} + C_{hanhchinh}
+  expression_python: C_recruit + C_training + C_productivity + C_admin
+  excel: null
+  variables:
+  - C_recruit
+  - C_training
+  - C_productivity
+  - C_admin
+  when_to_use: Định giá một lần nghỉ việc để tính tiết kiệm của chương trình giảm turnover.
+- id: m05_turnover_program_roi
+  module: m05
+  name_vi: ROI chương trình giảm nghỉ việc (đối thoại)
+  name_en: Turnover-Reduction Program ROI
+  expression_latex: ROI = \dfrac{(TR_0 - TR_1) \times N \times RC - C_{ct}}{C_{ct}}, \qquad n_{hv} = \dfrac{C_{ct}}{RC}
+  expression_python: ((TR0 - TR1) * N, (TR0 - TR1) * N * RC, (TR0 - TR1) * N * RC - cost, ((TR0 - TR1) * N * RC - cost) /
+    cost, cost / RC)
+  excel: null
+  variables:
+  - TR0
+  - TR1
+  - N
+  - RC
+  - cost
+  when_to_use: Chứng minh đầu tư hệ thống đối thoại/quan hệ lao động đáng giá; tính điểm hòa vốn.
+- id: m05_hourly_wage
+  module: m05
+  name_vi: Lương giờ
+  name_en: Hourly Wage
+  expression_latex: L_h = \dfrac{L_{th}}{H_{th}}
+  expression_python: L_th / H_th
+  excel: =B2/C2
+  variables:
+  - L_th
+  - H_th
+  when_to_use: Cơ sở tính tiền làm thêm giờ, khấu trừ, truy lĩnh.
+- id: m05_overtime_pay
+  module: m05
+  name_vi: Tiền làm thêm giờ (một loại ngày)
+  name_en: Overtime Pay
+  expression_latex: P_{OT} = L_h \times h_{OT} \times k
+  expression_python: L_h * h_OT * k
+  excel: =D2*E2*1.5
+  variables:
+  - L_h
+  - h_OT
+  - k
+  when_to_use: Tính tiền làm thêm đúng hệ số; kiểm tra chấm công OT.
+- id: m05_overtime_pay_total
+  module: m05
+  name_vi: Tổng tiền làm thêm giờ trong tháng (ba loại ngày)
+  name_en: Total Monthly Overtime Pay
+  expression_latex: P_{OT}^{tong} = L_h \times (1.5\,h_{tt} + 2.0\,h_{nt} + 3.0\,h_{le})
+  expression_python: L_h * (1.5 * h_weekday + 2.0 * h_restday + 3.0 * h_holiday)
+  excel: =D2*(E2*1.5+F2*2+G2*3)
+  variables:
+  - L_h
+  - h_weekday
+  - h_restday
+  - h_holiday
+  when_to_use: Bảng lương hằng tháng có cả ba loại ngày.
+- id: m05_ot_shortfall_backpay
+  module: m05
+  name_vi: Thiếu hụt tiền làm thêm và ước tính truy lĩnh
+  name_en: Overtime Shortfall and Back-pay Estimate
+  expression_latex: Thieu = L_h \times \left[h_{tt}(1.5 - k_{tt}^{da\ tra}) + h_{nt}(2.0 - k_{nt}^{da\ tra})\right], \quad
+    TruyLinh = Thieu \times n \times m
+  expression_python: (L_h * (h_wd * (1.5 - paid_wd) + h_rest * (2.0 - paid_rest)), L_h * (h_wd * (1.5 - paid_wd) + h_rest
+    * (2.0 - paid_rest)) * n, L_h * (h_wd * (1.5 - paid_wd) + h_rest * (2.0 - paid_rest)) * n * months)
+  excel: null
+  variables:
+  - L_h
+  - h_wd
+  - h_rest
+  - paid_wd
+  - paid_rest
+  - n
+  - months
+  when_to_use: Định cỡ rủi ro khi phát hiện trả OT sai hệ số; chuẩn bị phương án thương lượng truy lĩnh.
+- id: m05_ot_annual_cap_check
+  module: m05
+  name_vi: Kiểm tra trần làm thêm theo năm
+  name_en: Annual Overtime Cap Check
+  expression_latex: h_{tb} = \dfrac{Cap_{nam}}{12}, \qquad t_{vuot} = \dfrac{Cap_{nam}}{h_{thang}}
+  expression_python: (cap_year / 12, cap_year / h_month)
+  excel: =IF(SUM(I2:I13)>300,"Vuot tran nam","")
+  variables:
+  - cap_year
+  - h_month
+  when_to_use: Kiểm tra OT bình quân có vượt trần năm; cảnh báo sớm trong bảng chấm công.
+- id: m05_ot_vs_hire_cost
+  module: m05
+  name_vi: So chi phí một giờ OT với một giờ công tuyển thêm
+  name_en: Overtime vs Hiring Cost per Hour
+  expression_latex: c_{OT} = L_h \times k, \qquad c_{chinh\ khoa} = \dfrac{L_{th}(1 + \alpha)}{H_{th}}
+  expression_python: (L_h * k, L_th * (1 + alpha) / H_th)
+  excel: null
+  variables:
+  - L_h
+  - k
+  - L_th
+  - alpha
+  - H_th
+  when_to_use: Quyết định tuyển thêm người hay bắt tăng ca để đáp ứng đơn hàng.
+- id: m05_compliance_cost_hiring
+  module: m05
+  name_vi: Chi phí tuân thủ tăng thêm khi giảm OT và tuyển bù
+  name_en: Incremental Compliance Cost (Cut OT, Hire More)
+  expression_latex: n_{tuyen} = \text{round}\!\left(\dfrac{h_{cat} \times n}{H_{th}}\right), \quad C_{tuyen} = n_{tuyen} \times
+    L_{th}(1+\alpha) \times 12, \quad \Delta C = C_{tuyen} - TietKiemOT
+  expression_python: (round(h_cut * n / H_th), round(h_cut * n / H_th) * L_th * (1 + alpha) * 12, round(h_cut * n / H_th)
+    * L_th * (1 + alpha) * 12 - ot_saving, (round(h_cut * n / H_th) * L_th * (1 + alpha) * 12 - ot_saving) / annual_revenue
+    * 100)
+  excel: null
+  variables:
+  - h_cut
+  - n
+  - H_th
+  - L_th
+  - alpha
+  - ot_saving
+  - annual_revenue
+  when_to_use: Tính chi phí chuyển sang mô hình tuân thủ trần OT để đưa vào đơn giá gia công.
+- id: m05_cumulative_scenario_cost
+  module: m05
+  name_vi: Chi phí kỳ vọng cộng dồn nhiều năm giữa hai phương án
+  name_en: Cumulative Expected Cost Over Years
+  expression_latex: C_{n} = C_{1} + (n-1) \times C_{2}
+  expression_python: y1 + (years - 1) * y2
+  excel: null
+  variables:
+  - y1
+  - y2
+  - years
+  when_to_use: So Phương án A (giữ nguyên) với B (tuân thủ) khi B có khoản một lần ở năm 1.
+- id: m05_strike_cost
+  module: m05
+  name_vi: Chi phí đình công/ngừng việc tập thể
+  name_en: Strike Cost
+  expression_latex: C_{strike} = N \times d \times q_c + P_{delay} + C_{legal} + C_{turnover} + C_{brand}
+  expression_python: N * d * q_c + P_delay + C_legal + C_turnover + C_brand
+  excel: null
+  variables:
+  - N
+  - d
+  - q_c
+  - P_delay
+  - C_legal
+  - C_turnover
+  - C_brand
+  when_to_use: Định lượng thiệt hại ngừng việc để so với chi phí phòng ngừa hoặc đàm phán.
+- id: m05_daily_contribution
+  module: m05
+  name_vi: Đóng góp biên mỗi ngày và tổn thất khi ngừng việc
+  name_en: Daily Contribution Margin and Downtime Loss
+  expression_latex: CM_{ngay} = \dfrac{DT_{thang}}{ngay_{lv}} \times m, \qquad Loss = CM_{ngay} \times d
+  expression_python: (rev_month / work_days * margin, rev_month / work_days * margin * d)
+  excel: null
+  variables:
+  - rev_month
+  - work_days
+  - margin
+  - d
+  when_to_use: Tính nhanh thiệt hại sản xuất khi ngừng việc tập thể trong SME.
+- id: m05_ltifr
+  module: m05
+  name_vi: Chỉ số tần suất tai nạn mất ngày công (LTIFR)
+  name_en: Lost Time Injury Frequency Rate
+  expression_latex: LTIFR = \dfrac{\text{So vu tai nan mat ngay cong} \times 1{,}000{,}000}{\text{Tong gio lam viec}}
+  expression_python: cases * 1_000_000 / total_hours
+  excel: null
+  variables:
+  - cases
+  - total_hours
+  when_to_use: Đo hiệu quả quản trị an toàn, so với ngành và theo thời gian.
+- id: m05_supplier_compliance_score
+  module: m05
+  name_vi: Điểm tuân thủ nhà cung cấp có trọng số
+  name_en: Weighted Supplier Compliance Score
+  expression_latex: S = \sum_{k=1}^{m} w_k \times s_k, \qquad \sum w_k = 1
+  expression_python: sum(w * s for w, s in zip(weights, scores))
+  excel: =SUMPRODUCT(w_range, s_range)
+  variables:
+  - weights
+  - scores
+  when_to_use: Tự đánh giá/chuẩn bị kiểm toán xã hội; xếp hạng nhà cung cấp.
+- id: m05_first_90_day_turnover
+  module: m05
+  name_vi: Tỷ lệ nghỉ việc trong 90 ngày đầu
+  name_en: First-90-Day Turnover
+  expression_latex: TR_{90} = \dfrac{\text{NLD moi nghi trong 90 ngay}}{\text{NLD moi vao}} \times 100\%
+  expression_python: new_leavers / new_hires * 100
+  excel: null
+  variables:
+  - new_leavers
+  - new_hires
+  when_to_use: Đánh giá chất lượng tuyển dụng, onboarding và quản lý trực tiếp.
+- id: m05_on_time_resolution_rate
+  module: m05
+  name_vi: Tỷ lệ kiến nghị xử lý đúng hạn
+  name_en: On-time Grievance Resolution Rate
+  expression_latex: R_{dh} = \dfrac{\text{So kien nghi dong dung han}}{\text{Tong so kien nghi}} \times 100\%
+  expression_python: closed_on_time / total * 100
+  excel: =COUNTIF(J:J,"Co")/COUNTA(J:J)
+  variables:
+  - closed_on_time
+  - total
+  when_to_use: Đo độ tin cậy của kênh đối thoại; kiến nghị không được xử lý đúng hạn thì tệ hơn không đối thoại.
+- id: m06_fte
+  module: m06
+  name_vi: FTE - người toàn thời gian tương đương
+  name_en: Full-Time Equivalent
+  expression_latex: FTE = \dfrac{\text{Tong gio lam thuc te}}{\text{Gio chuan cua 1 nhan vien toan thoi gian}}
+  expression_python: (ft*ft_hours + pt*pt_hours) / std_hours
+  excel: =(ft*ft_hours+pt*pt_hours)/std_hours
+  variables:
+  - ft
+  - ft_hours
+  - pt
+  - pt_hours
+  - std_hours
+  when_to_use: Khi có nhân viên part-time và cần so sánh năng suất/chi phí công bằng giữa các chi nhánh hoặc kỳ.
+- id: m06_avg_headcount
+  module: m06
+  name_vi: Headcount bình quân
+  name_en: Average Headcount
+  expression_latex: \overline{H} = \dfrac{H_{dau} + H_{cuoi}}{2}
+  expression_python: (h_begin + h_end) / 2
+  excel: =AVERAGE(h_begin,h_end)
+  variables:
+  - h_begin
+  - h_end
+  when_to_use: Mẫu số cho turnover, RPE, giờ đào tạo/nhân viên.
+- id: m06_span_of_control
+  module: m06
+  name_vi: Phạm vi quản lý
+  name_en: Span of Control
+  expression_latex: \text{Span} = \dfrac{\text{So nhan vien cap duoi truc tiep}}{\text{So quan ly}}
+  expression_python: subordinates / managers
+  excel: =subordinates/managers
+  variables:
+  - subordinates
+  - managers
+  when_to_use: Đánh giá cấu trúc tầng quản lý, quá nhiều tầng trung gian hay quản lý quá tải.
+- id: m06_turnover
+  module: m06
+  name_vi: Tỷ lệ nghỉ việc tổng (Turnover)
+  name_en: Turnover Rate
+  expression_latex: \text{Turnover} = \dfrac{L}{\overline{H}} \times 100\%, \quad \overline{H} = \dfrac{H_{dau} + H_{cuoi}}{2}
+  expression_python: leavers / ((h_begin + h_end) / 2) * 100
+  excel: =NghiTrongKy/AVERAGE(HeadcountDau,HeadcountCuoi)
+  variables:
+  - leavers
+  - h_begin
+  - h_end
+  when_to_use: Đo sức khỏe nhân sự tổng thể và theo dõi xu hướng; luôn đi kèm phân tách tự nguyện/không tự nguyện và theo
+    nhóm.
+- id: m06_turnover_voluntary_split
+  module: m06
+  name_vi: Turnover tự nguyện và không tự nguyện
+  name_en: Voluntary / Involuntary Turnover
+  expression_latex: \text{Tu nguyen} = \dfrac{L_{tn}}{\overline{H}}, \quad \text{Khong tu nguyen} = \dfrac{L_{ktn}}{\overline{H}}
+  expression_python: (l_vol / h_avg * 100, l_invol / h_avg * 100)
+  excel: =NghiTuNguyen/HeadcountBinhQuan
+  variables:
+  - l_vol
+  - l_invol
+  - h_avg
+  when_to_use: 'Chẩn đoán nguyên nhân nghỉ việc: tự nguyện -> tác động giữ chân; không tự nguyện -> cải thiện chất lượng tuyển
+    chọn/kỷ luật.'
+- id: m06_early_turnover
+  module: m06
+  name_vi: Turnover sớm 90 ngày
+  name_en: Early Turnover (first 90 days)
+  expression_latex: \text{Early} = \dfrac{\text{So nguoi nghi trong 90 ngay dau}}{\text{So nguoi vao trong ky}}
+  expression_python: left_90 / hires * 100
+  excel: =COUNTIFS(...)/SoNguoiVao
+  variables:
+  - left_90
+  - hires
+  when_to_use: Đo chất lượng tuyển dụng và onboarding; ngưỡng cảnh báo tham khảo trên 20%.
+- id: m06_retention
+  module: m06
+  name_vi: Tỷ lệ giữ chân của nhóm gốc
+  name_en: Retention Rate (cohort)
+  expression_latex: \text{Retention} = \left(1 - \dfrac{L_{nhom\_goc}}{H_{dau}}\right) \times 100\%
+  expression_python: (1 - leavers_cohort / h_begin) * 100
+  excel: =(1-NghiNhomGoc/HeadcountDau)
+  variables:
+  - leavers_cohort
+  - h_begin
+  when_to_use: Khi muốn biết bao nhiêu người cũ ở lại, loại bỏ người vào rồi ra trong cùng kỳ.
+- id: m06_absenteeism_rate
+  module: m06
+  name_vi: Tỷ lệ vắng mặt không kế hoạch
+  name_en: Absenteeism Rate
+  expression_latex: \text{Vang mat} = \dfrac{\text{Ngay cong vang khong ke hoach}}{\text{Ngay cong theo ke hoach}} \times
+    100\%
+  expression_python: unplanned_days / planned_days * 100
+  excel: =NgayVang/NgayCongKeHoach
+  variables:
+  - unplanned_days
+  - planned_days
+  when_to_use: Theo dõi tín hiệu sớm của kiệt sức/bất mãn và chi phí trả thay/tăng ca.
+- id: m06_bradford
+  module: m06
+  name_vi: Bradford Factor
+  name_en: Bradford Factor
+  expression_latex: B = S^{2} \times D
+  expression_python: spells**2 * days
+  excel: =SoDot^2*TongNgay
+  variables:
+  - spells
+  - days
+  when_to_use: Làm tín hiệu để trò chuyện hỗ trợ với người nghỉ ngắn lẻ tẻ thường xuyên; KHÔNG làm căn cứ kỷ luật tự động.
+- id: m06_cost_per_hire
+  module: m06
+  name_vi: Chi phí tuyển dụng trên mỗi người (Cost-per-Hire)
+  name_en: Cost-per-Hire
+  expression_latex: \text{CPH} = \dfrac{C_{noi\_bo} + C_{ben\_ngoai}}{N_{hire}}
+  expression_python: (c_posting + c_interview + c_referral) / hires
+  excel: =TongChiPhiTuyen/SoNguoiTuyen
+  variables:
+  - c_posting
+  - c_interview
+  - c_referral
+  - hires
+  when_to_use: Đánh giá hiệu quả ngân sách tuyển dụng theo kỳ/kênh.
+- id: m06_offer_acceptance
+  module: m06
+  name_vi: Tỷ lệ chấp nhận offer
+  name_en: Offer Acceptance Rate
+  expression_latex: \text{OAR} = \dfrac{\text{Offer chap nhan}}{\text{Offer da gui}} \times 100\%
+  expression_python: accepted / sent * 100
+  excel: =OfferChapNhan/OfferDaGui
+  variables:
+  - accepted
+  - sent
+  when_to_use: Đánh giá sức hấp dẫn của gói lương/thương hiệu tuyển dụng.
+- id: m06_rpe
+  module: m06
+  name_vi: Doanh thu trên mỗi nhân viên (RPE)
+  name_en: Revenue per Employee
+  expression_latex: \text{RPE} = \dfrac{\text{Doanh thu}}{\overline{H}}
+  expression_python: revenue / h_avg
+  excel: =DoanhThu/HeadcountBinhQuan
+  variables:
+  - revenue
+  - h_avg
+  when_to_use: So sánh năng suất theo thời gian và với đối thủ cùng ngành; cũng dùng ngược để dự báo cầu nhân lực (nhu cầu
+    = doanh thu kế hoạch / RPE).
+- id: m06_hr_cost_factor
+  module: m06
+  name_vi: Hệ số chi phí nhân sự (HCF)
+  name_en: HR Cost Factor
+  expression_latex: \text{HCF} = \dfrac{\text{Tong chi phi nhan su}}{\text{Doanh thu}}
+  expression_python: hr_cost / revenue * 100
+  excel: =ChiPhiNhanSu/DoanhThu
+  variables:
+  - hr_cost
+  - revenue
+  when_to_use: Theo dõi gánh nặng chi phí nhân sự so với doanh thu; cảnh báo khi HCF tăng nhanh hơn doanh thu.
+- id: m06_hcroi
+  module: m06
+  name_vi: Human Capital ROI (Fitz-enz)
+  name_en: Human Capital ROI
+  expression_latex: HCROI = \dfrac{Rev - (Exp - (Pay + Ben))}{Pay + Ben}
+  expression_python: (rev - (exp_total - pay_ben)) / pay_ben
+  excel: =(Rev-(Exp-PayBen))/PayBen
+  variables:
+  - rev
+  - exp_total
+  - pay_ben
+  when_to_use: Trả lời câu hỏi 'đầu tư vào con người đem lại bao nhiêu' cho CEO/CFO.
+- id: m06_enps
+  module: m06
+  name_vi: eNPS - chỉ số giới thiệu nơi làm việc
+  name_en: Employee Net Promoter Score
+  expression_latex: eNPS = \%\text{Promoter} - \%\text{Detractor}
+  expression_python: (promoters - detractors) / respondents * 100
+  excel: =(Promoters-Detractors)/Respondents*100
+  variables:
+  - promoters
+  - detractors
+  - respondents
+  when_to_use: Khảo sát ẩn danh 2 lần/năm đo mức gắn kết/sẵn sàng giới thiệu; xem theo nhóm (nhóm tối thiểu 5 người).
+- id: m06_cost_per_leaver
+  module: m06
+  name_vi: Chi phí nghỉ việc trên mỗi người
+  name_en: Cost of Turnover per Leaver
+  expression_latex: C_{leaver} = C_{tuyen} + C_{phong\_van} + C_{onboarding} + C_{ramp} + C_{vacancy} + C_{hanh\_chinh}
+  expression_python: (c_hire + c_interview + c_onboard + salary*ramp_months*ramp_gap + salary*vacant_months*vacancy_loss +
+    c_admin, (c_hire + c_interview + c_onboard + salary*ramp_months*ramp_gap + salary*vacant_months*vacancy_loss + c_admin)/salary)
+  excel: =Tuyen+PhongVan+Onboarding+Luong*ThangRamp*TyLeThieu+Luong*ThangTrong*TyLeThietHai+HanhChinh
+  variables:
+  - c_hire
+  - c_interview
+  - c_onboard
+  - salary
+  - ramp_months
+  - ramp_gap
+  - vacant_months
+  - vacancy_loss
+  - c_admin
+  when_to_use: Quy nghỉ việc ra tiền để thuyết phục CEO/CFO, so sánh với chi phí chương trình giữ chân.
+- id: m06_turnover_cost_total
+  module: m06
+  name_vi: Tổng chi phí nghỉ việc năm và tỷ trọng
+  name_en: Annual Turnover Cost and Ratios
+  expression_latex: C_{total} = L \times C_{leaver}, \quad \dfrac{C_{total}}{Rev}, \quad \dfrac{C_{total}}{C_{HR}}
+  expression_python: (leavers*cost_per_leaver, leavers*cost_per_leaver/revenue*100, leavers*cost_per_leaver/hr_cost*100)
+  excel: =NghiTrongKy*ChiPhiTrenNguoi
+  variables:
+  - leavers
+  - cost_per_leaver
+  - revenue
+  - hr_cost
+  when_to_use: 'Báo cáo CEO: tổng thiệt hại do nghỉ việc, so với doanh thu và chi phí nhân sự; cảnh báo khi trên 2% doanh
+    thu (ngưỡng tham khảo).'
+- id: m06_segment_turnover_index
+  module: m06
+  name_vi: Chỉ số turnover nhóm so với trung bình công ty
+  name_en: Segment Turnover Index
+  expression_latex: \text{Index} = \dfrac{L_{nhom}/H_{nhom}}{L_{tong}/H_{tong}}
+  expression_python: (l_group / h_group) / (l_total / h_total)
+  excel: =(NghiNhom/HeadcountNhom)/(NghiTong/HeadcountTong)
+  variables:
+  - l_group
+  - h_group
+  - l_total
+  - h_total
+  when_to_use: 'Chẩn đoán (cấp 2): so sánh nhóm với trung bình để chọn nhóm ưu tiên can thiệp.'
+- id: m06_logistic_probability
+  module: m06
+  name_vi: Xác suất nghỉ việc (hồi quy logistic)
+  name_en: Logistic Attrition Probability
+  expression_latex: P(\text{nghi}) = \dfrac{1}{1 + e^{-z}}, \quad z = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \beta_3 x_3
+  expression_python: 1 / (1 + math.exp(-(b0 + b1*x1 + b2*x2 + b3*x3)))
+  excel: =1/(1+EXP(-(b0+b1*x1+b2*x2+b3*x3)))
+  variables:
+  - b0
+  - b1
+  - b2
+  - b3
+  - x1
+  - x2
+  - x3
+  when_to_use: 'Cấp 3 (dự báo): ước lượng xác suất nghỉ của từng hồ sơ để can thiệp giữ chân chủ động, chỉ khi cấp 1-2 đã
+    vững và có nhiều kỳ dữ liệu.'
+- id: m06_odds_ratio_2x2
+  module: m06
+  name_vi: Tỷ số chênh từ bảng 2x2
+  name_en: Odds Ratio from 2x2 table
+  expression_latex: OR = \dfrac{a/b}{c/d}
+  expression_python: (a / b) / (c / d)
+  excel: =(A/B)/(C/D)
+  variables:
+  - a
+  - b
+  - c
+  - d
+  when_to_use: Đo mức độ liên hệ giữa một yếu tố và nghỉ việc ngay trong Excel khi chưa cần hồi quy.
+- id: m06_odds_ratio_beta
+  module: m06
+  name_vi: Tỷ số chênh từ hệ số hồi quy
+  name_en: Odds Ratio from coefficient
+  expression_latex: OR_{i} = e^{\beta_{i}}
+  expression_python: math.exp(beta)
+  excel: =EXP(beta)
+  variables:
+  - beta
+  when_to_use: 'Diễn giải hệ số hồi quy cho người không chuyên: khi x tăng 1 đơn vị thì odds nghỉ nhân với e^beta.'
+- id: m06_markov_step
+  module: m06
+  name_vi: Bước chuyển Markov 1 kỳ (dự báo cung nhân lực)
+  name_en: Markov Single Step
+  expression_latex: \mathbf{s}_{t+1} = \mathbf{s}_{t} P + \mathbf{h}_{t+1}
+  expression_python: (np.array(s0) @ np.array(P)[:, :3] + np.array([hire, 0, 0]), (np.array(s0) * np.array(P)[:, 3]).sum())
+  excel: =MMULT(s_t,P_3x3)+h
+  variables:
+  - s0
+  - P
+  - hire
+  when_to_use: Dự báo cung nhân lực nội bộ khi nhân viên chia thành nhóm thâm niên/cấp bậc, ước lượng P từ dữ liệu lịch sử
+    (P_ij = số chuyển i sang j / số ở i đầu kỳ).
+- id: m06_markov_12m
+  module: m06
+  name_vi: 'Dự báo Markov nhiều tháng: headcount cuối kỳ và tổng người nghỉ'
+  name_en: Markov Multi-period Projection
+  expression_latex: \mathbf{s}_{T} = \mathbf{s}_{0} P^{T} + \sum \mathbf{h}, \quad L_{total} = \sum \mathbf{s}_{0} + T \cdot
+    h - \sum \mathbf{s}_{T}
+  expression_python: '(lambda sf: (sf.sum(), sum(s0) + hire*months - sf.sum()))(__import__(''functools'').reduce(lambda s,
+    _: s @ np.array(P)[:, :3] + np.array([hire, 0, 0]), range(months), np.array(s0, dtype=float)))'
+  excel: Lặp công thức MMULT trong 12 dòng (mỗi dòng 1 tháng); tổng nghỉ = tổng cột nghỉ
+  variables:
+  - s0
+  - P
+  - hire
+  - months
+  when_to_use: 'Dự báo 12 tháng: headcount cuối năm và tổng số nghỉ, rồi so với nhu cầu để quyết định tuyển (nhu cầu tuyển
+    mới = nhu cầu - cung nội bộ còn lại).'
+- id: m06_hiring_need
+  module: m06
+  name_vi: Nhu cầu tuyển mới ròng (cung - cầu)
+  name_en: Net Hiring Need
+  expression_latex: \text{Nhu cau} = \dfrac{Rev_{next}}{RPE}, \quad \text{Tuyen them} = \text{Nhu cau} - \text{Cung noi bo}
+  expression_python: (revenue_next / rpe, revenue_next / rpe - supply_end)
+  excel: =DoanhThuKeHoach/RPE-CungNoiBo
+  variables:
+  - revenue_next
+  - rpe
+  - supply_end
+  when_to_use: 'Trước khi quyết định tuyển: nhu cầu từ kế hoạch doanh thu và cung từ Markov.'
+- id: m06_pay_gap_raw
+  module: m06
+  name_vi: Pay gap thô
+  name_en: Raw (Unadjusted) Pay Gap
+  expression_latex: \text{Gap} = \dfrac{\bar{W}_{A} - \bar{W}_{B}}{\bar{W}_{A}} \times 100\%
+  expression_python: (mean(wa) - mean(wb)) / mean(wa) * 100
+  excel: =(AVERAGE(nhomA)-AVERAGE(nhomB))/AVERAGE(nhomA)
+  variables:
+  - wa
+  - wb
+  when_to_use: Bước đầu phát hiện chênh lệch lương giữa nhóm; sau đó phải hiệu chỉnh theo chức danh/thâm niên/hiệu suất bằng
+    hồi quy ln(lương).
+- id: m06_compa_ratio
+  module: m06
+  name_vi: Compa-ratio
+  name_en: Compa-ratio
+  expression_latex: \text{Compa} = \dfrac{\text{Luong thuc}}{\text{Trung diem khung luong}}
+  expression_python: actual / midpoint
+  excel: =LuongThuc/TrungDiem
+  variables:
+  - actual
+  - midpoint
+  when_to_use: Đánh giá vị trí lương thực so với khung lương; thấp hơn 0,9 hoặc cao hơn 1,1 cần xem xét.
+- id: m06_retention_roi
+  module: m06
+  name_vi: ROI chương trình giữ chân
+  name_en: Retention Program ROI
+  expression_latex: ROI = \dfrac{\text{Loi ich} - \text{Chi phi}}{\text{Chi phi}}, \quad \text{Loi ich} = \Delta L \times
+    C_{leaver}
+  expression_python: (avoided*cost_per_leaver - program_cost) / program_cost * 100
+  excel: =(SoNguoiGiu*ChiPhiNghi-ChiPhiCT)/ChiPhiCT
+  variables:
+  - avoided
+  - cost_per_leaver
+  - program_cost
+  when_to_use: 'Cấp 4 (khuyến nghị): đánh giá chương trình giữ chân có đáng tiền không trước khi nhân rộng.'
+- id: m06_retention_breakeven
+  module: m06
+  name_vi: Điểm hòa vốn chương trình giữ chân
+  name_en: Retention Program Break-even
+  expression_latex: N_{hv} = \dfrac{\text{Chi phi chuong trinh}}{C_{leaver}}
+  expression_python: program_cost / cost_per_leaver
+  excel: =ChiPhiCT/ChiPhiNghi
+  variables:
+  - program_cost
+  - cost_per_leaver
+  when_to_use: 'Phân tích độ nhạy: cần giữ ít nhất bao nhiêu người để không lỗ.'
+- id: m06_retention_payback
+  module: m06
+  name_vi: Thời gian hoàn vốn chương trình giữ chân
+  name_en: Retention Program Payback (months)
+  expression_latex: \text{Payback} = \dfrac{\text{Chi phi}}{\text{Loi ich}/12}
+  expression_python: program_cost / (benefit / 12)
+  excel: =ChiPhiCT/(LoiIch/12)
+  variables:
+  - program_cost
+  - benefit
+  when_to_use: 'Báo cáo CEO: thời gian hoàn vốn của đề xuất.'
+- id: m06_adverse_impact_ratio
+  module: m06
+  name_vi: Tỷ lệ tác động bất lợi (quy tắc 80%)
+  name_en: Adverse Impact Ratio (four-fifths rule)
+  expression_latex: \text{AIR} = \dfrac{\text{Ty le duoc chon nhom yeu the}}{\text{Ty le duoc chon nhom cao nhat}}
+  expression_python: (f_hired / f_apps) / (m_hired / m_apps)
+  excel: =(TuyenNu/HoSoNu)/(TuyenNam/HoSoNam)
+  variables:
+  - f_hired
+  - f_apps
+  - m_hired
+  - m_apps
+  when_to_use: Kiểm tra công bằng (fairness audit) của dữ liệu huấn luyện hoặc kết quả công cụ sàng lọc CV theo giới/tuổi/vùng.
+- id: m06_attrition_savings_cohort
+  module: m06
+  name_vi: Tiết kiệm khi giảm turnover của một nhóm
+  name_en: Savings from Reduced Group Turnover
+  expression_latex: \text{Tiet kiem} = N \times (r_{truoc} - r_{sau}) \times C_{thay\_the}
+  expression_python: n * (r_before - r_after) * cost_replace
+  excel: =N*(TyLeTruoc-TyLeSau)*ChiPhiThayThe
+  variables:
+  - n
+  - r_before
+  - r_after
+  - cost_replace
+  when_to_use: Ước lượng ý nghĩa kinh doanh của can thiệp chất lượng quản lý (kiểu Project Oxygen) hoặc bài tập tính tiết
+    kiệm khi giảm turnover.
+- id: m07_position_score
+  module: m07
+  name_vi: Điểm vị trí then chốt (phân loại A/B/C)
+  name_en: Position Criticality Score
+  expression_latex: \text{Diem vi tri} = S \times V, \quad A \ge 16;\; B \in [9,15];\; C < 9
+  expression_python: S*V
+  excel: =S2*V2 ; =IF(S2*V2>=16,"A",IF(S2*V2>=9,"B","C"))
+  variables:
+  - S
+  - V
+  when_to_use: Bước 2-3 của quy trình 4 bước xác định vị trí then chốt; phân loại A/B/C để phân bổ ngân sách nhân tài.
+- id: m07_position_value_added
+  module: m07
+  name_vi: Giá trị tăng thêm khi nâng chất lượng một vị trí
+  name_en: Value Added of Upgrading a Position
+  expression_latex: \text{Gia tri tang them} = \text{Tam chien luoc} \times (H_{A} - H_{B})
+  expression_python: strategic_scope*(perf_A - perf_B)
+  excel: null
+  variables:
+  - strategic_scope
+  - perf_A
+  - perf_B
+  when_to_use: Giải thích vì sao đầu tư/thù lao không đều giữa các vị trí là hợp lý về kinh tế (logic Huselid, Beatty & Becker
+    2005).
+- id: m07_performance_axis
+  module: m07
+  name_vi: Điểm trục Hiệu suất của 9-box
+  name_en: Performance Axis Score
+  expression_latex: P_{hs} = 0{,}7 \times OKR + 0{,}3 \times HV
+  expression_python: 0.7*OKR + 0.3*HV
+  excel: =0.7*D2+0.3*E2
+  variables:
+  - OKR
+  - HV
+  when_to_use: Chuyển dữ liệu đánh giá hiệu suất thành điểm trục ngang 9-box.
+- id: m07_potential_axis
+  module: m07
+  name_vi: Điểm trục Tiềm năng của 9-box (mô hình 4 thành phần)
+  name_en: Potential Axis Score
+  expression_latex: P_{tn} = 0{,}4 \times LA + 0{,}2 \times A + 0{,}2 \times D + 0{,}2 \times L
+  expression_python: 0.4*LA + 0.2*A + 0.2*D + 0.2*L
+  excel: =0.4*G2+0.2*H2+0.2*I2+0.2*J2
+  variables:
+  - LA
+  - A
+  - D
+  - L
+  when_to_use: Định lượng tiềm năng bằng hành vi quan sát được thay vì cảm tính.
+- id: m07_ninebox_cell
+  module: m07
+  name_vi: Quy điểm tổng hợp thành ô 9-box (1-9)
+  name_en: 9-Box Cell Mapping
+  expression_latex: \text{O} = \text{Muc}(P_{hs}) + 3\,(\text{Muc}(P_{tn}) - 1), \quad \text{Muc} \in \{1,2,3\}
+  expression_python: (1 if hs<3 else 2 if hs<4 else 3) + 3*((1 if pt<3 else 2 if pt<4 else 3)-1)
+  excel: =MATCH(L2,{"Thấp","TB","Cao"},0)+3*(MATCH(M2,{"Thấp","TB","Cao"},0)-1)
+  variables:
+  - hs
+  - pt
+  when_to_use: Tự động hóa việc xếp nhân sự vào ô 9-box từ điểm tổng hợp, tránh chấm cảm tính.
+- id: m07_flight_risk
+  module: m07
+  name_vi: Chỉ số Flight Risk (FR)
+  name_en: Flight Risk Index
+  expression_latex: FR = \dfrac{C + S + E + M}{4}
+  expression_python: (C+S+E+M)/4
+  excel: =AVERAGE(O2:R2)
+  variables:
+  - C
+  - S
+  - E
+  - M
+  when_to_use: 'Ưu tiên nguồn lực giữ chân: ai dễ nghỉ nhất trong nhóm chủ chốt.'
+- id: m07_turnover_probability
+  module: m07
+  name_vi: Xác suất nghỉ việc ước tính trong 12 tháng
+  name_en: Estimated 12-month Turnover Probability
+  expression_latex: p = 0{,}04 + \dfrac{FR - 1}{4} \times 0{,}60
+  expression_python: 0.04 + (FR-1)/4*0.60
+  excel: =0.04+(S2-1)/4*0.6
+  variables:
+  - FR
+  when_to_use: Chuyển FR thành xác suất để nhân với chi phí thay thế ra EL.
+- id: m07_replacement_cost_components
+  module: m07
+  name_vi: Chi phí thay thế theo cấu phần
+  name_en: Replacement Cost by Components
+  expression_latex: C_{thay\ the} = C_{tuyen} + C_{onboard} + C_{trong} + C_{ramp} + C_{tri\ thuc} = \text{Luong nam} \times
+    (r_1+r_2+r_3+r_4+r_5)
+  expression_python: salary*(r_hire + r_onboard + r_vacancy + r_ramp + r_knowledge)
+  excel: null
+  variables:
+  - salary
+  - r_hire
+  - r_onboard
+  - r_vacancy
+  - r_ramp
+  - r_knowledge
+  when_to_use: Khi muốn tính chi tiết chi phí thay thế một vị trí kỹ thuật cao cấp thay vì dùng bội số lương nhanh.
+- id: m07_replacement_cost_multiple
+  module: m07
+  name_vi: Chi phí thay thế theo bội số lương
+  name_en: Replacement Cost by Salary Multiple
+  expression_latex: C_{thay\ the} = \text{Luong nam} \times k
+  expression_python: salary*k
+  excel: =C2*U2
+  variables:
+  - salary
+  - k
+  when_to_use: Ước nhanh chi phí thay thế cho cả nhóm 10-20 nhân sự chủ chốt trên Sheets.
+- id: m07_expected_loss
+  module: m07
+  name_vi: Chi phí kỳ vọng mất người (EL)
+  name_en: Expected Loss from Turnover
+  expression_latex: EL = p \times C_{thay\ the}
+  expression_python: p*replacement_cost
+  excel: =T2*V2
+  variables:
+  - p
+  - replacement_cost
+  when_to_use: Xác định giá trị tối đa nên bỏ ra để giảm rủi ro mất một người; tổng EL cả nhóm cho thấy mức phơi nhiễm.
+- id: m07_retention_saving
+  module: m07
+  name_vi: Tiết kiệm kỳ vọng từ chương trình giữ chân
+  name_en: Expected Retention Saving
+  expression_latex: \text{Tiet kiem} = (p_{truoc} - p_{sau}) \times C_{thay\ the}
+  expression_python: (p_before - p_after)*replacement_cost
+  excel: null
+  variables:
+  - p_before
+  - p_after
+  - replacement_cost
+  when_to_use: Đo lợi ích kỳ vọng của gói giữ chân cho từng người.
+- id: m07_retention_roi
+  module: m07
+  name_vi: ROI chương trình giữ chân
+  name_en: Retention Program ROI
+  expression_latex: ROI = \dfrac{\text{Tiet kiem} - \text{Chi phi}}{\text{Chi phi}} \times 100\%
+  expression_python: (saving - cost)/cost*100
+  excel: =(saving-cost)/cost
+  variables:
+  - saving
+  - cost
+  when_to_use: Quyết định có chi tiền giữ chân từng người hoặc cả chương trình.
+- id: m07_breakeven_efficiency
+  module: m07
+  name_vi: Hiệu quả hòa vốn của chương trình giữ chân
+  name_en: Breakeven Effectiveness
+  expression_latex: \text{Hieu qua hoa von} = \dfrac{\text{Chi phi chuong trinh}}{\text{Tiet kiem ky vong o hieu qua 100\%}}
+  expression_python: cost/saving_full*100
+  excel: null
+  variables:
+  - cost
+  - saving_full
+  when_to_use: 'Kiểm tra độ nhạy: chương trình cần đạt tối thiểu bao nhiêu % hiệu quả giả định để không lỗ.'
+- id: m07_sensitivity_roi
+  module: m07
+  name_vi: ROI theo mức hiệu quả thực đạt được
+  name_en: Sensitivity of ROI to Effectiveness
+  expression_latex: ROI(e) = \dfrac{e \times \text{Tiet kiem} - \text{Chi phi}}{\text{Chi phi}} \times 100\%
+  expression_python: (eff*saving_full - cost)/cost*100
+  excel: null
+  variables:
+  - eff
+  - saving_full
+  - cost
+  when_to_use: Phân tích độ nhạy khi giả định p sau lạc quan.
+- id: m07_hipo_retention
+  module: m07
+  name_vi: Tỷ lệ giữ chân HiPo
+  name_en: HiPo Retention Rate
+  expression_latex: \dfrac{\text{HiPo cuoi ky}}{\text{HiPo dau ky}} \times 100\%
+  expression_python: hipo_end/hipo_start*100
+  excel: null
+  variables:
+  - hipo_end
+  - hipo_start
+  when_to_use: Đo chương trình nhân tài có giữ được người giỏi không.
+- id: m07_internal_fill_rate
+  module: m07
+  name_vi: Tỷ lệ lấp vị trí nội bộ
+  name_en: Internal Fill Rate
+  expression_latex: \dfrac{\text{Vi tri cap cao lap noi bo}}{\text{Tong vi tri cap cao duoc lap}} \times 100\%
+  expression_python: internal/total*100
+  excel: null
+  variables:
+  - internal
+  - total
+  when_to_use: Đo khả năng tự đào tạo nhân tài.
+- id: m07_bench_strength
+  module: m07
+  name_vi: Độ mạnh bench
+  name_en: Bench Strength
+  expression_latex: \dfrac{\text{Vi tri then chot co nguoi ke can san sang ngay}}{\text{Tong vi tri then chot}} \times 100\%
+  expression_python: ready/total*100
+  excel: null
+  variables:
+  - ready
+  - total
+  when_to_use: Đo rủi ro gián đoạn nếu mất người ở vị trí then chốt; liên kết m08.
+- id: m07_promotion_rate
+  module: m07
+  name_vi: Tỷ lệ thăng tiến
+  name_en: Promotion Rate
+  expression_latex: \dfrac{\text{So nguoi thang chuc}}{\text{Nhan su binh quan}} \times 100\%
+  expression_python: promoted/avg_headcount*100
+  excel: null
+  variables:
+  - promoted
+  - avg_headcount
+  when_to_use: Đo cơ hội phát triển trong tổ chức.
+- id: m07_turnover_rate
+  module: m07
+  name_vi: Tỷ lệ nghỉ việc (và nghỉ việc không mong muốn)
+  name_en: Turnover Rate and Regretted Turnover
+  expression_latex: \dfrac{\text{So nghi viec}}{\text{Nhan su binh quan}} \times 100\%
+  expression_python: leavers/avg_headcount*100
+  excel: null
+  variables:
+  - leavers
+  - avg_headcount
+  when_to_use: Đo sức khỏe tổ chức; phân tích riêng nhóm then chốt và regretted turnover.
+- id: m07_enps
+  module: m07
+  name_vi: eNPS
+  name_en: Employee Net Promoter Score
+  expression_latex: eNPS = \%\text{Promoters} - \%\text{Detractors}
+  expression_python: promoters/n*100 - detractors/n*100
+  excel: =COUNTIF(range,">=9")/COUNT(range)*100-COUNTIF(range,"<=6")/COUNT(range)*100
+  variables:
+  - promoters
+  - detractors
+  - n
+  when_to_use: Khảo sát nhanh mức sẵn sàng giới thiệu công ty (thang 0-10), 6-12 tháng/lần.
+- id: m07_cost_per_performance_unit
+  module: m07
+  name_vi: Chi phí trên mỗi đơn vị hiệu suất (logic Netflix)
+  name_en: Cost per Performance Unit
+  expression_latex: \dfrac{\text{Luong nam}}{\text{Hieu suat tuong doi}}
+  expression_python: salary/relative_performance
+  excel: null
+  variables:
+  - salary
+  - relative_performance
+  when_to_use: Giải thích vì sao trả cao cho ít người giỏi có thể rẻ hơn trên mỗi đơn vị đầu ra, chỉ ở vị trí biến thiên hiệu
+    suất lớn.
+- id: m07_forced_ranking_hit_rate
+  module: m07
+  name_vi: Độ chính xác của nhóm 'cuối bảng' khi xếp hạng cứng
+  name_en: Forced Ranking Hit Rate
+  expression_latex: P(T \le q \mid X \le q) = \dfrac{1}{c}\int_{-\infty}^{q}\varphi(t)\,\Phi\!\left(\dfrac{q-\sqrt{r}\,t}{\sqrt{1-r}}\right)dt,
+    \quad X=\sqrt{r}\,T+\sqrt{1-r}\,\varepsilon,\; q=\Phi^{-1}(c)
+  expression_python: '(lambda q: sum(NormalDist().pdf(t)*NormalDist().cdf((q-sqrt(r)*t)/sqrt(1-r)) for t in [-8+(q+8)*i/4000
+    for i in range(4001)])*((q+8)/4000)/cut)(NormalDist().inv_cdf(cut))'
+  excel: null
+  variables:
+  - r
+  - cut
+  when_to_use: Cảnh báo rủi ro loại oan khi cân nhắc forced ranking/rank-and-yank.
+- id: m07_hidden_damage
+  module: m07
+  name_vi: Thiệt hại ẩn của chương trình nhãn HiPo
+  name_en: Hidden Damage of a Flawed HiPo Program
+  expression_latex: \text{Thiet hai an} = N \times (t_{thuc} - t_{co\ so}) \times C_{thay\ the} + n_{fail} \times C_{fail}
+  expression_python: pool*(actual_rate - base_rate)*cost_replace + failed_promotions*cost_failed
+  excel: null
+  variables:
+  - pool
+  - actual_rate
+  - base_rate
+  - cost_replace
+  - failed_promotions
+  - cost_failed
+  when_to_use: Đánh giá lại chương trình nhân tài có công bố danh sách/nhãn cứng.
+- id: m07_hidden_damage_ratio
+  module: m07
+  name_vi: Tỷ lệ thiệt hại ẩn trên chi phí chương trình
+  name_en: Hidden Damage to Program Cost Ratio
+  expression_latex: \dfrac{\text{Thiet hai an}}{\text{Chi phi chuong trinh}}
+  expression_python: damage/program_cost
+  excel: null
+  variables:
+  - damage
+  - program_cost
+  when_to_use: Chứng minh ROI âm nặng của chương trình sai thiết kế.
+- id: m08_criticality_score
+  module: m08
+  name_vi: Điểm mức độ then chốt của vị trí (CS)
+  name_en: Criticality Score
+  expression_latex: CS = I \times D \times R
+  expression_python: I * D * R
+  excel: =I*D*R
+  variables:
+  - I
+  - D
+  - R
+  when_to_use: Ưu tiên vị trí nào cần kế nhiệm (không thể lập kế nhiệm cho mọi vị trí).
+- id: m08_readiness_index
+  module: m08
+  name_vi: Chỉ số sẵn sàng (RI) - có chặn tại 1
+  name_en: Readiness Index
+  expression_latex: RI = \sum_{i=1}^{n} w_i \times \min\!\left(\dfrac{s_i}{r_i},\,1\right)\times 100\%, \qquad \sum w_i =
+    1
+  expression_python: sum(wi*min(si/ri,1) for wi,si,ri in zip(w,s,r))*100
+  excel: '=SUMPRODUCT(B2:B9, MIN(D2:D9/C2:C9,1)) (thực tế: cột E =MIN(D2/C2,1), cột F =B2*E2, RI =SUM(F2:F9))'
+  variables:
+  - w
+  - s
+  - r
+  when_to_use: Chuyển cảm nhận ('anh ấy cũng được') thành điểm so sánh được giữa các ứng viên và theo thời gian (đo lại hằng
+    năm).
+- id: m08_readiness_gap_milestone
+  module: m08
+  name_vi: Cột mốc RI theo năm (kiểm tra điều kiện đi/dừng)
+  name_en: RI milestone check
+  expression_latex: RI_{\text{cuối năm}} \geq RI_{\text{mục tiêu}}\ \Rightarrow\ \text{chuyển bước; ngược lại kích hoạt phương
+    án B}
+  expression_python: sum(wi*min(si/ri,1) for wi,si,ri in zip(w,s,r))*100 >= target
+  excel: null
+  variables:
+  - w
+  - s
+  - r
+  - target
+  when_to_use: 'Đặt cột mốc định lượng cho lộ trình chuyển giao: không chuyển bước theo lịch mà theo năng lực đạt.'
+- id: m08_scr
+  module: m08
+  name_vi: Tỷ lệ bao phủ kế nhiệm (SCR)
+  name_en: Succession Coverage Ratio
+  expression_latex: SCR = \dfrac{N_{\geq 1}}{N}\times 100\%
+  expression_python: N_ge1 / N * 100
+  excel: =COUNTIF(H2:H9,">=1")/COUNTA(A2:A9)
+  variables:
+  - N_ge1
+  - N
+  when_to_use: Trả lời 'có ai chưa?' trong báo cáo bench strength.
+- id: m08_rnr
+  module: m08
+  name_vi: Tỷ lệ sẵn sàng ngay (RNR)
+  name_en: Ready-Now Ratio
+  expression_latex: RNR = \dfrac{N_{RN}}{N}\times 100\%
+  expression_python: N_RN / N * 100
+  excel: =COUNTIF(I2:I9,">=1")/COUNTA(A2:A9)
+  variables:
+  - N_RN
+  - N
+  when_to_use: Trả lời 'có ai dùng ngay được chưa?'.
+- id: m08_bench_strength
+  module: m08
+  name_vi: Độ dày đội dự bị (BS)
+  name_en: Bench Strength
+  expression_latex: BS = \dfrac{N_{RN} + N_{1\text{-}2}}{N}\times 100\%
+  expression_python: (N_RN + N_12) / N * 100
+  excel: null
+  variables:
+  - N_RN
+  - N_12
+  - N
+  when_to_use: Trả lời 'trong 2 năm có đủ nguồn không?'.
+- id: m08_ifr
+  module: m08
+  name_vi: Tỷ lệ lấp vị trí nội bộ (IFR)
+  name_en: Internal Fill Rate
+  expression_latex: IFR = \dfrac{F_{int}}{F_{total}}\times 100\%
+  expression_python: F_int / F_total * 100
+  excel: null
+  variables:
+  - F_int
+  - F_total
+  when_to_use: 'Đo hiệu quả của pipeline: bao nhiêu vị trí được lấp bằng người nội bộ.'
+- id: m08_vacancy_probability
+  module: m08
+  name_vi: Xác suất vị trí bị trống trong t năm
+  name_en: Vacancy Probability
+  expression_latex: P_{vac}(t) = 1 - (1-q)^{t}
+  expression_python: (1 - (1 - q)**t) * 100
+  excel: null
+  variables:
+  - q
+  - t
+  when_to_use: Cho thấy rủi ro tích lũy theo thời gian để biện minh đầu tư phát triển ngay.
+- id: m08_expected_vacancies
+  module: m08
+  name_vi: Số vị trí trống kỳ vọng
+  name_en: Expected Vacancies
+  expression_latex: E[V] = N\times\left[1-(1-q)^{t}\right]
+  expression_python: N * (1 - (1 - q)**t)
+  excel: null
+  variables:
+  - N
+  - q
+  - t
+  when_to_use: So với RNR để thấy bench có đủ phủ số vị trí kỳ vọng trống không.
+- id: m08_cost_of_vacancy
+  module: m08
+  name_vi: Chi phí khoảng trống lãnh đạo
+  name_en: Cost of Vacancy
+  expression_latex: C_{vac} = \dfrac{M}{365}T_{vac}\lambda_v + \dfrac{M}{365}T_{ramp}\lambda_r + c_{hire}P
+  expression_python: M/365*T_vac*lam_v + M/365*T_ramp*lam_r + c_hire*P
+  excel: null
+  variables:
+  - M
+  - T_vac
+  - lam_v
+  - T_ramp
+  - lam_r
+  - c_hire
+  - P
+  when_to_use: Lượng hóa lợi ích của đầu tư kế nhiệm so với chi phí khoảng trống.
+- id: m08_documentation_ratio
+  module: m08
+  name_vi: Tỷ lệ quy trình then chốt đã tài liệu hóa
+  name_en: SOP Documentation Ratio
+  expression_latex: \text{Ti le SOP} = \dfrac{\text{so quy trinh co SOP/video}}{\text{so quy trinh then chot}}
+  expression_python: n_sop / n_critical * 100
+  excel: =SOP/Quy_trinh_then_chot
+  variables:
+  - n_sop
+  - n_critical
+  when_to_use: Theo dõi tiến độ chuyển giao tri thức ngầm (kèm số giờ kèm cặp thực tế).
+- id: m08_normalized_ebitda
+  module: m08
+  name_vi: EBITDA chuẩn hóa theo lương CEO thị trường
+  name_en: Normalized EBITDA
+  expression_latex: EBITDA_{norm} = EBITDA - (L_{market} - L_{owner})
+  expression_python: EBITDA - (L_market - L_owner)
+  excel: null
+  variables:
+  - EBITDA
+  - L_market
+  - L_owner
+  when_to_use: Trước khi định giá doanh nghiệp gia đình (cũng tách chi phí cá nhân lẫn trong công ty).
+- id: m08_ev_multiple_equity
+  module: m08
+  name_vi: Định giá nhanh theo bội số EV/EBITDA và vốn chủ sở hữu
+  name_en: EV multiple and equity value
+  expression_latex: EV = k\times EBITDA_{norm};\quad E = EV - \text{Net Debt}
+  expression_python: k * EBITDA_norm - net_debt
+  excel: null
+  variables:
+  - k
+  - EBITDA_norm
+  - net_debt
+  when_to_use: Định giá nhanh phần vốn khi chuyển giao; chi tiết xem 10-corporate-valuation.
+- id: m08_gordon_dcf
+  module: m08
+  name_vi: DCF rút gọn (giá trị vĩnh viễn tăng trưởng đều)
+  name_en: Simplified perpetuity-growth DCF
+  expression_latex: EV = \dfrac{FCF_0\times(1+g)}{WACC-g}
+  expression_python: FCF0*(1+g)/(WACC-g) - net_debt
+  excel: null
+  variables:
+  - FCF0
+  - g
+  - WACC
+  - net_debt
+  when_to_use: Phương pháp thứ hai để kiểm chéo giá trị vốn chủ sở hữu.
+- id: m08_minority_discount
+  module: m08
+  name_vi: Giá trị phần vốn thiểu số sau chiết khấu thiếu thanh khoản
+  name_en: Minority / marketability discount
+  expression_latex: V_{stake} = s\times V_0\times(1-d)
+  expression_python: s * V0 * (1 - d)
+  excel: null
+  variables:
+  - s
+  - V0
+  - d
+  when_to_use: Định giá phần của người không điều hành nếu bán cho bên thứ ba.
+- id: m08_scenario_value
+  module: m08
+  name_vi: Giá trị vốn sau 5 năm theo kịch bản và giá trị kỳ vọng
+  name_en: Scenario value and expected value
+  expression_latex: V_5 = V_0(1+g)^5;\quad E[V_5] = \sum_k p_k V_{5,k}
+  expression_python: sum(pk * V0 * (1 + gk)**5 for pk, gk in zip(p, g))
+  excel: null
+  variables:
+  - V0
+  - p
+  - g
+  when_to_use: So sánh phương án giao con / thuê CEO ngoài / bán bằng giá trị kỳ vọng ròng (sau chi phí chuyển giao).
+- id: m08_sale_net_proceeds
+  module: m08
+  name_vi: Tiền ròng khi bán doanh nghiệp ngay (phương án C)
+  name_en: Net sale proceeds
+  expression_latex: N_{sale} = V_0(1-f) - \tau\,(V_0 - B)
+  expression_python: V0*(1 - f) - tau*(V0 - B)
+  excel: null
+  variables:
+  - V0
+  - f
+  - tau
+  - B
+  when_to_use: So sánh phương án bán với giao con/thuê CEO.
+- id: m08_pmt_annuity
+  module: m08
+  name_vi: Trả góp đều phần vốn chuyển nhượng (vendor note)
+  name_en: Annuity payment (PMT)
+  expression_latex: PMT = \dfrac{L\times r}{1-(1+r)^{-n}}
+  expression_python: L*r/(1 - (1 + r)**(-n))
+  excel: =PMT(r, n, -L)
+  variables:
+  - L
+  - r
+  - n
+  when_to_use: Thiết kế thanh toán khi người kế nhiệm không đủ tiền mặt mua phần vốn.
+- id: m08_payment_capacity
+  module: m08
+  name_vi: Khả năng chi trả của người kế nhiệm
+  name_en: Payment capacity
+  expression_latex: Cap_t = own_t\times payout\times NI_t + sav\times Salary_t - Obligation_t
+  expression_python: own*payout*NI + sav*salary - obligation
+  excel: null
+  variables:
+  - own
+  - payout
+  - NI
+  - sav
+  - salary
+  - obligation
+  when_to_use: Kiểm tra tính khả thi của lịch chuyển nhượng và làm stress test (NI thấp hơn 20%).
+- id: m08_transfer_tax_estimate
+  module: m08
+  name_vi: Ước tính thuế chuyển nhượng vốn mỗi tranche (minh họa)
+  name_en: Capital transfer tax estimate
+  expression_latex: Tax = \tau\times(P_{sale} - B_{stake})
+  expression_python: tau * (price - basis)
+  excel: null
+  variables:
+  - tau
+  - price
+  - basis
+  when_to_use: Ước tính gánh nặng thuế khi lập lịch bán các tranche; không thay tư vấn thuế.
+- id: m08_cagr
+  module: m08
+  name_vi: Tốc độ tăng trưởng kép (CAGR)
+  name_en: Compound Annual Growth Rate
+  expression_latex: CAGR = \left(\dfrac{V_{end}}{V_{start}}\right)^{1/T} - 1
+  expression_python: (V_end / V_start)**(1 / T) - 1
+  excel: null
+  variables:
+  - V_end
+  - V_start
+  - T
+  when_to_use: Mô tả định lượng thay đổi sau kế nhiệm (case Apple, Microsoft).
+- id: m09_evp_gap_index
+  module: m09
+  name_vi: Chỉ số khoảng cách EVP (EVP Gap Index)
+  name_en: EVP Gap Index
+  expression_latex: \text{Gap}_i = P_i - E_i, \qquad \text{EVP Gap Index} = \sum_{i=1}^{5} w_i \cdot \text{Gap}_i
+  expression_python: sum(wi*(pi-ei) for wi, pi, ei in zip(w, P, E))
+  excel: =SUMPRODUCT(D2:D6, B2:B6-C2:C6)
+  variables:
+  - P
+  - E
+  - w
+  when_to_use: Biến cảm giác 'hình như chưa khớp' thành con số để biết nhóm giá trị nào lệch nhiều nhất và ưu tiên sửa trước
+    khi chi thêm tiền quảng bá.
+- id: m09_candidate_nps_enps
+  module: m09
+  name_vi: NPS ứng viên và eNPS (Employee Net Promoter Score)
+  name_en: Candidate NPS / eNPS
+  expression_latex: \text{NPS} = \%\text{Promoters (9-10)} - \%\text{Detractors (0-6)} = \dfrac{n_{pro} - n_{det}}{n_{total}}
+    \times 100
+  expression_python: (promoters - detractors) / total * 100
+  excel: =(COUNTIF(score,">=9")-COUNTIF(score,"<=6"))/COUNT(score)*100
+  variables:
+  - promoters
+  - detractors
+  - total
+  when_to_use: 'Đo mức sẵn sàng giới thiệu: eNPS cho nhân viên hiện tại (tầng 6 phễu), Candidate NPS cho ứng viên sau phỏng
+    vấn kể cả người bị từ chối.'
+- id: m09_cost_per_hire
+  module: m09
+  name_vi: Chi phí mỗi lượt tuyển (Cost-per-hire, CPH)
+  name_en: Cost per Hire
+  expression_latex: \text{CPH} = \dfrac{\text{Chi phi ben ngoai} + \text{Chi phi noi bo}}{\text{So luot tuyen (hires)}}
+  expression_python: (external_cost + internal_cost) / hires
+  excel: =(ExternalCost+InternalCost)/Hires
+  variables:
+  - external_cost
+  - internal_cost
+  - hires
+  when_to_use: So sánh hiệu quả chi phí giữa các kênh và giữa các kỳ; làm đầu vào cho tính ROI.
+- id: m09_offer_acceptance_rate
+  module: m09
+  name_vi: Tỷ lệ chấp nhận offer (OAR)
+  name_en: Offer Acceptance Rate
+  expression_latex: \text{OAR} = \dfrac{\text{Offer chap nhan}}{\text{Offer da gui}} \times 100\%
+  expression_python: accepted / offers_sent * 100
+  excel: =Accepted/Offers
+  variables:
+  - accepted
+  - offers_sent
+  when_to_use: Đánh giá sức hút thực sự của thương hiệu cộng gói đãi ngộ ở bước cuối phễu.
+- id: m09_career_page_conversion
+  module: m09
+  name_vi: Tỷ lệ chuyển đổi trang tuyển dụng
+  name_en: Career Page Conversion
+  expression_latex: \text{Career page conversion} = \dfrac{\text{So ho so nop}}{\text{So luot truy cap trang tuyen dung}}
+  expression_python: applications / visits
+  excel: =Applications/Visits
+  variables:
+  - applications
+  - visits
+  when_to_use: 'Đo tầng Quan tâm: trang có thuyết phục không; theo dõi hằng tuần.'
+- id: m09_application_to_hire
+  module: m09
+  name_vi: Tỷ lệ hồ sơ trên số tuyển (Application-to-hire)
+  name_en: Application-to-hire Rate
+  expression_latex: \text{Application-to-hire} = \dfrac{\text{So nguoi duoc tuyen}}{\text{So ho so nhan duoc}}
+  expression_python: hires / applications
+  excel: =Hires/Applications
+  variables:
+  - hires
+  - applications
+  when_to_use: 'Đo tầng Ứng tuyển: chất lượng/độ chọn lọc của dòng hồ sơ.'
+- id: m09_referral_rate
+  module: m09
+  name_vi: Tỷ lệ tuyển qua giới thiệu
+  name_en: Referral Rate
+  expression_latex: \text{Referral rate} = \dfrac{\text{Hire tu gioi thieu}}{\text{Tong so hire}}
+  expression_python: referral_hires / total_hires
+  excel: =ReferralHires/Hires
+  variables:
+  - referral_hires
+  - total_hires
+  when_to_use: Đo mức độ ủng hộ nội bộ (tầng 6) và tỷ trọng kênh rẻ, chất lượng.
+- id: m09_retention_rate
+  module: m09
+  name_vi: Tỷ lệ giữ chân 12 tháng (hoặc 90 ngày)
+  name_en: Retention Rate
+  expression_latex: \text{Retention} = \dfrac{\text{So nguoi con lam sau 12 thang}}{\text{So nguoi vao}}
+  expression_python: still_employed / hired
+  excel: =StillEmployed90/Hired
+  variables:
+  - still_employed
+  - hired
+  when_to_use: Kiểm tra lời hứa EVP có được giữ không, theo dõi nhóm mới vào.
+- id: m09_cost_per_hire_by_channel
+  module: m09
+  name_vi: Chi phí ngoài mỗi hire theo kênh
+  name_en: External Cost per Hire by Channel
+  expression_latex: \text{Chi phi/hire}_{k} = \dfrac{\text{Chi phi ngoai kenh } k}{\text{Hire kenh } k}
+  expression_python: channel_cost / channel_hires
+  excel: =ChannelCost/ChannelHires
+  variables:
+  - channel_cost
+  - channel_hires
+  when_to_use: Quyết định dịch chuyển hire từ kênh thuê (agency) sang kênh sở hữu và giới thiệu.
+- id: m09_replacement_cost
+  module: m09
+  name_vi: Chi phí thay thế một người nghỉ
+  name_en: Replacement Cost per Leaver
+  expression_latex: C_{thay} = \text{CPH} + \text{Dao tao va hoa nhap} + \text{Mat nang suat ban dau}
+  expression_python: cph + training + productivity_loss
+  excel: null
+  variables:
+  - cph
+  - training
+  - productivity_loss
+  when_to_use: Quy đổi mỗi người nghỉ ra tiền để tính tiết kiệm giữ chân và chi phí của EVP Gap.
+- id: m09_retention_saving
+  module: m09
+  name_vi: Tiết kiệm do giảm nghỉ việc
+  name_en: Turnover Saving
+  expression_latex: (T_{cu} - T_{moi}) \times N \times C_{thay}
+  expression_python: (T_old - T_new) * N * C_replace
+  excel: null
+  variables:
+  - T_old
+  - T_new
+  - N
+  - C_replace
+  when_to_use: Tính thành phần lợi ích giữ chân trong ROI employer brand.
+- id: m09_hiring_cost_saving
+  module: m09
+  name_vi: Tiết kiệm chi phí tuyển
+  name_en: Recruiting Cost Saving
+  expression_latex: \text{CPH}_{cu} \times H_{moi} - \text{Chi phi tuyen thuc te}
+  expression_python: cph_old * hires_new - actual_cost
+  excel: null
+  variables:
+  - cph_old
+  - hires_new
+  - actual_cost
+  when_to_use: 'Tính thành phần tiết kiệm tuyển trong ROI: chi phí nếu vẫn theo CPH cũ trừ chi phí thực tế.'
+- id: m09_vacancy_cost_saving
+  module: m09
+  name_vi: Tiết kiệm do rút ngắn vị trí trống
+  name_en: Vacancy Cost Saving
+  expression_latex: \Delta D \times G \times H
+  expression_python: delta_days * daily_loss * hires
+  excel: null
+  variables:
+  - delta_days
+  - daily_loss
+  - hires
+  when_to_use: 'Lợi ích thứ ba của employer brand: lấp vị trí nhanh hơn làm giảm mất doanh thu/năng suất.'
+- id: m09_eb_roi
+  module: m09
+  name_vi: ROI thương hiệu nhà tuyển dụng theo mức quy kết
+  name_en: Employer Brand ROI with Attribution
+  expression_latex: \text{ROI}_{EB} = \dfrac{\text{Loi ich} \times a - \text{Dau tu}}{\text{Dau tu}} \times 100\%
+  expression_python: (benefit * attribution - investment) / investment * 100
+  excel: =((B2+B3)*B4-B1)/B1
+  variables:
+  - benefit
+  - attribution
+  - investment
+  when_to_use: Trả lời ban giám đốc 'bỏ tiền ra thu về gì'; luôn tính 100%, 75%, 50% và mức hòa vốn.
+- id: m09_breakeven_attribution
+  module: m09
+  name_vi: Mức quy kết hòa vốn
+  name_en: Breakeven Attribution
+  expression_latex: a^{*} = \dfrac{\text{Dau tu}}{\text{Loi ich}}
+  expression_python: investment / benefit
+  excel: null
+  variables:
+  - investment
+  - benefit
+  when_to_use: Cho ban giám đốc biết tối thiểu bao nhiêu phần trăm cải thiện phải do employer branding thì dự án hòa vốn.
+- id: m09_funnel_stage_pass_rate
+  module: m09
+  name_vi: Tỷ lệ qua từng bước phễu tuyển dụng
+  name_en: Funnel Stage Pass Rate
+  expression_latex: \text{Pass}_{k} = \dfrac{N_{k}}{N_{k-1}}
+  expression_python: n_k / n_prev
+  excel: null
+  variables:
+  - n_k
+  - n_prev
+  when_to_use: Tìm mắt xích rò rỉ trong phễu hồ sơ, sàng lọc, phỏng vấn, offer, hire.

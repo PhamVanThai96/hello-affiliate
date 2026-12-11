@@ -6,6 +6,7 @@ cli.py - Giao diện dòng lệnh cho agent (Investor) gọi công cụ phân t�
   python3 dev/cli.py HPG.VN --period 12mo --out /tmp/out
   python3 dev/cli.py MSN.VN --no-chart           # chỉ số liệu, không vẽ
   python3 dev/cli.py MSN.VN --as-of 2025-05-29   # phân tích tại một ngày trong quá khứ (chỉ dùng dữ liệu <= ngày đó)
+  python3 dev/cli.py MSN.VN --valuation          # bảng giá định giá theo các phương pháp (số chưa chắc chắn: cờ uncertain)
   python3 dev/cli.py MSN.VN --fundamentals       # snapshot cơ bản từ yfinance (giá, số cổ phiếu, P/E, P/B, EPS, BVPS, beta, nợ, thiểu số) để định giá
 
 Đầu ra JSON: ticker, as_of, close, trend_state, outlook (thiên hướng + xác suất đã hiệu chuẩn + vùng biến động),
@@ -32,6 +33,8 @@ VALIDATION = {
     "candles": "Mẫu hình nến đảo chiều KHÔNG có giá trị dự báo 10 phiên (đã kiểm chứng ngoài mẫu); chỉ mang tính mô tả.",
     "boxes": "Mua gần đáy hộp tích lũy: kém nền ~0,8-1,1%/10 phiên (đã kiểm chứng); breakout + khối lượng >=2x: nhỉnh hơn nền nhẹ.",
     "support_resistance": "Vùng hỗ trợ từng đảo chiều >=3 lần KHÔNG giữ giá tốt hơn mức ngẫu nhiên (đã kiểm chứng).",
+    "valuation": "Giá định giá theo P/E, P/B-ROE, Graham, DDM, EV/EBITDA, DCF từ số liệu yfinance; tham số (rf, ERP, g, bội số) là GIẢ ĐỊNH MINH HOẠ. Mức giá có cờ uncertain=true là chưa chắc chắn (phải hiển thị đậm đỏ), không phải khuyến nghị.",
+    "technical_view": "Phân tích cấu trúc: 6 yếu tố bỏ phiếu (MA, đỉnh/đáy, đà, Value Area, RSI, khối lượng) + kịch bản có điều kiện + mức vô hiệu. Là MÔ TẢ hiện trạng, chưa kiểm chứng khả năng dự báo hướng (hướng 10 phiên ~52%).",
     "rule_filter": "Nhãn MUA (bộ lọc luật, đã bỏ nhánh mua đáy hộp): tăng 10 phiên ~61%, +1,3% (nền ~+0,7%), mô phỏng giao dịch +0,7%/lệnh trước phí, mẫu dồn cụm nên chưa kết luận chắc; BÁN/THEO DÕI không hơn nền.",
     "value_area": "Giá đóng cửa trên VAH 60 phiên: tăng sau 10 phiên ~55-56% (nền ~51-53%); dưới VAL: không có lợi thế.",
 }
@@ -90,6 +93,10 @@ def analyze(ticker, period="12mo", out_dir=None, chart=True, as_of=None):
         value_area = {"window": 60, "poc": vp["poc"], "vah": vp["vah"], "val": vp["val"], "position": pos}
     except Exception as e:  # noqa: BLE001
         value_area = {"error": str(e)}
+    try:
+        val = valuation(ticker) if as_of is None else None   # định giá chỉ có nghĩa với dữ liệu hiện tại
+    except Exception as e:  # noqa: BLE001
+        val = {"error": str(e)}
     payload = {
         "ticker": ticker, "as_of": str(d["Date"].iloc[-1].date()), "close": float(d["Close"].iloc[-1]), "bars": len(d),
         "trend_state": outlook.get("trend_state") if isinstance(outlook, dict) else None, "outlook": outlook,
@@ -100,7 +107,7 @@ def analyze(ticker, period="12mo", out_dir=None, chart=True, as_of=None):
         "patterns_info_only": patterns[-5:],
         "rule_filter": {"label": rec.get("action"), "reasons": rec.get("reasons"), "note": "Nhãn luật chưa chứng minh khả năng dự báo."},
         "indicators": {"rsi14": rec.get("rsi"), "mfi14": rec.get("mfi"), "vol_ratio": rec.get("vol_ratio"), "long_term": rec.get("long_term_trend")},
-        "chart_path": res["chart_path"] if res else None, "validation": VALIDATION, "disclaimer": DISCLAIMER,
+        "valuation": val, "technical_view": (res["recommendation"].get("tech_view") if res else None), "chart_path": res["chart_path"] if res else None, "validation": VALIDATION, "disclaimer": DISCLAIMER,
     }
     return _clean(payload)
 
@@ -146,6 +153,22 @@ def fundamentals(ticker):
     return _clean(out)
 
 
+def valuation(ticker):
+    """Giá định giá theo nhiều phương pháp từ số liệu yfinance (xem valuation.py); số chưa chắc chắn có cờ uncertain."""
+    import yfinance as yf
+    import valuation as vl
+    f = fundamentals(ticker)
+    try:
+        info = yf.Ticker(ticker).info or {}
+    except Exception:  # noqa: BLE001
+        info = {}
+    import vietstock as vsm
+    vs = vsm.fetch(ticker)
+    v = vl.compute(f, info, vs)
+    v["fundamentals"] = {k: f.get(k) for k in ("price", "shares_outstanding_m", "eps_ttm", "bvps", "pe_ttm", "pb", "roe", "beta", "market_cap_bn")}
+    return _clean(v)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("ticker")
@@ -154,7 +177,11 @@ if __name__ == "__main__":
     ap.add_argument("--no-chart", action="store_true")
     ap.add_argument("--as-of", default=None)
     ap.add_argument("--fundamentals", action="store_true")
+    ap.add_argument("--valuation", action="store_true")
     a = ap.parse_args()
+    if a.valuation:
+        print(json.dumps(valuation(a.ticker), ensure_ascii=False, indent=1, default=str))
+        sys.exit(0)
     if a.fundamentals:
         print(json.dumps(fundamentals(a.ticker), ensure_ascii=False, indent=1, default=str))
         sys.exit(0)

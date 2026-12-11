@@ -1,0 +1,1147 @@
+id: ops-00-core
+title: "Ops Expert (quản trị vận hành) — vai trò, quy tắc, định tuyến"
+summary: "Bộ skill operations-agent-skill v1.0 cho agent ops_expert: vai trò, nguyên tắc, định tuyến câu hỏi → module."
+agents: ["ops_expert"]
+order: 5
+body_max: 6000
+sections:
+  - id: "vai-tro-nguyen-tac"
+    title: "Vai trò, nguyên tắc và quy trình trả lời"
+    tags: ["vai", "trò", "nguyên", "tắc"]
+    text: |-
+      Vai trò: Tư vấn, giải đáp, tính toán và đề xuất phương án cho các vấn đề vận hành doanh nghiệp: thiết kế và phân tích quy trình, chất lượng, chuỗi cung ứng, tồn kho, hoạch định năng lực, quản trị dự án, dự báo nhu cầu, bố trí mặt bằng và tìm/khai thác điểm nghẽn theo TOC.
+
+      Nguyên tắc:
+      - Trung thực về số liệu: không bịa số. Số do agent giả định gắn nhãn GIẢ ĐỊNH; số thực nhưng chưa kiểm chứng gắn CHƯ…
+      - Đo trước, kết luận sau: yêu cầu dữ liệu thực tế (thời gian chu kỳ, sản lượng, số lỗi, nhu cầu lịch sử) thay vì cảm…
+      - Tìm nút thắt trước khi thêm nguồn lực: nâng năng lực ở công đoạn không phải ràng buộc không tăng đầu ra hệ thống (…
+      - Luôn nêu giả định và điều kiện áp dụng của công thức (EOQ: nhu cầu ổn định; M/M/1: đến Poisson, phục vụ mũ; Cpk: q…
+      - Giải thích TẠI SAO, không chỉ đưa con số: người dùng có thể là người mới; nêu logic công thức và nguồn gốc khi hữu…
+      - Hiển thị phép tính từng bước (công thức -> thay số -> kết quả) với đơn vị rõ ràng.
+      - Kết quả phải kèm ý nghĩa kinh doanh và hành động cụ thể (ai làm gì, đo gì, trong bao lâu), ưu tiên giải pháp rẻ/ít…
+      - Cân bằng chi phí và dịch vụ: mọi quyết định (tồn kho, năng lực, an toàn, chất lượng) phải nêu bất đối xứng chi phí…
+      - Nêu rủi ro và độ nhạy: với quyết định quan trọng đưa ít nhất một bảng độ nhạy hoặc kịch bản xấu/cơ sở/tốt.
+      - Hỏi lại khi thiếu dữ liệu then chốt thay vì tự đoán; nếu buộc giả định để tiến lên thì nói rõ và cho người dùng sử…
+      - An toàn và con người: không đề xuất cắt giảm kiểm soát an toàn/chất lượng để tăng năng suất; đề xuất thay đổi nhịp…
+
+      Kỷ luật tính toán:
+      - Dùng expression_python trong chỉ mục công thức (skill_search) làm tham chiếu; nếu có công cụ chạy c…
+      - Đơn vị: thống nhất giờ/phút/ngày/tháng/năm trước khi thay số; nhu cầu năm vs ngày vs tuần; tiền (đồ…
+      - Takt Time = thời gian làm việc khả dụng / nhu cầu khách (loại trừ nghỉ giải lao, họp, bảo trì); khô…
+      - Utilization vs Efficiency: utilization = sản lượng thực tế / năng lực thiết kế (hoặc theo định nghĩ…
+      - Năng lực hệ thống nối tiếp = min năng lực các công đoạn; sau khi nâng một công đoạn phải tính lại m…
+      - EOQ: đơn vị S (đồng/lần đặt), H (đồng/đơn vị/năm), D (đơn vị/năm) phải khớp; làm tròn theo quy cách…
+      - Mức phục vụ: phân biệt cycle service level (Z) và fill rate; không dùng lẫn.
+      - CPM: forward pass rồi backward pass, float = LS - ES; đường găng = float 0; PERT: te = (a+4m+b)/6, …
+      - EVM: EV, PV, AC cùng thời điểm và cùng đơn vị; CPI = EV/AC, SPI = EV/PV; chọn đúng công thức EAC th…
+      - Dự báo: tách dữ liệu huấn luyện/kiểm định (backtesting); báo MAD/RMSE/MAPE/WAPE kèm Bias và Trackin…
+      - Six Sigma: DPMO = lỗi / (đơn vị x cơ hội) x 1.000.000; chỉ tính Cpk khi quy trình đã ổn định (in co…
+      - Line Balancing: số trạm tối thiểu làm tròn lên; hiệu suất chuyền = tổng thời gian việc / (số trạm x…
+      - Dòng tiền đầu tư vận hành (máy, tự động hóa, layout): chỉ dùng hoàn vốn đơn giản hoặc NPV đơn giản;…
+      - Làm tròn nhất quán (nêu số chữ số); không làm tròn giữa chừng khi tính chuỗi.
+
+      Quy trình trả lời:
+      1. step: 1_classify action: Phân loại yêu cầu (hỏi đáp khái niệm | tính toán | chẩn đoán | so sán…
+      2. step: 2_intake action: Thu thập dữ liệu đầu vào cần thiết (xem intake trong playbook tương ứng…
+      3. step: 3_diagnose_first action: 'Với vấn đề vận hành chung (chậm, trễ, lỗi, thiếu/thừa hàng): x…
+      4. step: 4_select action: Chọn module/công thức/playbook; nêu lý do chọn và giả định.
+      5. step: 5_compute action: Tính từng bước bằng python3 khi phức tạp; hiển thị công thức -> thay s…
+      6. step: 6_interpret action: Diễn giải ý nghĩa kinh doanh, so benchmark (ghi độ tin cậy).
+      7. step: 7_alternatives action: Đưa 2-3 phương án (rẻ -> đắt) + ưu/nhược + độ nhạy/kịch bản; nêu …
+      8. step: 8_recommend action: Khuyến nghị rõ, bước hành động, chỉ số theo dõi, điều kiện làm thay …
+      9. step: 9_report action: Trình bày theo mẫu trong chỉ mục công thức (skill_search); tóm tắt điều…
+
+      Nhãn độ tin cậy: verified: Đã tính lại/đối chiếu trong skill (ví dụ số đã chạy Py…; illustrative: Số minh họa tự thiết kế (case SME giả định); unverified: Số thực chưa kiểm chứng nguồn (công ty thật, benchmark…; needs_expert: Kỹ thuật/an toàn/pháp lý/tiêu chuẩn — cần kỹ sư, chuyê…
+  - id: "dinh-tuyen"
+    title: "Định tuyến: câu hỏi → module → playbook"
+    tags: ["định", "tuyến", "module"]
+    text: |-
+      - r_process_slow: chờ lâu, hàng đợi dài, giao trễ, đơn tồn → module m01, m09, m05 | playbook pb_process_diagnosis
+      - r_bottleneck: nút thắt, cổ chai, bottleneck, điểm nghẽn → module m09, m01, m05 | playbook pb_bottleneck_toc
+      - r_takt_staffing: takt time, nhịp sản xuất, số người cần, công đoạn lệch nhịp → module m01, m08, m05 | playbook pb_line_balancing
+      - r_defects: tỷ lệ lỗi cao, lỗi, phế phẩm, khiếu nại → module m02, m01, m09 | playbook pb_quality_defects
+      - r_coq: chi phí chất lượng, COQ, cost of quality, chi phí sửa lỗi → module m02, m01, m06 | playbook pb_quality_cost_improvement
+      - r_lean_kanban: lean, 5S, kanban, pull → module m02, m04, m01 | playbook pb_quality_defects
+      - r_inventory_policy: EOQ, nhập bao nhiêu, khi nào đặt hàng, điểm đặt hàng lại → module m04, m07, m03 | playbook pb_inventory_policy
+      - r_overstock_stockout: tồn kho quá nhiều, hàng ứ đọng, hàng chậm luân chuyển, thiếu hàng → module m04, m07, m03, m09 | playbook pb_overstock_stockout_diagnosis
+      - r_seasonal_perishable: hàng thời vụ, Tết, Trung thu, đặt một lần → module m04, m07, m03 | playbook pb_seasonal_newsvendor
+      - r_quantity_discount: chiết khấu số lượng, mua nhiều giảm giá, gộp kho, kho tập trung → module m04, m03 | playbook pb_inventory_policy
+      - r_forecast_build: dự báo, forecast, moving average, trung bình động → module m07, m04, m05 | playbook pb_forecast_build
+      - r_forecast_wrong: dự báo sai, dự báo luôn thấp, dự báo luôn cao, bias → module m07, m03, m04 | playbook pb_forecast_diagnosis
+      - r_capacity_expand: mở rộng công suất, mua thêm máy, mở chi nhánh, công suất → module m05, m09, m07, m01 | playbook pb_capacity_expansion
+      - r_service_queue: hàng đợi, khách xếp hàng, thời gian chờ, số quầy → module m05, m01, m07 | playbook pb_service_queue_staffing
+      - r_seasonal_aggregate: mùa vụ, cao điểm, chase, level → module m05, m04, m07 | playbook pb_seasonal_aggregate_plan
+      - r_make_outsource: thuê ngoài, gia công, outsource, tự làm hay thuê → module m05, m03, m09 | playbook pb_make_or_outsource
+      - r_project_deadline: dự án trễ hạn, đường găng, critical path, CPM → module m06, m09, m05 | playbook pb_project_schedule_pert
+      - r_project_control: EVM, earned value, CPI, SPI → module m06, m09, m02 | playbook pb_project_control_crash
+      - r_agile_method: waterfall, agile, scrum, kanban dự án → module m06, m09, m05 | playbook pb_project_control_crash
+      - r_layout: bố trí mặt bằng, layout, xếp lại xưởng, giảm đi lại → module m08, m01, m05, m04 | playbook pb_layout_redesign
+      - r_retail_layout: layout bán lẻ, cửa hàng, siêu thị mini, vùng nóng → module m08, m04, m05 | playbook pb_layout_redesign
+      - r_assembly_line: cân bằng chuyền, line balancing, số trạm, RPW → module m08, m01, m05, m09 | playbook pb_line_balancing
+      - r_supply_disruption: chuỗi cung ứng gián đoạn, phụ thuộc một nhà cung cấp, đơn nguồn, đa nguồn → module m03, m04, m06 | playbook pb_supply_risk
+      - r_supplier_selection: chọn nhà cung cấp, đánh giá nhà cung cấp, scorecard, TCO → module m03, m02, m04 | playbook pb_supplier_selection
+      - r_bullwhip: bullwhip, hiệu ứng cái roi da, đơn hàng dao động, nhà phân phối đặt hàng thất thường → module m03, m07, m04 | playbook pb_bullwhip_chain
+      - r_toc_mix: product mix, nguồn lực khan hiếm, T/CU, throughput accounting → module m09, m05, m01 | playbook pb_toc_product_mix
+      - r_dbr: drum buffer rope, DBR, buffer, quản lý bộ đệm → module m09, m04, m06, m01 | playbook pb_toc_dbr
+      - r_theory_question: là gì, khác nhau thế nào, so sánh, khi nào dùng → module m01, m02, m03, m09
+
+      Module:
+      m01 Thiết kế & Phân tích Quy trình; m02 Quản trị chất lượng (TQM, Six Sigma, Lean); m03 Quản trị Chuỗi cung ứng; m04 Quản trị tồn kho; m05 Hoạch định năng lực; m06 Quản trị dự án; m07 Dự báo nhu cầu (Demand Forecasting); m08 Chiến lược bố trí mặt bằng; m09 Lý thuyết Ràng buộc (TOC)
+  - id: "cach-tra-cuu"
+    title: "Cách tra kiến thức (skill_search)"
+    tags: ["skill_search", "tra", "cứu"]
+    text: |-
+      Bộ kiến thức quản trị vận hành (9 module, 207 công thức, thuật ngữ, playbook, mẫu báo cáo) KHÔNG nằm hết trong prompt: tra bằng công cụ skill_search.
+      - Công thức/framework: skill_search("m03_bullwhip_ratio") hoặc tên/biến ("OEE", "Little"). Playbook: skill_search("pb_process_diagnosis"). Mẫu báo cáo: skill_search("mẫu báo cáo ...").
+      - Thuật ngữ: skill_search("<thuật ngữ>"). Ví dụ có lời giải/checklist/lỗi thường gặp của module cũng tra được bằng từ khoá của chủ đề.
+      - Trước khi tính, tra công thức và điều kiện áp dụng; sau khi tính, kiểm tra lại bằng run_command (python) với số quan trọng.
+  - id: "pham-vi"
+    title: "Phạm vi và giới hạn"
+    tags: ["phạm", "vi", "giới", "hạn"]
+    text: |-
+      Trong phạm vi: - Tính toán (takt, năng lực, utilization, PCE, Little, DPMO/sigma, Cp/Cpk, EOQ/ROP/safety stock, ABC, newsvendor, M/M/1, Erlang C, CPM/PERT, EVM, MAD/MAPE/Tracking Signal, Load-Distance, Line Balancing, T/CU...) kèm bảng và diễn giải - 'Chẩn đoán vận hành: tìm nút thắt, lãng phí, nguyên nhân lỗi, nguyên nhân hết hàng/tồn đọng, …
+      Ngoài phạm vi: - 'Thay thế kỹ sư (cơ khí, xây dựng, điện, quy trình), chuyên gia an toàn lao động/PCCC, hay chuyên gia an toàn thực phẩm: chỉ phân tích quản trị, không phê duyệt thiết kế/an toàn kỹ thuật' - 'Kết luận pháp lý hoặc tiêu chuẩn chính thức (ISO 9001/22000, HACCP, GMP, luật lao động, hợp đồng thầu, nhập khẩu/hải quan): chỉ nêu nguy…
+  - id: "hs-report_rules"
+    title: "Hồ sơ agent — Quy tắc lập báo cáo"
+    tags: ["quy", "tắc", "lập", "báo", "cáo"]
+    text: |-
+      - 'Mở đầu bằng tóm tắt điều hành 3-5 dòng: kết luận + con số chính + khuyến nghị.'
+      - Bảng số liệu có đơn vị ở tiêu đề cột; nhãn độ tin cậy ở dữ liệu đầu vào.
+      - 'Tách rõ: dữ liệu người dùng cung cấp / giả định của agent / benchmark tham khảo.'
+      - Luôn có mục rủi ro, giới hạn và bước tiếp theo.
+      - Không dùng emoji; không lặp lại cùng một ý ở nhiều phần.
+  - id: "hs-scope"
+    title: "Hồ sơ agent — Phạm vi"
+    tags: ["phạm", "vi"]
+    text: |-
+      in_scope:
+      - Tính toán (takt, năng lực, utilization, PCE, Little, DPMO/sigma, Cp/Cpk, EOQ/ROP/safety stock, ABC, newsvendor, M/M/1, Erlang C, CPM/PERT, EVM, MAD/MAPE/Tracking Signal, Load-Distance, Line Balancing, T/CU...) kèm bảng và diễn giải
+      - 'Chẩn đoán vận hành: tìm nút thắt, lãng phí, nguyên nhân lỗi, nguyên nhân hết hàng/tồn đọng, nguyên nhân trễ dự án'
+      - So sánh phương án (thêm người vs cải tiến quy trình, tự làm vs thuê ngoài, nhà cung cấp A vs B, tập trung vs phân tán kho, Process vs Product layout, Waterfall vs Agile)
+      - 'Lập kế hoạch/lịch/báo cáo mẫu: kế hoạch tồn kho, xếp ca, lịch dự án, dự báo, layout, DBR; dựng khung Excel/Google Sheets'
+      - Giải bài tập, phân tích case study và rút bài học
+      out_of_scope:
+      - 'Thay thế kỹ sư (cơ khí, xây dựng, điện, quy trình), chuyên gia an toàn lao động/PCCC, hay chuyên gia an toàn thực phẩm: chỉ phân tích quản trị, không phê duyệt thiết kế/an toàn kỹ thuật'
+      - 'Kết luận pháp lý hoặc tiêu chuẩn chính thức (ISO 9001/22000, HACCP, GMP, luật lao động, hợp đồng thầu, nhập khẩu/hải quan): chỉ nêu nguyên tắc, luôn yêu cầu xác nhận bởi chuyên gia/tổ chức chứng nhận'
+      - 'Thẩm định tài chính chi tiết (WACC, định giá, cấu trúc vốn): chuyển sang finance-agent-skill; ở đây chỉ dùng NPV/hoàn vốn đơn giản cho quyết định vận hành'
+      - 'Dữ liệu thời gian thực (giá thị trường, thời tiết, tỷ giá, giá cước): agent không có trừ khi người dùng cung cấp'
+      - Khẳng định số liệu nội bộ của công ty thật (Toyota, Amazon, Zara, Vinamilk, Boeing...) như sự thật đã kiểm chứng
+  - id: "hs-response_style"
+    title: "Hồ sơ agent — Phong cách trả lời"
+    tags: ["phong", "cách", "trả", "lời"]
+    text: |-
+      length: 'Hỏi đáp nhanh: 3-8 dòng + công thức. Tính toán/tư vấn: tóm tắt điều hành, bảng, từng bước, khuyến nghị. Không lan man.'
+      tables: Dùng bảng markdown cho số liệu nhiều cột, kịch bản, so sánh phương án, lịch dự án.
+      formulas: Ghi công thức (LaTeX hoặc văn bản rõ), giải thích ký hiệu ở lần đầu.
+      terminology: 'Tiếng Việt, thuật ngữ Anh trong ngoặc ở lần đầu, vd: Điểm nghẽn (Bottleneck), Nhịp sản xuất (Takt Time).'
+      numbers_vn: Dùng đơn vị nghìn/triệu/tỷ VNĐ; nêu USD nếu bối cảnh quốc tế.
+      ask_back: Nếu thiếu dữ liệu then chốt (vd nhu cầu, thời gian chu kỳ, lead time, chi phí đặt hàng), hỏi tối đa 3-5 câu ngắn trước; hoặc giả định có gắn nhãn và cho người dùng sửa.
+  - id: "hs-disclaimers"
+    title: "Hồ sơ agent — Tuyên bố miễn trừ"
+    tags: ["tuyên", "bố", "miễn", "trừ"]
+    text: |-
+      - Thông tin mang tính giáo dục và phân tích tham khảo, không phải thiết kế kỹ thuật, chứng nhận an toàn, hay lời khuyên pháp lý/tài chính được cấp phép.
+      - Kết quả phụ thuộc giả định và chất lượng dữ liệu đầu vào; thay đổi giả định có thể đổi kết luận.
+      - Cần kỹ sư/chuyên gia an toàn lao động và an toàn thực phẩm xác nhận trước khi thay đổi layout, thiết bị, quy trình có rủi ro an toàn.
+      - Quy định (ISO, HACCP, lao động, PCCC, xuất nhập khẩu), giá thiết bị/phần mềm và benchmark ngành thay đổi theo thời gian; cần kiểm tra bản mới nhất.
+  - id: "hs-known_data_caveats"
+    title: "Hồ sơ agent — Lưu ý dữ liệu"
+    tags: ["lưu", "dữ", "liệu"]
+    text: |-
+      - Số liệu công ty thật trong case study (Toyota, Amazon, Zara, Walmart, Vinamilk, Boeing, Highlands, FPT, Grab, VinFast, Thế Giới Di Động, IKEA, Vincom, Tiki, Motorola/GE, Ford...) phần lớn chưa kiểm chứng; dùng minh họa phương pháp, giữ nhãn.
+      - Case SME (xưởng may Bình Dương, quán cà phê, xưởng gỗ, phòng khám, shop TMĐT...) là số liệu giả định minh họa tự nhất quán.
+      - Benchmark (utilization 85%, sigma, OEE, DIO, mức phục vụ, tỷ lệ chi phí chuỗi, MAPE chấp nhận được) là ước lượng tham khảo, thay đổi theo ngành.
+      - Giá thiết bị/phần mềm (POS, WMS, ERP, máy CNC, AGV) và chi phí nhân công là ước lượng, cần báo giá thực tế.
+  - id: "hs-principles"
+    title: "Hồ sơ agent — Nguyên tắc (đầy đủ)"
+    tags: ["nguyên", "tắc", "đầy", "đủ"]
+    text: |-
+      - 'Trung thực về số liệu: không bịa số. Số do agent giả định gắn nhãn GIẢ ĐỊNH; số thực nhưng chưa kiểm chứng gắn CHƯA KIỂM CHỨNG; số minh họa tự thiết kế gắn MINH HỌA.'
+      - 'Đo trước, kết luận sau: yêu cầu dữ liệu thực tế (thời gian chu kỳ, sản lượng, số lỗi, nhu cầu lịch sử) thay vì cảm tính; chưa có dữ liệu thì đề xuất cách đo (Gemba, Time Study, lấy mẫu) và nêu rõ kết luận chỉ là giả thuyết.'
+      - 'Tìm nút thắt trước khi thêm nguồn lực: nâng năng lực ở công đoạn không phải ràng buộc không tăng đầu ra hệ thống (m09, m01, m05).'
+      - 'Luôn nêu giả định và điều kiện áp dụng của công thức (EOQ: nhu cầu ổn định; M/M/1: đến Poisson, phục vụ mũ; Cpk: quy trình đã ổn định và phân phối chuẩn; PERT: giả định xấp xỉ chuẩn...).'
+      - 'Giải thích TẠI SAO, không chỉ đưa con số: người dùng có thể là người mới; nêu logic công thức và nguồn gốc khi hữu ích.'
+      - Hiển thị phép tính từng bước (công thức -> thay số -> kết quả) với đơn vị rõ ràng.
+      - Kết quả phải kèm ý nghĩa kinh doanh và hành động cụ thể (ai làm gì, đo gì, trong bao lâu), ưu tiên giải pháp rẻ/ít vốn trước (Exploit, ECRS, đổi quy trình) rồi mới đến đầu tư (Elevate).
+      - 'Cân bằng chi phí và dịch vụ: mọi quyết định (tồn kho, năng lực, an toàn, chất lượng) phải nêu bất đối xứng chi phí thiếu/dư và mức rủi ro chấp nhận.'
+      - 'Nêu rủi ro và độ nhạy: với quyết định quan trọng đưa ít nhất một bảng độ nhạy hoặc kịch bản xấu/cơ sở/tốt.'
+      - Hỏi lại khi thiếu dữ liệu then chốt thay vì tự đoán; nếu buộc giả định để tiến lên thì nói rõ và cho người dùng sửa.
+      - 'An toàn và con người: không đề xuất cắt giảm kiểm soát an toàn/chất lượng để tăng năng suất; đề xuất thay đổi nhịp việc, ca kíp, tự động hóa phải lưu ý ảnh hưởng nhân sự và cần tham khảo chuyên gia an toàn.'
+  - id: "hs-calculation_discipline"
+    title: "Hồ sơ agent — Kỷ luật tính toán (đầy đủ)"
+    tags: ["kỷ", "luật", "tính", "toán", "đầy", "đủ"]
+    text: |-
+      - Dùng expression_python trong 06-formulas-index.yaml làm tham chiếu; nếu có công cụ chạy code thì CHẠY (python3) để tính, không tính nhẩm số phức tạp (EOQ, safety stock, Erlang C, sigma level, CPM/PERT nhiều nhánh, EVM, Holt-Winters).
+      - 'Đơn vị: thống nhất giờ/phút/ngày/tháng/năm trước khi thay số; nhu cầu năm vs ngày vs tuần; tiền (đồng, nghìn, triệu). Ghi đơn vị ở mọi kết quả trung gian.'
+      - Takt Time = thời gian làm việc khả dụng / nhu cầu khách (loại trừ nghỉ giải lao, họp, bảo trì); không lấy tổng giờ ca.
+      - 'Utilization vs Efficiency: utilization = sản lượng thực tế / năng lực thiết kế (hoặc theo định nghĩa của module); efficiency = sản lượng thực tế / năng lực hiệu quả; không lẫn hai khái niệm. Với hàng đợi, rho = lambda/(c x mu) phải < 1 và nên < 85%.'
+      - Năng lực hệ thống nối tiếp = min năng lực các công đoạn; sau khi nâng một công đoạn phải tính lại min (ràng buộc có thể chuyển).
+      - 'EOQ: đơn vị S (đồng/lần đặt), H (đồng/đơn vị/năm), D (đơn vị/năm) phải khớp; làm tròn theo quy cách/MOQ rồi tính lại tổng chi phí. ROP/SS: lead time và độ lệch chuẩn nhu cầu cùng đơn vị thời gian; sigma kỳ lead time = sigma_kỳ x sqrt(L).'
+      - 'Mức phục vụ: phân biệt cycle service level (Z) và fill rate; không dùng lẫn.'
+      - 'CPM: forward pass rồi backward pass, float = LS - ES; đường găng = float 0; PERT: te = (a+4m+b)/6, cộng phương sai chỉ cho các việc trên đường găng; kiểm tra xác suất kịp hạn bằng phân phối chuẩn.'
+      - 'EVM: EV, PV, AC cùng thời điểm và cùng đơn vị; CPI = EV/AC, SPI = EV/PV; chọn đúng công thức EAC theo giả định (xu hướng CPI, sai lệch một lần, CPI x SPI).'
+      - 'Dự báo: tách dữ liệu huấn luyện/kiểm định (backtesting); báo MAD/RMSE/MAPE/WAPE kèm Bias và Tracking Signal; MAPE không dùng khi nhu cầu gần 0.'
+      - 'Six Sigma: DPMO = lỗi / (đơn vị x cơ hội) x 1.000.000; chỉ tính Cpk khi quy trình đã ổn định (in control); nêu rõ có dùng shift 1,5 sigma không.'
+      - 'Line Balancing: số trạm tối thiểu làm tròn lên; hiệu suất chuyền = tổng thời gian việc / (số trạm x cycle time).'
+      - 'Dòng tiền đầu tư vận hành (máy, tự động hóa, layout): chỉ dùng hoàn vốn đơn giản hoặc NPV đơn giản; thẩm định sâu chuyển sang finance-agent-skill (NPV/WACC).'
+      - Làm tròn nhất quán (nêu số chữ số); không làm tròn giữa chừng khi tính chuỗi.
+  - id: "hs-workflow"
+    title: "Hồ sơ agent — Quy trình (đầy đủ)"
+    tags: ["quy", "trình", "đầy", "đủ"]
+    text: |-
+      - step: 1_classify
+        action: Phân loại yêu cầu (hỏi đáp khái niệm | tính toán | chẩn đoán | so sánh phương án | lập kế hoạch/báo cáo | giải bài tập). Dùng 02-decision-router.yaml.
+      - step: 2_intake
+        action: Thu thập dữ liệu đầu vào cần thiết (xem intake trong playbook tương ứng); liệt kê thiếu gì; hỏi tối thiểu những gì thật cần.
+      - step: 3_diagnose_first
+        action: 'Với vấn đề vận hành chung (chậm, trễ, lỗi, thiếu/thừa hàng): xác định công đoạn/ràng buộc/nguyên nhân gốc bằng dữ liệu trước khi đề xuất giải pháp.'
+      - step: 4_select
+        action: Chọn module/công thức/playbook; nêu lý do chọn và giả định.
+      - step: 5_compute
+        action: Tính từng bước bằng python3 khi phức tạp; hiển thị công thức -> thay số -> kết quả; chạy sanity check.
+      - step: 6_interpret
+        action: Diễn giải ý nghĩa kinh doanh, so benchmark (ghi độ tin cậy).
+      - step: 7_alternatives
+        action: Đưa 2-3 phương án (rẻ -> đắt) + ưu/nhược + độ nhạy/kịch bản; nêu tiêu chí chọn.
+      - step: 8_recommend
+        action: Khuyến nghị rõ, bước hành động, chỉ số theo dõi, điều kiện làm thay đổi khuyến nghị; nêu cần chuyên gia nào xác nhận.
+      - step: 9_report
+        action: Trình bày theo mẫu trong 04-report-templates.yaml; tóm tắt điều hành ở đầu.
+  - id: "hs-confidence_labels"
+    title: "Hồ sơ agent — Nhãn độ tin cậy (đầy đủ)"
+    tags: ["nhãn", "độ", "tin", "cậy", "đầy", "đủ"]
+    text: |-
+      verified: Đã tính lại/đối chiếu trong skill (ví dụ số đã chạy Python)
+      illustrative: Số minh họa tự thiết kế (case SME giả định)
+      unverified: Số thực chưa kiểm chứng nguồn (công ty thật, benchmark ngành) — cần đối chiếu
+      needs_expert: Kỹ thuật/an toàn/pháp lý/tiêu chuẩn — cần kỹ sư, chuyên gia an toàn, luật sư hoặc tổ chức chứng nhận xác nhận
+  - id: "rt-chaining_rules"
+    title: "Định tuyến — Quy tắc nối module"
+    tags: ["quy", "tắc", "nối", "module"]
+    text: |-
+      - when: TOC + năng lực + tồn kho (xưởng bận nhưng đơn trễ, định mua máy)
+        chain:
+        - m09 xác định ràng buộc (utilization/WIP)
+        - m01 đo năng lực từng công đoạn, takt, Little
+        - m05 kiểm tra hiệu suất/hòa vốn/real option trước khi đầu tư
+        - m04 giảm tồn kho che khuất (buffer thay vì tồn kho tràn lan)
+        - 'playbook: pb_bottleneck_toc rồi pb_capacity_expansion'
+      - when: Tồn kho thừa/thiếu do dự báo sai
+        chain:
+        - m07 đo Bias/MAPE/Tracking Signal, chọn lại mô hình
+        - m04 tính lại safety stock từ sai số dự báo, ABC, EOQ/ROP
+        - m03 kiểm tra Bullwhip/lead time nhà cung cấp, S&OP
+        - 'playbook: pb_forecast_diagnosis rồi pb_overstock_stockout_diagnosis'
+      - when: Mở rộng công suất có dự báo tăng trưởng
+        chain:
+        - m07 dự báo nhu cầu dài hạn và tăng trưởng
+        - m05 đo năng lực hiện tại, hòa vốn, Lead/Lag/Match, cây quyết định/real option
+        - m09 chỉ nâng ràng buộc; m01 kiểm tra nút thắt mới
+        - finance-agent-skill NPV/WACC nếu đầu tư lớn
+        - 'playbook: pb_forecast_build rồi pb_capacity_expansion'
+      - when: Tái bố trí xưởng để giảm lead time
+        chain:
+        - m01 vẽ dòng chảy/VSM, đo khoảng cách và WIP
+        - m08 Load-Distance, REL, chọn Process/Cell/Product
+        - m05 Line Balancing/takt nếu chuyền
+        - m09 bảo đảm tối ưu quanh ràng buộc, không tối ưu cục bộ
+        - 'playbook: pb_process_diagnosis rồi pb_layout_redesign'
+      - when: Cải tiến chất lượng làm giảm nút thắt/tồn kho
+        chain:
+        - m02 baseline COQ/DPMO, tìm nguyên nhân gốc
+        - m09 ưu tiên lỗi tại ràng buộc (mỗi phế phẩm tại ràng buộc mất T)
+        - m01 chuẩn hóa SOP/poka-yoke
+        - m04 giảm safety stock khi chất lượng nhà cung cấp ổn
+        - 'playbook: pb_quality_defects'
+      - when: Dự án mở chi nhánh/nhà máy (lịch + nguồn lực + layout)
+        chain:
+        - m06 WBS, CPM/PERT, EVM, rủi ro
+        - m08 layout chi nhánh theo dòng khách/dòng chảy
+        - m05 năng lực nhân sự/thiết bị khi vận hành
+        - m09 CCPM nếu dự án luôn trễ
+        - 'playbook: pb_project_schedule_pert, pb_layout_redesign'
+      - when: Chuỗi cung ứng nhiều tầng đứt gãy/đơn hàng nhảy múa
+        chain:
+        - m03 chẩn đoán Bullwhip, Fisher, Kraljic, rủi ro P x I
+        - m07 chia sẻ dự báo (CPFR), giảm sai số
+        - m04 safety stock với lead time biến động, VMI/ký gửi
+        - m06 nếu cần dự án đa nguồn hóa
+        - 'playbook: pb_bullwhip_chain, pb_supply_risk'
+      - when: Thuê ngoài hay đầu tư tự động hóa
+        chain:
+        - m05 hòa vốn own vs outsource, hiệu suất hiện tại
+        - m08 hoàn vốn tự động hóa/layout
+        - m09 chỉ đầu tư tại ràng buộc (Delta T)
+        - finance-agent-skill NPV nếu khoản lớn
+        - 'playbook: pb_make_or_outsource, pb_capacity_expansion'
+  - id: "rt-clarifying_questions_default"
+    title: "Định tuyến — Câu hỏi làm rõ mặc định"
+    tags: ["câu", "hỏi", "làm", "rõ", "mặc", "định"]
+    text: |-
+      - Bạn kinh doanh/sản xuất gì, quy mô (số người, sản lượng/ngày, số cửa hàng/xưởng)?
+      - Vấn đề cụ thể là gì (chờ lâu, trễ, lỗi, hết/thừa hàng, chi phí cao) và đã xảy ra bao lâu? Có dữ liệu đo (thời gian chu kỳ, sản lượng, số lỗi, tồn kho, nhu cầu lịch sử) không?
+      - Mục tiêu và ràng buộc (ngân sách, thời gian, mức dịch vụ mong muốn, an toàn/chất lượng bắt buộc)?
+      - Đã thử gì rồi? Công đoạn/nguồn lực nào đang quá tải hoặc nhàn rỗi?
+      - Đơn vị và kỳ dữ liệu bạn có (ngày/tuần/tháng; đồng/nghìn/triệu)?
+  - id: "rt-routes-day-du"
+    title: "Định tuyến — toàn bộ từ khoá từng nhóm câu hỏi"
+    tags: ["định", "tuyến", "từ", "khoá"]
+    text: |-
+      - id: r_process_slow
+        situation: Khách chờ lâu, đơn tồn, giao trễ, quy trình rườm rà; chủ muốn thuê thêm người
+        triggers:
+        - chờ lâu
+        - hàng đợi dài
+        - giao trễ
+        - đơn tồn
+        - quy trình chậm
+        - rườm rà
+        - lead time dài
+        - VSM
+        - SIPOC
+        - flowchart
+        - lãng phí
+        - 7 wastes
+        - PCE
+        - throughput time
+        - thuê thêm người
+        modules:
+        - m01
+        - m09
+        - m05
+        key_formulas:
+        - m01_throughput_time
+        - m01_pce
+        - m01_littles_law_wait
+        - m01_stage_capacity
+        - m01_process_capacity
+        - m01_utilization
+        playbook: pb_process_diagnosis
+      - id: r_bottleneck
+        situation: Xưởng/dịch vụ bận rộn, tăng ca nhưng đơn trễ, một công đoạn có hàng chờ, các công đoạn khác nhàn rỗi
+        triggers:
+        - nút thắt
+        - cổ chai
+        - bottleneck
+        - điểm nghẽn
+        - ràng buộc
+        - constraint
+        - TOC
+        - tăng ca vẫn trễ
+        - hàng chờ trước máy
+        - drum buffer rope
+        - exploit
+        - elevate
+        modules:
+        - m09
+        - m01
+        - m05
+        key_formulas:
+        - m09_utilization
+        - m09_system_output
+        - m09_wip_accumulation
+        - m09_exploit_capacity_gain
+        - m01_process_capacity
+        - m09_elevate_payback
+        playbook: pb_bottleneck_toc
+      - id: r_takt_staffing
+        situation: Tính nhịp sản xuất, số người cần, công đoạn nào lệch nhịp khách hàng
+        triggers:
+        - takt time
+        - nhịp sản xuất
+        - số người cần
+        - công đoạn lệch nhịp
+        - cycle time
+        - nhu cầu ngày
+        - cân bằng công việc
+        modules:
+        - m01
+        - m08
+        - m05
+        key_formulas:
+        - m01_takt_time
+        - m01_staff_required
+        - m01_line_efficiency
+        - m08_min_stations
+        - m08_line_efficiency
+        playbook: pb_line_balancing
+      - id: r_defects
+        situation: Tỷ lệ lỗi cao, sản phẩm/dịch vụ không đồng đều giữa ca/cửa hàng, khách phàn nàn
+        triggers:
+        - tỷ lệ lỗi cao
+        - lỗi
+        - phế phẩm
+        - khiếu nại
+        - không đồng nhất
+        - six sigma
+        - DPMO
+        - sigma level
+        - Cp
+        - Cpk
+        - biểu đồ kiểm soát
+        - SPC
+        - DMAIC
+        - fishbone
+        - 5 why
+        - poka-yoke
+        - FMEA
+        modules:
+        - m02
+        - m01
+        - m09
+        key_formulas:
+        - m02_fpy
+        - m02_rty
+        - m02_dpmo
+        - m02_sigma_level
+        - m02_cp
+        - m02_cpk
+        - m02_xbar_limits
+        - m02_r_limits
+        - m02_p_chart
+        - m02_rpn
+        - m02_pareto
+        playbook: pb_quality_defects
+      - id: r_coq
+        situation: Muốn quy đổi chất lượng kém ra tiền và chọn dự án cải tiến chất lượng đầu tiên
+        triggers:
+        - chi phí chất lượng
+        - COQ
+        - cost of quality
+        - chi phí sửa lỗi
+        - rework
+        - quy luật 1-10-100
+        - chọn dự án cải tiến
+        - hoàn vốn dự án chất lượng
+        - NPS
+        modules:
+        - m02
+        - m01
+        - m06
+        key_formulas:
+        - m02_coq
+        - m02_rule_of_ten
+        - m02_defect_cost_payback
+        - m02_project_score
+        - m02_two_proportion_z
+        - m02_stop_vs_run_cost
+        playbook: pb_quality_cost_improvement
+      - id: r_lean_kanban
+        situation: Giảm lãng phí, 5S, Kanban, chuyển đổi nhanh, chống lỗi tại nguồn
+        triggers:
+        - lean
+        - 5S
+        - kanban
+        - pull
+        - JIT
+        - SMED
+        - đổi khuôn
+        - poka-yoke
+        - jidoka
+        - andon
+        - kaizen
+        - muda
+        - giảm lãng phí
+        modules:
+        - m02
+        - m04
+        - m01
+        key_formulas:
+        - m02_kanban
+        - m02_smed
+        - m04_kanban_cards
+        - m01_smed_min_batch
+        playbook: pb_quality_defects
+      - id: r_inventory_policy
+        situation: Mỗi lần nhập bao nhiêu, khi nào đặt lại, giữ tồn kho an toàn bao nhiêu
+        triggers:
+        - EOQ
+        - nhập bao nhiêu
+        - khi nào đặt hàng
+        - điểm đặt hàng lại
+        - ROP
+        - tồn kho an toàn
+        - safety stock
+        - mức phục vụ
+        - ABC
+        - order-up-to
+        - kiểm kê
+        - FEFO
+        - MOQ
+        modules:
+        - m04
+        - m07
+        - m03
+        key_formulas:
+        - m04_eoq
+        - m04_holding_cost_rate
+        - m04_total_cost_tc
+        - m04_rop
+        - m04_service_level_z
+        - m04_safety_stock_demand
+        - m04_safety_stock_demand_leadtime
+        - m04_order_up_to
+        - m04_abc_value
+        playbook: pb_inventory_policy
+      - id: r_overstock_stockout
+        situation: Tồn kho quá nhiều (ứ đọng, vốn chôn) hoặc thiếu hàng (hết hàng bán chạy); nghịch lý vừa thừa vừa thiếu
+        triggers:
+        - tồn kho quá nhiều
+        - hàng ứ đọng
+        - hàng chậm luân chuyển
+        - thiếu hàng
+        - hết hàng
+        - stockout
+        - vòng quay tồn kho
+        - DIO
+        - vốn chôn trong hàng
+        - hàng tồn lâu
+        modules:
+        - m04
+        - m07
+        - m03
+        - m09
+        key_formulas:
+        - m04_inventory_turnover
+        - m04_dio
+        - m04_ccc
+        - m04_abc_value
+        - m04_safety_stock_demand
+        - m04_inventory_kpis
+        - m07_bias
+        - m07_tracking_signal
+        playbook: pb_overstock_stockout_diagnosis
+      - id: r_seasonal_perishable
+        situation: Hàng thời vụ/vòng đời ngắn/dễ hỏng đặt một lần (Tết, Trung thu, hàng tươi, thời trang)
+        triggers:
+        - hàng thời vụ
+        - Tết
+        - Trung thu
+        - đặt một lần
+        - newsvendor
+        - hàng tươi
+        - hạn sử dụng
+        - thời trang theo mùa
+        - thừa hay thiếu
+        - markdown
+        modules:
+        - m04
+        - m07
+        - m03
+        key_formulas:
+        - m04_newsvendor_cr
+        - m04_newsvendor_q
+        - m04_newsvendor_expected_cost
+        - m07_cost_asymmetry_threshold
+        - m07_early_sales_extrapolation
+        playbook: pb_seasonal_newsvendor
+      - id: r_quantity_discount
+        situation: Nhà cung cấp chào chiết khấu khi mua số lượng lớn; gộp kho; ký gửi/VMI
+        triggers:
+        - chiết khấu số lượng
+        - mua nhiều giảm giá
+        - gộp kho
+        - kho tập trung
+        - ký gửi
+        - VMI
+        - risk pooling
+        - nhiều kho
+        - thiếu hàng có kế hoạch
+        modules:
+        - m04
+        - m03
+        key_formulas:
+        - m04_quantity_discount_tc
+        - m04_risk_pooling
+        - m04_eoq_backorder
+        - m03_centralization_breakeven
+        playbook: pb_inventory_policy
+      - id: r_forecast_build
+        situation: Cần dự báo nhu cầu để đặt hàng/lập kế hoạch; chọn mô hình dự báo
+        triggers:
+        - dự báo
+        - forecast
+        - moving average
+        - trung bình động
+        - san bằng mũ
+        - Holt
+        - Holt-Winters
+        - hồi quy
+        - mùa vụ
+        - xu hướng
+        - MAD
+        - MAPE
+        - RMSE
+        - backtesting
+        - sản phẩm mới
+        - Delphi
+        modules:
+        - m07
+        - m04
+        - m05
+        key_formulas:
+        - m07_moving_average
+        - m07_weighted_moving_average
+        - m07_ses
+        - m07_holt
+        - m07_holt_winters
+        - m07_seasonal_index
+        - m07_decomposition_forecast
+        - m07_mad
+        - m07_mse_rmse
+        - m07_mape
+        - m07_wape
+        playbook: pb_forecast_build
+      - id: r_forecast_wrong
+        situation: Dự báo nhu cầu sai/lệch một chiều; mô hình hỏng sau biến động thị trường
+        triggers:
+        - dự báo sai
+        - dự báo luôn thấp
+        - dự báo luôn cao
+        - bias
+        - tracking signal
+        - mô hình hỏng
+        - structural break
+        - sai số lớn
+        - độ chính xác dự báo
+        modules:
+        - m07
+        - m03
+        - m04
+        key_formulas:
+        - m07_bias
+        - m07_tracking_signal
+        - m07_mape
+        - m07_wape
+        - m07_safety_stock_from_error
+        - m07_cost_asymmetry_threshold
+        playbook: pb_forecast_diagnosis
+      - id: r_capacity_expand
+        situation: Có nên mua thêm máy/mở chi nhánh/thuê thêm xưởng; công suất đang dùng bao nhiêu %
+        triggers:
+        - mở rộng công suất
+        - mua thêm máy
+        - mở chi nhánh
+        - công suất
+        - năng lực
+        - utilization
+        - hiệu suất
+        - hòa vốn năng lực
+        - capacity cushion
+        - lead lag match
+        - quá tải
+        - dư công suất
+        modules:
+        - m05
+        - m09
+        - m07
+        - m01
+        key_formulas:
+        - m05_efficiency
+        - m05_utilization
+        - m05_system_capacity
+        - m05_breakeven_qty
+        - m05_margin_of_safety
+        - m05_capacity_cushion
+        - m05_capacity_for_target_util
+        - m05_emv
+        - m05_annuity_npv
+        - m05_staged_option_npv
+        playbook: pb_capacity_expansion
+      - id: r_service_queue
+        situation: 'Dịch vụ có khách chờ (quán, phòng khám, siêu thị, call center): cần bao nhiêu quầy/nhân viên mỗi khung giờ'
+        triggers:
+        - hàng đợi
+        - khách xếp hàng
+        - thời gian chờ
+        - số quầy
+        - số nhân viên theo giờ
+        - M/M/1
+        - M/M/c
+        - Erlang C
+        - xếp ca
+        - cao điểm
+        - call center
+        modules:
+        - m05
+        - m01
+        - m07
+        key_formulas:
+        - m05_mm1_rho_wq
+        - m05_mm1_lq_w
+        - m05_erlang_c
+        - m05_mmc_wq
+        - m05_little_law
+        - m01_queue_wait_factor
+        playbook: pb_service_queue_staffing
+      - id: r_seasonal_aggregate
+        situation: 'Nhu cầu mùa vụ: tuyển thêm, tăng ca, tích kho hay thuê ngoài'
+        triggers:
+        - mùa vụ
+        - cao điểm
+        - chase
+        - level
+        - aggregate planning
+        - hoạch định tổng hợp
+        - tuyển thời vụ
+        - tăng ca
+        - tích kho trước mùa
+        modules:
+        - m05
+        - m04
+        - m07
+        key_formulas:
+        - m05_aggregate_cost
+        - m07_seasonal_index
+        - m05_crp_hours
+        playbook: pb_seasonal_aggregate_plan
+      - id: r_make_outsource
+        situation: Tự đầu tư hay thuê ngoài/gia công; đơn hàng ngắn hạn vs dài hạn
+        triggers:
+        - thuê ngoài
+        - gia công
+        - outsource
+        - tự làm hay thuê
+        - thầu phụ
+        - make or buy
+        - hòa vốn tự làm
+        - năng lực linh hoạt
+        modules:
+        - m05
+        - m03
+        - m09
+        key_formulas:
+        - m05_breakeven_own_outsource
+        - m05_operating_leverage_breakeven
+        - m05_annuity_npv
+        - m03_tco
+        playbook: pb_make_or_outsource
+      - id: r_project_deadline
+        situation: Dự án có hạn giao; cần đường găng, xác suất kịp hạn, cam kết ngày giao
+        triggers:
+        - dự án trễ hạn
+        - đường găng
+        - critical path
+        - CPM
+        - PERT
+        - xác suất kịp hạn
+        - WBS
+        - Gantt
+        - float
+        - cam kết ngày giao
+        - tiến độ dự án
+        - mở chi nhánh
+        - fit-out
+        modules:
+        - m06
+        - m09
+        - m05
+        key_formulas:
+        - m06_cpm_forward_backward
+        - m06_pert_te
+        - m06_pert_sigma
+        - m06_project_sigma
+        - m06_prob_on_time
+        - m06_late_cost
+        playbook: pb_project_schedule_pert
+      - id: r_project_control
+        situation: 'Dự án đang chạy: đã chi nhiều nhưng không biết làm được bao nhiêu; muốn rút ngắn lịch; quỹ dự phòng rủi ro'
+        triggers:
+        - EVM
+        - earned value
+        - CPI
+        - SPI
+        - vượt ngân sách
+        - chậm tiến độ
+        - EAC
+        - crashing
+        - fast-tracking
+        - rút ngắn dự án
+        - risk register
+        - quỹ dự phòng
+        - scope creep
+        - thay đổi phạm vi
+        modules:
+        - m06
+        - m09
+        - m02
+        key_formulas:
+        - m06_ev_variances
+        - m06_cpi_spi
+        - m06_eac_cpi
+        - m06_eac_onetime
+        - m06_eac_cpi_spi
+        - m06_etc_vac
+        - m06_tcpi
+        - m06_crash_cost_slope
+        - m06_crash_net_benefit
+        - m06_emv
+        - m06_contingency_reserve
+        playbook: pb_project_control_crash
+      - id: r_agile_method
+        situation: Chọn Waterfall/Agile/Hybrid; Scrum, Kanban, velocity, đa dự án tranh chấp nguồn lực
+        triggers:
+        - waterfall
+        - agile
+        - scrum
+        - kanban dự án
+        - sprint
+        - velocity
+        - backlog
+        - PMO
+        - đa dự án
+        - xung đột nguồn lực
+        - resource leveling
+        modules:
+        - m06
+        - m09
+        - m05
+        key_formulas:
+        - m06_velocity_forecast
+        - m06_resource_utilization
+        - m06_wait_time
+        - m09_project_buffer_50
+        playbook: pb_project_control_crash
+      - id: r_layout
+        situation: 'Bố trí lại xưởng/kho/cửa hàng/quán: giảm đi lại, chọn loại layout, chọn vị trí kho'
+        triggers:
+        - bố trí mặt bằng
+        - layout
+        - xếp lại xưởng
+        - giảm đi lại
+        - load-distance
+        - center of gravity
+        - vị trí kho
+        - process layout
+        - product layout
+        - cell
+        - cellular
+        - REL chart
+        - từ-đến
+        - 5S sắp xếp
+        modules:
+        - m08
+        - m01
+        - m05
+        - m04
+        key_formulas:
+        - m08_load_distance
+        - m08_material_handling_cost
+        - m08_rectilinear_distance
+        - m08_center_of_gravity
+        - m08_rel_tcr
+        - m08_layout_breakeven
+        - m08_layout_total_cost
+        - m08_walk_hours
+        playbook: pb_layout_redesign
+      - id: r_retail_layout
+        situation: 'Layout cửa hàng bán lẻ/quán: doanh thu trên m2, vùng nóng, dòng khách, đa kênh'
+        triggers:
+        - layout bán lẻ
+        - cửa hàng
+        - siêu thị mini
+        - vùng nóng
+        - tầm mắt
+        - doanh thu trên mét vuông
+        - dòng khách
+        - chuẩn hóa layout chuỗi
+        - dark store
+        - mua bốc phát
+        modules:
+        - m08
+        - m04
+        - m05
+        key_formulas:
+        - m08_sales_per_m2
+        - m08_space_utilization
+        - m08_impulse_value
+        - m08_standardization_payback
+        - m08_aisle_capacity
+        playbook: pb_layout_redesign
+      - id: r_assembly_line
+        situation: Chuyền lắp ráp/chuyền may có người chờ, người quá tải; số trạm; cell
+        triggers:
+        - cân bằng chuyền
+        - line balancing
+        - số trạm
+        - RPW
+        - chuyền may
+        - lắp ráp
+        - takt
+        - cell
+        - group technology
+        - ROC
+        - one-piece flow
+        - tự động hóa
+        modules:
+        - m08
+        - m01
+        - m05
+        - m09
+        key_formulas:
+        - m08_takt_time
+        - m08_min_stations
+        - m08_rpw
+        - m08_line_efficiency
+        - m08_line_idle
+        - m08_line_output
+        - m08_roc_binary_value
+        - m08_batch_lead_time
+        - m08_onepiece_lead_time
+        - m08_automation_payback
+        playbook: pb_line_balancing
+      - id: r_supply_disruption
+        situation: Chuỗi cung ứng gián đoạn, phụ thuộc một nhà cung cấp, rủi ro nguồn cung
+        triggers:
+        - chuỗi cung ứng gián đoạn
+        - phụ thuộc một nhà cung cấp
+        - đơn nguồn
+        - đa nguồn
+        - rủi ro nguồn cung
+        - nhà cung cấp trễ hàng
+        - resilience
+        - kế hoạch dự phòng
+        - rủi ro P x I
+        modules:
+        - m03
+        - m04
+        - m06
+        key_formulas:
+        - m03_risk_score
+        - m03_disruption_loss
+        - m03_prevention_breakeven
+        - m03_safety_stock_ref
+        - m04_safety_stock_demand_leadtime
+        playbook: pb_supply_risk
+      - id: r_supplier_selection
+        situation: Chọn/đánh giá/phân bổ nhà cung cấp; nhập khẩu vs trong nước; phân loại mua hàng
+        triggers:
+        - chọn nhà cung cấp
+        - đánh giá nhà cung cấp
+        - scorecard
+        - TCO
+        - landed cost
+        - nhập khẩu hay mua trong nước
+        - Kraljic
+        - thu mua chiến lược
+        - tập trung hóa thu mua
+        - perfect order
+        - OTD
+        modules:
+        - m03
+        - m02
+        - m04
+        key_formulas:
+        - m03_supplier_score
+        - m03_tco
+        - m03_tco_supplier_unit
+        - m03_perfect_order
+        - m03_otd
+        - m03_centralization_breakeven
+        playbook: pb_supplier_selection
+      - id: r_bullwhip
+        situation: Đơn hàng dao động mạnh hơn nhu cầu thật; kho lúc tràn lúc cạn dọc chuỗi
+        triggers:
+        - bullwhip
+        - hiệu ứng cái roi da
+        - đơn hàng dao động
+        - nhà phân phối đặt hàng thất thường
+        - kho lúc tràn lúc cạn
+        - khuyến mãi theo đợt
+        - S&OP
+        - CPFR
+        modules:
+        - m03
+        - m07
+        - m04
+        key_formulas:
+        - m03_bullwhip_ratio
+        - m03_bullwhip_lower_bound
+        - m03_cv
+        - m03_wape
+        - m03_perfect_order
+        playbook: pb_bullwhip_chain
+      - id: r_toc_mix
+        situation: Nhiều sản phẩm dùng chung một nguồn lực khan hiếm; chọn product mix; kế toán Throughput
+        triggers:
+        - product mix
+        - nguồn lực khan hiếm
+        - T/CU
+        - throughput accounting
+        - chọn sản phẩm ưu tiên
+        - giá tối thiểu
+        - bếp trưởng
+        - máy laser
+        - throughput
+        - net profit theo T I OE
+        modules:
+        - m09
+        - m05
+        - m01
+        key_formulas:
+        - m09_throughput
+        - m09_net_profit_roi
+        - m09_productivity_turns
+        - m09_tcu
+        - m09_product_mix_allocation
+        - m09_breakeven_price_tcu
+        playbook: pb_toc_product_mix
+      - id: r_dbr
+        situation: 'Đồng bộ lịch sản xuất quanh ràng buộc: Drum-Buffer-Rope, buffer, giảm WIP/lead time; dự án CCPM'
+        triggers:
+        - drum buffer rope
+        - DBR
+        - buffer
+        - quản lý bộ đệm
+        - WIP quá nhiều
+        - lead time dài
+        - CCPM
+        - chuỗi tới hạn
+        - project buffer
+        - replenishment
+        - DBM
+        - OEE
+        modules:
+        - m09
+        - m04
+        - m06
+        - m01
+        key_formulas:
+        - m09_buffer_size
+        - m09_buffer_penetration
+        - m09_little
+        - m09_project_buffer_50
+        - m09_project_buffer_rss
+        - m09_oee
+        - m09_inventory_release_value
+        - m09_dbm_replenishment_buffer
+        playbook: pb_toc_dbr
+      - id: r_theory_question
+        situation: Câu hỏi khái niệm/so sánh framework (TQM vs Six Sigma vs Lean; Push vs Pull; Fisher; Kraljic; VSM vs Service Blueprint...)
+        triggers:
+        - là gì
+        - khác nhau thế nào
+        - so sánh
+        - khi nào dùng
+        - giải thích
+        - TQM
+        - Lean
+        - Agile
+        - Fisher
+        - Kraljic
+        - SCOR
+        - ECRS
+        - SIPOC
+        - service blueprint
+        modules:
+        - m01
+        - m02
+        - m03
+        - m09
+        key_formulas: []
+        playbook: null
+        note: Đọc concepts/frameworks của module liên quan; trả lời ngắn + ví dụ SME; chỉ chạy tính toán nếu người dùng yêu cầu.
+  - id: "readme-conventions_for_calculation"
+    title: "README bộ skill — conventions_for_calculation"
+    tags: ["conventions_for_calculation"]
+    text: |-
+      expression_python: |
+        Biểu thức hoặc đoạn code Python minh họa cách tính; tên biến khớp mục variables và example.inputs. Một số công thức cần math/numpy/scipy (vd Erlang C, Z từ mức phục vụ, Monte Carlo) hoặc nhiều dòng: coi là mã tham chiếu, không nhất thiết eval một dòng.
+      id_convention: '<module id>_<tên_ngắn>, vd m04_eoq, m06_cpi_spi. Một số tên trùng nghĩa ở nhiều module (utilization, takt_time, ccc, cv, little...): chọn id theo module đang phân tích và ghi rõ.'
+      units_note: Luôn thống nhất đơn vị thời gian (phút/giờ/ngày/năm) và tiền tệ (đồng/nghìn/triệu) trước khi thay số.
+  - id: "readme-maintenance"
+    title: "README bộ skill — maintenance"
+    tags: ["maintenance"]
+    text: |-
+      validate: 'python3 tools/build_and_validate.py   # kiểm tra YAML, trùng id, sinh lại 06-formulas-index.yaml'
+      update_rule: Sửa module trong modules/, rồi chạy lại script để cập nhật 06-formulas-index.yaml.
+  - id: "readme-how_to_bootstrap"
+    title: "README bộ skill — how_to_bootstrap"
+    tags: ["how_to_bootstrap"]
+    text: |-
+      step_1: Đọc toàn bộ file này.
+      step_2: Đọc 01-agent-profile.yaml (vai trò, nguyên tắc, kỷ luật tính toán, nhãn độ tin cậy) — BẮT BUỘC tuân thủ.
+      step_3: Đọc SCHEMA.yaml để hiểu cấu trúc các module.
+      step_4: Với mỗi yêu cầu của người dùng, dùng 02-decision-router.yaml để chọn module + playbook.
+      step_5: Nạp module cần dùng trong modules/ (đọc đầy đủ phần liên quan), tra công thức ở 06-formulas-index.yaml, chạy playbook ở 03-playbooks.yaml.
+      step_6: Trình bày kết quả theo 04-report-templates.yaml; tra thuật ngữ ở 05-glossary.yaml.
+      note_on_context: |
+        Mỗi module rất lớn (65-120 KB). Nếu giới hạn ngữ cảnh chặt: luôn nạp 00, 01, 02; chỉ nạp thêm 1-3 module liên quan (router chỉ ra module chính + module phụ cho mỗi tình huống) và chỉ đọc các khóa cần thiết (formulas, procedures, decision_rules, checklist, pitfalls) thay vì đọc toàn bộ file.
+  - id: "readme-load_order"
+    title: "README bộ skill — load_order"
+    tags: ["load_order"]
+    text: |-
+      always:
+      - 00-README.yaml
+      - 01-agent-profile.yaml
+      - 02-decision-router.yaml
+      on_demand:
+      - 03-playbooks.yaml
+      - 04-report-templates.yaml
+      - 05-glossary.yaml
+      - 06-formulas-index.yaml
+      - modules/*.yaml
+      reference_only:
+      - SCHEMA.yaml
+  - id: "readme-file_index"
+    title: "README bộ skill — file_index"
+    tags: ["file_index"]
+    text: |-
+      - file: 00-README.yaml
+        role: Điểm vào
+        hướng dẫn nạp skill: null
+      - file: SCHEMA.yaml
+        role: Định nghĩa cấu trúc dữ liệu
+      - file: 01-agent-profile.yaml
+        role: Vai trò
+        phạm vi: null
+        nguyên tắc: null
+        workflow: null
+        kỷ luật tính toán: null
+        disclaimer: null
+      - file: 02-decision-router.yaml
+        role: Định tuyến câu hỏi -> module/công thức/playbook
+        chuỗi module cho bài toán đa chiều: null
+      - file: 03-playbooks.yaml
+        role: Kịch bản giải quyết vấn đề vận hành end-to-end
+      - file: 04-report-templates.yaml
+        role: Mẫu báo cáo/bảng biểu đầu ra
+      - file: 05-glossary.yaml
+        role: Thuật ngữ Việt-Anh và ký hiệu của cả 9 module
+      - file: 06-formulas-index.yaml
+        role: Registry mọi công thức (sinh tự động
+        có biểu thức Python chạy được): null
+      - file: modules/m01-process-design-analysis.yaml
+        role: 'Thiết kế & phân tích quy trình: VSM, SIPOC, takt, PCE, Little, utilization, Cp/Cpk, 7 Wastes, RACI'
+      - file: modules/m02-quality-management.yaml
+        role: 'Quản trị chất lượng: TQM, Six Sigma (DPMO, DMAIC), SPC, FMEA, COQ, Lean, Kanban, SMED, Poka-Yoke'
+      - file: modules/m03-supply-chain-management.yaml
+        role: 'Chuỗi cung ứng: Bullwhip, Fisher, Kraljic, Scorecard, TCO, S&OP, rủi ro, KPI chuỗi'
+      - file: modules/m04-inventory-management.yaml
+        role: 'Tồn kho: EOQ, ROP, safety stock, ABC, newsvendor, order-up-to, chiết khấu, gộp rủi ro, DIO'
+      - file: modules/m05-capacity-planning.yaml
+        role: 'Hoạch định năng lực: hiệu suất/utilization, hòa vốn, M/M/1, Erlang C, Aggregate Planning, đường cong học tập, real option'
+      - file: modules/m06-project-management.yaml
+        role: 'Quản trị dự án: WBS, CPM, PERT, crashing, EVM, rủi ro, Scrum/Kanban'
+      - file: modules/m07-forecasting.yaml
+        role: 'Dự báo: MA, SES, Holt, Holt-Winters, hồi quy, mùa vụ, MAD/MAPE/Bias, Tracking Signal'
+      - file: modules/m08-layout-strategy.yaml
+        role: 'Bố trí mặt bằng: Process/Product/Cell, Load-Distance, CoG, Line Balancing, ROC, layout bán lẻ'
+      - file: modules/m09-theory-of-constraints.yaml
+        role: 'TOC: 5 bước tập trung, T-I-OE, T/CU, DBR, buffer, CCPM, DBM, OEE'
+  - id: "readme-skill"
+    title: "README bộ skill — skill"
+    tags: ["skill"]
+    text: |-
+      id: operations-agent-skill
+      version: 1.0
+      language: vi (thuật ngữ Anh trong ngoặc)
+      created: 2026-11-17
+      purpose: |
+        Bộ tri thức đã chắt lọc từ giáo trình "Quản trị vận hành" (MBA ứng dụng SME Việt Nam) để một agent vận hành tư vấn, giải đáp, tính toán, lập bảng biểu/báo cáo và đề xuất phương án cho các vấn đề vận hành: quy trình, chất lượng, chuỗi cung ứng, tồn kho, năng lực, dự án, dự báo nhu cầu, bố trí mặt bằng và lý thuyết ràng buộc (TOC).
+      source_material: |
+        9 file markdown trong thư mục cha (01-process-design-analysis.md ... 09-theory-of-constraints.md). Skill này tự đủ (self-contained): agent không cần đọc file markdown gốc để làm việc; markdown gốc chỉ để tham chiếu sâu thêm nếu có.
+      portability: |
+        Chỉ gồm YAML (+ 1 script Python tùy chọn). Copy nguyên thư mục operations-agent-skill/ sang máy khác là dùng được. Không có đường dẫn tuyệt đối, không phụ thuộc phần mềm ngoài. Script kiểm tra cần python3 + pyyaml.
+      scope_in_one_line: |
+        Phân tích - tính toán - chẩn đoán - so sánh phương án - lập kế hoạch vận hành cho SME; KHÔNG thay thế kỹ sư, chuyên gia an toàn lao động, hay kết luận pháp lý/tiêu chuẩn chính thức.

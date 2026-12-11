@@ -6,6 +6,7 @@ import { record } from './usage.js';
 // tools: [{ name, description, parameters (JSON Schema) }]; handlers: { [name]: async (args) => kết quả }
 const MAX_STEPS = 10;   // agent tra cứu nhiều (Investor/Kế toán: công cụ chứng khoán + web + skill) cần hơn 6 lượt; lượt cuối luôn buộc trả lời bằng văn bản
 const LIMIT_MSG = 'Không hoàn tất được sau nhiều bước.';
+export const TRUNC_MARK = '⚠️ [KẾT QUẢ BỊ CẮT DỞ do giới hạn độ dài]';
 const FINAL_NOTE = '[Hệ thống] Đây là lượt cuối được gọi công cụ. Sau lượt này hãy trả lời NGAY bằng thông tin đã thu thập, nêu rõ phần nào chưa xác thực.';
 const track = (ai, u) => record({ provider: ai.provider, model: ai.model, via: 'api', agent: ai.agentId, ...u });
 
@@ -104,8 +105,9 @@ async function gemini({ system, user, tools, handlers, max, ai }) {
     const calls = parts.filter((p) => p.functionCall);
     if (!calls.length) {
       let text = parts.filter((p) => p.text && !p.thought).map((p) => p.text).join(''), pushed = false;
-      // Bị cắt vì hết giới hạn đầu ra: xin viết tiếp (tối đa 2 lần) rồi nối lại, thay vì trả bản cụt.
-      for (let k = 0, cut = data.candidates?.[0]?.finishReason === 'MAX_TOKENS'; cut && k < 2; k++) {
+      // Bị cắt vì hết giới hạn đầu ra: xin viết tiếp (tối đa 4 lần) rồi nối lại, thay vì trả bản cụt.
+      let cut = data.candidates?.[0]?.finishReason === 'MAX_TOKENS';
+      for (let k = 0; cut && k < 4; k++) {
         pushed = true;
         contents.push(content, { role: 'user', parts: [{ text: 'Câu trả lời bị cắt dở. Hãy viết tiếp NGAY từ chỗ bị cắt, không lặp lại phần đã viết, không gọi công cụ.' }] });
         const more = await post(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(ai.model)}:generateContent`, { 'x-goog-api-key': ai.apiKey },
@@ -116,6 +118,7 @@ async function gemini({ system, user, tools, handlers, max, ai }) {
         cut = more.candidates?.[0]?.finishReason === 'MAX_TOKENS';
         track(ai, { input: more.usageMetadata?.promptTokenCount, output: (more.usageMetadata?.candidatesTokenCount || 0) + (more.usageMetadata?.thoughtsTokenCount || 0) });
       }
+      if (cut) text += `\n\n${TRUNC_MARK}`;   // vẫn cụt sau các lần viết tiếp: đánh dấu để điều phối không coi là hoàn tất
       const fake = i < MAX_STEPS - 1 ? pseudoCalls(text, handlers) : [];
       if (!fake.length) return pseudoCalls(text, handlers).length ? text.replace(/<\/?invoke[^>]*>/g, '').replace(/\{\s*"tool"[\s\S]*$/, '').trim() || LIMIT_MSG : text;
       if (!pushed) contents.push(content);

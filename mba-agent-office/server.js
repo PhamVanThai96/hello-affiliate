@@ -142,6 +142,7 @@ let lastAgents = []; // agent tham gia yêu cầu gần nhất (để áp dụng
 function emit(event) {
   if (event.type === 'plan') lastAgents = [...new Set((event.tasks || []).map((t) => t.assignee))];
   if (event.type === 'msg' && event.kind === 'command') lastCommand = event.text;
+  if (event.type === 'final' && event.incomplete) { history.push(event); return; }   // chưa hoàn chỉnh: không tạo/gửi báo cáo
   if (event.type === 'final') {
     // Dựng báo cáo (có ảnh/bảng/biểu đồ) rồi mới gửi sự kiện, bỏ phần chi tiết nặng khỏi luồng gửi trình duyệt.
     return saveReport(event).catch((e) => console.warn(`[report] ${e.message}`)).then((file) => {

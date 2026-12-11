@@ -18,20 +18,33 @@ export function loadWorkflows() {
   }
 }
 
-export function classify(command) {
+const STRONG = 6;
+const kwOf = (k) => { const strong = k.startsWith('!'); const t = strong ? k.slice(1) : k; return { t, strong, w: strong ? STRONG : Math.min(3, t.trim().split(/\s+/).length) }; };
+// Chấm điểm từng quy trình theo từ khoá (mạnh 6 điểm, yếu 1-3 điểm); điểm cao nhất thắng thay vì khớp đầu tiên theo thứ tự file
+// (trước đây "ngân sách" trong yêu cầu viết content bị khớp sang Kế toán). ambiguous = có quy trình khác cũng trúng từ khoá mạnh với điểm gần bằng.
+export function classifyDetail(command) {
   const text = plain(command);
-  return loadWorkflows().find((w) => (w.keywords || []).some((k) => has(text, k)) && !(w.unless || []).some((k) => has(text, k))) || null;
+  const scored = loadWorkflows().map((w, order) => {
+    if ((w.unless || []).some((k) => has(text, k))) return { w, score: 0, strongHits: 0, order };
+    let score = 0, strongHits = 0;
+    for (const raw of w.keywords || []) { const k = kwOf(raw); if (has(text, k.t)) { score += k.w; if (k.strong) strongHits++; } }
+    return { w, score, strongHits, order };
+  }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score || a.order - b.order);
+  if (!scored.length) return { best: null, ambiguous: false, scored };
+  const [top, second] = scored;
+  const ambiguous = Boolean(second && second.strongHits > 0 && top.strongHits > 0 && second.score >= 0.7 * top.score);
+  return { best: top.w, ambiguous, scored };
 }
+export const classify = (command) => classifyDetail(command).best;
 
 const TITLES = {
   strategist: 'Tư vấn chiến lược / ghi nhận yêu cầu: {c}',
   rag: 'Tra cứu và xếp hạng nguồn cho: {c}',
-  analyst: 'Phân tích dữ liệu: {c}',
+  ops_expert: 'Nhân sự/tổ chức/vận hành: {c}',
   designer: 'Thiết kế hình ảnh/giao diện: {c}',
   marketing_expert: 'Tư vấn marketing / viết content: {c}',
   investor: 'Phân tích chứng khoán: {c}',
   accountant: 'Kế toán: {c}',
-  reviewer: 'Rà soát và duyệt kết quả',
 };
 const short = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 

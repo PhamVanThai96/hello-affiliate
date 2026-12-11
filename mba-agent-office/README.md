@@ -34,7 +34,7 @@ Lưu ý:
 
 ## Sử dụng
 1. Nhập yêu cầu vào ô "Ra lệnh cho Quản Lí…" rồi bấm **Giao**. Agent Quản Lí lập kế hoạch, chia task cho các agent; các agent bàn giao/hỏi đáp lẫn nhau và báo cáo về Quản Lí. Quản Lí gửi báo cáo cuối cho CEO ở khung "Báo cáo gửi CEO".
-2. Muốn giao thẳng cho một agent, thêm `/id` đầu câu, ví dụ `/strategist đặt lịch hẹn 10h sáng mai` (id mặc định: manager, strategist, reviewer, rag, analyst, financial_expert, designer, marketing_expert, investor, accountant).
+2. Muốn giao thẳng cho một agent, thêm `/id` đầu câu, ví dụ `/strategist đặt lịch hẹn 10h sáng mai` (id mặc định: manager, strategist, rag, financial_expert, ops_expert, designer, marketing_expert, investor, accountant).
 3. Quan sát đường nối giữa các agent để biết ai đang nói chuyện với ai; xem chú giải màu ở đầu trang và chi tiết ở [docs/SOCIAL-COLLAB-LOOP.md](docs/SOCIAL-COLLAB-LOOP.md). Mỗi lần chỉ chạy một yêu cầu.
 
 **Lưu ý:** phải mở trang do `npm start` phục vụ (kể cả qua proxy cổng của code-server). Mở file `index.html` trực tiếp hoặc bằng server tĩnh khác (Live Server, `python -m http.server`) sẽ báo "Unsupported method POST" và văn phòng trống.
@@ -44,7 +44,7 @@ Lưu ý:
 Đã đưa các phần dùng chung của `agent-office` sang đây (không kèm phần riêng của content marketing: Enzy, insight khách hàng, Trend & Idea, video, khu vườn mèo).
 
 - **Cấu hình AI + xác thực bằng tài khoản đã đăng nhập trên máy:** `Cấu hình → Cấu hình AI → Kết nối "CLI" → Đăng nhập / xác thực`. Server dùng `claude` / `codex` đã đăng nhập (không cần API key); xác thực xong tự bật REAL qua CLI. Có đăng nhập CLI ngay trên giao diện, hiển thị model đang dùng. Mẫu cấu hình: `config.example.json`.
-- **Harness (điều phối):** agent *duyệt* (`"gate": true` trong `agents.json`, mặc định là `reviewer`) kết luận "YÊU CẦU SỬA" thì việc được trả về agent trước đó sửa lại (tối đa 1 vòng); mỗi agent chỉ một việc một lúc; công cụ `run_command` (đọc/tìm file, chẩn đoán lỗi) qua hộp xác nhận quyền; đính kèm file bằng kéo thả; ngân sách công cụ và agent `lean`/`tools` để tiết kiệm token; hộp suy nghĩ có chi tiết.
+- **Harness (điều phối):** agent *duyệt* (nếu bật `"gate": true` trong `agents.json`; hiện không có — `manager` rà soát cuối khi tổng hợp theo nguyên tắc dữ liệu thật/tạo báo cáo) kết luận "YÊU CẦU SỬA" thì việc được trả về agent trước đó sửa lại (tối đa 1 vòng); mỗi agent chỉ một việc một lúc; công cụ `run_command` (đọc/tìm file, chẩn đoán lỗi) qua hộp xác nhận quyền; đính kèm file bằng kéo thả; ngân sách công cụ và agent `lean`/`tools` để tiết kiệm token; hộp suy nghĩ có chi tiết.
 - **Bộ nhớ dài hạn:** `memory.js` (kết quả các lần làm trước, chỉ nạp phần liên quan, cắt gọn) + sổ tay kinh nghiệm riêng từng agent (`data/agents/<id>.json`, tự nén khi đủ dài) + digest kỹ năng. Xem/sửa ở `Cấu hình → Trí nhớ & kỹ năng agent`.
 - **Tự học & kỹ năng:** sau mỗi yêu cầu agent tự hợp nhất bài học (từ người duyệt "YÊU CẦU SỬA" và từ đánh giá 👍/👎 + nhận xét của CEO ở khung "Báo cáo gửi CEO"). Kỹ năng dùng chung là YAML trong `skills/` (xem `skills/README.md`); agent tra bằng công cụ `skill_search`.
 - **Khác:** đăng nhập Admin bảo vệ sửa/xoá agent và đổi cấu hình (`node scripts/set-admin.mjs` hoặc tạo trên giao diện từ máy chạy server); dashboard giám sát token theo model/yêu cầu/tháng + hạn mức tháng; báo cáo tải nhiều file (.zip) và xoá; bảng cấu hình agent có công cụ/gate/lean/AI riêng.

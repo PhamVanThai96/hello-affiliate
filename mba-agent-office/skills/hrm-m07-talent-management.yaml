@@ -1,0 +1,2385 @@
+id: hrm-m07
+title: "Quản trị nhân sự m07: Quản lý Nhân tài"
+summary: "Giải bài toán \"công ty thiếu nhân tài\" mà không ai định nghĩa được nhân tài là ai: xác định vị trí then chốt (A/B/C positions) và nhân sự chủ chốt bằng dữ liệu (9-box, đánh giá tiềm năng, talent review/calibration), xây chuỗi thu hút - nhận diện - phát triển - bố trí - giữ chân,…"
+agents: ["ops_expert"]
+order: 27
+when: ["hipo", "9-box", "nhan tai", "talent review", "tiem nang cao", "vi tri then chot", "flight risk", "counter offer", "giu nguoi gioi", "stay interview", "bi san dau nguoi", "nguoi gioi xin nghi", "quan ly nhan tai", "talent management"]
+body_max: 3600
+sections:
+  - id: "m07-tong-quan"
+    title: "Tổng quan m07"
+    tags: ["m07", "quản", "lý", "nhân", "tài", "talent", "management"]
+    text: |-
+      Quản lý Nhân tài (Talent Management) — module m07
+
+      Mục đích: Giải bài toán "công ty thiếu nhân tài" mà không ai định nghĩa được nhân tài là ai: xác định vị trí then chốt (A/B/C positions) và nhân sự chủ chốt bằng dữ liệu (9-box, đánh giá tiềm năng, talent review/calibration), xây chuỗi thu hút - nhận diện - phát triển - bố trí - giữ chân, định lượng chi phí mất nhân tài (flight risk, chi phí thay thế, chi phí kỳ vọng) và ROI chương trình giữ chân để quyết định đầu tư bằng số thay vì cảm tính, đồng thời tránh bẫy nhãn dán, thiên kiến, xếp hạng cứng và rủi…
+
+      Dùng khi:
+      - Chủ SME nói công ty thiếu nhân tài nhưng chưa có định nghĩa/tiêu chí; cần chọn hướng exclusive, inclusive hay lai (hybrid)
+      - Cần xác định vị trí then chốt (A/B/C) để phân bổ ngân sách nhân sự hữu hạn
+      - Lập ma trận 9 ô (9-box) cho 10-20 nhân sự chủ chốt: chấm điểm hiệu suất và tiềm năng, quy ra ô, đề xuất hành động
+      - Tổ chức talent review và calibration; kiểm tra phân bố, thiên kiến giữa các quản lý
+      - Thiết kế chương trình nhân tài tiềm năng cao (HiPo), IDP, mô hình 70-20-10, mentoring/coaching/stretch assignment
+      - Nhân sự giỏi sắp nghỉ hoặc bị săn đầu người: tính flight risk, xác suất nghỉ, chi phí thay thế, chi phí kỳ vọng mất người (EL)
+      - Cần quyết định có nên chi tiền giữ chân (tăng lương, retention bonus, coaching) không: tính tiết kiệm, ROI và điểm hòa vốn
+      - Thiết lập stay interview, khảo sát gắn kết (Gallup Q12), eNPS, dashboard chỉ số pipeline (HiPo retention, internal fill rate, bench strength)
+
+      Nên nắm trước: - m03
+
+      Module liên quan: - 'm03: Quản trị hiệu suất - nguồn dữ liệu trục Hiệu suất (OKR/KPI, hành vi) của 9-box; độ tin cậy đánh giá quyết định chất lượng talent review' - 'm08: Hoạch định kế nhiệm - dùng kết quả 9-box, HiPo, talent review để lập danh sách người kế cận; bench strength là chỉ số chung' - 'm09: Thương hiệu nhà tuyển dụng - EVP là đầu vào của bước Thu hút; EVP phải nhất quán với trải nghiệm thực (EX)' - 'm0…
+
+      Công thức (tra chi tiết bằng skill_search("<id>")):
+      - m07_position_score: Điểm vị trí then chốt (phân loại A/B/C)
+      - m07_position_value_added: Giá trị tăng thêm khi nâng chất lượng một vị trí
+      - m07_performance_axis: Điểm trục Hiệu suất của 9-box
+      - m07_potential_axis: Điểm trục Tiềm năng của 9-box (mô hình 4 thành phần)
+      - m07_ninebox_cell: Quy điểm tổng hợp thành ô 9-box (1-9)
+      - m07_flight_risk: Chỉ số Flight Risk (FR)
+      - m07_turnover_probability: Xác suất nghỉ việc ước tính trong 12 tháng
+      - m07_replacement_cost_components: Chi phí thay thế theo cấu phần
+      - m07_replacement_cost_multiple: Chi phí thay thế theo bội số lương
+      - m07_expected_loss: Chi phí kỳ vọng mất người (EL)
+      - m07_retention_saving: Tiết kiệm kỳ vọng từ chương trình giữ chân
+      - m07_retention_roi: ROI chương trình giữ chân
+      - m07_breakeven_efficiency: Hiệu quả hòa vốn của chương trình giữ chân
+      - m07_sensitivity_roi: ROI theo mức hiệu quả thực đạt được
+      - m07_hipo_retention: Tỷ lệ giữ chân HiPo
+      - m07_internal_fill_rate: Tỷ lệ lấp vị trí nội bộ
+      - m07_bench_strength: Độ mạnh bench
+      - m07_promotion_rate: Tỷ lệ thăng tiến
+      - m07_turnover_rate: Tỷ lệ nghỉ việc (và nghỉ việc không mong muốn)
+      - m07_enps: eNPS
+      - m07_cost_per_performance_unit: Chi phí trên mỗi đơn vị hiệu suất (logic Netflix)
+      - m07_forced_ranking_hit_rate: Độ chính xác của nhóm 'cuối bảng' khi xếp hạng cứng
+      - m07_hidden_damage: Thiệt hại ẩn của chương trình nhãn HiPo
+      - m07_hidden_damage_ratio: Tỷ lệ thiệt hại ẩn trên chi phí chương trình
+
+      Kho tra cứu của module: Khái niệm 22, Công thức 24, frameworks 14, Quy trình 6, Quy tắc quyết định 18, Chuẩn so sánh 19, Lỗi thường gặp 17, Lưu ý SME Việt Nam 11, Bài học case 5, Ví dụ có lời giải 12, Câu hỏi luyện tập 13, Checklist 25, Mẫu Excel/Sheets 10. Tra bằng skill_search với từ khoá chủ đề (vd "ví dụ OKR", "lỗi thường gặp tuyển dụng").
+  - id: "m07-concepts-1"
+    title: "Khái niệm: Nhân tài (Talent) và quản lý nhân tài chiến lược"
+    tags: ["khái", "niệm", "nhân", "tài", "talent", "và", "quản", "lý", "chiến", "lược"]
+    text: |-
+      term_vi: Nhân tài (Talent) và quản lý nhân tài chiến lược
+      term_en: Talent and Strategic Talent Management
+      definition: 'Theo Collings & Mellahi (2009): quản lý nhân tài chiến lược là xác định các vị trí then chốt tạo lợi thế cạnh tranh bền vững, xây hồ nhân tài (talent pool) hiệu suất/tiềm năng cao để lấp các vị trí đó, và thiết kế kiến trúc nhân sự khác biệt để lấp vị trí bằng đúng người và giữ họ gắn bó.'
+      why_it_matters: Nhiều chủ doanh nghiệp than thiếu nhân tài nhưng không định nghĩa được nhân tài là ai, dẫn tới tuyển theo cảm tính, trả cao cho người có vẻ giỏi còn người gánh doanh nghiệp không được ghi nhận. Phải thống nhất định nghĩa trước khi xây hệ thống.
+  - id: "m07-concepts-2"
+    title: "Khái niệm: Hai trường phái nhân tài: loại trừ vs bao trùm; cách tiếp cận lai"
+    tags: ["khái", "niệm", "hai", "trường", "phái", "nhân", "tài", "loại", "trừ", "vs", "bao", "trùm"]
+    text: |-
+      term_vi: 'Hai trường phái nhân tài: loại trừ vs bao trùm; cách tiếp cận lai'
+      term_en: Exclusive vs Inclusive Talent; Hybrid approach
+      definition: 'Exclusive: chỉ nhóm nhỏ (thường 5-20%) là talent, dồn nguồn lực cho nhóm này. Inclusive: mọi nhân viên đều có tài năng cần khai thác. Lai cho SME VN: bao trùm về cơ hội phát triển, loại trừ về đầu tư đắt đỏ (thưởng giữ chân, chương trình lãnh đạo, ngân sách học đắt).'
+      why_it_matters: 'Exclusive tập trung ngân sách nhưng dễ tạo giai cấp nội bộ; inclusive công bằng nhưng dàn trải. SME cần cả hai: ai cũng có kế hoạch phát triển cơ bản, tiền lớn tập trung vào vài vị trí then chốt và nhóm này được xét lại định kỳ, không gắn nhãn vĩnh viễn.'
+  - id: "m07-concepts-3"
+    title: "Khái niệm: Cuộc chiến giành nhân tài"
+    tags: ["khái", "niệm", "cuộc", "chiến", "giành", "nhân", "tài"]
+    text: |-
+      term_vi: Cuộc chiến giành nhân tài
+      term_en: The War for Talent
+      definition: 'Luận điểm của McKinsey (nghiên cứu 1997, Steven Hankin và cộng sự; sách Michaels, Handfield-Jones, Axelrod 2001): nhân tài quản lý ngày càng khan hiếm, nhân tài hiệu suất cao tạo giá trị vượt trội, nên nhân tài phải là ưu tiên của CEO chứ không chỉ của phòng nhân sự.'
+      why_it_matters: 'Bị phê bình (Pfeffer & Sutton; Gladwell 2002 ''The Talent Myth'', ví dụ Enron): văn hóa tôn sùng ngôi sao gây tự mãn, đố kỵ, bỏ qua hệ thống và đội nhóm. Nhân tài giỏi cá nhân chưa chắc tạo kết quả tập thể nếu hệ thống tệ, nên không dùng máy móc.'
+  - id: "m07-concepts-4"
+    title: "Khái niệm: Chuỗi quản lý nhân tài"
+    tags: ["khái", "niệm", "chuỗi", "quản", "lý", "nhân", "tài"]
+    text: |-
+      term_vi: Chuỗi quản lý nhân tài
+      term_en: 'Talent Management Cycle: Attract - Identify - Develop - Deploy - Retain'
+      definition: 'Năm bước: Thu hút (EVP, kênh tuyển), Nhận diện (9-box, HiPo, talent review), Phát triển (IDP, stretch, mentoring, rotation, coaching), Bố trí (đúng người đúng vị trí then chốt, kế nhiệm), Giữ chân (stay interview, thưởng giữ chân, lộ trình, EX), có vòng phản hồi từ dữ liệu nghỉ việc/exit.'
+      why_it_matters: Mỗi bước trả lời một câu hỏi quản trị riêng và có KPI riêng (time-to-fill, % vị trí then chốt có dữ liệu đánh giá, tỷ lệ hoàn thành IDP, internal fill rate, HiPo retention/eNPS); thiếu một mắt xích thì chuỗi gãy.
+  - id: "m07-concepts-5"
+    title: "Khái niệm: Vị trí then chốt (A/B/C positions)"
+    tags: ["khái", "niệm", "vị", "trí", "then", "chốt", "positions"]
+    text: |-
+      term_vi: Vị trí then chốt (A/B/C positions)
+      term_en: A Positions vs A Players
+      definition: 'Huselid, Beatty & Becker (HBR, 12/2005): đừng chỉ tìm A player ở mọi nơi mà xác định A position - vị trí có tác động chiến lược lớn nhất và chênh lệch hiệu suất giữa người giỏi và kém lớn nhất. A: đầu tư tối đa; B: cần năng lực vững; C: chuẩn hóa/thuê ngoài, chi phí hiệu quả.'
+      why_it_matters: 'Ngân sách nhân tài hữu hạn; chia đều là lãng phí. Giá trị tăng thêm = Tầm chiến lược x (Hiệu suất A player - Hiệu suất B player): kế toán thanh toán A chỉ hơn B chút, lập trình viên AI A có thể tạo giá trị gấp nhiều lần, nên đầu tư không đều là hợp lý về kinh tế nhưng cần minh bạch tiêu chí.'
+  - id: "m07-concepts-6"
+    title: "Khái niệm: Ma trận 9 ô (Hiệu suất x Tiềm năng)"
+    tags: ["khái", "niệm", "ma", "trận", "hiệu", "suất", "tiềm", "năng"]
+    text: |-
+      term_vi: Ma trận 9 ô (Hiệu suất x Tiềm năng)
+      term_en: 9-Box Grid
+      definition: 'Lưới 3x3: trục ngang Hiệu suất (Thấp/TB/Cao), trục dọc Tiềm năng (Thấp/TB/Cao); đánh số 1-9 từ góc dưới-trái lên trên-phải. Là công cụ đối thoại và phân bổ nguồn lực, không phải công cụ phán xét con người.'
+      why_it_matters: 'Chỉ xét hiệu suất sẽ đề bạt người làm tốt hôm nay lên vị trí cao hơn, dễ rơi vào Nguyên lý Peter (Laurence Peter 1969: được thăng đến mức bất tài). Cần thêm trục tiềm năng (khả năng lớn lên). Nguồn gốc: chuyển thể từ ma trận danh mục GE-McKinsey 9 ô thập niên 1970 sang talent review, phổ biến 1980-1990 ở GE và McKinsey (nguồn gốc chính xác không có tài liệu duy nhất).'
+  - id: "m07-concepts-7"
+    title: "Khái niệm: Nguyên lý Peter"
+    tags: ["khái", "niệm", "nguyên", "lý", "peter"]
+    text: |-
+      term_vi: Nguyên lý Peter
+      term_en: Peter Principle
+      definition: 'Laurence Peter (1969): trong hệ thống phân cấp, người ta được thăng chức cho đến khi đạt mức không còn đủ năng lực.'
+      why_it_matters: Giải thích vì sao nhân viên bán hàng xuất sắc chưa chắc làm quản lý giỏi, và vì sao cần lộ trình kép (quản lý/chuyên gia) và thử vai trò (acting role) trước khi bổ nhiệm.
+  - id: "m07-concepts-8"
+    title: "Khái niệm: Tiềm năng và Learning Agility"
+    tags: ["khái", "niệm", "tiềm", "năng", "và", "learning", "agility"]
+    text: |-
+      term_vi: Tiềm năng và Learning Agility
+      term_en: Potential and Learning Agility
+      definition: 'Tiềm năng là dự báo khả năng thành công ở vai trò cụ thể cấp cụ thể. Learning agility (Lombardo & Eichinger; mô hình Korn Ferry): khả năng học từ trải nghiệm rồi áp dụng vào tình huống mới lần đầu, gồm Mental, People, Change, Results agility cộng Self-awareness.'
+      why_it_matters: Yếu tố dự báo tốt nhất thành công ở vai trò mới không phải IQ hay kinh nghiệm quá khứ mà là learning agility. Hiệu suất đo kết quả đã xảy ra, tiềm năng là dự báo nên rất dễ thiên kiến; vì vậy phải định nghĩa bằng hành vi quan sát được (mô hình 4 thành phần LA 40%, A 20%, D 20%, L 20% - trọng số minh họa).
+  - id: "m07-concepts-9"
+    title: "Khái niệm: Talent review và calibration"
+    tags: ["khái", "niệm", "talent", "review", "và", "calibration"]
+    text: |-
+      term_vi: Talent review và calibration
+      term_en: Talent Review and Calibration
+      definition: Cuộc họp lãnh đạo/quản lý thảo luận từng nhân sự, đưa bằng chứng hành vi và hiệu chỉnh vị trí trên 9-box để thống nhất thước đo.
+      why_it_matters: Mỗi quản lý có thước đo khác nhau (người chấm 4 là bình thường, người chấm 3 là hào phóng; hiệu ứng nghiêm khắc/dễ dãi). Không calibration thì điểm số không so sánh được giữa phòng ban và 9-box mất nghĩa. Calibration có ích, ép phân bố thì có hại.
+  - id: "m07-concepts-10"
+    title: "Khái niệm: Nhân tài tiềm năng cao (HiPo) khác High performer"
+    tags: ["khái", "niệm", "nhân", "tài", "tiềm", "năng", "cao", "hipo", "khác", "high", "performer"]
+    text: |-
+      term_vi: Nhân tài tiềm năng cao (HiPo) khác High performer
+      term_en: High Potential vs High Performer
+      definition: 'HiPo: nhóm được dự báo thăng tiến ít nhất 1-2 cấp với tốc độ nhanh hơn trung bình, thường 5-15% nhân sự (thông lệ, không phải quy luật; SME 80 người thường 5-8 người). High performer: hiệu suất cao hôm nay.'
+      why_it_matters: Một chuyên gia giỏi có thể là high performer nhưng không muốn/không hợp quản lý; nhầm hai khái niệm dẫn tới thăng chức sai và ép chuyên gia thành quản lý.
+  - id: "m07-concepts-11"
+    title: "Khái niệm: Mô hình 70-20-10"
+    tags: ["khái", "niệm", "mô", "hình", "70", "20", "10"]
+    text: |-
+      term_vi: Mô hình 70-20-10
+      term_en: 70-20-10 Development Model
+      definition: Khoảng 70% học qua trải nghiệm công việc, 20% qua người khác (mentor, phản hồi), 10% qua đào tạo chính quy (Lombardo & Eichinger, CCL, thập niên 1990).
+      why_it_matters: Là quy tắc thực nghiệm, không phải công thức chính xác; nhắc rằng stretch assignment và mentoring (gần như không tốn tiền) quan trọng hơn khóa học đắt tiền khi phát triển HiPo.
+  - id: "m07-concepts-12"
+    title: "Khái niệm: Kế hoạch phát triển cá nhân (IDP)"
+    tags: ["khái", "niệm", "kế", "hoạch", "phát", "triển", "cá", "nhân", "idp"]
+    text: |-
+      term_vi: Kế hoạch phát triển cá nhân (IDP)
+      term_en: Individual Development Plan
+      definition: Văn bản gắn nhu cầu phát triển của cá nhân với nhu cầu tổ chức, có định hướng sự nghiệp, khoảng cách năng lực, hành động 70-20-10, hỗ trợ cần thiết, cách đo lường.
+      why_it_matters: Phát triển không có kế hoạch dễ thành đào tạo cho có; IDP biến mong muốn mơ hồ thành hành động có thời hạn, ngân sách, người chịu trách nhiệm.
+  - id: "m07-concepts-13"
+    title: "Khái niệm: Nguyên nhân nhân tài nghỉ việc"
+    tags: ["khái", "niệm", "nguyên", "nhân", "tài", "nghỉ", "việc"]
+    text: |-
+      term_vi: Nguyên nhân nhân tài nghỉ việc
+      term_en: Drivers of Talent Turnover
+      definition: 'Sáu nhóm: thù lao dưới thị trường (compa-ratio thấp), thiếu phát triển/tắc thăng tiến, quản lý trực tiếp kém, văn hóa/giá trị không phù hợp, thiếu ghi nhận và ý nghĩa công việc, mất cân bằng cuộc sống.'
+      why_it_matters: Mỗi nhóm có biện pháp riêng; chỉ giữ chân bằng tiền xử lý được nhóm thù lao mà bỏ qua các nhóm còn lại. Câu 'người ta không bỏ công ty, người ta bỏ sếp' nhấn mạnh vai trò quản lý trực tiếp.
+  - id: "m07-concepts-14"
+    title: "Khái niệm: Stay interview"
+    tags: ["khái", "niệm", "stay", "interview"]
+    text: |-
+      term_vi: Stay interview
+      term_en: Stay Interview
+      definition: Cuộc phỏng vấn khi nhân sự còn ở lại, hỏi điều khiến họ gắn bó/không gắn bó và điều gì khiến họ cân nhắc lời mời khác (Richard Finnegan, The Power of Stay Interviews, 2013).
+      why_it_matters: Exit interview xảy ra quá muộn và người nghỉ thường nói lý do an toàn ('về quê', 'cơ hội mới'); stay interview phát hiện sớm nguy cơ khi còn kịp can thiệp.
+  - id: "m07-concepts-15"
+    title: "Khái niệm: Ma trận Flight Risk x Impact"
+    tags: ["khái", "niệm", "ma", "trận", "flight", "risk", "impact"]
+    text: |-
+      term_vi: Ma trận Flight Risk x Impact
+      term_en: Flight Risk x Impact Matrix
+      definition: 'Phân nhóm nhân sự theo nguy cơ nghỉ việc (trục ngang) và tác động nếu mất (trục dọc): rủi ro cao+tác động cao = ưu tiên can thiệp ngay; rủi ro thấp+tác động cao = theo dõi và phát triển; rủi ro cao+tác động thấp = chấp nhận/chuẩn bị người thay; còn lại duy trì bình thường.'
+      why_it_matters: Không thể giữ chân tất cả bằng mọi giá; ai vừa dễ nghỉ vừa gây thiệt hại lớn thì can thiệp trước để tối ưu nguồn lực.
+  - id: "m07-concepts-16"
+    title: "Khái niệm: Chi phí thay thế và chi phí kỳ vọng mất người"
+    tags: ["khái", "niệm", "chi", "phí", "thay", "thế", "và", "kỳ", "vọng", "mất", "người"]
+    text: |-
+      term_vi: Chi phí thay thế và chi phí kỳ vọng mất người
+      term_en: Replacement Cost and Expected Loss
+      definition: Chi phí thay thế = chi phí tuyển + hội nhập + vị trí trống + giảm năng suất ramp-up + mất tri thức/ảnh hưởng đội. Chi phí kỳ vọng EL = xác suất nghỉ x chi phí thay thế. Các nghiên cứu thực tiễn ước tính chi phí thay thế khoảng 50% đến 200%+ lương năm tùy vị trí (ước tính tham khảo).
+      why_it_matters: Nghỉ việc là chi phí ẩn không hiện trong sổ sách như lương. Biến nó thành con số cho phép so với chi phí giữ chân và quyết định theo ROI thay vì cảm tính; EL là trần giá trị nên chi để giảm rủi ro.
+  - id: "m07-concepts-17"
+    title: "Khái niệm: Chỉ số pipeline nhân tài"
+    tags: ["khái", "niệm", "chỉ", "số", "pipeline", "nhân", "tài"]
+    text: |-
+      term_vi: Chỉ số pipeline nhân tài
+      term_en: 'Talent Pipeline Metrics: HiPo retention, internal fill rate, bench strength, promotion rate, turnover, regretted turnover'
+      definition: 'Bộ chỉ số trả lời: nếu người ở vị trí then chốt nghỉ ngày mai có ai thay không, và chương trình nhân tài có thực sự giữ được người giỏi không. Regretted turnover (nghỉ không mong muốn) quan trọng hơn tỷ lệ nghỉ chung.'
+      why_it_matters: Không đo thì không quản lý được; nghỉ việc chung có thể 'tốt' nếu người đi là người kém, nên phải tách nhóm then chốt/người giỏi.
+  - id: "m07-concepts-18"
+    title: "Khái niệm: Trải nghiệm nhân viên (EX), gắn kết, Gallup Q12 và eNPS"
+    tags: ["khái", "niệm", "trải", "nghiệm", "nhân", "viên", "ex", "gắn", "kết", "gallup", "q12", "và"]
+    text: |-
+      term_vi: Trải nghiệm nhân viên (EX), gắn kết, Gallup Q12 và eNPS
+      term_en: Employee Experience, Engagement, Gallup Q12, eNPS
+      definition: 'EX là toàn bộ hành trình ứng tuyển - hội nhập - làm việc - phát triển - nghỉ việc; Engagement là kết quả cảm xúc/hành vi. Gallup Q12 (Buckingham & Coffman 1999): 12 câu đo yếu tố gắn kết. eNPS = %Promoters (9-10) - %Detractors (0-6), thang -100 đến +100.'
+      why_it_matters: Chuyển trọng tâm từ phúc lợi rời rạc sang hành trình liền mạch. Nhiều yếu tố gắn kết ít tốn tiền và phụ thuộc quản lý trực tiếp (kỳ vọng rõ, ghi nhận, phản hồi, phát triển). Số liệu Gallup cụ thể thay đổi theo năm, cần tham khảo báo cáo mới nhất.
+  - id: "m07-concepts-19"
+    title: "Khái niệm: Keeper Test (Netflix)"
+    tags: ["khái", "niệm", "keeper", "test", "netflix"]
+    text: |-
+      term_vi: Keeper Test (Netflix)
+      term_en: Keeper Test
+      definition: 'Quản lý tự hỏi: nếu nhân viên này xin nghỉ, mình có cố gắng hết sức giữ không? Nếu không, trả khoản chia tay hào phóng và tìm người giỏi hơn (Reed Hastings, Netflix Culture 2009; No Rules Rules 2020).'
+      why_it_matters: Là workforce differentiation cực đoan (ít vị trí, trả cao, kỳ vọng cao); chỉ hợp lý cho vị trí sáng tạo/phức tạp có biến thiên hiệu suất lớn (A position), kèm rủi ro áp lực và thiếu an toàn việc làm; ở VN phải thiết kế hợp pháp theo Bộ luật Lao động.
+  - id: "m07-concepts-20"
+    title: "Khái niệm: Forced ranking, vitality curve 20-70-10, rank-and-yank"
+    tags: ["khái", "niệm", "forced", "ranking", "vitality", "curve", "20", "70", "10", "rank", "and", "yank"]
+    text: |-
+      term_vi: Forced ranking, vitality curve 20-70-10, rank-and-yank
+      term_en: Forced Ranking / Stack Ranking
+      definition: 'Ép phân bố hiệu suất theo đường cong cố định (GE thời Jack Welch: 20% top được thưởng/đầu tư, 70% giữa phát triển, 10% cuối bị loại). Bị nhiều công ty bỏ (Microsoft khoảng 2013, Adobe, Accenture - thông tin công khai cần kiểm chứng).'
+      why_it_matters: 'Khi độ tin cậy đánh giá r thấp, phần lớn người trong nhóm 10% cuối theo đánh giá không thực sự yếu nhất (mô phỏng: r=0,5 chỉ khoảng 47% đúng). Ngoài ra gây hành vi tránh hợp tác, tránh rủi ro, chơi chính trị.'
+  - id: "m07-concepts-21"
+    title: "Khái niệm: Thiên kiến trong quản lý nhân tài và nhãn dán vĩnh viễn"
+    tags: ["khái", "niệm", "thiên", "kiến", "trong", "quản", "lý", "nhân", "tài", "và", "nhãn", "dán"]
+    text: |-
+      term_vi: Thiên kiến trong quản lý nhân tài và nhãn dán vĩnh viễn
+      term_en: Talent Biases and Pigeonholing
+      definition: Nhãn dán vĩnh viễn (Pygmalion/tự ứng nghiệm), thiên kiến thân thuộc (affinity), gần đây (recency), hào quang (halo), phân biệt đối xử, văn hóa ngôi sao độc hại, forced ranking, rò rỉ/lạm dụng dữ liệu cá nhân.
+      why_it_matters: Phòng ngừa bằng calibration, tiêu chí hành vi, ghi chép liên tục, tách hai trục hiệu suất-tiềm năng, kiểm tra tác động theo nhóm, phân quyền dữ liệu, cơ chế vào/ra nhãn và rà soát tối thiểu 12 tháng.
+  - id: "m07-concepts-22"
+    title: "Khái niệm: Rủi ro người chủ chốt"
+    tags: ["khái", "niệm", "rủi", "ro", "người", "chủ", "chốt"]
+    text: |-
+      term_vi: Rủi ro người chủ chốt
+      term_en: Key Person Risk
+      definition: Rủi ro gián đoạn khi 1-3 người nắm hệ thống, khách hàng hoặc kỹ thuật cốt lõi trong SME nghỉ hoặc không thể làm việc.
+      why_it_matters: SME ít lớp đệm; giảm bằng bản đồ tri thức, pairing/shadowing, phân quyền truy cập, thỏa thuận bảo mật/sở hữu trí tuệ, bảo hiểm nhân thân chủ chốt và bench kế nhiệm (m08).
+  - id: "m07-formulas-1"
+    title: "Công thức: m07_position_score — Điểm vị trí then chốt (phân loại A/B/C)"
+    tags: ["công", "thức", "m07_position_score", "điểm", "vị", "trí", "then", "chốt", "phân", "loại"]
+    text: |-
+      id: m07_position_score
+      name_vi: Điểm vị trí then chốt (phân loại A/B/C)
+      name_en: Position Criticality Score
+      expression_latex: \text{Diem vi tri} = S \times V, \quad A \ge 16;\; B \in [9,15];\; C < 9
+      expression_python: S*V
+      excel: =S2*V2 ; =IF(S2*V2>=16,"A",IF(S2*V2>=9,"B","C"))
+      variables:
+      - symbol: S
+        meaning: Tầm quan trọng chiến lược của vị trí
+        unit: điểm 1-5
+      - symbol: V
+        meaning: Độ chênh lệch hiệu suất giữa người giỏi và người kém ở vị trí đó
+        unit: điểm 1-5
+      when_to_use: Bước 2-3 của quy trình 4 bước xác định vị trí then chốt; phân loại A/B/C để phân bổ ngân sách nhân tài.
+      why_it_works: Vị trí chỉ đáng đầu tư mạnh khi vừa quan trọng chiến lược vừa có biến thiên hiệu suất lớn (người giỏi hơn người kém nhiều); tích số phạt vị trí thiếu một trong hai yếu tố.
+      assumptions:
+      - Ngưỡng A >= 16, B 9-15, C < 9 mang tính khuyến nghị
+      - Điểm 1-5 do ban lãnh đạo chấm thống nhất, có bằng chứng
+      pitfalls:
+      - Chấm cảm tính, không rà soát hằng năm trong khi chiến lược đổi
+      - Coi vị trí C là không quan trọng về mặt vận hành (chỉ là tác động chiến lược thấp, chuẩn hóa được)
+      interpretation: 'A (>=16): đầu tư tối đa, A player, trả trên thị trường. B (9-15): đủ năng lực vững. C (<9): chi phí hiệu quả, quy trình rõ, có thể thuê ngoài.'
+      example:
+        inputs:
+          S: 5
+          V: 4
+        steps:
+        - 'Điểm = 5 x 4 = 20 >= 16 nên là A position (ví dụ minh họa: Giám đốc kỹ thuật công ty TMĐT 50 người)'
+        result: 20 (A position)
+  - id: "m07-formulas-2"
+    title: "Công thức: m07_position_value_added — Giá trị tăng thêm khi nâng chất lượng một vị trí"
+    tags: ["công", "thức", "m07_position_value_added", "giá", "trị", "tăng", "thêm", "khi", "nâng", "chất", "lượng", "một"]
+    text: |-
+      id: m07_position_value_added
+      name_vi: Giá trị tăng thêm khi nâng chất lượng một vị trí
+      name_en: Value Added of Upgrading a Position
+      expression_latex: \text{Gia tri tang them} = \text{Tam chien luoc} \times (H_{A} - H_{B})
+      expression_python: strategic_scope*(perf_A - perf_B)
+      variables:
+      - symbol: strategic_scope
+        meaning: Tầm chiến lược của vị trí
+        unit: điểm/hệ số
+      - symbol: perf_A
+        meaning: Hiệu suất tương đối của A player
+        unit: đơn vị hiệu suất
+      - symbol: perf_B
+        meaning: Hiệu suất tương đối của B player
+        unit: đơn vị hiệu suất
+      when_to_use: Giải thích vì sao đầu tư/thù lao không đều giữa các vị trí là hợp lý về kinh tế (logic Huselid, Beatty & Becker 2005).
+      why_it_works: Lợi ích của việc có người giỏi hơn tỷ lệ với chênh lệch hiệu suất và tầm quan trọng chiến lược; vị trí chuẩn hóa có chênh lệch gần 0 nên nâng cấp ít giá trị.
+      assumptions:
+      - Hiệu suất đo được trên cùng thang tương đối
+      - Tầm chiến lược là hệ số định tính quy ước
+      pitfalls:
+      - Dùng công thức này để biện minh cho thiên vị khi tiêu chí không minh bạch
+      interpretation: Chênh lệch lớn x tầm chiến lược lớn là A position; ngược lại là C position.
+      example:
+        inputs:
+          strategic_scope: 5
+          perf_A: 2.0
+          perf_B: 1.0
+        steps:
+        - Giá trị tăng thêm = 5 x (2,0 - 1,0) = 5 (đơn vị quy ước, minh họa)
+        result: 5.0 (minh họa so sánh định tính, nguồn không đưa số cụ thể)
+  - id: "m07-formulas-3"
+    title: "Công thức: m07_performance_axis — Điểm trục Hiệu suất của 9-box"
+    tags: ["công", "thức", "m07_performance_axis", "điểm", "trục", "hiệu", "suất", "của", "box"]
+    text: |-
+      id: m07_performance_axis
+      name_vi: Điểm trục Hiệu suất của 9-box
+      name_en: Performance Axis Score
+      expression_latex: P_{hs} = 0{,}7 \times OKR + 0{,}3 \times HV
+      expression_python: 0.7*OKR + 0.3*HV
+      excel: =0.7*D2+0.3*E2
+      variables:
+      - symbol: OKR
+        meaning: Điểm kết quả mục tiêu OKR/KPI từ đánh giá hiệu suất (m03)
+        unit: điểm 1-5
+      - symbol: HV
+        meaning: Điểm hành vi/giá trị
+        unit: điểm 1-5
+      when_to_use: Chuyển dữ liệu đánh giá hiệu suất thành điểm trục ngang 9-box.
+      why_it_works: Kết hợp 'làm được gì' (70%) và 'làm bằng cách nào' (30%) để người đạt kết quả bằng hành vi xấu không tự động lên Cao. Trọng số 0,7/0,3 mang tính minh họa, doanh nghiệp hiệu chỉnh theo dữ liệu.
+      assumptions:
+      - Điểm OKR/HV đã được calibration, đủ tin cậy
+      - Thang 1-5
+      pitfalls:
+      - Dùng điểm chưa calibration giữa các quản lý
+      - 'Hiệu ứng hào quang: chấm tiềm năng cao chỉ vì hiệu suất cao'
+      interpretation: < 3,0 = Thấp; 3,0 đến < 4,0 = Trung bình; >= 4,0 = Cao.
+      example:
+        inputs:
+          OKR: 4.7
+          HV: 4.0
+        steps:
+        - P_hs = 0,7 x 4,7 + 0,3 x 4,0 = 3,29 + 1,20 = 4,49 (A04, giả định minh họa) -> Cao
+        result: '4.49'
+  - id: "m07-formulas-4"
+    title: "Công thức: m07_potential_axis — Điểm trục Tiềm năng của 9-box (mô hình 4 thành phần)"
+    tags: ["công", "thức", "m07_potential_axis", "điểm", "trục", "tiềm", "năng", "của", "box", "mô", "hình", "thành"]
+    text: |-
+      id: m07_potential_axis
+      name_vi: Điểm trục Tiềm năng của 9-box (mô hình 4 thành phần)
+      name_en: Potential Axis Score
+      expression_latex: P_{tn} = 0{,}4 \times LA + 0{,}2 \times A + 0{,}2 \times D + 0{,}2 \times L
+      expression_python: 0.4*LA + 0.2*A + 0.2*D + 0.2*L
+      excel: =0.4*G2+0.2*H2+0.2*I2+0.2*J2
+      variables:
+      - symbol: LA
+        meaning: Learning agility (khả năng học và áp dụng vào tình huống mới)
+        unit: điểm 1-5
+      - symbol: A
+        meaning: Nguyện vọng đảm nhận vai trò lớn hơn (Aspiration)
+        unit: điểm 1-5
+      - symbol: D
+        meaning: Sự dấn thân/năng lượng (Drive/Engagement)
+        unit: điểm 1-5
+      - symbol: L
+        meaning: Năng lực lãnh đạo (Leadership)
+        unit: điểm 1-5
+      when_to_use: Định lượng tiềm năng bằng hành vi quan sát được thay vì cảm tính.
+      why_it_works: LA có trọng số 40% vì dự báo khả năng thích ứng ở vai trò chưa từng làm, đúng bản chất tiềm năng; trọng số chỉ minh họa, hiệu chỉnh theo dữ liệu thực.
+      assumptions:
+      - Mỗi thành phần có bằng chứng hành vi (STAR) từ 2-3 tình huống trong 12 tháng, nhiều nguồn (quản lý, đồng cấp, 360)
+      pitfalls:
+      - Dùng tuổi, giới tính, hôn nhân/thai sản làm căn cứ
+      - 'Tiềm năng thấp ở L không có nghĩa nên đưa lên quản lý hay không: có thể hợp lộ trình chuyên gia'
+      interpretation: Ngưỡng như trục hiệu suất (<3,0 Thấp; 3,0-<4,0 TB; >=4,0 Cao). Tiềm năng là cho vai trò cụ thể ở cấp cụ thể.
+      example:
+        inputs:
+          LA: 4.6
+          A: 4.4
+          D: 4.6
+          L: 3.2
+        steps:
+        - P_tn = 0,4x4,6 + 0,2x4,4 + 0,2x4,6 + 0,2x3,2 = 1,84 + 0,88 + 0,92 + 0,64 = 4,28 (A04) -> Cao
+        result: '4.28'
+  - id: "m07-formulas-5"
+    title: "Công thức: m07_ninebox_cell — Quy điểm tổng hợp thành ô 9-box (1-9)"
+    tags: ["công", "thức", "m07_ninebox_cell", "quy", "điểm", "tổng", "hợp", "thành", "box"]
+    text: |-
+      id: m07_ninebox_cell
+      name_vi: Quy điểm tổng hợp thành ô 9-box (1-9)
+      name_en: 9-Box Cell Mapping
+      expression_latex: \text{O} = \text{Muc}(P_{hs}) + 3\,(\text{Muc}(P_{tn}) - 1), \quad \text{Muc} \in \{1,2,3\}
+      expression_python: (1 if hs<3 else 2 if hs<4 else 3) + 3*((1 if pt<3 else 2 if pt<4 else 3)-1)
+      excel: =MATCH(L2,{"Thấp","TB","Cao"},0)+3*(MATCH(M2,{"Thấp","TB","Cao"},0)-1)
+      variables:
+      - symbol: hs
+        meaning: Điểm hiệu suất P_hs
+        unit: điểm 1-5
+      - symbol: pt
+        meaning: Điểm tiềm năng P_tn
+        unit: điểm 1-5
+      when_to_use: Tự động hóa việc xếp nhân sự vào ô 9-box từ điểm tổng hợp, tránh chấm cảm tính.
+      why_it_works: 'Quy ước: hiệu suất tăng dần theo cột, tiềm năng tăng dần theo hàng, nên ô = mức hiệu suất + 3 x (mức tiềm năng - 1). (Thấp,Thấp)=1; (TB,Thấp)=2; (Cao,Thấp)=3; (Thấp,TB)=4; (TB,TB)=5; (Cao,TB)=6; (Thấp,Cao)=7; (TB,Cao)=8; (Cao,Cao)=9.'
+      assumptions:
+      - Ngưỡng cố định <3,0 / 3,0-<4,0 / >=4,0 cho cả hai trục
+      pitfalls:
+      - 'Điểm sát ngưỡng (3,98 vs 4,02) dễ nhảy ô: dùng talent review thảo luận trường hợp biên'
+      - Tên ô thay đổi giữa tổ chức, nội dung hành động quan trọng hơn tên
+      interpretation: Ô 9 Siêu sao; 8 Ngôi sao tăng trưởng; 7 Viên ngọc tiềm ẩn; 6 Người giỏi chuyên môn; 5 Trụ cột; 4 Chưa rõ; 3 Chuyên gia đáng tin; 2 Đóng góp vừa đủ; 1 Rủi ro.
+      example:
+        inputs:
+          hs: 3.8
+          pt: 4.24
+        steps:
+        - Hiệu suất 3,80 -> TB (mức 2); tiềm năng 4,24 -> Cao (mức 3)
+        - Ô = 2 + 3 x (3 - 1) = 8 -> Ngôi sao tăng trưởng (A11)
+        result: ô 8
+  - id: "m07-formulas-6"
+    title: "Công thức: m07_flight_risk — Chỉ số Flight Risk (FR)"
+    tags: ["công", "thức", "m07_flight_risk", "chỉ", "số", "flight", "risk", "fr"]
+    text: |-
+      id: m07_flight_risk
+      name_vi: Chỉ số Flight Risk (FR)
+      name_en: Flight Risk Index
+      expression_latex: FR = \dfrac{C + S + E + M}{4}
+      expression_python: (C+S+E+M)/4
+      excel: =AVERAGE(O2:R2)
+      variables:
+      - symbol: C
+        meaning: Khoảng cách thù lao (5 nếu compa-ratio < 0,85)
+        unit: điểm 1-5
+      - symbol: S
+        meaning: Đình trệ (5 nếu > 24 tháng không thăng tiến/đổi vai trò)
+        unit: điểm 1-5
+      - symbol: E
+        meaning: Gắn kết thấp (5 nếu engagement rất thấp, xung đột quản lý)
+        unit: điểm 1-5
+      - symbol: M
+        meaning: Nhu cầu thị trường với kỹ năng (5 nếu kỹ năng hot, nhiều lời mời)
+        unit: điểm 1-5
+      when_to_use: 'Ưu tiên nguồn lực giữ chân: ai dễ nghỉ nhất trong nhóm chủ chốt.'
+      why_it_works: Gộp bốn lực đẩy-kéo chính (tiền, phát triển, gắn kết, thị trường) thành một thang 1-5 để so sánh; là heuristic tổng hợp, không phải dự báo thống kê.
+      assumptions:
+      - Bốn yếu tố trọng số bằng nhau
+      - Dữ liệu từ khảo sát lương, hồ sơ nhân sự, stay interview, tín hiệu headhunter/LinkedIn
+      pitfalls:
+      - Coi FR là xác suất đã được kiểm định
+      - Chấm E không có stay interview/khảo sát làm căn cứ
+      interpretation: 'FR 1 là rủi ro tối thiểu, 5 là tối đa; quy ước trong case: p >= 40% là flight risk cao.'
+      example:
+        inputs:
+          C: 5
+          S: 3
+          E: 3
+          M: 5
+        steps:
+        - FR = (5 + 3 + 3 + 5)/4 = 4,0 (A04)
+        result: FR = 4.0
+  - id: "m07-formulas-7"
+    title: "Công thức: m07_turnover_probability — Xác suất nghỉ việc ước tính trong 12 tháng"
+    tags: ["công", "thức", "m07_turnover_probability", "xác", "suất", "nghỉ", "việc", "ước", "tính", "trong", "12", "tháng"]
+    text: |-
+      id: m07_turnover_probability
+      name_vi: Xác suất nghỉ việc ước tính trong 12 tháng
+      name_en: Estimated 12-month Turnover Probability
+      expression_latex: p = 0{,}04 + \dfrac{FR - 1}{4} \times 0{,}60
+      expression_python: 0.04 + (FR-1)/4*0.60
+      excel: =0.04+(S2-1)/4*0.6
+      variables:
+      - symbol: FR
+        meaning: Chỉ số Flight Risk
+        unit: điểm 1-5
+      when_to_use: Chuyển FR thành xác suất để nhân với chi phí thay thế ra EL.
+      why_it_works: 'Hàm tuyến tính giả định: FR=1 thì p=4% (nghỉ vì lý do ngoài kiểm soát như chuyển nơi ở, sức khỏe); FR=5 thì p=64%. Là mô hình heuristic để ưu tiên nguồn lực.'
+      assumptions:
+      - Quan hệ tuyến tính, hệ số 0,04 và 0,60 là giả định minh họa
+      pitfalls:
+      - 'Dùng như dự báo chính xác: sau 1-2 năm có dữ liệu nghỉ việc thật nên hiệu chỉnh bằng hồi quy logistic'
+      - Xác suất mô hình thường cao hơn tỷ lệ nghỉ thực của cả công ty vì nhóm được chọn là người bị săn đón
+      interpretation: FR 1 -> 4%; 2 -> 19%; 3 -> 34%; 4 -> 49%; 5 -> 64%.
+      example:
+        inputs:
+          FR: 4.0
+        steps:
+        - p = 0,04 + (4,0 - 1)/4 x 0,6 = 0,04 + 0,45 = 0,49
+        result: p = 0.49 (49%)
+  - id: "m07-formulas-8"
+    title: "Công thức: m07_replacement_cost_components — Chi phí thay thế theo cấu phần"
+    tags: ["công", "thức", "m07_replacement_cost_components", "chi", "phí", "thay", "thế", "theo", "cấu", "phần"]
+    text: |-
+      id: m07_replacement_cost_components
+      name_vi: Chi phí thay thế theo cấu phần
+      name_en: Replacement Cost by Components
+      expression_latex: C_{thay\ the} = C_{tuyen} + C_{onboard} + C_{trong} + C_{ramp} + C_{tri\ thuc} = \text{Luong nam} \times (r_1+r_2+r_3+r_4+r_5)
+      expression_python: salary*(r_hire + r_onboard + r_vacancy + r_ramp + r_knowledge)
+      variables:
+      - symbol: salary
+        meaning: Lương năm của vị trí
+        unit: triệu VNĐ/năm
+      - symbol: r_hire
+        meaning: Tỷ lệ chi phí tuyển dụng (headhunter thường 15-25% lương năm, phỏng vấn, quảng cáo)
+        unit: tỷ lệ so với lương năm
+      - symbol: r_onboard
+        meaning: Tỷ lệ chi phí hội nhập, đào tạo, thiết bị, thời gian người hướng dẫn
+        unit: tỷ lệ
+      - symbol: r_vacancy
+        meaning: Tỷ lệ chi phí vị trí trống (đầu ra mất đi, ví dụ 3 tháng)
+        unit: tỷ lệ
+      - symbol: r_ramp
+        meaning: Tỷ lệ chi phí giảm năng suất ramp-up (người mới ~50% năng suất 6 tháng đầu)
+        unit: tỷ lệ
+      - symbol: r_knowledge
+        meaning: Tỷ lệ chi phí mất tri thức, quan hệ khách hàng, ảnh hưởng đội nhóm
+        unit: tỷ lệ
+      when_to_use: Khi muốn tính chi tiết chi phí thay thế một vị trí kỹ thuật cao cấp thay vì dùng bội số lương nhanh.
+      why_it_works: Nghỉ việc có nhiều khoản chi phí ẩn ngoài lương; cộng từng khoản làm lộ rõ chi phí tri thức (lớn nhất) thường bị bỏ qua. Tỷ lệ trong nguồn (25%,15%,25%,25%,60% = 150% lương năm) là giả định minh họa cho vị trí kỹ thuật cao cấp.
+      assumptions:
+      - Tỷ lệ mang tính minh họa, cần hiệu chỉnh theo dữ liệu từng công ty và từng vị trí
+      pitfalls:
+      - Chỉ tính phí tuyển mà bỏ chi phí tri thức và ramp-up
+      - Áp một tỷ lệ cho mọi vị trí (vị trí C có hệ số thấp hơn nhiều)
+      interpretation: Chi phí thay thế thường từ 50% đến 200%+ lương năm (ước tính tham khảo); vị trí kỹ thuật cao cấp trong ví dụ đạt 150%.
+      example:
+        inputs:
+          salary: 840
+          r_hire: 0.25
+          r_onboard: 0.15
+          r_vacancy: 0.25
+          r_ramp: 0.25
+          r_knowledge: 0.6
+        steps:
+        - Tuyển 210 + hội nhập 126 + trống 210 + ramp 210 + tri thức 504 = 1.260 triệu (= 1,5 x lương năm)
+        result: 1260 triệu VNĐ
+  - id: "m07-formulas-9"
+    title: "Công thức: m07_replacement_cost_multiple — Chi phí thay thế theo bội số lương"
+    tags: ["công", "thức", "m07_replacement_cost_multiple", "chi", "phí", "thay", "thế", "theo", "bội", "số", "lương"]
+    text: |-
+      id: m07_replacement_cost_multiple
+      name_vi: Chi phí thay thế theo bội số lương
+      name_en: Replacement Cost by Salary Multiple
+      expression_latex: C_{thay\ the} = \text{Luong nam} \times k
+      expression_python: salary*k
+      excel: =C2*U2
+      variables:
+      - symbol: salary
+        meaning: Lương năm
+        unit: triệu VNĐ/năm
+      - symbol: k
+        meaning: Hệ số thay thế (bội số lương năm) theo vị trí
+        unit: lần
+      when_to_use: Ước nhanh chi phí thay thế cho cả nhóm 10-20 nhân sự chủ chốt trên Sheets.
+      why_it_works: Rút gọn cộng cấu phần thành một hệ số theo vị trí; trong case TechNova k từ 0,5 (junior) đến 2,0 (CTO).
+      assumptions:
+      - k do ban lãnh đạo/HR ước lượng theo vị trí, minh họa
+      pitfalls:
+      - Dùng cùng k cho mọi cấp bậc
+      interpretation: k cao với vị trí khó thay, nhiều tri thức ngầm, quan hệ khách hàng.
+      example:
+        inputs:
+          salary: 720
+          k: 1.5
+        steps:
+        - Chi phí thay thế A03 = 720 x 1,5 = 1.080 triệu
+        result: 1080 triệu VNĐ
+  - id: "m07-formulas-10"
+    title: "Công thức: m07_expected_loss — Chi phí kỳ vọng mất người (EL)"
+    tags: ["công", "thức", "m07_expected_loss", "chi", "phí", "kỳ", "vọng", "mất", "người", "el"]
+    text: |-
+      id: m07_expected_loss
+      name_vi: Chi phí kỳ vọng mất người (EL)
+      name_en: Expected Loss from Turnover
+      expression_latex: EL = p \times C_{thay\ the}
+      expression_python: p*replacement_cost
+      excel: =T2*V2
+      variables:
+      - symbol: p
+        meaning: Xác suất nghỉ việc trong 12 tháng
+        unit: 0-1
+      - symbol: replacement_cost
+        meaning: Chi phí thay thế
+        unit: triệu VNĐ
+      when_to_use: Xác định giá trị tối đa nên bỏ ra để giảm rủi ro mất một người; tổng EL cả nhóm cho thấy mức phơi nhiễm.
+      why_it_works: 'Giá trị kỳ vọng = xác suất x thiệt hại: biến rủi ro thành chi phí hàng năm so sánh được với chi phí giữ chân.'
+      assumptions:
+      - p do heuristic FR cung cấp, chưa kiểm định
+      pitfalls:
+      - 'Làm tròn p ở bảng nguồn (1 chữ số thập phân %) gây lệch nhỏ so với tính chính xác: tổng 3.677,0 (nguồn) vs 3.677,5 (tính lại)'
+      interpretation: Tổng EL 15 nhân sự chủ chốt TechNova ~3.677 triệu, tương đương ~5,9% doanh thu năm 62 tỷ (3.677,5/62.000 = 5,93%).
+      example:
+        inputs:
+          p: 0.49
+          replacement_cost: 1260
+        steps:
+        - EL = 0,49 x 1.260 = 617,4 triệu/năm (A04)
+        result: 617.4 triệu VNĐ/năm
+  - id: "m07-formulas-11"
+    title: "Công thức: m07_retention_saving — Tiết kiệm kỳ vọng từ chương trình giữ chân"
+    tags: ["công", "thức", "m07_retention_saving", "tiết", "kiệm", "kỳ", "vọng", "từ", "chương", "trình", "giữ", "chân"]
+    text: |-
+      id: m07_retention_saving
+      name_vi: Tiết kiệm kỳ vọng từ chương trình giữ chân
+      name_en: Expected Retention Saving
+      expression_latex: \text{Tiet kiem} = (p_{truoc} - p_{sau}) \times C_{thay\ the}
+      expression_python: (p_before - p_after)*replacement_cost
+      variables:
+      - symbol: p_before
+        meaning: Xác suất nghỉ trước can thiệp
+        unit: 0-1
+      - symbol: p_after
+        meaning: Xác suất nghỉ dự kiến sau can thiệp (giả định)
+        unit: 0-1
+      - symbol: replacement_cost
+        meaning: Chi phí thay thế
+        unit: triệu VNĐ
+      when_to_use: Đo lợi ích kỳ vọng của gói giữ chân cho từng người.
+      why_it_works: Lợi ích = mức giảm xác suất mất người x thiệt hại nếu mất; chương trình chỉ có giá trị bằng phần rủi ro nó cắt giảm được.
+      assumptions:
+      - p sau là giả định về hiệu quả can thiệp, không đảm bảo
+      pitfalls:
+      - 'Giả định p sau quá lạc quan: luôn chạy độ nhạy'
+      - Retention bonus chỉ giữ người ở lại, không đảm bảo gắn kết
+      interpretation: Tiết kiệm lớn khi chi phí thay thế lớn và p giảm nhiều.
+      example:
+        inputs:
+          p_before: 0.49
+          p_after: 0.2
+          replacement_cost: 1260
+        steps:
+        - EL trước = 617,4; EL sau = 0,20 x 1.260 = 252,0
+        - Tiết kiệm = 617,4 - 252,0 = 365,4 triệu
+        result: 365.4 triệu VNĐ
+  - id: "m07-formulas-12"
+    title: "Công thức: m07_retention_roi — ROI chương trình giữ chân"
+    tags: ["công", "thức", "m07_retention_roi", "roi", "chương", "trình", "giữ", "chân"]
+    text: |-
+      id: m07_retention_roi
+      name_vi: ROI chương trình giữ chân
+      name_en: Retention Program ROI
+      expression_latex: ROI = \dfrac{\text{Tiet kiem} - \text{Chi phi}}{\text{Chi phi}} \times 100\%
+      expression_python: (saving - cost)/cost*100
+      excel: =(saving-cost)/cost
+      variables:
+      - symbol: saving
+        meaning: Tiết kiệm kỳ vọng
+        unit: triệu VNĐ
+      - symbol: cost
+        meaning: Chi phí chương trình (lương tăng, thưởng giữ chân phân bổ, học tập...)
+        unit: triệu VNĐ
+      when_to_use: Quyết định có chi tiền giữ chân từng người hoặc cả chương trình.
+      why_it_works: Lợi ích ròng chia chi phí cho tỷ lệ lời trên mỗi đồng đầu tư; ROI dương mạnh chủ yếu vì chi phí thay thế lớn so với chi phí giữ chân.
+      assumptions:
+      - Chi phí năm đầu; chưa chiết khấu dòng tiền nhiều năm
+      - p sau là giả định
+      pitfalls:
+      - 'Chỉ tối ưu ROI ngắn hạn: A11 ROI 42% thấp nhất nhưng tiềm năng cao, giá trị chiến lược (bench) lớn hơn tính toán'
+      - Tính trùng chi phí chương trình HiPo (275 triệu) vào bảng giữ chân
+      interpretation: 'Tổng 6 người TechNova: chi phí 554,4; tiết kiệm 1.182,3; lợi ích ròng 627,9; ROI 113,3%; tỷ lệ lợi ích/chi phí 2,13.'
+      example:
+        inputs:
+          saving: 365.4
+          cost: 190.8
+        steps:
+        - Lợi ích ròng = 365,4 - 190,8 = 174,6
+        - ROI = 174,6/190,8 = 91,5% (làm tròn 92%)
+        result: ROI = 91.5%
+  - id: "m07-formulas-13"
+    title: "Công thức: m07_breakeven_efficiency — Hiệu quả hòa vốn của chương trình giữ chân"
+    tags: ["công", "thức", "m07_breakeven_efficiency", "hiệu", "quả", "hòa", "vốn", "của", "chương", "trình", "giữ", "chân"]
+    text: |-
+      id: m07_breakeven_efficiency
+      name_vi: Hiệu quả hòa vốn của chương trình giữ chân
+      name_en: Breakeven Effectiveness
+      expression_latex: \text{Hieu qua hoa von} = \dfrac{\text{Chi phi chuong trinh}}{\text{Tiet kiem ky vong o hieu qua 100\%}}
+      expression_python: cost/saving_full*100
+      variables:
+      - symbol: cost
+        meaning: Chi phí chương trình
+        unit: triệu VNĐ
+      - symbol: saving_full
+        meaning: Tiết kiệm kỳ vọng nếu hiệu quả đạt đúng giả định (100%)
+        unit: triệu VNĐ
+      when_to_use: 'Kiểm tra độ nhạy: chương trình cần đạt tối thiểu bao nhiêu % hiệu quả giả định để không lỗ.'
+      why_it_works: Tiết kiệm tỷ lệ thuận với mức giảm p thực đạt được; hòa vốn khi tiết kiệm bằng chi phí.
+      assumptions:
+      - Tiết kiệm thay đổi tuyến tính theo mức giảm p
+      pitfalls:
+      - Quên rằng hiệu quả thực có thể là 0 nếu người vẫn nghỉ vì nguyên nhân khác (quản lý, văn hóa)
+      interpretation: 'TechNova hòa vốn tại ~46,9% hiệu quả giả định (nguồn ghi ~47%): chương trình không lỗ nếu hiệu quả chỉ bằng nửa giả định.'
+      example:
+        inputs:
+          cost: 554.4
+          saving_full: 1182.3
+        steps:
+        - 554,4 / 1.182,3 = 0,4689 = 46,9%
+        result: 46.9%
+  - id: "m07-formulas-14"
+    title: "Công thức: m07_sensitivity_roi — ROI theo mức hiệu quả thực đạt được"
+    tags: ["công", "thức", "m07_sensitivity_roi", "roi", "theo", "mức", "hiệu", "quả", "thực", "đạt", "được"]
+    text: |-
+      id: m07_sensitivity_roi
+      name_vi: ROI theo mức hiệu quả thực đạt được
+      name_en: Sensitivity of ROI to Effectiveness
+      expression_latex: ROI(e) = \dfrac{e \times \text{Tiet kiem} - \text{Chi phi}}{\text{Chi phi}} \times 100\%
+      expression_python: (eff*saving_full - cost)/cost*100
+      variables:
+      - symbol: eff
+        meaning: Tỷ lệ hiệu quả thực/hiệu quả giả định
+        unit: 0-1
+      - symbol: saving_full
+        meaning: Tiết kiệm ở hiệu quả 100%
+        unit: triệu VNĐ
+      - symbol: cost
+        meaning: Chi phí chương trình
+        unit: triệu VNĐ
+      when_to_use: Phân tích độ nhạy khi giả định p sau lạc quan.
+      why_it_works: Co giãn tuyến tính phần tiết kiệm theo hiệu quả, chi phí giữ nguyên.
+      assumptions:
+      - Như hòa vốn
+      pitfalls:
+      - Chỉ báo cáo ROI kịch bản tốt nhất
+      interpretation: 'e=0,5: tiết kiệm 591,15, ROI ~ +6,6% (vẫn không lỗ).'
+      example:
+        inputs:
+          eff: 0.5
+          saving_full: 1182.3
+          cost: 554.4
+        steps:
+        - Tiết kiệm = 0,5 x 1.182,3 = 591,15
+        - ROI = (591,15 - 554,4)/554,4 = 6,6%
+        result: ROI = 6.6%
+  - id: "m07-formulas-15"
+    title: "Công thức: m07_hipo_retention — Tỷ lệ giữ chân HiPo"
+    tags: ["công", "thức", "m07_hipo_retention", "tỷ", "lệ", "giữ", "chân", "hipo"]
+    text: |-
+      id: m07_hipo_retention
+      name_vi: Tỷ lệ giữ chân HiPo
+      name_en: HiPo Retention Rate
+      expression_latex: \dfrac{\text{HiPo cuoi ky}}{\text{HiPo dau ky}} \times 100\%
+      expression_python: hipo_end/hipo_start*100
+      variables:
+      - symbol: hipo_end
+        meaning: Số HiPo còn lại cuối kỳ
+        unit: người
+      - symbol: hipo_start
+        meaning: Số HiPo đầu kỳ
+        unit: người
+      when_to_use: Đo chương trình nhân tài có giữ được người giỏi không.
+      why_it_works: Tỷ lệ còn lại của nhóm được đầu tư; dưới ngưỡng nghĩa là đầu tư đang chảy máu.
+      assumptions:
+      - Cùng cohort HiPo đầu kỳ
+      pitfalls:
+      - Nhóm nhỏ (8 người) nên 1 người nghỉ làm tụt 12,5 điểm %
+      interpretation: Ngưỡng tham khảo >= 90%.
+      example:
+        inputs:
+          hipo_end: 7
+          hipo_start: 8
+        steps:
+        - '7/8 = 87,5% (< 90%: xem lại nguyên nhân)'
+        result: 87.5%
+  - id: "m07-formulas-16"
+    title: "Công thức: m07_internal_fill_rate — Tỷ lệ lấp vị trí nội bộ"
+    tags: ["công", "thức", "m07_internal_fill_rate", "tỷ", "lệ", "lấp", "vị", "trí", "nội", "bộ"]
+    text: |-
+      id: m07_internal_fill_rate
+      name_vi: Tỷ lệ lấp vị trí nội bộ
+      name_en: Internal Fill Rate
+      expression_latex: \dfrac{\text{Vi tri cap cao lap noi bo}}{\text{Tong vi tri cap cao duoc lap}} \times 100\%
+      expression_python: internal/total*100
+      variables:
+      - symbol: internal
+        meaning: Số vị trí cấp cao lấp bằng nhân sự nội bộ
+        unit: vị trí
+      - symbol: total
+        meaning: Tổng số vị trí cấp cao được lấp
+        unit: vị trí
+      when_to_use: Đo khả năng tự đào tạo nhân tài.
+      why_it_works: Tỷ trọng nội bộ cho biết pipeline có sinh ra người kế cận thực sự hay không.
+      assumptions:
+      - Cùng kỳ đo
+      pitfalls:
+      - Lấp nội bộ bằng người chưa sẵn sàng làm tăng tỷ lệ nhưng giảm chất lượng (Nguyên lý Peter)
+      interpretation: Ngưỡng tham khảo 50-70%.
+      example:
+        inputs:
+          internal: 6
+          total: 10
+        steps:
+        - 6/10 = 60%
+        result: 60%
+  - id: "m07-formulas-17"
+    title: "Công thức: m07_bench_strength — Độ mạnh bench"
+    tags: ["công", "thức", "m07_bench_strength", "độ", "mạnh", "bench"]
+    text: |-
+      id: m07_bench_strength
+      name_vi: Độ mạnh bench
+      name_en: Bench Strength
+      expression_latex: \dfrac{\text{Vi tri then chot co nguoi ke can san sang ngay}}{\text{Tong vi tri then chot}} \times 100\%
+      expression_python: ready/total*100
+      variables:
+      - symbol: ready
+        meaning: Số vị trí then chốt có ít nhất 1 người kế cận sẵn sàng ngay
+        unit: vị trí
+      - symbol: total
+        meaning: Tổng số vị trí then chốt
+        unit: vị trí
+      when_to_use: Đo rủi ro gián đoạn nếu mất người ở vị trí then chốt; liên kết m08.
+      why_it_works: Trả lời câu hỏi 'nếu người ở vị trí then chốt nghỉ ngày mai có ai thay không'.
+      assumptions:
+      - Có định nghĩa 'sẵn sàng ngay' thống nhất
+      pitfalls:
+      - Tính cả người sẵn sàng sau 1-2 năm vào tử số
+      interpretation: Ngưỡng tham khảo >= 60-70%; 40% là rủi ro cao.
+      example:
+        inputs:
+          ready: 4
+          total: 10
+        steps:
+        - 4/10 = 40% (rủi ro cao)
+        result: 40%
+  - id: "m07-formulas-18"
+    title: "Công thức: m07_promotion_rate — Tỷ lệ thăng tiến"
+    tags: ["công", "thức", "m07_promotion_rate", "tỷ", "lệ", "thăng", "tiến"]
+    text: |-
+      id: m07_promotion_rate
+      name_vi: Tỷ lệ thăng tiến
+      name_en: Promotion Rate
+      expression_latex: \dfrac{\text{So nguoi thang chuc}}{\text{Nhan su binh quan}} \times 100\%
+      expression_python: promoted/avg_headcount*100
+      variables:
+      - symbol: promoted
+        meaning: Số người được thăng chức trong kỳ
+        unit: người
+      - symbol: avg_headcount
+        meaning: Nhân sự bình quân
+        unit: người
+      when_to_use: Đo cơ hội phát triển trong tổ chức.
+      why_it_works: Tỷ lệ thấp kéo dài là tín hiệu tắc nghẽn thăng tiến (nhóm nguyên nhân nghỉ việc).
+      assumptions:
+      - Nhân sự bình quân trong kỳ
+      pitfalls:
+      - Thăng chức nhiều nhưng thất bại ở vai trò mới (xem case Minh Phát)
+      interpretation: Tùy ngành 5-12%.
+      example:
+        inputs:
+          promoted: 6
+          avg_headcount: 80
+        steps:
+        - 6/80 = 7,5%
+        result: 7.5%
+  - id: "m07-formulas-19"
+    title: "Công thức: m07_turnover_rate — Tỷ lệ nghỉ việc (và nghỉ việc không mong muốn)"
+    tags: ["công", "thức", "m07_turnover_rate", "tỷ", "lệ", "nghỉ", "việc", "và", "không", "mong", "muốn"]
+    text: |-
+      id: m07_turnover_rate
+      name_vi: Tỷ lệ nghỉ việc (và nghỉ việc không mong muốn)
+      name_en: Turnover Rate and Regretted Turnover
+      expression_latex: \dfrac{\text{So nghi viec}}{\text{Nhan su binh quan}} \times 100\%
+      expression_python: leavers/avg_headcount*100
+      variables:
+      - symbol: leavers
+        meaning: 'Số người nghỉ trong kỳ (với regretted: chỉ người giỏi mong muốn giữ)'
+        unit: người
+      - symbol: avg_headcount
+        meaning: Nhân sự bình quân
+        unit: người
+      when_to_use: Đo sức khỏe tổ chức; phân tích riêng nhóm then chốt và regretted turnover.
+      why_it_works: Nghỉ việc chung có thể lành mạnh nếu người đi là người kém; regretted turnover mới là phần gây hại.
+      assumptions:
+      - Có tiêu chí xác định 'mong muốn giữ'
+      pitfalls:
+      - Chỉ nhìn tỷ lệ chung
+      interpretation: 'Regretted turnover tham khảo < 5-8% (dashboard nguồn: < 6%).'
+      example:
+        inputs:
+          leavers: 14
+          avg_headcount: 80
+        steps:
+        - 14/80 = 17,5% (TechNova)
+        result: 17.5%
+  - id: "m07-formulas-20"
+    title: "Công thức: m07_enps — eNPS"
+    tags: ["công", "thức", "m07_enps", "enps"]
+    text: |-
+      id: m07_enps
+      name_vi: eNPS
+      name_en: Employee Net Promoter Score
+      expression_latex: eNPS = \%\text{Promoters} - \%\text{Detractors}
+      expression_python: promoters/n*100 - detractors/n*100
+      excel: =COUNTIF(range,">=9")/COUNT(range)*100-COUNTIF(range,"<=6")/COUNT(range)*100
+      variables:
+      - symbol: promoters
+        meaning: Số người chấm 9-10
+        unit: người
+      - symbol: detractors
+        meaning: Số người chấm 0-6
+        unit: người
+      - symbol: n
+        meaning: Tổng số người trả lời
+        unit: người
+      when_to_use: Khảo sát nhanh mức sẵn sàng giới thiệu công ty (thang 0-10), 6-12 tháng/lần.
+      why_it_works: Lấy tỷ lệ người ủng hộ trừ tỷ lệ người chê, bỏ nhóm trung lập (7-8).
+      assumptions:
+      - Khảo sát ẩn danh, mẫu đủ lớn
+      pitfalls:
+      - Chỉ nhìn một con số mà không đọc lý do
+      interpretation: Thang -100 đến +100; mục tiêu dashboard >= +20.
+      example:
+        inputs:
+          promoters: 24
+          detractors: 12
+          n: 60
+        steps:
+        - Promoters 40%, Detractors 20% -> eNPS = +20
+        result: '+20'
+  - id: "m07-formulas-21"
+    title: "Công thức: m07_cost_per_performance_unit — Chi phí trên mỗi đơn vị hiệu suất (logic Netflix)"
+    tags: ["công", "thức", "m07_cost_per_performance_unit", "chi", "phí", "trên", "mỗi", "đơn", "vị", "hiệu", "suất", "logic"]
+    text: |-
+      id: m07_cost_per_performance_unit
+      name_vi: Chi phí trên mỗi đơn vị hiệu suất (logic Netflix)
+      name_en: Cost per Performance Unit
+      expression_latex: \dfrac{\text{Luong nam}}{\text{Hieu suat tuong doi}}
+      expression_python: salary/relative_performance
+      variables:
+      - symbol: salary
+        meaning: Lương năm
+        unit: triệu VNĐ
+      - symbol: relative_performance
+        meaning: Hiệu suất tương đối (người đủ dùng = 1,0)
+        unit: hệ số
+      when_to_use: Giải thích vì sao trả cao cho ít người giỏi có thể rẻ hơn trên mỗi đơn vị đầu ra, chỉ ở vị trí biến thiên hiệu suất lớn.
+      why_it_works: Lương Star 900 so với Adequate 600 cao hơn 50%, nhưng hiệu suất gấp đôi nên chi phí/đơn vị thấp hơn 25%.
+      assumptions:
+      - Hiệu suất đo được gấp đôi (chỉ đúng ở A position)
+      pitfalls:
+      - Áp dụng cho vị trí chuẩn hóa (C position), nơi Star không tạo ra hiệu suất gấp đôi
+      interpretation: Adequate 600/1,0 = 600; Star 900/2,0 = 450; chênh (600-450)/600 = 25% (giả định minh họa).
+      example:
+        inputs:
+          salary: 900
+          relative_performance: 2.0
+        steps:
+        - 'Star: 900/2,0 = 450 triệu/đơn vị; Adequate: 600/1,0 = 600; thấp hơn 25%'
+        result: 450.0 triệu/đơn vị
+  - id: "m07-formulas-22"
+    title: "Công thức: m07_forced_ranking_hit_rate — Độ chính xác của nhóm 'cuối bảng' khi xếp hạng cứng"
+    tags: ["công", "thức", "m07_forced_ranking_hit_rate", "độ", "chính", "xác", "của", "nhóm", "cuối", "bảng", "khi", "xếp"]
+    text: |-
+      id: m07_forced_ranking_hit_rate
+      name_vi: Độ chính xác của nhóm 'cuối bảng' khi xếp hạng cứng
+      name_en: Forced Ranking Hit Rate
+      expression_latex: P(T \le q \mid X \le q) = \dfrac{1}{c}\int_{-\infty}^{q}\varphi(t)\,\Phi\!\left(\dfrac{q-\sqrt{r}\,t}{\sqrt{1-r}}\right)dt, \quad X=\sqrt{r}\,T+\sqrt{1-r}\,\varepsilon,\; q=\Phi^{-1}(c)
+      expression_python: '(lambda q: sum(NormalDist().pdf(t)*NormalDist().cdf((q-sqrt(r)*t)/sqrt(1-r)) for t in [-8+(q+8)*i/4000 for i in range(4001)])*((q+8)/4000)/cut)(NormalDist().inv_cdf(cut))'
+      variables:
+      - symbol: r
+        meaning: Độ tin cậy của đánh giá (tỷ lệ phương sai điểm do năng lực thực)
+        unit: 0-1
+      - symbol: cut
+        meaning: Tỷ lệ nhóm cuối bị loại (ví dụ 0,10)
+        unit: 0-1
+      when_to_use: Cảnh báo rủi ro loại oan khi cân nhắc forced ranking/rank-and-yank.
+      why_it_works: Điểm quan sát = năng lực thực + nhiễu; r càng thấp, nhóm cuối theo đánh giá càng ít trùng với nhóm yếu nhất thực sự. Nguồn dùng mô phỏng Monte Carlo 200.000 mẫu (phân phối chuẩn, giả định minh họa); tích phân số cho cùng kết quả.
+      assumptions:
+      - Phân phối chuẩn, nhiễu độc lập
+      - Giả định mô phỏng của tài liệu, không phải dữ liệu thực của GE
+      pitfalls:
+      - Hiểu đây là số liệu thực của GE (chỉ là mô phỏng minh họa)
+      interpretation: 'Nguồn: r=0,3 xấp xỉ 36%; r=0,5 xấp xỉ 47%; r=0,7 xấp xỉ 60%. Tính lại bằng tích phân số: 35,3%; 47,4%; 60,3% (khớp nguồn sau làm tròn).'
+      example:
+        inputs:
+          r: 0.5
+          cut: 0.1
+        steps:
+        - Với r=0,5, trong 100 người bị loại chỉ ~47 người thực sự thuộc nhóm yếu nhất; ~53 người bị loại oan
+        result: ~0.474
+  - id: "m07-formulas-23"
+    title: "Công thức: m07_hidden_damage — Thiệt hại ẩn của chương trình nhãn HiPo"
+    tags: ["công", "thức", "m07_hidden_damage", "thiệt", "hại", "ẩn", "của", "chương", "trình", "nhãn", "hipo"]
+    text: |-
+      id: m07_hidden_damage
+      name_vi: Thiệt hại ẩn của chương trình nhãn HiPo
+      name_en: Hidden Damage of a Flawed HiPo Program
+      expression_latex: \text{Thiet hai an} = N \times (t_{thuc} - t_{co\ so}) \times C_{thay\ the} + n_{fail} \times C_{fail}
+      expression_python: pool*(actual_rate - base_rate)*cost_replace + failed_promotions*cost_failed
+      variables:
+      - symbol: pool
+        meaning: Số top performer không có nhãn
+        unit: người
+      - symbol: actual_rate
+        meaning: Tỷ lệ nghỉ thực tế trong 24 tháng
+        unit: 0-1
+      - symbol: base_rate
+        meaning: Tỷ lệ nghỉ cơ sở (baseline)
+        unit: 0-1
+      - symbol: cost_replace
+        meaning: Chi phí thay thế bình quân/người
+        unit: triệu VNĐ
+      - symbol: failed_promotions
+        meaning: Số HiPo thăng chức nhưng thất bại
+        unit: người
+      - symbol: cost_failed
+        meaning: Chi phí mỗi vụ thăng chức thất bại
+        unit: triệu VNĐ
+      when_to_use: Đánh giá lại chương trình nhân tài có công bố danh sách/nhãn cứng.
+      why_it_works: Chỉ tính nghỉ VƯỢT mức bình thường (phần chương trình gây ra) cộng chi phí thăng chức hỏng, rồi so với chi phí chương trình.
+      assumptions:
+      - Số liệu giả định minh họa (case Minh Phát hư cấu)
+      pitfalls:
+      - Tính toàn bộ nghỉ việc thay vì phần vượt baseline
+      interpretation: Nghỉ vượt mức 14-6 = 8 người; 8x280 = 2.240; 4x400 = 1.600; tổng 3.840 triệu (~3,84 tỷ).
+      example:
+        inputs:
+          pool: 40
+          actual_rate: 0.35
+          base_rate: 0.15
+          cost_replace: 280
+          failed_promotions: 4
+          cost_failed: 400
+        steps:
+        - Nghỉ kỳ vọng 40x15% = 6; thực tế 40x35% = 14; vượt 8
+        - 8 x 280 = 2.240; 4 x 400 = 1.600; tổng 3.840
+        result: 3840 triệu VNĐ
+  - id: "m07-formulas-24"
+    title: "Công thức: m07_hidden_damage_ratio — Tỷ lệ thiệt hại ẩn trên chi phí chương trình"
+    tags: ["công", "thức", "m07_hidden_damage_ratio", "tỷ", "lệ", "thiệt", "hại", "ẩn", "trên", "chi", "phí", "chương"]
+    text: |-
+      id: m07_hidden_damage_ratio
+      name_vi: Tỷ lệ thiệt hại ẩn trên chi phí chương trình
+      name_en: Hidden Damage to Program Cost Ratio
+      expression_latex: \dfrac{\text{Thiet hai an}}{\text{Chi phi chuong trinh}}
+      expression_python: damage/program_cost
+      variables:
+      - symbol: damage
+        meaning: Tổng thiệt hại ẩn
+        unit: triệu VNĐ
+      - symbol: program_cost
+        meaning: Chi phí chương trình HiPo
+        unit: triệu VNĐ
+      when_to_use: Chứng minh ROI âm nặng của chương trình sai thiết kế.
+      why_it_works: Mỗi đồng đầu tư gây ra bao nhiêu đồng tổn thất ẩn.
+      assumptions:
+      - Như m07_hidden_damage
+      pitfalls:
+      - So sánh thiệt hại 24 tháng với chi phí cả giai đoạn khác kỳ
+      interpretation: '3.840/600 = 6,4: mỗi đồng chương trình gây tổn thất ẩn 6,4 đồng.'
+      example:
+        inputs:
+          damage: 3840
+          program_cost: 600
+        steps:
+        - 3.840/600 = 6,4
+        result: '6.4'
+  - id: "m07-frameworks-1"
+    title: "Frameworks: m07_exclusive_inclusive_hybrid — Chọn định nghĩa nhân tài: Exclusive - Inclusive - Lai"
+    tags: ["frameworks", "m07_exclusive_inclusive_hybrid", "chọn", "định", "nghĩa", "nhân", "tài", "exclusive", "inclusive", "lai"]
+    text: |-
+      id: m07_exclusive_inclusive_hybrid
+      name_vi: 'Chọn định nghĩa nhân tài: Exclusive - Inclusive - Lai'
+      name_en: Exclusive vs Inclusive Talent Philosophy
+      origin: Phân loại từ tổng quan Collings & Mellahi (2009) về quản lý nhân tài chiến lược.
+      components:
+      - 'Exclusive: 5-20% là talent, dồn nguồn lực (GE Session C, tập đoàn tư vấn)'
+      - 'Inclusive: mọi người đều có tài năng, strengths-based'
+      - 'Lai: bao trùm về cơ hội phát triển, loại trừ về đầu tư đắt đỏ, xét lại định kỳ'
+      when_to_use: 'Bước đầu tiên: thống nhất định nghĩa trước khi xây hệ thống.'
+      how_to_apply:
+      - Công bố nguyên tắc chung với toàn công ty
+      - Mọi người có kế hoạch phát triển cơ bản
+      - Khoản đầu tư lớn tập trung vào vị trí then chốt
+      - Rà soát nhóm tối thiểu 12 tháng/lần
+      how_to_read_results: 'Nếu người không được gắn nhãn mất động lực hoặc nghỉ nhiều: đang lệch về exclusive cứng.'
+      pitfalls:
+      - Gắn nhãn vĩnh viễn
+      - Dàn trải khi quá inclusive
+      example: 'SME 80 người: ai cũng có IDP cơ bản; quỹ giữ chân 1-3% quỹ lương dành cho 5-8 người chủ chốt.'
+  - id: "m07-frameworks-2"
+    title: "Frameworks: m07_talent_cycle — Chuỗi quản lý nhân tài 5 bước"
+    tags: ["frameworks", "m07_talent_cycle", "chuỗi", "quản", "lý", "nhân", "tài", "bước"]
+    text: |-
+      id: m07_talent_cycle
+      name_vi: Chuỗi quản lý nhân tài 5 bước
+      name_en: Talent Management Cycle
+      origin: Khung tổng hợp theo định nghĩa chiến lược của Collings & Mellahi (2009); có vòng phản hồi từ dữ liệu nghỉ việc.
+      components:
+      - Thu hút (EVP, kênh tuyển; KPI time-to-fill, tỷ lệ chấp nhận offer)
+      - Nhận diện (9-box, HiPo; KPI % vị trí then chốt có dữ liệu đánh giá)
+      - Phát triển (IDP, chương trình HiPo; KPI tỷ lệ hoàn thành IDP)
+      - Bố trí (ma trận người-vị trí, kế nhiệm; KPI internal fill rate)
+      - Giữ chân (kế hoạch cá nhân hóa; KPI HiPo retention, eNPS)
+      when_to_use: Thiết kế hoặc chẩn đoán toàn bộ hệ thống nhân tài; tìm mắt xích gãy.
+      how_to_apply:
+      - Gán KPI cho từng bước
+      - Xác định mắt xích yếu nhất qua dữ liệu
+      - Cấp vòng phản hồi từ exit/stay interview về bước Thu hút
+      how_to_read_results: KPI bước nào xa mục tiêu nhất là ưu tiên.
+      pitfalls:
+      - Chỉ làm thu hút và giữ chân bằng tiền, bỏ qua phát triển và bố trí
+      example: TechNova chưa có nhận diện và giữ chân nên mất 2 vị trí kỹ thuật chủ chốt sang đối thủ.
+  - id: "m07-frameworks-3"
+    title: "Frameworks: m07_a_positions — Vị trí then chốt A/B/C và quy trình 4 bước"
+    tags: ["frameworks", "m07_a_positions", "vị", "trí", "then", "chốt", "và", "quy", "trình", "bước"]
+    text: |-
+      id: m07_a_positions
+      name_vi: Vị trí then chốt A/B/C và quy trình 4 bước
+      name_en: A Positions Framework (Huselid, Beatty, Becker 2005)
+      origin: 'Huselid, Beatty & Becker, ''A Players or A Positions?'', Harvard Business Review 12/2005: đầu tư nhân sự theo vị trí có tác động chiến lược và chênh lệch hiệu suất lớn, không phải theo từng người.'
+      components:
+      - 'A: tác động chiến lược cao, chênh lệch hiệu suất lớn (kiến trúc sư AI, Tech Lead lõi, Sales Manager chiến lược)'
+      - 'B: quan trọng vận hành, ít chênh lệch (QA Lead, Customer Success, kế toán trưởng)'
+      - 'C: tác động thấp, chuẩn hóa/thuê ngoài (hành chính, lễ tân, nhập liệu)'
+      when_to_use: Trước khi chia ngân sách tuyển/thưởng/phát triển.
+      how_to_apply:
+      - Liệt kê chuỗi giá trị và lợi thế cạnh tranh
+      - Chấm tầm chiến lược (1-5) và độ chênh lệch hiệu suất (1-5)
+      - Điểm = S x V; A >= 16, B 9-15, C < 9
+      - Rà soát hằng năm vì chiến lược đổi
+      how_to_read_results: A nhận đầu tư tối đa; B đảm bảo vững; C tối ưu chi phí.
+      pitfalls:
+      - Thiếu minh bạch tiêu chí gây cảm giác thiên vị
+      - Không cập nhật khi chiến lược đổi
+      example: 'Công ty TMĐT 50 người: Giám đốc kỹ thuật và Chuyên gia dữ liệu thường là A; Lễ tân là C.'
+  - id: "m07-frameworks-4"
+    title: "Frameworks: m07_nine_box — Ma trận 9 ô và chiến lược hành động từng ô"
+    tags: ["frameworks", "m07_nine_box", "ma", "trận", "và", "chiến", "lược", "hành", "động", "từng"]
+    text: |-
+      id: m07_nine_box
+      name_vi: Ma trận 9 ô và chiến lược hành động từng ô
+      name_en: 9-Box Grid
+      origin: Chuyển thể từ ma trận GE-McKinsey thập niên 1970 sang talent review (GE, McKinsey, 1980-1990); nhằm tránh Nguyên lý Peter (Peter 1969).
+      components:
+      - 'Ô 9 Siêu sao: vai trò lớn, thù lao cạnh tranh, kế nhiệm, mentor cấp cao (rủi ro nếu bỏ qua: bị săn đầu người)'
+      - 'Ô 8 Ngôi sao tăng trưởng: stretch assignment, coaching, lộ trình 12-24 tháng'
+      - 'Ô 7 Viên ngọc tiềm ẩn: tìm nguyên nhân (sai vai trò, thiếu kỹ năng, mới vào?), giao việc phù hợp hơn'
+      - 'Ô 6 Người giỏi chuyên môn: ghi nhận, thù lao theo hiệu suất, lộ trình chuyên gia (không bắt buộc làm quản lý)'
+      - 'Ô 5 Trụ cột: duy trì, phát triển kỹ năng; rủi ro rời đi lặng lẽ'
+      - 'Ô 4 Chưa rõ: kế hoạch cải thiện hiệu suất có hỗ trợ (PIP), xem lại vai trò'
+      - 'Ô 3 Chuyên gia đáng tin: giữ ở vai trò chuyên môn, tri ân, chia sẻ tri thức'
+      - 'Ô 2 Đóng góp vừa đủ: đào tạo theo nhu cầu, giữ ổn định'
+      - 'Ô 1 Rủi ro: cải thiện có thời hạn hoặc chuyển vị trí/chia tay đúng luật'
+      when_to_use: Talent review 10-20 nhân sự chủ chốt; phân bổ nguồn lực phát triển và giữ chân.
+      how_to_apply:
+      - Chấm P_hs và P_tn theo thang 1-5
+      - Quy ngưỡng <3,0 / 3,0-<4,0 / >=4,0 ra Thấp/TB/Cao
+      - Quy ra ô bằng công thức m07_ninebox_cell
+      - Calibration và thống nhất
+      - Lập hành động theo ô
+      how_to_read_results: 'Ô ''Rủi ro'' không đồng nghĩa sa thải; chấm dứt hợp đồng phải theo Bộ luật Lao động 2019 và quy chế nội bộ. Nếu 60% nhân viên của một quản lý ở ô Siêu sao: có vấn đề hiệu chỉnh.'
+      pitfalls:
+      - Công bố danh sách
+      - 'Halo effect: chấm tiềm năng cao vì hiệu suất cao'
+      - Dùng như công cụ phán xét
+      example: 'TechNova: 4/15 ở ô 9 (26,7%) là cao, cần calibration (ví dụ so với người ngoài công ty); chấp nhận được vì mẫu chọn từ nhóm chủ chốt.'
+  - id: "m07-frameworks-5"
+    title: "Frameworks: m07_potential_model — Mô hình tiềm năng 4 thành phần và Learning Agility"
+    tags: ["frameworks", "m07_potential_model", "mô", "hình", "tiềm", "năng", "thành", "phần", "và", "learning", "agility"]
+    text: |-
+      id: m07_potential_model
+      name_vi: Mô hình tiềm năng 4 thành phần và Learning Agility
+      name_en: 'Potential Model: LA, Aspiration, Drive, Leadership'
+      origin: 'Lombardo & Eichinger (Center for Creative Leadership, sau đó Korn Ferry): learning agility là yếu tố dự báo tốt nhất thành công ở vai trò mới.'
+      components:
+      - 'LA 40%: ví dụ cụ thể 2-3 tình huống trong 12 tháng'
+      - 'Aspiration 20%: phỏng vấn nguyện vọng 1:1'
+      - 'Drive/Engagement 20%: quan sát + 360 độ'
+      - 'Leadership 20%: phản hồi cấp dưới/đồng nghiệp'
+      - Learning agility gồm Mental, People, Change, Results agility + Self-awareness
+      when_to_use: Chấm trục tiềm năng của 9-box.
+      how_to_apply:
+      - Thu thập bằng chứng hành vi dạng STAR
+      - Dùng nhiều nguồn (quản lý, đồng cấp, cấp trên gián tiếp, bài đánh giá trả phí hoặc phỏng vấn hành vi)
+      - Không dùng tuổi, giới tính, hôn nhân/thai sản làm căn cứ
+      - Gắn tiềm năng với vai trò và cấp cụ thể
+      how_to_read_results: 'L thấp không có nghĩa nên làm quản lý hay không: có thể hợp lộ trình chuyên gia cao cấp (Principal Engineer).'
+      pitfalls:
+      - Thiên kiến thân thuộc, người nói giỏi
+      - Trắc nghiệm tính cách một lần thay cho bằng chứng hành vi
+      example: 'A04 (Senior Dev AI): LA 4,6; A 4,4; D 4,6; L 3,2 -> P_tn 4,28; lộ trình chuyên gia thay vì quản lý.'
+  - id: "m07-frameworks-6"
+    title: "Frameworks: m07_talent_review — Talent review 6 bước và quy tắc calibration"
+    tags: ["frameworks", "m07_talent_review", "talent", "review", "bước", "và", "quy", "tắc", "calibration"]
+    text: |-
+      id: m07_talent_review
+      name_vi: Talent review 6 bước và quy tắc calibration
+      name_en: Talent Review and Calibration Process
+      origin: Thực hành talent review của GE (Session C) và các công ty lớn; mục tiêu chuẩn hóa thước đo giữa các quản lý.
+      components:
+      - Bước 1 chuẩn bị dữ liệu (2 tuần trước, HR)
+      - Bước 2 quản lý đề xuất ô kèm bằng chứng (1 tuần trước)
+      - Bước 3 họp calibration 5-10 phút/người, 2-3 giờ
+      - Bước 4 điều chỉnh, thống nhất, biên bản
+      - Bước 5 lập kế hoạch hành động (sau họp 1 tuần)
+      - Bước 6 phản hồi cho nhân viên (2-4 tuần) bằng đối thoại phát triển, không nói thuộc ô nào
+      when_to_use: Ít nhất 1 lần/năm cho SME 20-100 người (1-2 lần/năm).
+      how_to_apply:
+      - Mỗi quyết định có ít nhất 2 bằng chứng hành vi
+      - Giới hạn thời gian mỗi người, quản lý trực tiếp trình bày, người khác chất vấn
+      - Dùng người so sánh chuẩn (anchor)
+      - Kiểm tra phân bố
+      - Bảo mật kết quả, chỉ người có thẩm quyền xem
+      how_to_read_results: Phân bố lệch theo quản lý là dấu hiệu thước đo không đồng nhất.
+      pitfalls:
+      - Biến thành ép phân bố cứng
+      - Không có biên bản và kế hoạch hành động
+      example: TechNova họp lần đầu cho 15 nhân sự chủ chốt, CEO tự chấm chính mình ra ngoài, CTO được CEO và Hội đồng đánh giá.
+  - id: "m07-frameworks-7"
+    title: "Frameworks: m07_hipo_development — Chương trình HiPo và công cụ phát triển (70-20-10)"
+    tags: ["frameworks", "m07_hipo_development", "chương", "trình", "hipo", "và", "công", "cụ", "phát", "triển", "70", "20"]
+    text: |-
+      id: m07_hipo_development
+      name_vi: Chương trình HiPo và công cụ phát triển (70-20-10)
+      name_en: HiPo Program and 70-20-10
+      origin: Lombardo & Eichinger (CCL), thập niên 1990.
+      components:
+      - Stretch assignment (3-6 tháng, gần như 0 chi phí trực tiếp)
+      - Mentoring (6-12 tháng, 0-10 triệu/người nếu có chương trình)
+      - Executive coaching (5-20 triệu/buổi hoặc 30-100 triệu/gói, 3-6 tháng)
+      - Job rotation (6-12 tháng, chi phí cơ hội)
+      - Đào tạo lãnh đạo (10-50 triệu/người, 3-6 tháng)
+      - Tiếp xúc ban lãnh đạo (0, liên tục)
+      - Dự án liên phòng ban (0, 3-6 tháng)
+      when_to_use: 'Phát triển nhóm 5-15% nhân sự có tiềm năng (SME 80 người: 5-8 người).'
+      how_to_apply:
+      - Chọn HiPo bằng 9-box + bằng chứng
+      - Lập IDP
+      - Phân bổ 70% trải nghiệm, 20% người khác, 10% đào tạo
+      - Rà soát nhãn 6-12 tháng, cho phép vào/ra
+      how_to_read_results: Đo HiPo retention, tăng điểm năng lực, internal fill rate, tỷ lệ thăng tiến thành công.
+      pitfalls:
+      - Công bố danh sách công khai
+      - Thăng chức ngay dựa nhãn mà không thử vai trò
+      example: 'TechNova: HiPo năm đầu cho 5 người (A02, A04, A05, A10, A11) tốn 275 triệu (coaching 175 + mentor 60 + công cụ 40).'
+  - id: "m07-frameworks-8"
+    title: "Frameworks: m07_stay_interview — Stay interview 7 câu hỏi"
+    tags: ["frameworks", "m07_stay_interview", "stay", "interview", "câu", "hỏi"]
+    text: |-
+      id: m07_stay_interview
+      name_vi: Stay interview 7 câu hỏi
+      name_en: Stay Interview
+      origin: Richard Finnegan, The Power of Stay Interviews for Engagement and Retention (2013).
+      components:
+      - Điều gì khiến bạn mong muốn đến công ty mỗi sáng?
+      - Điều gì khiến bạn không muốn đến?
+      - Nếu có lời mời mới, điều gì khiến bạn cân nhắc?
+      - Học được gì trong 6 tháng qua, còn muốn học gì?
+      - Mong quản lý làm nhiều hơn/ít hơn điều gì?
+      - 2-3 năm tới ở công ty thế nào?
+      - Một điều thay đổi để gắn bó hơn?
+      when_to_use: Ít nhất 1 lần/năm với toàn bộ nhân sự chủ chốt; ưu tiên người có FR cao.
+      how_to_apply:
+      - Ghi chép theo mẫu (điều thích nhất, điều muốn đổi, yếu tố cân nhắc lời mời, mong muốn phát triển, kỳ vọng quản lý, hành động cam kết có hạn và người chịu trách nhiệm)
+      - Chấm mức rủi ro 1-5
+      - Chỉ HR/quản lý trực tiếp xem
+      how_to_read_results: Câu trả lời cho câu 3 và câu 5 thường lộ lực đẩy; dùng chấm E và C cho FR.
+      pitfalls:
+      - Hỏi xong không hành động, làm mất niềm tin
+      - Lộ nội dung ghi chép
+      example: TechNova ưu tiên stay interview với A03, A04, A09, A06 trong 2 tuần.
+  - id: "m07-frameworks-9"
+    title: "Frameworks: m07_flight_risk_matrix — Ma trận Flight Risk x Impact và hành động"
+    tags: ["frameworks", "m07_flight_risk_matrix", "ma", "trận", "flight", "risk", "impact", "và", "hành", "động"]
+    text: |-
+      id: m07_flight_risk_matrix
+      name_vi: Ma trận Flight Risk x Impact và hành động
+      name_en: Flight Risk x Impact Matrix
+      origin: Khung ưu tiên giữ chân gắn với flight risk và tác động mất người (heuristic của tài liệu).
+      components:
+      - 'Rủi ro cao + tác động cao: ưu tiên can thiệp ngay (retention bonus, thương lượng lương, lộ trình)'
+      - 'Rủi ro thấp + tác động cao: theo dõi + phát triển'
+      - 'Rủi ro cao + tác động thấp: chấp nhận/chuẩn bị người thay'
+      - 'Rủi ro thấp + tác động thấp: duy trì bình thường'
+      when_to_use: Sau khi tính FR, p, EL cho nhóm chủ chốt.
+      how_to_apply:
+      - Quy ước rủi ro cao nếu p >= 40%
+      - Impact cao nếu thuộc A position hoặc chi phí thay thế >= 700 triệu hoặc hiệu suất Cao
+      - Phân nhóm, gán hành động và hạn
+      how_to_read_results: 'TechNova: A03, A04, A09, A06 (p 49%/49%/49%/41,5%) ưu tiên ngay; A11 (52,7%) tiềm năng cần giữ; A13 (45,2%) kế hoạch hiệu suất.'
+      pitfalls:
+      - Giữ mọi người bằng mọi giá
+      - Quên nhóm non-HiPo nhưng là top performer
+      example: Ưu tiên can thiệp trong 30 ngày với kế hoạch cá nhân hóa.
+  - id: "m07-frameworks-10"
+    title: "Frameworks: m07_retention_toolkit — Nguyên nhân nghỉ việc và công cụ giữ chân"
+    tags: ["frameworks", "m07_retention_toolkit", "nguyên", "nhân", "nghỉ", "việc", "và", "công", "cụ", "giữ", "chân"]
+    text: |-
+      id: m07_retention_toolkit
+      name_vi: Nguyên nhân nghỉ việc và công cụ giữ chân
+      name_en: Turnover Drivers and Retention Toolkit
+      origin: Tổng hợp thực tiễn quản trị nhân sự; câu 'bỏ sếp chứ không bỏ công ty'.
+      components:
+      - Thù lao dưới thị trường -> rà soát lương theo thị trường
+      - Tắc thăng tiến -> lộ trình sự nghiệp, stretch
+      - Quản lý kém -> đào tạo và đánh giá quản lý
+      - Văn hóa lệch -> xem tổ chức hành vi (04)
+      - Thiếu ghi nhận -> ghi nhận định kỳ
+      - Mất cân bằng -> điều chỉnh khối lượng, giờ linh hoạt
+      - 'Công cụ: điều chỉnh lương, retention bonus, ESOP, lộ trình kép, tự chủ và ý nghĩa, linh hoạt/làm từ xa'
+      when_to_use: Chọn công cụ phù hợp nguyên nhân thực, không mặc định tăng lương.
+      how_to_apply:
+      - Chẩn đoán nguyên nhân bằng stay interview
+      - Chọn công cụ
+      - Kiểm tra công bằng nội bộ
+      - Soạn thỏa thuận hợp pháp
+      how_to_read_results: Chỉ giữ bằng tiền thì người ở vì tiền, không gắn kết.
+      pitfalls:
+      - Retention bonus chỉ giữ người ở lại
+      - ESOP cần tư vấn pháp lý/thuế
+      - Điều chỉnh lương làm lệch công bằng nội bộ
+      example: 'A04: lương +12% + thưởng giữ chân 120 triệu chia 2 năm + học AI lab 30; kèm lộ trình Principal Engineer.'
+  - id: "m07-frameworks-11"
+    title: "Frameworks: m07_gallup_ex — Gắn kết, EX và Gallup Q12"
+    tags: ["frameworks", "m07_gallup_ex", "gắn", "kết", "ex", "và", "gallup", "q12"]
+    text: |-
+      id: m07_gallup_ex
+      name_vi: Gắn kết, EX và Gallup Q12
+      name_en: Employee Engagement, EX, Gallup Q12
+      origin: Gallup; Buckingham & Coffman, First, Break All the Rules (1999).
+      components:
+      - Biết rõ kỳ vọng công việc
+      - Có công cụ cần thiết
+      - Làm điều mình giỏi mỗi ngày
+      - Được ghi nhận trong 7 ngày qua
+      - Có người quan tâm như một con người
+      - Có người khuyến khích phát triển
+      - Ý kiến được lắng nghe
+      - Có bạn thân ở nơi làm việc
+      - 12 tháng qua có cơ hội học và phát triển
+      when_to_use: Khảo sát gắn kết định kỳ 6-12 tháng; cải thiện bằng yếu tố ít tốn tiền.
+      how_to_apply:
+      - Khảo sát (Google Forms/Microsoft Forms)
+      - Đọc theo quản lý trực tiếp
+      - Hành động ở yếu tố điểm thấp
+      how_to_read_results: Nhiều yếu tố ít tốn tiền, phụ thuộc quản lý trực tiếp. Số liệu Gallup cụ thể cần tham khảo báo cáo mới nhất, không dùng ước tính.
+      pitfalls:
+      - Trích số Gallup cũ như nguồn hiện hành
+      - Khảo sát không có hành động tiếp theo
+      example: 'Công ty 60 người: eNPS +20 (40% Promoters, 20% Detractors).'
+  - id: "m07-frameworks-12"
+    title: "Frameworks: m07_bias_register — Sổ rủi ro đạo đức và thiên kiến"
+    tags: ["frameworks", "m07_bias_register", "sổ", "rủi", "ro", "đạo", "đức", "và", "thiên", "kiến"]
+    text: |-
+      id: m07_bias_register
+      name_vi: Sổ rủi ro đạo đức và thiên kiến
+      name_en: Talent Bias and Ethics Risk Register
+      origin: Tổng hợp các thiên kiến phổ biến (Pygmalion, affinity, recency, halo) và quy định chống phân biệt đối xử/dữ liệu cá nhân.
+      components:
+      - 'Nhãn dán vĩnh viễn: rà soát >= 12 tháng, cho phép vào/ra'
+      - 'Thân thuộc: calibration, tiêu chí hành vi'
+      - 'Gần đây: ghi chép liên tục'
+      - 'Hào quang: tách hai trục'
+      - 'Phân biệt đối xử: tiêu chí khách quan, kiểm tra tác động theo nhóm'
+      - 'Văn hóa ngôi sao độc hại: giá trị hành vi là điều kiện cần'
+      - 'Forced ranking: không ép tỷ lệ'
+      - 'Rò rỉ dữ liệu: phân quyền, bảo mật'
+      when_to_use: Trước khi triển khai/công bố bất kỳ kết quả đánh giá nhân tài.
+      how_to_apply:
+      - Rà từng rủi ro theo bảng
+      - Giải thích tiêu chí, quy trình, cách kháng nghị
+      - Không cần công bố 'bạn ở ô nào' nhưng phải đối thoại điểm mạnh và hướng phát triển
+      how_to_read_results: Có cơ chế khiếu nại và kiểm tra tác động theo nhóm giới/tuổi.
+      pitfalls:
+      - Công bố danh sách Top 10 nhân tài toàn công ty
+      example: Minh Phát công bố danh sách 30 HiPo qua email nội bộ -> 14 top performer không nhãn nghỉ.
+  - id: "m07-frameworks-13"
+    title: "Frameworks: m07_key_person_risk — Giảm rủi ro người chủ chốt"
+    tags: ["frameworks", "m07_key_person_risk", "giảm", "rủi", "ro", "người", "chủ", "chốt"]
+    text: |-
+      id: m07_key_person_risk
+      name_vi: Giảm rủi ro người chủ chốt
+      name_en: Key Person Risk Mitigation
+      origin: 'Thực tiễn SME: 1-3 người nắm hệ thống, khách hàng, kỹ thuật cốt lõi.'
+      components:
+      - Bản đồ tri thức (tài liệu quy trình, mã nguồn, quan hệ khách hàng)
+      - Cặp đôi shadowing/pairing
+      - Phân quyền truy cập
+      - Thỏa thuận bảo mật/sở hữu trí tuệ
+      - Bảo hiểm nhân thân chủ chốt (key man insurance)
+      when_to_use: SME có phụ thuộc cao vào vài người.
+      how_to_apply:
+      - Liệt kê vị trí/người chủ chốt
+      - Ghi tài liệu
+      - Gán người song hành
+      - Xây bench (m08)
+      how_to_read_results: Bench strength và số vị trí chưa có người kế cận.
+      pitfalls:
+      - Mọi thứ nằm trong đầu hoặc tài khoản cá nhân
+      example: 'TechNova: xây bench cho A04 và A02 trong 90 ngày.'
+  - id: "m07-frameworks-14"
+    title: "Frameworks: m07_rollout_90_days — Lộ trình triển khai 90 ngày cho SME 30-100 người"
+    tags: ["frameworks", "m07_rollout_90_days", "lộ", "trình", "triển", "khai", "90", "ngày", "cho", "sme", "30", "100"]
+    text: |-
+      id: m07_rollout_90_days
+      name_vi: Lộ trình triển khai 90 ngày cho SME 30-100 người
+      name_en: 90-Day Rollout
+      origin: Khung triển khai của tài liệu nguồn.
+      components:
+      - 'Ngày 1-30 Nền tảng: A/B/C, định nghĩa nhân tài, dữ liệu hiệu suất -> danh sách 8-15 vị trí/nhân sự chủ chốt'
+      - 'Ngày 31-60 Đánh giá: chấm điểm, talent review lần đầu, flight risk -> 9-box, bảng FR x Impact'
+      - 'Ngày 61-90 Hành động: stay interview, IDP, kế hoạch giữ chân, chỉ số baseline'
+      when_to_use: Khởi động lần đầu.
+      how_to_apply:
+      - Theo 3 giai đoạn
+      - Đo lại sau 6 tháng
+      how_to_read_results: Có đủ đầu ra từng giai đoạn.
+      pitfalls:
+      - Bỏ qua bước thống nhất định nghĩa
+      example: 'TechNova: ưu tiên 1-6 từ 2 tuần đến 6 tháng.'
+  - id: "m07-procedures-1"
+    title: "Quy trình: m07_proc_identify_key_positions — Xác định vị trí then chốt A/B/C"
+    tags: ["quy", "trình", "m07_proc_identify_key_positions", "xác", "định", "vị", "trí", "then", "chốt"]
+    text: |-
+      id: m07_proc_identify_key_positions
+      name: Xác định vị trí then chốt A/B/C
+      steps:
+      - Liệt kê chuỗi tạo giá trị và lợi thế cạnh tranh (xem phân tích nội bộ 1-strategic/02)
+      - Với mỗi vị trí chấm tầm chiến lược (1-5) và độ chênh lệch hiệu suất (1-5)
+      - Tính điểm = S x V; xếp A (>=16), B (9-15), C (<9) (ngưỡng khuyến nghị)
+      - Rà soát hằng năm vì chiến lược thay đổi
+      outputs: Danh sách vị trí A/B/C, căn cứ phân bổ ngân sách nhân tài.
+  - id: "m07-procedures-2"
+    title: "Quy trình: m07_proc_ninebox_talent_review — Chấm 9-box và tổ chức talent review"
+    tags: ["quy", "trình", "m07_proc_ninebox_talent_review", "chấm", "box", "và", "tổ", "chức", "talent", "review"]
+    text: |-
+      id: m07_proc_ninebox_talent_review
+      name: Chấm 9-box và tổ chức talent review
+      steps:
+      - Lấy điểm OKR/hành vi đã calibration từ m03; tính P_hs = 0,7 OKR + 0,3 HV
+      - Thu thập bằng chứng LA, A, D, L; tính P_tn = 0,4 LA + 0,2 A + 0,2 D + 0,2 L
+      - Quy ngưỡng và ra ô 1-9
+      - Quản lý đề xuất, họp calibration (2-3 giờ, 5-10 phút/người, tối thiểu 2 bằng chứng/quyết định)
+      - Kiểm tra phân bố và thiên kiến, ghi biên bản
+      - Lập kế hoạch hành động theo ô; phản hồi bằng đối thoại, không công bố ô
+      outputs: 9-box, biên bản talent review, danh sách hành động có người phụ trách/hạn.
+  - id: "m07-procedures-3"
+    title: "Quy trình: m07_proc_flight_risk_roi — Tính flight risk, EL và ROI chương trình giữ chân"
+    tags: ["quy", "trình", "m07_proc_flight_risk_roi", "tính", "flight", "risk", "el", "và", "roi", "chương", "giữ", "chân"]
+    text: |-
+      id: m07_proc_flight_risk_roi
+      name: Tính flight risk, EL và ROI chương trình giữ chân
+      steps:
+      - Chấm C, S, E, M (1-5) từ khảo sát lương, hồ sơ, stay interview, tín hiệu thị trường
+      - FR = trung bình bốn yếu tố; p = 0,04 + (FR-1)/4 x 0,6
+      - Chi phí thay thế = lương x hệ số hoặc cộng cấu phần; EL = p x chi phí thay thế
+      - Phân nhóm bằng ma trận FR x Impact; chọn nhóm ưu tiên can thiệp
+      - Thiết kế gói giữ chân, ước p sau, Tiết kiệm = (p trước - p sau) x chi phí thay thế
+      - ROI = (Tiết kiệm - Chi phí)/Chi phí; chạy độ nhạy (hiệu quả 50%) và hòa vốn
+      - Soạn thỏa thuận hợp pháp, kiểm tra công bằng nội bộ, đo lại sau 6 tháng
+      outputs: Bảng FR/p/EL từng người, danh sách ưu tiên, bảng chi phí-tiết kiệm-ROI, độ nhạy.
+  - id: "m07-procedures-4"
+    title: "Quy trình: m07_proc_stay_interview_idp — Stay interview và lập IDP"
+    tags: ["quy", "trình", "m07_proc_stay_interview_idp", "stay", "interview", "và", "lập", "idp"]
+    text: |-
+      id: m07_proc_stay_interview_idp
+      name: Stay interview và lập IDP
+      steps:
+      - Hẹn 1:1, hỏi 7 câu stay interview, ghi theo mẫu, chấm rủi ro 1-5
+      - Xác định lộ trình (quản lý/chuyên gia) và khoảng cách năng lực
+      - Lập IDP 70-20-10 với kết quả mong đợi, hạn, ngân sách
+      - Ký (nhân viên, quản lý, HR); bảo mật dữ liệu cá nhân
+      - Theo dõi tỷ lệ hoàn thành IDP (mục tiêu >= 80%)
+      outputs: Hồ sơ stay interview, IDP, kế hoạch hành động cam kết.
+  - id: "m07-procedures-5"
+    title: "Quy trình: m07_proc_pipeline_dashboard — Dựng dashboard talent và đo lại"
+    tags: ["quy", "trình", "m07_proc_pipeline_dashboard", "dựng", "dashboard", "talent", "và", "đo", "lại"]
+    text: |-
+      id: m07_proc_pipeline_dashboard
+      name: Dựng dashboard talent và đo lại
+      steps:
+      - Tính HiPo retention, regretted turnover, internal fill rate, bench strength, eNPS, time-to-fill, tỷ lệ hoàn thành IDP
+      - So với mục tiêu, ghi xu hướng
+      - Khi bench strength thấp liên kết m08 lập kế nhiệm
+      - Khi regretted turnover cao quay lại stay interview và FR
+      outputs: Dashboard talent định kỳ (6 tháng/lần) và hành động khắc phục.
+  - id: "m07-procedures-6"
+    title: "Quy trình: m07_proc_rollout_90_days — Triển khai 90 ngày cho SME 30-100 người"
+    tags: ["quy", "trình", "m07_proc_rollout_90_days", "triển", "khai", "90", "ngày", "cho", "sme", "30", "100", "người"]
+    text: |-
+      id: m07_proc_rollout_90_days
+      name: Triển khai 90 ngày cho SME 30-100 người
+      steps:
+      - 'Ngày 1-30: xác định A/B/C, thống nhất định nghĩa nhân tài, thu dữ liệu hiệu suất; chốt 8-15 vị trí/nhân sự chủ chốt'
+      - 'Ngày 31-60: chấm điểm, talent review lần đầu, tính flight risk'
+      - 'Ngày 61-90: stay interview, IDP, kế hoạch giữ chân, chỉ số baseline'
+      outputs: 9-box, bảng FR x Impact, kế hoạch hành động và chỉ số cơ sở.
+  - id: "m07-decision_rules-1"
+    title: "Quy tắc quyết định: Nếu doanh nghiệp là SME Việt Nam thì chọn cách tiếp cận lai: ai cũng có kế hoạch phát triển cơ bản,…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "doanh", "nghiệp", "là", "sme", "việt", "nam", "thì"]
+    text: |-
+      Nếu doanh nghiệp là SME Việt Nam thì chọn cách tiếp cận lai: ai cũng có kế hoạch phát triển cơ bản, khoản đầu tư lớn chỉ dồn cho vị trí then chốt và rà soát nhóm định kỳ.
+  - id: "m07-decision_rules-2"
+    title: "Quy tắc quyết định: Nếu điểm vị trí S x V >= 16 thì coi là A position, đầu tư tối đa; 9-15 là B; < 9 là C (chuẩn hóa/th…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "điểm", "vị", "trí", "16", "thì", "coi", "là"]
+    text: |-
+      Nếu điểm vị trí S x V >= 16 thì coi là A position, đầu tư tối đa; 9-15 là B; < 9 là C (chuẩn hóa/thuê ngoài).
+  - id: "m07-decision_rules-3"
+    title: "Quy tắc quyết định: Nếu P_hs hoặc P_tn >= 4,0 thì mức Cao; 3,0 đến < 4,0 là Trung bình; < 3,0 là Thấp."
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "p_hs", "hoặc", "p_tn", "thì", "mức", "cao", "đến"]
+    text: |-
+      Nếu P_hs hoặc P_tn >= 4,0 thì mức Cao; 3,0 đến < 4,0 là Trung bình; < 3,0 là Thấp.
+  - id: "m07-decision_rules-4"
+    title: "Quy tắc quyết định: Nếu nhân sự ở ô 6 (hiệu suất cao, tiềm năng vừa) hoặc Leadership thấp thì đề xuất lộ trình chuyên g…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "nhân", "sự", "hiệu", "suất", "cao", "tiềm", "năng"]
+    text: |-
+      Nếu nhân sự ở ô 6 (hiệu suất cao, tiềm năng vừa) hoặc Leadership thấp thì đề xuất lộ trình chuyên gia (dual career ladder), không ép làm quản lý (tránh Nguyên lý Peter).
+  - id: "m07-decision_rules-5"
+    title: "Quy tắc quyết định: Nếu một quản lý xếp 60% đội mình vào ô Siêu sao thì dừng và hiệu chỉnh lại (calibration) trước khi …"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "một", "quản", "lý", "xếp", "60", "đội", "mình"]
+    text: |-
+      Nếu một quản lý xếp 60% đội mình vào ô Siêu sao thì dừng và hiệu chỉnh lại (calibration) trước khi dùng kết quả.
+  - id: "m07-decision_rules-6"
+    title: "Quy tắc quyết định: Nếu quyết định xếp ô không có ít nhất 2 bằng chứng hành vi thì chưa chốt trong talent review."
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "xếp", "không", "có", "ít", "nhất", "bằng", "chứng"]
+    text: |-
+      Nếu quyết định xếp ô không có ít nhất 2 bằng chứng hành vi thì chưa chốt trong talent review.
+  - id: "m07-decision_rules-7"
+    title: "Quy tắc quyết định: Nếu p >= 40% và nhân sự thuộc A position hoặc chi phí thay thế >= 700 triệu hoặc hiệu suất Cao thì …"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "40", "và", "nhân", "sự", "thuộc", "position", "hoặc"]
+    text: |-
+      Nếu p >= 40% và nhân sự thuộc A position hoặc chi phí thay thế >= 700 triệu hoặc hiệu suất Cao thì can thiệp giữ chân cá nhân hóa trong 30 ngày.
+  - id: "m07-decision_rules-8"
+    title: "Quy tắc quyết định: Nếu nguy cơ cao nhưng tác động thấp thì chấp nhận/chuẩn bị người thay thay vì giữ bằng mọi giá."
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "nguy", "cơ", "cao", "nhưng", "tác", "động", "thấp"]
+    text: |-
+      Nếu nguy cơ cao nhưng tác động thấp thì chấp nhận/chuẩn bị người thay thay vì giữ bằng mọi giá.
+  - id: "m07-decision_rules-9"
+    title: "Quy tắc quyết định: Nếu ROI chương trình giữ chân dương và hòa vốn ở hiệu quả thấp hơn 50% giả định thì chương trình an…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "roi", "chương", "trình", "giữ", "chân", "dương", "và"]
+    text: |-
+      Nếu ROI chương trình giữ chân dương và hòa vốn ở hiệu quả thấp hơn 50% giả định thì chương trình an toàn; luôn chạy độ nhạy.
+  - id: "m07-decision_rules-10"
+    title: "Quy tắc quyết định: Nếu nhân sự tiềm năng cao nhưng ROI thấp (như A11 42%) thì vẫn cân nhắc giữ vì giá trị chiến lược b…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "nhân", "sự", "tiềm", "năng", "cao", "nhưng", "roi"]
+    text: |-
+      Nếu nhân sự tiềm năng cao nhưng ROI thấp (như A11 42%) thì vẫn cân nhắc giữ vì giá trị chiến lược bench, không chỉ tối ưu ROI ngắn hạn.
+  - id: "m07-decision_rules-11"
+    title: "Quy tắc quyết định: Nếu HiPo retention < 90% thì rà soát nguyên nhân; nếu bench strength < 60-70% thì ưu tiên xây người…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "hipo", "retention", "90", "thì", "rà", "soát", "nguyên"]
+    text: |-
+      Nếu HiPo retention < 90% thì rà soát nguyên nhân; nếu bench strength < 60-70% thì ưu tiên xây người kế cận (m08).
+  - id: "m07-decision_rules-12"
+    title: "Quy tắc quyết định: Nếu cân nhắc forced ranking/rank-and-yank thì chỉ khi độ tin cậy đánh giá cao; với SME nhỏ (80 ngườ…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "cân", "nhắc", "forced", "ranking", "rank", "and", "yank"]
+    text: |-
+      Nếu cân nhắc forced ranking/rank-and-yank thì chỉ khi độ tin cậy đánh giá cao; với SME nhỏ (80 người loại 10% = 8 người/năm) không nên; dùng calibration không ép tỷ lệ.
+  - id: "m07-decision_rules-13"
+    title: "Quy tắc quyết định: Nếu cân nhắc Keeper Test kiểu Netflix thì chỉ cho A position biến thiên hiệu suất lớn, thiết kế thỏ…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "cân", "nhắc", "keeper", "test", "kiểu", "netflix", "thì"]
+    text: |-
+      Nếu cân nhắc Keeper Test kiểu Netflix thì chỉ cho A position biến thiên hiệu suất lớn, thiết kế thỏa thuận chia tay hợp pháp theo Bộ luật Lao động 2019 và tư vấn pháp lý.
+  - id: "m07-decision_rules-14"
+    title: "Quy tắc quyết định: Nếu định công bố danh sách HiPo/Top nhân tài công khai thì không làm; đối thoại cá nhân về lộ trình."
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "công", "bố", "danh", "sách", "hipo", "top", "nhân"]
+    text: |-
+      Nếu định công bố danh sách HiPo/Top nhân tài công khai thì không làm; đối thoại cá nhân về lộ trình.
+  - id: "m07-decision_rules-15"
+    title: "Quy tắc quyết định: Nếu doanh nghiệp < 20 người thì không cần 9-box phức tạp: chủ DN trò chuyện 1-1, stay interview, lộ…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "doanh", "nghiệp", "20", "người", "thì", "không", "cần"]
+    text: |-
+      Nếu doanh nghiệp < 20 người thì không cần 9-box phức tạp: chủ DN trò chuyện 1-1, stay interview, lộ trình rõ; 20-100 người dùng 9-box cho 10-20 vị trí chủ chốt, talent review 1-2 lần/năm; 100-300 người calibration liên phòng và HiPo program chính thức.
+  - id: "m07-decision_rules-16"
+    title: "Quy tắc quyết định: Nếu nguyên nhân nghỉ việc là quản lý trực tiếp hoặc văn hóa thì đầu tư đào tạo quản lý chứ không ch…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "nguyên", "nhân", "nghỉ", "việc", "là", "quản", "lý"]
+    text: |-
+      Nếu nguyên nhân nghỉ việc là quản lý trực tiếp hoặc văn hóa thì đầu tư đào tạo quản lý chứ không chỉ tăng lương.
+  - id: "m07-decision_rules-17"
+    title: "Quy tắc quyết định: Nếu thăng chức dựa nhãn HiPo thì thử vai trò (acting role) trước khi bổ nhiệm."
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "thăng", "chức", "dựa", "nhãn", "hipo", "thì", "thử"]
+    text: |-
+      Nếu thăng chức dựa nhãn HiPo thì thử vai trò (acting role) trước khi bổ nhiệm.
+  - id: "m07-decision_rules-18"
+    title: "Quy tắc quyết định: Nếu cần tăng lương/thưởng riêng cho nhóm thì công bố tiêu chí minh bạch và soạn thỏa thuận hợp pháp…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "cần", "tăng", "lương", "thưởng", "riêng", "cho", "nhóm"]
+    text: |-
+      Nếu cần tăng lương/thưởng riêng cho nhóm thì công bố tiêu chí minh bạch và soạn thỏa thuận hợp pháp (cần đối chiếu văn bản hiện hành về lao động, thuế TNCN).
+  - id: "m07-benchmarks-1"
+    title: "Chuẩn so sánh: Tỷ lệ HiPo trong nhân sự"
+    tags: ["chuẩn", "so", "sánh", "tỷ", "lệ", "hipo", "trong", "nhân", "sự"]
+    text: |-
+      metric: Tỷ lệ HiPo trong nhân sự
+      value: '5-15% (SME 80 người: 5-8 người)'
+      context: Thông lệ thực tiễn, không phải quy luật
+      confidence: medium
+  - id: "m07-benchmarks-2"
+    title: "Chuẩn so sánh: Ngưỡng Thấp/TB/Cao của điểm 1-5"
+    tags: ["chuẩn", "so", "sánh", "ngưỡng", "thấp", "tb", "cao", "của", "điểm"]
+    text: |-
+      metric: Ngưỡng Thấp/TB/Cao của điểm 1-5
+      value: < 3,0 / 3,0 đến < 4,0 / >= 4,0
+      context: Quy tắc chấm 9-box của tài liệu
+      confidence: medium
+  - id: "m07-benchmarks-3"
+    title: "Chuẩn so sánh: Ngưỡng điểm vị trí A/B/C"
+    tags: ["chuẩn", "so", "sánh", "ngưỡng", "điểm", "vị", "trí"]
+    text: |-
+      metric: Ngưỡng điểm vị trí A/B/C
+      value: A >= 16; B 9-15; C < 9
+      context: Khuyến nghị của tài liệu
+      confidence: medium
+  - id: "m07-benchmarks-4"
+    title: "Chuẩn so sánh: Chi phí thay thế một nhân viên"
+    tags: ["chuẩn", "so", "sánh", "chi", "phí", "thay", "thế", "một", "nhân", "viên"]
+    text: |-
+      metric: Chi phí thay thế một nhân viên
+      value: khoảng 50% đến 200%+ lương năm; vị trí kỹ thuật cao cấp ví dụ 150%
+      context: Ước tính tham khảo từ báo cáo tư vấn nhân sự, cần hiệu chỉnh theo từng công ty
+      confidence: low
+  - id: "m07-benchmarks-5"
+    title: "Chuẩn so sánh: Phí headhunter"
+    tags: ["chuẩn", "so", "sánh", "phí", "headhunter"]
+    text: |-
+      metric: Phí headhunter
+      value: thường 15-25% lương năm
+      context: Tham khảo
+      confidence: low
+  - id: "m07-benchmarks-6"
+    title: "Chuẩn so sánh: Tỷ lệ nghỉ việc ngành công nghệ VN"
+    tags: ["chuẩn", "so", "sánh", "tỷ", "lệ", "nghỉ", "việc", "ngành", "công", "nghệ", "vn"]
+    text: |-
+      metric: Tỷ lệ nghỉ việc ngành công nghệ VN
+      value: khoảng 15-25%/năm
+      context: Số do công ty tuyển dụng công bố, cần đối chiếu báo cáo thị trường mới nhất
+      confidence: low
+  - id: "m07-benchmarks-7"
+    title: "Chuẩn so sánh: HiPo retention"
+    tags: ["chuẩn", "so", "sánh", "hipo", "retention"]
+    text: |-
+      metric: HiPo retention
+      value: '>= 90%'
+      context: Ngưỡng minh họa
+      confidence: medium
+  - id: "m07-benchmarks-8"
+    title: "Chuẩn so sánh: Internal fill rate"
+    tags: ["chuẩn", "so", "sánh", "internal", "fill", "rate"]
+    text: |-
+      metric: Internal fill rate
+      value: 50-70%
+      context: Ngưỡng minh họa
+      confidence: medium
+  - id: "m07-benchmarks-9"
+    title: "Chuẩn so sánh: Bench strength"
+    tags: ["chuẩn", "so", "sánh", "bench", "strength"]
+    text: |-
+      metric: Bench strength
+      value: '>= 60-70% (dashboard: >= 60%)'
+      context: Ngưỡng minh họa
+      confidence: medium
+  - id: "m07-benchmarks-10"
+    title: "Chuẩn so sánh: Tỷ lệ thăng tiến"
+    tags: ["chuẩn", "so", "sánh", "tỷ", "lệ", "thăng", "tiến"]
+    text: |-
+      metric: Tỷ lệ thăng tiến
+      value: 5-12% tùy ngành
+      context: Tham khảo
+      confidence: low
+  - id: "m07-benchmarks-11"
+    title: "Chuẩn so sánh: Regretted turnover"
+    tags: ["chuẩn", "so", "sánh", "regretted", "turnover"]
+    text: |-
+      metric: Regretted turnover
+      value: '< 5-8% (dashboard: < 6%)'
+      context: Ngưỡng minh họa
+      confidence: medium
+  - id: "m07-benchmarks-12"
+    title: "Chuẩn so sánh: eNPS mục tiêu"
+    tags: ["chuẩn", "so", "sánh", "enps", "mục", "tiêu"]
+    text: |-
+      metric: eNPS mục tiêu
+      value: '>= +20'
+      context: Dashboard nguồn
+      confidence: medium
+  - id: "m07-benchmarks-13"
+    title: "Chuẩn so sánh: Time-to-fill vị trí then chốt"
+    tags: ["chuẩn", "so", "sánh", "time", "to", "fill", "vị", "trí", "then", "chốt"]
+    text: |-
+      metric: Time-to-fill vị trí then chốt
+      value: <= 60 ngày
+      context: Dashboard nguồn
+      confidence: medium
+  - id: "m07-benchmarks-14"
+    title: "Chuẩn so sánh: Tỷ lệ hoàn thành IDP"
+    tags: ["chuẩn", "so", "sánh", "tỷ", "lệ", "hoàn", "thành", "idp"]
+    text: |-
+      metric: Tỷ lệ hoàn thành IDP
+      value: '>= 80%'
+      context: Dashboard nguồn
+      confidence: medium
+  - id: "m07-benchmarks-15"
+    title: "Chuẩn so sánh: Quỹ giữ chân linh hoạt"
+    tags: ["chuẩn", "so", "sánh", "quỹ", "giữ", "chân", "linh", "hoạt"]
+    text: |-
+      metric: Quỹ giữ chân linh hoạt
+      value: 1-3% quỹ lương năm
+      context: Khuyến nghị ban đầu, hiệu chỉnh theo ROI
+      confidence: low
+  - id: "m07-benchmarks-16"
+    title: "Chuẩn so sánh: Quỹ đào tạo"
+    tags: ["chuẩn", "so", "sánh", "quỹ", "đào", "tạo"]
+    text: |-
+      metric: Quỹ đào tạo
+      value: 1-2% quỹ lương năm
+      context: Phụ thuộc ngành
+      confidence: low
+  - id: "m07-benchmarks-17"
+    title: "Chuẩn so sánh: Chi phí công cụ phát triển HiPo (VNĐ)"
+    tags: ["chuẩn", "so", "sánh", "chi", "phí", "công", "cụ", "phát", "triển", "hipo", "vnđ"]
+    text: |-
+      metric: Chi phí công cụ phát triển HiPo (VNĐ)
+      value: coaching 5-20 triệu/buổi hoặc 30-100 triệu/gói; đào tạo lãnh đạo 10-50 triệu/người; mentoring 0-10 triệu/người; 360/trắc nghiệm 0,5-3 triệu/người
+      context: Tham khảo, rất khác nhau, cần kiểm tra báo giá hiện hành
+      confidence: low
+  - id: "m07-benchmarks-18"
+    title: "Chuẩn so sánh: Mô phỏng forced ranking (độ tin cậy r -> % đúng nhóm yếu nhất)"
+    tags: ["chuẩn", "so", "sánh", "mô", "phỏng", "forced", "ranking", "độ", "tin", "cậy", "đúng", "nhóm"]
+    text: |-
+      metric: Mô phỏng forced ranking (độ tin cậy r -> % đúng nhóm yếu nhất)
+      value: 'r=0,3: ~36%; r=0,5: ~47%; r=0,7: ~60%'
+      context: 'Mô phỏng Monte Carlo 200.000 mẫu, giả định chuẩn của tài liệu (tính lại tích phân: 35,3%/47,4%/60,3%)'
+      confidence: medium
+  - id: "m07-benchmarks-19"
+    title: "Chuẩn so sánh: Pháp lý VN liên quan (Bộ luật Lao động 2019, cam kết đào tạo, thưởng giữ chân, thuế TNCN, Luật BHXH…"
+    tags: ["chuẩn", "so", "sánh", "pháp", "lý", "vn", "liên", "quan", "bộ", "luật", "lao", "động"]
+    text: |-
+      metric: Pháp lý VN liên quan (Bộ luật Lao động 2019, cam kết đào tạo, thưởng giữ chân, thuế TNCN, Luật BHXH 2024, Luật BVDLCN 91/2025/QH15 và NĐ 356/2025/NĐ-CP)
+      value: Điều kiện/mức/mốc hiệu lực cụ thể
+      context: Chỉ tham khảo giáo dục, KHÔNG phải tư vấn pháp lý; cần đối chiếu văn bản hiện hành tại thời điểm áp dụng
+      confidence: low
+  - id: "m07-pitfalls-1"
+    title: "Lỗi thường gặp: Chủ doanh nghiệp tự chấm nhân tài bằng cảm tính -> thiên kiến, bất công; dùng tiêu chí, dữ liệu, ca…"
+    tags: ["lỗi", "thường", "gặp", "chủ", "doanh", "nghiệp", "tự", "chấm", "nhân", "tài", "bằng", "cảm"]
+    text: |-
+      Chủ doanh nghiệp tự chấm nhân tài bằng cảm tính -> thiên kiến, bất công; dùng tiêu chí, dữ liệu, calibration.
+  - id: "m07-pitfalls-2"
+    title: "Lỗi thường gặp: Chỉ giữ chân bằng tiền: người ở vì tiền chứ không gắn kết; kết hợp phát triển, tự chủ, ghi nhận."
+    tags: ["lỗi", "thường", "gặp", "chỉ", "giữ", "chân", "bằng", "tiền", "người", "vì", "chứ", "không"]
+    text: |-
+      Chỉ giữ chân bằng tiền: người ở vì tiền chứ không gắn kết; kết hợp phát triển, tự chủ, ghi nhận.
+  - id: "m07-pitfalls-3"
+    title: "Lỗi thường gặp: Công bố danh sách HiPo hoặc Top nhân tài: chia rẽ, kích hoạt hiệu ứng nhãn dán, người không nhãn ng…"
+    tags: ["lỗi", "thường", "gặp", "công", "bố", "danh", "sách", "hipo", "hoặc", "top", "nhân", "tài"]
+    text: |-
+      Công bố danh sách HiPo hoặc Top nhân tài: chia rẽ, kích hoạt hiệu ứng nhãn dán, người không nhãn nghỉ (case Minh Phát).
+  - id: "m07-pitfalls-4"
+    title: "Lỗi thường gặp: Thăng chức người giỏi chuyên môn lên quản lý (Nguyên lý Peter): dùng lộ trình kép và thử vai trò."
+    tags: ["lỗi", "thường", "gặp", "thăng", "chức", "người", "giỏi", "chuyên", "môn", "lên", "quản", "lý"]
+    text: |-
+      Thăng chức người giỏi chuyên môn lên quản lý (Nguyên lý Peter): dùng lộ trình kép và thử vai trò.
+  - id: "m07-pitfalls-5"
+    title: "Lỗi thường gặp: Không có kế nhiệm cho người chủ chốt (key person risk): xây bench và tài liệu hóa."
+    tags: ["lỗi", "thường", "gặp", "không", "có", "kế", "nhiệm", "cho", "người", "chủ", "chốt", "key"]
+    text: |-
+      Không có kế nhiệm cho người chủ chốt (key person risk): xây bench và tài liệu hóa.
+  - id: "m07-pitfalls-6"
+    title: "Lỗi thường gặp: Bỏ quên người trụ cột ô 5: họ nghỉ lặng lẽ; ghi nhận định kỳ."
+    tags: ["lỗi", "thường", "gặp", "bỏ", "quên", "người", "trụ", "cột", "họ", "nghỉ", "lặng", "lẽ"]
+    text: |-
+      Bỏ quên người trụ cột ô 5: họ nghỉ lặng lẽ; ghi nhận định kỳ.
+  - id: "m07-pitfalls-7"
+    title: "Lỗi thường gặp: Ép phân bố đường cong (forced ranking): văn hóa độc hại, hợp tác giảm; calibration không ép tỷ lệ."
+    tags: ["lỗi", "thường", "gặp", "ép", "phân", "bố", "đường", "cong", "forced", "ranking", "văn", "hóa"]
+    text: |-
+      Ép phân bố đường cong (forced ranking): văn hóa độc hại, hợp tác giảm; calibration không ép tỷ lệ.
+  - id: "m07-pitfalls-8"
+    title: "Lỗi thường gặp: Dùng 9-box khi dữ liệu hiệu suất chưa đáng tin hoặc chưa calibration."
+    tags: ["lỗi", "thường", "gặp", "dùng", "box", "khi", "dữ", "liệu", "hiệu", "suất", "chưa", "đáng"]
+    text: |-
+      Dùng 9-box khi dữ liệu hiệu suất chưa đáng tin hoặc chưa calibration.
+  - id: "m07-pitfalls-9"
+    title: "Lỗi thường gặp: Dùng trắc nghiệm tính cách một lần thay cho bằng chứng hành vi và hiệu suất khi xác định tiềm năng."
+    tags: ["lỗi", "thường", "gặp", "dùng", "trắc", "nghiệm", "tính", "cách", "một", "lần", "thay", "cho"]
+    text: |-
+      Dùng trắc nghiệm tính cách một lần thay cho bằng chứng hành vi và hiệu suất khi xác định tiềm năng.
+  - id: "m07-pitfalls-10"
+    title: "Lỗi thường gặp: Nhãn đóng, không có cơ chế vào/ra, không rà soát 6-12 tháng."
+    tags: ["lỗi", "thường", "gặp", "nhãn", "đóng", "không", "có", "cơ", "chế", "vào", "ra", "rà"]
+    text: |-
+      Nhãn đóng, không có cơ chế vào/ra, không rà soát 6-12 tháng.
+  - id: "m07-pitfalls-11"
+    title: "Lỗi thường gặp: Không đo lại: không biết chương trình có hiệu quả; thiếu KPI pipeline và ROI."
+    tags: ["lỗi", "thường", "gặp", "không", "đo", "lại", "biết", "chương", "trình", "có", "hiệu", "quả"]
+    text: |-
+      Không đo lại: không biết chương trình có hiệu quả; thiếu KPI pipeline và ROI.
+  - id: "m07-pitfalls-12"
+    title: "Lỗi thường gặp: Coi FR/p heuristic là dự báo chính xác thay vì hiệu chỉnh bằng dữ liệu thực (hồi quy logistic sau 1…"
+    tags: ["lỗi", "thường", "gặp", "coi", "fr", "heuristic", "là", "dự", "báo", "chính", "xác", "thay"]
+    text: |-
+      Coi FR/p heuristic là dự báo chính xác thay vì hiệu chỉnh bằng dữ liệu thực (hồi quy logistic sau 1-2 năm).
+  - id: "m07-pitfalls-13"
+    title: "Lỗi thường gặp: Vi phạm quy định dữ liệu cá nhân: chia sẻ điểm 9-box, flight risk tràn lan; cần phân quyền, mục đíc…"
+    tags: ["lỗi", "thường", "gặp", "vi", "phạm", "quy", "định", "dữ", "liệu", "cá", "nhân", "chia"]
+    text: |-
+      Vi phạm quy định dữ liệu cá nhân: chia sẻ điểm 9-box, flight risk tràn lan; cần phân quyền, mục đích xử lý rõ, thời hạn lưu trữ.
+  - id: "m07-pitfalls-14"
+    title: "Lỗi thường gặp: Tiêu chí 9-box/HiPo dùng giới tính, tuổi, hôn nhân, thai sản: phân biệt đối xử, vi phạm pháp luật l…"
+    tags: ["lỗi", "thường", "gặp", "tiêu", "chí", "box", "hipo", "dùng", "giới", "tính", "tuổi", "hôn"]
+    text: |-
+      Tiêu chí 9-box/HiPo dùng giới tính, tuổi, hôn nhân, thai sản: phân biệt đối xử, vi phạm pháp luật lao động.
+  - id: "m07-pitfalls-15"
+    title: "Lỗi thường gặp: Xem ô 'Rủi ro' là sa thải: mọi chấm dứt hợp đồng phải đúng Bộ luật Lao động 2019 và quy chế."
+    tags: ["lỗi", "thường", "gặp", "xem", "rủi", "ro", "là", "sa", "thải", "mọi", "chấm", "dứt"]
+    text: |-
+      Xem ô 'Rủi ro' là sa thải: mọi chấm dứt hợp đồng phải đúng Bộ luật Lao động 2019 và quy chế.
+  - id: "m07-pitfalls-16"
+    title: "Lỗi thường gặp: Áp lập luận 'trả cao cho ngôi sao' cho vị trí C (chuẩn hóa), nơi Star không tạo ra hiệu suất gấp đô…"
+    tags: ["lỗi", "thường", "gặp", "áp", "lập", "luận", "trả", "cao", "cho", "ngôi", "sao", "vị"]
+    text: |-
+      Áp lập luận 'trả cao cho ngôi sao' cho vị trí C (chuẩn hóa), nơi Star không tạo ra hiệu suất gấp đôi.
+  - id: "m07-pitfalls-17"
+    title: "Lỗi thường gặp: Tin tuyệt đối số liệu Netflix/GE/Microsoft trong tài liệu: đó là giả định minh họa/thông tin công k…"
+    tags: ["lỗi", "thường", "gặp", "tin", "tuyệt", "đối", "số", "liệu", "netflix", "ge", "microsoft", "trong"]
+    text: |-
+      Tin tuyệt đối số liệu Netflix/GE/Microsoft trong tài liệu: đó là giả định minh họa/thông tin công khai cần kiểm chứng.
+  - id: "m07-sme_vn_guidance-1"
+    title: "Lưu ý SME Việt Nam: Cách tiếp cận lai (Bao trùm cơ hội, loại trừ đầu tư đắt đỏ) và rà soát nhóm định kỳ phù hợp nhất ch…"
+    tags: ["lưu", "sme", "việt", "nam", "cách", "tiếp", "cận", "lai", "bao", "trùm", "cơ", "hội"]
+    text: |-
+      Cách tiếp cận lai (Bao trùm cơ hội, loại trừ đầu tư đắt đỏ) và rà soát nhóm định kỳ phù hợp nhất cho SME VN.
+  - id: "m07-sme_vn_guidance-2"
+    title: "Lưu ý SME Việt Nam: Lộ trình 90 ngày cho SME 30-100 người: nền tảng (A/B/C) -> đánh giá (9-box, FR) -> hành động (stay …"
+    tags: ["lưu", "sme", "việt", "nam", "lộ", "trình", "90", "ngày", "cho", "30", "100", "người"]
+    text: |-
+      Lộ trình 90 ngày cho SME 30-100 người: nền tảng (A/B/C) -> đánh giá (9-box, FR) -> hành động (stay interview, IDP). Điều chỉnh theo quy mô: < 20 người trò chuyện 1-1; 20-100 người 9-box 10-20 vị trí; 100-300 người HiPo program chính thức.
+  - id: "m07-sme_vn_guidance-3"
+    title: "Lưu ý SME Việt Nam: Công cụ miễn phí/rẻ: Google Sheets/Excel (9-box, flight risk, ROI), Google Forms/Microsoft Forms (g…"
+    tags: ["lưu", "sme", "việt", "nam", "công", "cụ", "miễn", "phí", "rẻ", "google", "sheets", "excel"]
+    text: |-
+      Công cụ miễn phí/rẻ: Google Sheets/Excel (9-box, flight risk, ROI), Google Forms/Microsoft Forms (gắn kết, eNPS), Lark/Notion (OKR). Phần mềm trả phí: Base.vn (HRM/Base Review), MISA AMIS Nhân sự, 1Office - báo giá theo gói (Base thường vài chục đến vài trăm nghìn VNĐ/người/tháng - tham khảo); cần kiểm tra bảng giá hiện hành.
+  - id: "m07-sme_vn_guidance-4"
+    title: "Lưu ý SME Việt Nam: Ngân sách tham khảo (giả định minh họa): khảo sát lương 0-30 triệu/năm; khảo sát gắn kết 0-20 triệu…"
+    tags: ["lưu", "sme", "việt", "nam", "ngân", "sách", "tham", "khảo", "giả", "định", "minh", "họa"]
+    text: |-
+      Ngân sách tham khảo (giả định minh họa): khảo sát lương 0-30 triệu/năm; khảo sát gắn kết 0-20 triệu/năm; 360/trắc nghiệm 0,5-3 triệu/người; coaching HiPo 20-100 triệu/người/năm; quỹ giữ chân 1-3% và quỹ đào tạo 1-2% quỹ lương năm.
+  - id: "m07-sme_vn_guidance-5"
+    title: "Lưu ý SME Việt Nam: Pháp lý (CẦN ĐỐI CHIẾU VĂN BẢN HIỆN HÀNH, không phải tư vấn pháp lý chính thức): Bộ luật Lao động 2…"
+    tags: ["lưu", "sme", "việt", "nam", "pháp", "lý", "cần", "đối", "chiếu", "văn", "bản", "hiện"]
+    text: |-
+      Pháp lý (CẦN ĐỐI CHIẾU VĂN BẢN HIỆN HÀNH, không phải tư vấn pháp lý chính thức): Bộ luật Lao động 2019 (hợp đồng, thử việc, kỷ luật, chấm dứt, trợ cấp thôi việc, nghiêm cấm phân biệt đối xử); cam kết đào tạo/hoàn trả chi phí đào tạo; thưởng giữ chân cần thỏa thuận riêng, điều khoản chi trả sau mốc thời gian, tư vấn thuế TNCN và hạch toán; Luật BHXH 2024 (mốc hiệu lực và hướng dẫn thi hành); Luật BVDLCN 91/2025/QH15 và NĐ 356/2025/NĐ-CP về dữ liệu cá nhân (dữ liệu đánh giá, tiềm năng, sức khỏe, hồ sơ nhân sự là dữ liệu cá nhân).
+  - id: "m07-sme_vn_guidance-6"
+    title: "Lưu ý SME Việt Nam: Mô hình 'chia tay hào phóng' kiểu Netflix cần thiết kế thỏa thuận hợp pháp theo Bộ luật Lao động; k…"
+    tags: ["lưu", "sme", "việt", "nam", "mô", "hình", "chia", "tay", "hào", "phóng", "kiểu", "netflix"]
+    text: |-
+      Mô hình 'chia tay hào phóng' kiểu Netflix cần thiết kế thỏa thuận hợp pháp theo Bộ luật Lao động; không áp dụng đại trà.
+  - id: "m07-sme_vn_guidance-7"
+    title: "Lưu ý SME Việt Nam: ESOP/cổ phần cho SME công nghệ: cấu trúc theo Luật Doanh nghiệp, cần tư vấn pháp lý và thuế, đối ch…"
+    tags: ["lưu", "sme", "việt", "nam", "esop", "cổ", "phần", "cho", "công", "nghệ", "cấu", "trúc"]
+    text: |-
+      ESOP/cổ phần cho SME công nghệ: cấu trúc theo Luật Doanh nghiệp, cần tư vấn pháp lý và thuế, đối chiếu văn bản hiện hành.
+  - id: "m07-sme_vn_guidance-8"
+    title: "Lưu ý SME Việt Nam: Dữ liệu 9-box, flight risk, stay interview là dữ liệu cá nhân: phân quyền, ghi mục đích xử lý, thôn…"
+    tags: ["lưu", "sme", "việt", "nam", "dữ", "liệu", "box", "flight", "risk", "stay", "interview", "là"]
+    text: |-
+      Dữ liệu 9-box, flight risk, stay interview là dữ liệu cá nhân: phân quyền, ghi mục đích xử lý, thông báo, hạn chế truy cập, thời hạn lưu trữ; thêm dòng bảo mật trên IDP/biên bản.
+  - id: "m07-sme_vn_guidance-9"
+    title: "Lưu ý SME Việt Nam: Quản lý rủi ro người chủ chốt: bản đồ tri thức, pairing, phân quyền truy cập, thỏa thuận bảo mật/sở…"
+    tags: ["lưu", "sme", "việt", "nam", "quản", "lý", "rủi", "ro", "người", "chủ", "chốt", "bản"]
+    text: |-
+      Quản lý rủi ro người chủ chốt: bản đồ tri thức, pairing, phân quyền truy cập, thỏa thuận bảo mật/sở hữu trí tuệ, key man insurance (tư vấn nhà cung cấp).
+  - id: "m07-sme_vn_guidance-10"
+    title: "Lưu ý SME Việt Nam: Dùng cặp chỉ số quản trị: regretted turnover (không chỉ tỷ lệ nghỉ chung), HiPo retention, bench st…"
+    tags: ["lưu", "sme", "việt", "nam", "dùng", "cặp", "chỉ", "số", "quản", "trị", "regretted", "turnover"]
+    text: |-
+      Dùng cặp chỉ số quản trị: regretted turnover (không chỉ tỷ lệ nghỉ chung), HiPo retention, bench strength; nhóm top performer ngoài danh sách HiPo cũng phải theo dõi flight risk.
+  - id: "m07-sme_vn_guidance-11"
+    title: "Lưu ý SME Việt Nam: Cân nhắc công bằng nội bộ khi tăng lương/thưởng riêng nhóm: tiêu chí minh bạch, giải thích quy trìn…"
+    tags: ["lưu", "sme", "việt", "nam", "cân", "nhắc", "công", "bằng", "nội", "bộ", "khi", "tăng"]
+    text: |-
+      Cân nhắc công bằng nội bộ khi tăng lương/thưởng riêng nhóm: tiêu chí minh bạch, giải thích quy trình và cách kháng nghị.
+  - id: "m07-case_lessons-1"
+    title: "Bài học case: Netflix - Keeper Test và đội ngũ toàn người giỏi"
+    tags: ["bài", "học", "case", "netflix", "keeper", "test", "và", "đội", "ngũ", "toàn", "người", "giỏi"]
+    text: |-
+      name: Netflix - Keeper Test và đội ngũ toàn người giỏi
+      type: success
+      setup: 'Netflix (văn hóa Freedom & Responsibility, Reed Hastings 2009; No Rules Rules 2020): công việc sáng tạo có biến thiên hiệu suất giữa cá nhân rất lớn; áp Keeper Test, trả top thị trường, Context not Control, phản hồi thẳng thắn 360.'
+      key_calculations:
+      - 'Adequate: lương 600, hiệu suất 1,0 -> 600 triệu/đơn vị'
+      - 'Star: lương 900, hiệu suất 2,0 -> 450 triệu/đơn vị'
+      - Dù lương Star cao hơn 50%, chi phí/đơn vị thấp hơn (600-450)/600 = 25%; chỉ đúng khi biến thiên hiệu suất lớn (A position)
+      lesson: Áp Keeper Test và trả cao cho vị trí then chốt chứ không đại trà; kèm chuẩn kỳ vọng, minh bạch; rủi ro áp lực/an toàn việc làm; ở VN thiết kế thỏa thuận chia tay hợp pháp (Bộ luật Lao động 2019); văn hóa phản hồi thẳng thắn cần huấn luyện (xem 5-organizational-behavior/06-conflict-management.md).
+      data_reliability: illustrative
+  - id: "m07-case_lessons-2"
+    title: "Bài học case: GE - Session C và Crotonville (phần thành công)"
+    tags: ["bài", "học", "case", "ge", "session", "và", "crotonville", "phần", "thành", "công"]
+    text: |-
+      name: GE - Session C và Crotonville (phần thành công)
+      type: success
+      setup: 'GE thời Jack Welch (CEO 1981-2001): Crotonville đào tạo; Session C đánh giá nhân tài cấp cao hằng năm, lãnh đạo xem danh sách nhân tài từng đơn vị; chuẩn đánh giá thống nhất (calibration); GE như lò đào tạo CEO (nhận định phổ biến trên báo chí).'
+      key_calculations:
+      - Không có số liệu tính toán; vitality curve 20-70-10 (top 20% thưởng/đầu tư, 70% giữa phát triển, 10% cuối bị loại)
+      lesson: Cho lãnh đạo cao nhất tiếp xúc trực tiếp nhân tài, tránh nhân tài bị giữ riêng ở đơn vị; dùng calibration để thống nhất thước đo.
+      data_reliability: unverified
+  - id: "m07-case_lessons-3"
+    title: "Bài học case: GE - Forced ranking (rank-and-yank) và bài học thống kê"
+    tags: ["bài", "học", "case", "ge", "forced", "ranking", "rank", "and", "yank", "và", "thống", "kê"]
+    text: |-
+      name: GE - Forced ranking (rank-and-yank) và bài học thống kê
+      type: failure
+      setup: Xếp hạng 1.000 quản lý, loại 10% thấp nhất (100 người/năm); điểm quan sát = năng lực thực + nhiễu; mô phỏng Monte Carlo 200.000 mẫu phân phối chuẩn (giả định của tài liệu). Microsoft bỏ stack ranking khoảng 2013; Adobe, Accenture công bố bỏ (thông tin công khai cần kiểm chứng).
+      key_calculations:
+      - 'r=0,3 xấp xỉ 36% đúng; r=0,5 xấp xỉ 47%; r=0,7 xấp xỉ 60% (tính lại tích phân: 35,3%/47,4%/60,3%)'
+      - 'r=0,5: loại 100 người, chỉ ~47 thực sự yếu nhất, ~53 người bị loại oan'
+      - 'SME 80 người: ép 10% = 8 người/năm, vô lý'
+      lesson: Calibration có ích, ép phân bố có hại; đánh giá phải đủ tin cậy trước khi dùng cho quyết định nặng; cân bằng cạnh tranh và hợp tác (ghi nhận hành vi hỗ trợ đồng đội); forced ranking làm nhân viên tránh hợp tác, tránh rủi ro, chơi chính trị.
+      data_reliability: illustrative
+  - id: "m07-case_lessons-4"
+    title: "Bài học case: Công ty phân phối Minh Phát (giả định) - nhãn HiPo gây mất người giỏi"
+    tags: ["bài", "học", "case", "công", "ty", "phân", "phối", "minh", "phát", "giả", "định", "nhãn"]
+    text: |-
+      name: Công ty phân phối Minh Phát (giả định) - nhãn HiPo gây mất người giỏi
+      type: failure
+      setup: 'Công ty cổ phần phân phối hàng tiêu dùng 300 người (TP.HCM, tên giả định): 30 người gắn nhãn HiPo qua trắc nghiệm tính cách và phỏng vấn một lần, danh sách công bố qua email nội bộ; 270 người không có nhãn.'
+      key_calculations:
+      - Nghỉ kỳ vọng 40 x 15% = 6; thực tế 40 x 35% = 14; vượt mức 8 người
+      - 'Chi phí nghỉ vượt: 8 x 280 = 2.240 triệu; thăng chức thất bại 4 x 400 = 1.600 triệu'
+      - 'Tổng thiệt hại ẩn 3.840 triệu (~3,84 tỷ) so với chi phí chương trình 600 triệu: gấp 6,4 lần'
+      - 'Giải pháp đối thoại cá nhân giảm nghỉ vượt từ 8 xuống 3: tiết kiệm (8-3) x 280 = 1.400 triệu'
+      lesson: Đánh giá liên tục 6-12 tháng có vào/ra, không công bố danh sách, đa nguồn dữ liệu (hiệu suất, 360, learning agility), khung phát triển cơ bản cho tất cả, thử vai trò trước khi bổ nhiệm, theo dõi flight risk cả nhóm non-HiPo.
+      data_reliability: illustrative
+  - id: "m07-case_lessons-5"
+    title: "Bài học case: TechNova (công ty phần mềm 80 người, giả định) - 9-box, flight risk và ROI giữ chân"
+    tags: ["bài", "học", "case", "technova", "công", "ty", "phần", "mềm", "80", "người", "giả", "định"]
+    text: |-
+      name: TechNova (công ty phần mềm 80 người, giả định) - 9-box, flight risk và ROI giữ chân
+      type: sme
+      setup: Công ty phần mềm Hà Nội, 80 nhân sự, doanh thu ~62 tỷ; 12 tháng có 14 người nghỉ (17,5%), trong đó 2 vị trí kỹ thuật chủ chốt sang đối thủ; chọn 15 nhân sự chủ chốt (A01-A15) làm talent review lần đầu.
+      key_calculations:
+      - '9-box: ô 9 có 4 người (A01, A02, A04, A05); ô 8: A11; ô 6: A03, A06, A09; ô 5: A07, A10; ô 4: A13, A15; ô 2: A08, A12, A14; tổng 4+1+3+2+2+3 = 15'
+      - Tổng chi phí thay thế 11.217,6 triệu; tổng EL ~3.677 triệu (~5,9% doanh thu năm)
+      - 'Nhóm ưu tiên: A03, A04, A09 (p 49%), A06 (41,5%); A11 p 52,7%'
+      - 'Chương trình 6 người: chi phí 554,4; tiết kiệm 1.182,3; lợi ích ròng 627,9; ROI 113,3%; lợi ích/chi phí 2,13'
+      - 'ROI từng người: A04 92%, A03 95%, A09 124%, A02 222%, A11 42%, A06 164%'
+      - 'Độ nhạy: hiệu quả 50% -> tiết kiệm 591,15, ROI +6,6%; hòa vốn ở 46,9% hiệu quả giả định'
+      - 'Chương trình HiPo 5 người: 175 + 60 + 40 = 275 triệu (không tính vào bảng giữ chân)'
+      lesson: Chương trình giữ chân có ROI dương mạnh vì chi phí thay thế lớn hơn nhiều chi phí giữ chân; A11 ROI thấp nhưng giá trị bench cao; A02 ROI cao nhất; 4/15 ở ô 9 cần calibration; phải bảo mật dữ liệu 9-box/flight risk (Luật BVDLCN 91/2025/QH15 và NĐ 356/2025/NĐ-CP, cần đối chiếu) và soạn thỏa thuận thưởng giữ chân hợp pháp.
+      data_reliability: illustrative
+  - id: "m07-worked_examples-1"
+    title: "Ví dụ có lời giải: Chấm trục Hiệu suất và Tiềm năng và xếp ô 9-box cho A04 (Senior Dev AI)"
+    tags: ["ví", "dụ", "có", "lời", "giải", "chấm", "trục", "hiệu", "suất", "và", "tiềm", "năng"]
+    text: |-
+      name: Chấm trục Hiệu suất và Tiềm năng và xếp ô 9-box cho A04 (Senior Dev AI)
+      inputs:
+        OKR: 4.7
+        HV: 4.0
+        LA: 4.6
+        A: 4.4
+        D: 4.6
+        L: 3.2
+      steps:
+      - P_hs = 0,7 x 4,7 + 0,3 x 4,0 = 3,29 + 1,20 = 4,49 (Cao)
+      - P_tn = 0,4 x 4,6 + 0,2 x 4,4 + 0,2 x 4,6 + 0,2 x 3,2 = 1,84 + 0,88 + 0,92 + 0,64 = 4,28 (Cao)
+      - Ô = 3 + 3 x (3 - 1) = 9 (Siêu sao); L thấp (3,2) nên hợp lộ trình chuyên gia (Principal Engineer), không nhất thiết làm quản lý
+      result: P_hs = 4.49; P_tn = 4.28; ô 9
+  - id: "m07-worked_examples-2"
+    title: "Ví dụ có lời giải: Chấm 9-box nhân sự X (Bài 2)"
+    tags: ["ví", "dụ", "có", "lời", "giải", "chấm", "box", "nhân", "sự", "bài"]
+    text: |-
+      name: Chấm 9-box nhân sự X (Bài 2)
+      inputs:
+        OKR: 4.2
+        HV: 3.6
+        LA: 4.0
+        A: 3.8
+        D: 4.2
+        L: 3.0
+      steps:
+      - P_hs = 0,7 x 4,2 + 0,3 x 3,6 = 2,94 + 1,08 = 4,02 (Cao)
+      - P_tn = 0,4 x 4,0 + 0,2 x 3,8 + 0,2 x 4,2 + 0,2 x 3,0 = 1,60 + 0,76 + 0,84 + 0,60 = 3,80 (TB)
+      - '(Cao, TB) = ô 6 Người giỏi chuyên môn: hành động gợi ý (minh họa): ghi nhận và thù lao theo hiệu suất, lộ trình chuyên gia, stretch assignment/mentor để nâng tiềm năng'
+      result: P_hs = 4.02; P_tn = 3.80; ô 6
+  - id: "m07-worked_examples-3"
+    title: "Ví dụ có lời giải: Flight risk, EL cho A04 và chi phí thay thế cấu phần"
+    tags: ["ví", "dụ", "có", "lời", "giải", "flight", "risk", "el", "cho", "a04", "và", "chi"]
+    text: |-
+      name: Flight risk, EL cho A04 và chi phí thay thế cấu phần
+      inputs:
+        C: 5
+        S: 3
+        E: 3
+        M: 5
+        salary: 840
+      steps:
+      - FR = (5+3+3+5)/4 = 4,0; p = 0,04 + (4,0-1)/4 x 0,6 = 0,49
+      - Chi phí thay thế = 210 + 126 + 210 + 210 + 504 = 1.260 triệu
+      - EL = 0,49 x 1.260 = 617,4 triệu/năm
+      result: FR = 4.0; p = 49%; chi phí thay thế = 1260; EL = 617.4
+  - id: "m07-worked_examples-4"
+    title: "Ví dụ có lời giải: Flight risk và ROI cho nhân viên Y (Bài 3)"
+    tags: ["ví", "dụ", "có", "lời", "giải", "flight", "risk", "và", "roi", "cho", "nhân", "viên"]
+    text: |-
+      name: Flight risk và ROI cho nhân viên Y (Bài 3)
+      inputs:
+        salary: 600
+        k: 1.2
+        C: 4
+        S: 5
+        E: 4
+        M: 3
+        program_cost: 55
+        p_after: 0.25
+      steps:
+      - FR = (4+5+4+3)/4 = 4,0; p = 0,49
+      - Chi phí thay thế = 600 x 1,2 = 720; EL = 0,49 x 720 = 352,8
+      - EL sau = 0,25 x 720 = 180; tiết kiệm = 352,8 - 180 = 172,8
+      - ROI = (172,8 - 55)/55 = 214%
+      result: FR = 4.0; p = 0.49; cost = 720; EL = 352.8; saving = 172.8; ROI = 214%
+  - id: "m07-worked_examples-5"
+    title: "Ví dụ có lời giải: ROI chương trình giữ chân 6 người của TechNova và độ nhạy"
+    tags: ["ví", "dụ", "có", "lời", "giải", "roi", "chương", "trình", "giữ", "chân", "người", "của"]
+    text: |-
+      name: ROI chương trình giữ chân 6 người của TechNova và độ nhạy
+      inputs:
+        cost: 554.4
+        saving_full: 1182.3
+      steps:
+      - 'Chi phí từng người: A04 190,8; A03 132,6; A09 61,0; A02 69,0; A11 56,0; A06 45,0 -> tổng 554,4'
+      - 'Tiết kiệm từng người: 365,4; 259,2; 136,8; 222,3; 79,8; 118,8 -> tổng 1.182,3 (tính lại chính xác 1.182,276, lệch nhỏ do làm tròn p của A11 = 52,7%)'
+      - Lợi ích ròng = 1.182,3 - 554,4 = 627,9; ROI = 627,9/554,4 = 113,3%; lợi ích/chi phí = 2,13
+      - 'Hiệu quả 50%: tiết kiệm 591,15; ROI = 6,6%; hòa vốn ở 554,4/1.182,3 = 46,9%'
+      result: ROI = 113.3%; benefit/cost = 2.13; breakeven = 46.9%
+  - id: "m07-worked_examples-6"
+    title: "Ví dụ có lời giải: Thiệt hại ẩn chương trình HiPo của Minh Phát"
+    tags: ["ví", "dụ", "có", "lời", "giải", "thiệt", "hại", "ẩn", "chương", "trình", "hipo", "của"]
+    text: |-
+      name: Thiệt hại ẩn chương trình HiPo của Minh Phát
+      inputs:
+        pool: 40
+        actual_rate: 0.35
+        base_rate: 0.15
+        cost_replace: 280
+        failed_promotions: 4
+        cost_failed: 400
+        program_cost: 600
+      steps:
+      - Nghỉ kỳ vọng 6; thực tế 14; vượt 8
+      - 8 x 280 = 2.240; 4 x 400 = 1.600; tổng thiệt hại ẩn 3.840 triệu
+      - 3.840/600 = 6,4 lần chi phí chương trình
+      - 'Phương án đối thoại cá nhân (nghỉ vượt giảm còn 3): tiết kiệm (8-3) x 280 = 1.400 triệu (Bài 7)'
+      result: Thiệt hại ẩn 3840 triệu; 6.4 lần; tiết kiệm phương án thay thế 1400 triệu
+  - id: "m07-worked_examples-7"
+    title: "Ví dụ có lời giải: Chỉ số pipeline công ty minh họa 80 người"
+    tags: ["ví", "dụ", "có", "lời", "giải", "chỉ", "số", "pipeline", "công", "ty", "minh", "họa"]
+    text: |-
+      name: Chỉ số pipeline công ty minh họa 80 người
+      inputs:
+        hipo_start: 8
+        hipo_end: 7
+        internal: 6
+        total: 10
+        ready: 4
+        promoted: 6
+        leavers: 14
+        avg_headcount: 80
+      steps:
+      - HiPo retention = 7/8 = 87,5% (< 90%)
+      - Internal fill rate = 6/10 = 60%
+      - Bench strength = 4/10 = 40% (rủi ro cao)
+      - Promotion rate = 6/80 = 7,5%; turnover = 14/80 = 17,5%
+      result: 87.5%; 60%; 40%; 7.5%; 17.5%
+  - id: "m07-worked_examples-8"
+    title: "Ví dụ có lời giải: Pipeline Bài 4 (12 vị trí then chốt)"
+    tags: ["ví", "dụ", "có", "lời", "giải", "pipeline", "bài", "12", "vị", "trí", "then", "chốt"]
+    text: |-
+      name: Pipeline Bài 4 (12 vị trí then chốt)
+      inputs:
+        ready: 5
+        total_critical: 12
+        hipo_start: 8
+        hipo_end: 7
+        internal: 5
+        total_filled: 9
+      steps:
+      - Bench strength = 5/12 = 41,7%
+      - HiPo retention = 7/8 = 87,5%
+      - Internal fill rate = 5/9 = 55,6%
+      - 'Hành động gợi ý (minh họa): xây người kế cận cho 3 vị trí chưa có ai, nhanh hóa 4 vị trí sẵn sàng sau 1-2 năm, stay interview với HiPo còn lại'
+      result: 41.7%; 87.5%; 55.6%
+  - id: "m07-worked_examples-9"
+    title: "Ví dụ có lời giải: eNPS khảo sát 60 người"
+    tags: ["ví", "dụ", "có", "lời", "giải", "enps", "khảo", "sát", "60", "người"]
+    text: |-
+      name: eNPS khảo sát 60 người
+      inputs:
+        promoters: 24
+        passives: 24
+        detractors: 12
+        n: 60
+      steps:
+      - Promoters 24/60 = 40%; Detractors 12/60 = 20%
+      - eNPS = 40 - 20 = +20
+      result: eNPS = +20
+  - id: "m07-worked_examples-10"
+    title: "Ví dụ có lời giải: Bài 6 minh họa: 3 kỹ sư giỏi nhận offer cao hơn 30% (giả định tự đặt)"
+    tags: ["ví", "dụ", "có", "lời", "giải", "bài", "minh", "họa", "kỹ", "sư", "giỏi", "nhận"]
+    text: |-
+      name: 'Bài 6 minh họa: 3 kỹ sư giỏi nhận offer cao hơn 30% (giả định tự đặt)'
+      inputs:
+        n: 3
+        salary: 600
+        k: 1.5
+        p_before: 0.4
+        p_after: 0.2
+        cost_per_person: 45
+      steps:
+      - Chi phí thay thế mỗi người = 600 x 1,5 = 900; EL mỗi người = 0,4 x 900 = 360; EL cả 3 = 1.080 triệu
+      - Gói giữ chân 45 triệu/người x 3 = 135 triệu; p sau 20% -> EL sau 540; tiết kiệm = 540 triệu
+      - ROI = (540 - 135)/135 = 300%
+      - 'Ba rủi ro đạo đức/công bằng nội bộ (gợi ý): lệch công bằng nội bộ, tiền lệ bị đe dọa offer, dữ liệu cá nhân; cần tiêu chí minh bạch'
+      result: EL = 1080; tiết kiệm = 540; ROI = 300% (số giả định minh họa, đã verify)
+  - id: "m07-worked_examples-11"
+    title: "Ví dụ có lời giải: Chi phí trên đơn vị hiệu suất (Netflix minh họa)"
+    tags: ["ví", "dụ", "có", "lời", "giải", "chi", "phí", "trên", "đơn", "vị", "hiệu", "suất"]
+    text: |-
+      name: Chi phí trên đơn vị hiệu suất (Netflix minh họa)
+      inputs:
+        salary_adequate: 600
+        perf_adequate: 1.0
+        salary_star: 900
+        perf_star: 2.0
+      steps:
+      - Adequate 600/1,0 = 600; Star 900/2,0 = 450
+      - Chênh = (600-450)/600 = 25%
+      result: Star rẻ hơn 25% trên mỗi đơn vị hiệu suất
+  - id: "m07-worked_examples-12"
+    title: "Ví dụ có lời giải: Kiểm tra tổng 9-box TechNova"
+    tags: ["ví", "dụ", "có", "lời", "giải", "kiểm", "tra", "tổng", "box", "technova"]
+    text: |-
+      name: Kiểm tra tổng 9-box TechNova
+      inputs:
+        cells:
+          9: 4
+          8: 1
+          6: 3
+          5: 2
+          4: 2
+          2: 3
+      steps:
+      - 4 + 1 + 3 + 2 + 2 + 3 = 15 nhân sự
+      result: Tổng = 15
+  - id: "m07-practice_questions-1"
+    title: "Câu hỏi luyện tập: Bài 1: Công ty TMĐT 50 người có các vị trí: Giám đốc kỹ thuật, Chuyên viên thiết kế gian hàng, Kế t…"
+    tags: ["câu", "hỏi", "luyện", "tập", "bài", "công", "ty", "tmđt", "50", "người", "có", "các"]
+    text: |-
+      q: 'Bài 1: Công ty TMĐT 50 người có các vị trí: Giám đốc kỹ thuật, Chuyên viên thiết kế gian hàng, Kế toán, Quản lý kho, Chuyên gia dữ liệu, Lễ tân. Hãy chấm tầm chiến lược (S) và độ chênh lệch hiệu suất (V), tính điểm, xếp A/B/C và giải thích khác biệt đầu tư.'
+      a: 'Đáp án gợi ý (nguồn không đưa đáp số, đây là chấm minh họa): Giám đốc kỹ thuật S5 x V4 = 20 (A); Chuyên gia dữ liệu S4 x V5 = 20 (A); Thiết kế gian hàng S3 x V3 = 9 (B); Quản lý kho S3 x V3 = 9 (B); Kế toán S3 x V2 = 6 (C, tiêu chuẩn hóa; kế toán trưởng có thể B); Lễ tân S1 x V1 = 1 (C). A: đầu tư tối đa, A player, thù lao trên thị trường; B: đảm bảo vững; C: chuẩn hóa/thuê ngoài.'
+  - id: "m07-practice_questions-2"
+    title: "Câu hỏi luyện tập: Bài 2: Nhân sự X: OKR 4,2; hành vi 3,6; LA 4,0; nguyện vọng 3,8; drive 4,2; lãnh đạo 3,0. Tính P_hs…"
+    tags: ["câu", "hỏi", "luyện", "tập", "bài", "nhân", "sự", "okr", "hành", "vi", "la", "nguyện"]
+    text: |-
+      q: 'Bài 2: Nhân sự X: OKR 4,2; hành vi 3,6; LA 4,0; nguyện vọng 3,8; drive 4,2; lãnh đạo 3,0. Tính P_hs, P_tn, xác định ô 9-box và đề xuất 3 hành động.'
+      a: 'P_hs = 4,02 (Cao); P_tn = 3,80 (TB) -> ô 6 (Người giỏi chuyên môn). Hành động: ghi nhận/thù lao theo hiệu suất, lộ trình chuyên gia (không ép làm quản lý), stretch assignment và mentor để nâng tiềm năng.'
+  - id: "m07-practice_questions-3"
+    title: "Câu hỏi luyện tập: Bài 3: Nhân viên Y lương 600 triệu/năm; C=4, S=5, E=4, M=3; hệ số thay thế 1,2. (a) tính FR, p; (b)…"
+    tags: ["câu", "hỏi", "luyện", "tập", "bài", "nhân", "viên", "lương", "600", "triệu", "năm", "hệ"]
+    text: |-
+      q: 'Bài 3: Nhân viên Y lương 600 triệu/năm; C=4, S=5, E=4, M=3; hệ số thay thế 1,2. (a) tính FR, p; (b) chi phí thay thế và EL; (c) chương trình giữ chân 55 triệu giảm p xuống 25%: tiết kiệm và ROI.'
+      a: FR = 4,0; p = 0,49; chi phí thay thế = 720; EL = 352,8; EL sau = 180; tiết kiệm = 172,8; ROI = (172,8-55)/55 = 214%.
+  - id: "m07-practice_questions-4"
+    title: "Câu hỏi luyện tập: Bài 4: 12 vị trí then chốt: 5 có người kế cận sẵn sàng ngay, 4 sẵn sàng sau 1-2 năm, 3 chưa có ai. …"
+    tags: ["câu", "hỏi", "luyện", "tập", "bài", "12", "vị", "trí", "then", "chốt", "có", "người"]
+    text: |-
+      q: 'Bài 4: 12 vị trí then chốt: 5 có người kế cận sẵn sàng ngay, 4 sẵn sàng sau 1-2 năm, 3 chưa có ai. 8 HiPo đầu năm, 1 nghỉ. 9 vị trí cấp cao được lấp, 5 bằng nội bộ. Tính bench strength, HiPo retention, internal fill rate và đề xuất 3 hành động.'
+      a: 'Bench strength = 5/12 = 41,7%; HiPo retention = 7/8 = 87,5%; internal fill rate = 5/9 = 55,6%. Hành động gợi ý: xây người kế cận cho 3 vị trí chưa có ai (m08); đẩy nhanh phát triển 4 vị trí sẵn sàng sau 1-2 năm; stay interview HiPo và tìm nguyên nhân người nghỉ.'
+  - id: "m07-practice_questions-5"
+    title: "Câu hỏi luyện tập: Bài 5 (thảo luận): Công ty dự định công bố danh sách 'Top 10 nhân tài' trong buổi họp toàn công ty.…"
+    tags: ["câu", "hỏi", "luyện", "tập", "bài", "thảo", "luận", "công", "ty", "dự", "định", "bố"]
+    text: |-
+      q: 'Bài 5 (thảo luận): Công ty dự định công bố danh sách ''Top 10 nhân tài'' trong buổi họp toàn công ty. Phân tích lợi ích, rủi ro, quy định dữ liệu cá nhân liên quan và đề xuất phương án thay thế.'
+      a: 'Lợi ích: ghi nhận ngắn hạn, minh bạch hình thức. Rủi ro: nhãn dán vĩnh viễn (Pygmalion), người không nhãn nghỉ (case Minh Phát), chia rẽ, thiên kiến chưa calibration, lộ dữ liệu cá nhân (dữ liệu đánh giá/tiềm năng; Luật BVDLCN 91/2025/QH15 và NĐ 356/2025/NĐ-CP, cần đối chiếu văn bản hiện hành). Thay thế: đối thoại cá nhân về lộ trình, giải thích tiêu chí/quy trình/kháng nghị, khung phát triển cơ bản cho mọi người, ghi nhận công khai theo hành vi/kết quả cụ thể thay vì xếp hạng nhãn.'
+  - id: "m07-practice_questions-6"
+    title: "Câu hỏi luyện tập: Bài 6: Công ty phần mềm 60 người có 3 kỹ sư giỏi nhất nhận offer cao hơn 30%. (1) chi phí kỳ vọng n…"
+    tags: ["câu", "hỏi", "luyện", "tập", "bài", "công", "ty", "phần", "mềm", "60", "người", "có"]
+    text: |-
+      q: 'Bài 6: Công ty phần mềm 60 người có 3 kỹ sư giỏi nhất nhận offer cao hơn 30%. (1) chi phí kỳ vọng nếu cả 3 nghỉ; (2) gói giữ chân; (3) ROI; (4) 3 rủi ro đạo đức/công bằng nội bộ.'
+      a: 'Mở, tự đặt giả định. Ví dụ minh họa (đã verify): lương 600, hệ số 1,5, p trước 40% -> EL mỗi người 360; cả 3 = 1.080 triệu. Gói 45 triệu/người (135), p sau 20% -> tiết kiệm 540 -> ROI = (540-135)/135 = 300%. Rủi ro: lệch công bằng nội bộ, tạo tiền lệ bị đe dọa bằng offer, thưởng giữ chân chỉ giữ người ở lại, dữ liệu cá nhân, tuân thủ thỏa thuận hợp pháp.'
+  - id: "m07-practice_questions-7"
+    title: "Câu hỏi luyện tập: Bài 7: Nếu Minh Phát thay vì công bố danh sách công khai chỉ làm đối thoại cá nhân và giảm nghỉ việ…"
+    tags: ["câu", "hỏi", "luyện", "tập", "bài", "nếu", "minh", "phát", "thay", "vì", "công", "bố"]
+    text: |-
+      q: 'Bài 7: Nếu Minh Phát thay vì công bố danh sách công khai chỉ làm đối thoại cá nhân và giảm nghỉ việc vượt mức từ 8 xuống 3 người, tiết kiệm bao nhiêu?'
+      a: (8 - 3) x 280 = 1.400 triệu.
+  - id: "m07-practice_questions-8"
+    title: "Câu hỏi luyện tập: Vì sao 9-box cần cả trục Tiềm năng chứ không chỉ Hiệu suất?"
+    tags: ["câu", "hỏi", "luyện", "tập", "vì", "sao", "box", "cần", "cả", "trục", "tiềm", "năng"]
+    text: |-
+      q: Vì sao 9-box cần cả trục Tiềm năng chứ không chỉ Hiệu suất?
+      a: 'Để tránh Nguyên lý Peter: người giỏi hôm nay chưa chắc làm tốt vai trò lớn hơn; tiềm năng (learning agility, nguyện vọng, drive, leadership) dự báo khả năng lớn lên.'
+  - id: "m07-practice_questions-9"
+    title: "Câu hỏi luyện tập: Vì sao forced ranking bị phê phán? Cho con số mô phỏng."
+    tags: ["câu", "hỏi", "luyện", "tập", "vì", "sao", "forced", "ranking", "bị", "phê", "phán", "cho"]
+    text: |-
+      q: Vì sao forced ranking bị phê phán? Cho con số mô phỏng.
+      a: Khi độ tin cậy đánh giá thấp, nhóm 'cuối bảng' chứa nhiều người bị loại oan (r=0,5 chỉ ~47% đúng nhóm yếu nhất, ~53% oan); còn gây tránh hợp tác, tránh rủi ro, chơi chính trị. Dùng calibration thay vì ép tỷ lệ.
+  - id: "m07-practice_questions-10"
+    title: "Câu hỏi luyện tập: Phân biệt HiPo và high performer, và vì sao quan trọng?"
+    tags: ["câu", "hỏi", "luyện", "tập", "phân", "biệt", "hipo", "và", "high", "performer", "vì", "sao"]
+    text: |-
+      q: Phân biệt HiPo và high performer, và vì sao quan trọng?
+      a: HiPo là người có khả năng thăng tiến nhanh 1-2 cấp (5-15%); high performer là người hiệu suất cao hiện tại và có thể không hợp/không muốn làm quản lý; nhầm lẫn dẫn tới thăng chức sai.
+  - id: "m07-practice_questions-11"
+    title: "Câu hỏi luyện tập: Vì sao dùng stay interview thay vì chỉ exit interview?"
+    tags: ["câu", "hỏi", "luyện", "tập", "vì", "sao", "dùng", "stay", "interview", "thay", "chỉ", "exit"]
+    text: |-
+      q: Vì sao dùng stay interview thay vì chỉ exit interview?
+      a: Exit interview quá muộn và lý do thường an toàn; stay interview hỏi khi còn ở lại để phát hiện sớm lực đẩy và can thiệp kịp (Finnegan 2013).
+  - id: "m07-practice_questions-12"
+    title: "Câu hỏi luyện tập: TechNova có 4/15 người ở ô Siêu sao: có đáng ngờ không?"
+    tags: ["câu", "hỏi", "luyện", "tập", "technova", "có", "15", "người", "siêu", "sao", "đáng", "ngờ"]
+    text: |-
+      q: 'TechNova có 4/15 người ở ô Siêu sao: có đáng ngờ không?'
+      a: 26,7% là cao, cần calibration (so với người ngoài công ty), nhưng chấp nhận được vì mẫu chọn từ nhóm chủ chốt chứ không phải toàn bộ nhân sự.
+  - id: "m07-practice_questions-13"
+    title: "Câu hỏi luyện tập: Chương trình giữ chân TechNova chỉ đạt 50% hiệu quả giả định thì có lỗ không?"
+    tags: ["câu", "hỏi", "luyện", "tập", "chương", "trình", "giữ", "chân", "technova", "chỉ", "đạt", "50"]
+    text: |-
+      q: Chương trình giữ chân TechNova chỉ đạt 50% hiệu quả giả định thì có lỗ không?
+      a: 'Không: tiết kiệm 591,15 > chi phí 554,4, ROI ~+6,6%; hòa vốn tại ~46,9% hiệu quả giả định.'
+  - id: "m07-checklist-1"
+    title: "Checklist: □ Thống nhất định nghĩa 'nhân tài' (exclusive/inclusive/lai) và công bố nguyên tắc."
+    tags: ["checklist", "thống", "nhất", "định", "nghĩa", "nhân", "tài", "exclusive", "inclusive", "lai", "và", "công"]
+    text: |-
+      □ Thống nhất định nghĩa 'nhân tài' (exclusive/inclusive/lai) và công bố nguyên tắc.
+  - id: "m07-checklist-2"
+    title: "Checklist: □ Xác định vị trí then chốt (A/B/C) và cập nhật hằng năm theo chiến lược."
+    tags: ["checklist", "xác", "định", "vị", "trí", "then", "chốt", "và", "cập", "nhật", "hằng", "năm"]
+    text: |-
+      □ Xác định vị trí then chốt (A/B/C) và cập nhật hằng năm theo chiến lược.
+  - id: "m07-checklist-3"
+    title: "Checklist: □ Gắn dữ liệu đánh giá hiệu suất đáng tin cậy (m03)."
+    tags: ["checklist", "gắn", "dữ", "liệu", "đánh", "giá", "hiệu", "suất", "đáng", "tin", "cậy", "m03"]
+    text: |-
+      □ Gắn dữ liệu đánh giá hiệu suất đáng tin cậy (m03).
+  - id: "m07-checklist-4"
+    title: "Checklist: □ Chấm điểm hiệu suất và tiềm năng theo tiêu chí rõ, có bằng chứng."
+    tags: ["checklist", "chấm", "điểm", "hiệu", "suất", "và", "tiềm", "năng", "theo", "tiêu", "chí", "rõ"]
+    text: |-
+      □ Chấm điểm hiệu suất và tiềm năng theo tiêu chí rõ, có bằng chứng.
+  - id: "m07-checklist-5"
+    title: "Checklist: □ Tổ chức talent review và calibration ít nhất 1 lần/năm."
+    tags: ["checklist", "tổ", "chức", "talent", "review", "và", "calibration", "ít", "nhất", "lần", "năm"]
+    text: |-
+      □ Tổ chức talent review và calibration ít nhất 1 lần/năm.
+  - id: "m07-checklist-6"
+    title: "Checklist: □ Kiểm tra phân bố, thiên kiến, tác động đối với các nhóm (giới, tuổi)."
+    tags: ["checklist", "kiểm", "tra", "phân", "bố", "thiên", "kiến", "tác", "động", "đối", "với", "các"]
+    text: |-
+      □ Kiểm tra phân bố, thiên kiến, tác động đối với các nhóm (giới, tuổi).
+  - id: "m07-checklist-7"
+    title: "Checklist: □ Không công bố danh sách HiPo công khai; có đối thoại cá nhân."
+    tags: ["checklist", "không", "công", "bố", "danh", "sách", "hipo", "khai", "có", "đối", "thoại", "cá"]
+    text: |-
+      □ Không công bố danh sách HiPo công khai; có đối thoại cá nhân.
+  - id: "m07-checklist-8"
+    title: "Checklist: □ Lập IDP cho nhân sự chủ chốt và HiPo."
+    tags: ["checklist", "lập", "idp", "cho", "nhân", "sự", "chủ", "chốt", "và", "hipo"]
+    text: |-
+      □ Lập IDP cho nhân sự chủ chốt và HiPo.
+  - id: "m07-checklist-9"
+    title: "Checklist: □ Áp dụng 70-20-10: ít nhất 1 stretch assignment và 1 mentor cho mỗi HiPo."
+    tags: ["checklist", "áp", "dụng", "70", "20", "10", "ít", "nhất", "stretch", "assignment", "và", "mentor"]
+    text: |-
+      □ Áp dụng 70-20-10: ít nhất 1 stretch assignment và 1 mentor cho mỗi HiPo.
+  - id: "m07-checklist-10"
+    title: "Checklist: □ Có lộ trình kép (quản lý/chuyên gia)."
+    tags: ["checklist", "có", "lộ", "trình", "kép", "quản", "lý", "chuyên", "gia"]
+    text: |-
+      □ Có lộ trình kép (quản lý/chuyên gia).
+  - id: "m07-checklist-11"
+    title: "Checklist: □ Stay interview với toàn bộ nhân sự chủ chốt (>= 1 lần/năm)."
+    tags: ["checklist", "stay", "interview", "với", "toàn", "bộ", "nhân", "sự", "chủ", "chốt", "lần", "năm"]
+    text: |-
+      □ Stay interview với toàn bộ nhân sự chủ chốt (>= 1 lần/năm).
+  - id: "m07-checklist-12"
+    title: "Checklist: □ Tính flight risk và chi phí kỳ vọng; ưu tiên can thiệp."
+    tags: ["checklist", "tính", "flight", "risk", "và", "chi", "phí", "kỳ", "vọng", "ưu", "tiên", "can"]
+    text: |-
+      □ Tính flight risk và chi phí kỳ vọng; ưu tiên can thiệp.
+  - id: "m07-checklist-13"
+    title: "Checklist: □ Rà soát lương theo thị trường cho vị trí then chốt."
+    tags: ["checklist", "rà", "soát", "lương", "theo", "thị", "trường", "cho", "vị", "trí", "then", "chốt"]
+    text: |-
+      □ Rà soát lương theo thị trường cho vị trí then chốt.
+  - id: "m07-checklist-14"
+    title: "Checklist: □ Thỏa thuận thưởng giữ chân/cam kết đào tạo được tư vấn pháp lý (Bộ luật Lao động 2019, thuế TNCN;…"
+    tags: ["checklist", "thỏa", "thuận", "thưởng", "giữ", "chân", "cam", "kết", "đào", "tạo", "được", "tư"]
+    text: |-
+      □ Thỏa thuận thưởng giữ chân/cam kết đào tạo được tư vấn pháp lý (Bộ luật Lao động 2019, thuế TNCN; đối chiếu văn bản hiện hành).
+  - id: "m07-checklist-15"
+    title: "Checklist: □ Mỗi vị trí then chốt có ít nhất 1 người kế cận (m08)."
+    tags: ["checklist", "mỗi", "vị", "trí", "then", "chốt", "có", "ít", "nhất", "người", "kế", "cận"]
+    text: |-
+      □ Mỗi vị trí then chốt có ít nhất 1 người kế cận (m08).
+  - id: "m07-checklist-16"
+    title: "Checklist: □ Theo dõi bench strength, HiPo retention, internal fill rate."
+    tags: ["checklist", "theo", "dõi", "bench", "strength", "hipo", "retention", "internal", "fill", "rate"]
+    text: |-
+      □ Theo dõi bench strength, HiPo retention, internal fill rate.
+  - id: "m07-checklist-17"
+    title: "Checklist: □ Kế hoạch giảm key person risk (tài liệu hóa, pairing)."
+    tags: ["checklist", "kế", "hoạch", "giảm", "key", "person", "risk", "tài", "liệu", "hóa", "pairing"]
+    text: |-
+      □ Kế hoạch giảm key person risk (tài liệu hóa, pairing).
+  - id: "m07-checklist-18"
+    title: "Checklist: □ Khảo sát gắn kết/eNPS định kỳ (6-12 tháng)."
+    tags: ["checklist", "khảo", "sát", "gắn", "kết", "enps", "định", "kỳ", "12", "tháng"]
+    text: |-
+      □ Khảo sát gắn kết/eNPS định kỳ (6-12 tháng).
+  - id: "m07-checklist-19"
+    title: "Checklist: □ Quản lý trực tiếp được đào tạo kỹ năng phản hồi, ghi nhận."
+    tags: ["checklist", "quản", "lý", "trực", "tiếp", "được", "đào", "tạo", "kỹ", "năng", "phản", "hồi"]
+    text: |-
+      □ Quản lý trực tiếp được đào tạo kỹ năng phản hồi, ghi nhận.
+  - id: "m07-checklist-20"
+    title: "Checklist: □ EVP nhất quán với thực tế (m09)."
+    tags: ["checklist", "evp", "nhất", "quán", "với", "thực", "tế", "m09"]
+    text: |-
+      □ EVP nhất quán với thực tế (m09).
+  - id: "m07-checklist-21"
+    title: "Checklist: □ Tiêu chí dựa trên năng lực và hành vi, không phân biệt đối xử."
+    tags: ["checklist", "tiêu", "chí", "dựa", "trên", "năng", "lực", "và", "hành", "vi", "không", "phân"]
+    text: |-
+      □ Tiêu chí dựa trên năng lực và hành vi, không phân biệt đối xử.
+  - id: "m07-checklist-22"
+    title: "Checklist: □ Bảo mật dữ liệu đánh giá (Luật BVDLCN 91/2025/QH15 và NĐ 356/2025/NĐ-CP): phân quyền, mục đích xử…"
+    tags: ["checklist", "bảo", "mật", "dữ", "liệu", "đánh", "giá", "luật", "bvdlcn", "91", "2025", "qh15"]
+    text: |-
+      □ Bảo mật dữ liệu đánh giá (Luật BVDLCN 91/2025/QH15 và NĐ 356/2025/NĐ-CP): phân quyền, mục đích xử lý, thời hạn lưu trữ.
+  - id: "m07-checklist-23"
+    title: "Checklist: □ Có cơ chế khiếu nại/giải trình về đánh giá."
+    tags: ["checklist", "có", "cơ", "chế", "khiếu", "nại", "giải", "trình", "về", "đánh", "giá"]
+    text: |-
+      □ Có cơ chế khiếu nại/giải trình về đánh giá.
+  - id: "m07-checklist-24"
+    title: "Checklist: □ Không ép phân bố cứng; có cơ chế nhãn vào/ra."
+    tags: ["checklist", "không", "ép", "phân", "bố", "cứng", "có", "cơ", "chế", "nhãn", "vào", "ra"]
+    text: |-
+      □ Không ép phân bố cứng; có cơ chế nhãn vào/ra.
+  - id: "m07-checklist-25"
+    title: "Checklist: □ Mọi chấm dứt hợp đồng theo đúng Bộ luật Lao động 2019 và quy chế nội bộ (đối chiếu văn bản hiện h…"
+    tags: ["checklist", "mọi", "chấm", "dứt", "hợp", "đồng", "theo", "đúng", "bộ", "luật", "lao", "động"]
+    text: |-
+      □ Mọi chấm dứt hợp đồng theo đúng Bộ luật Lao động 2019 và quy chế nội bộ (đối chiếu văn bản hiện hành).
+  - id: "m07-excel_google_sheets_templates-1"
+    title: "Mẫu Excel/Sheets: Talent Review (mỗi dòng một nhân sự): A Mã; B Vai trò; C Lương năm (triệu); D OKR (1-5); E Hành vi …"
+    tags: ["mẫu", "excel", "sheets", "talent", "review", "mỗi", "dòng", "một", "nhân", "sự", "mã", "vai"]
+    text: |-
+      Talent Review (mỗi dòng một nhân sự): A Mã; B Vai trò; C Lương năm (triệu); D OKR (1-5); E Hành vi (1-5); F Hiệu suất =0.7*D2+0.3*E2; G LA; H Nguyện vọng; I Drive; J Lãnh đạo; K Tiềm năng =0.4*G2+0.2*H2+0.2*I2+0.2*J2
+  - id: "m07-excel_google_sheets_templates-2"
+    title: "Mẫu Excel/Sheets: Mức hiệu suất L2 =IF(F2<3,\"Thấp\",IF(F2<4,\"TB\",\"Cao\")); Mức tiềm năng M2 =IF(K2<3,\"Thấp\",IF(K2<4,\"TB…"
+    tags: ["mẫu", "excel", "sheets", "mức", "hiệu", "suất", "l2", "if", "f2", "thấp", "tb", "cao"]
+    text: |-
+      Mức hiệu suất L2 =IF(F2<3,"Thấp",IF(F2<4,"TB","Cao")); Mức tiềm năng M2 =IF(K2<3,"Thấp",IF(K2<4,"TB","Cao")); Ô 9-box N2 =MATCH(L2,{"Thấp","TB","Cao"},0)+3*(MATCH(M2,{"Thấp","TB","Cao"},0)-1)
+  - id: "m07-excel_google_sheets_templates-3"
+    title: "Mẫu Excel/Sheets: Flight risk: cột O-R nhập C, S, E, M; S2 =AVERAGE(O2:R2); T2 xác suất =0.04+(S2-1)/4*0.6; U2 hệ số …"
+    tags: ["mẫu", "excel", "sheets", "flight", "risk", "cột", "nhập", "s2", "average", "o2", "r2", "t2"]
+    text: |-
+      Flight risk: cột O-R nhập C, S, E, M; S2 =AVERAGE(O2:R2); T2 xác suất =0.04+(S2-1)/4*0.6; U2 hệ số thay thế (nhập); V2 chi phí thay thế =C2*U2; W2 EL =T2*V2; dòng tổng cộng SUM(V), SUM(W)
+  - id: "m07-excel_google_sheets_templates-4"
+    title: "Mẫu Excel/Sheets: Bảng ROI giữ chân: cột Chi phí chương trình, p trước, p sau, Chi phí thay thế; Tiết kiệm =(p_truoc-…"
+    tags: ["mẫu", "excel", "sheets", "bảng", "roi", "giữ", "chân", "cột", "chi", "phí", "chương", "trình"]
+    text: |-
+      Bảng ROI giữ chân: cột Chi phí chương trình, p trước, p sau, Chi phí thay thế; Tiết kiệm =(p_truoc-p_sau)*ChiPhiThayThe; Lợi ích ròng =Tiết kiệm-Chi phí; ROI =(Tiết kiệm-Chi phí)/Chi phí; ô độ nhạy hiệu quả (0,5) =(0.5*TongTietKiem-TongChiPhi)/TongChiPhi; Hòa vốn =TongChiPhi/TongTietKiem
+  - id: "m07-excel_google_sheets_templates-5"
+    title: "Mẫu Excel/Sheets: Mẫu IDP (Doc/Sheet): Định hướng sự nghiệp 12-24 tháng và 3-5 năm; lộ trình quản lý/chuyên gia; bảng…"
+    tags: ["mẫu", "excel", "sheets", "idp", "doc", "sheet", "định", "hướng", "sự", "nghiệp", "12", "24"]
+    text: |-
+      Mẫu IDP (Doc/Sheet): Định hướng sự nghiệp 12-24 tháng và 3-5 năm; lộ trình quản lý/chuyên gia; bảng khoảng cách năng lực (mức hiện tại, mức cần, khoảng cách); bảng hành động 70-20-10 (hoạt động, kết quả mong đợi, hạn, ngân sách); hỗ trợ cần thiết; đo lường; chữ ký nhân viên-quản lý-HR (ghi chú bảo mật Luật BVDLCN 91/2025/QH15 và NĐ 356/2025/NĐ-CP)
+  - id: "m07-excel_google_sheets_templates-6"
+    title: "Mẫu Excel/Sheets: Biên bản Talent Review: Tên; Vai trò; Hiệu suất (điểm); Tiềm năng (điểm); Ô 9-box; Bằng chứng chính…"
+    tags: ["mẫu", "excel", "sheets", "biên", "bản", "talent", "review", "tên", "vai", "trò", "hiệu", "suất"]
+    text: |-
+      Biên bản Talent Review: Tên; Vai trò; Hiệu suất (điểm); Tiềm năng (điểm); Ô 9-box; Bằng chứng chính (2 điểm); Flight risk; Hành động; Người phụ trách; Hạn; kết luận: vị trí then chốt chưa có người kế cận, nhân sự cần can thiệp giữ chân, điều chỉnh sau calibration, quy định bảo mật
+  - id: "m07-excel_google_sheets_templates-7"
+    title: "Mẫu Excel/Sheets: Mẫu Stay Interview: điều thích nhất, điều muốn đổi, yếu tố cân nhắc lời mời khác, mong muốn phát tr…"
+    tags: ["mẫu", "excel", "sheets", "stay", "interview", "điều", "thích", "nhất", "muốn", "đổi", "yếu", "tố"]
+    text: |-
+      Mẫu Stay Interview: điều thích nhất, điều muốn đổi, yếu tố cân nhắc lời mời khác, mong muốn phát triển/học thêm, kỳ vọng với quản lý, hành động cam kết (hạn, người phụ trách), mức rủi ro 1-5, ghi chú bảo mật (chỉ HR/quản lý trực tiếp xem)
+  - id: "m07-excel_google_sheets_templates-8"
+    title: "Mẫu Excel/Sheets: Dashboard talent: HiPo retention (>= 90%), Regretted turnover (< 6%), Internal fill rate (50-70%), …"
+    tags: ["mẫu", "excel", "sheets", "dashboard", "talent", "hipo", "retention", "90", "regretted", "turnover", "internal", "fill"]
+    text: |-
+      Dashboard talent: HiPo retention (>= 90%), Regretted turnover (< 6%), Internal fill rate (50-70%), Bench strength (>= 60%), eNPS (>= +20), Time-to-fill vị trí then chốt (<= 60 ngày), Tỷ lệ hoàn thành IDP (>= 80%); cột Mục tiêu, Thực tế, Xu hướng
+  - id: "m07-excel_google_sheets_templates-9"
+    title: "Mẫu Excel/Sheets: eNPS trong Google Forms/Sheets: =COUNTIF(range,\">=9\")/COUNT(range)-COUNTIF(range,\"<=6\")/COUNT(range…"
+    tags: ["mẫu", "excel", "sheets", "enps", "trong", "google", "forms", "countif", "range", "count"]
+    text: |-
+      eNPS trong Google Forms/Sheets: =COUNTIF(range,">=9")/COUNT(range)-COUNTIF(range,"<=6")/COUNT(range) nhân 100; Promoters 9-10, Passives 7-8, Detractors 0-6
+  - id: "m07-excel_google_sheets_templates-10"
+    title: "Mẫu Excel/Sheets: Công cụ: Google Sheets/Excel (miễn phí); Google/Microsoft Forms (khảo sát); Base.vn, MISA AMIS Nhân…"
+    tags: ["mẫu", "excel", "sheets", "công", "cụ", "google", "miễn", "phí", "microsoft", "forms", "khảo", "sát"]
+    text: |-
+      Công cụ: Google Sheets/Excel (miễn phí); Google/Microsoft Forms (khảo sát); Base.vn, MISA AMIS Nhân sự, 1Office (báo giá theo gói, tham khảo, cần kiểm tra giá hiện hành); Lark/Notion cho OKR
+  - id: "m07-nguon"
+    title: "Nguồn"
+    tags: ["nguồn"]
+    text: |-
+      source_file: 07-talent-management.md

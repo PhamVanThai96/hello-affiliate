@@ -83,6 +83,7 @@ export function chartSvg(spec) {
 // ---------- Markdown rút gọn ----------
 const inline = (s) => esc(s)
   .replace(/`([^`]+)`/g, '<code>$1</code>')
+  .replace(/\{\{\?([^{}]+)\}\}/g, '<b class="unc">$1</b>')
   .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
   .replace(/(?<![\w*])\*([^*\s][^*]*?)\*(?![\w*])/g, '<i>$1</i>')
   .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|[\w./-]+\.html)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
@@ -91,15 +92,19 @@ const cells = (line) => line.trim().replace(/^\||\|$/g, '').split('|').map((c) =
 const isSep = (line) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(line) && line.includes('-');
 
 function tableHtml(head, rows) {
-  const num = (v) => /^[-+−]?[\d.,\s]+%?$/.test(v) && /\d/.test(v);
-  // Ma trận định giá: bảng có cột "Giá cơ sở" -> khung nổi bật, cột cơ sở đậm, cột "so với thị giá/chênh/biên an toàn" tô xanh (cao hơn thị giá) / đỏ (thấp hơn).
+  const plainV = (v) => String(v ?? '').replace(/\{\{\?|\}\}|\*\*/g, '').trim();
+  const num = (v) => /^[-+−]?[\d.,\s]+%?$/.test(plainV(v)) && /\d/.test(v);
+  // Cột số: >50% ô không rỗng là số (đã bỏ dấu {{?...}}/**) -> căn phải CẢ tiêu đề lẫn ô để thẳng hàng; còn lại căn trái.
+  const numCol = head.map((_, i) => { const vs = rows.map((r) => plainV(r[i])).filter((v) => v && !/^n\/a$/i.test(v)); return vs.length > 0 && vs.filter(num).length / vs.length > 0.5; });
+  // Ma trận định giá: bảng có cột "Giá cơ sở" -> khung nổi bật; cột số căn giữa (tiêu đề + ô), cột đầu và cột cuối (lưu ý) căn trái; cột cơ sở đậm; cột "so với thị giá/chênh" tô xanh/đỏ.
   const matrix = head.some((h) => /giá cơ sở/i.test(h)), base = head.findIndex((h) => /giá cơ sở/i.test(h));
   const delta = (i) => /so (với )?thị giá|chênh|biên an toàn/i.test(head[i]);
+  const al = (i) => (matrix ? (i === 0 || i === head.length - 1 ? 'l' : 'c') : numCol[i] ? 'r' : 'l');
   const cell = (v, i) => {
-    const cls = [num(v) || (matrix && /\d/.test(v) && i > 0 && !/[a-zà-ỹ]{4,}/i.test(v)) ? 'n' : '', matrix && i === base ? 'base' : '', delta(i) && /^[+]\s*\d/.test(v.trim()) ? 'up' : '', delta(i) && /^[-−–]\s*\d/.test(v.trim()) ? 'down' : ''].filter(Boolean).join(' ');
-    return `<td${cls ? ` class="${cls}"` : ''}>${inline(v)}</td>`;
+    const cls = [`a${al(i)}`, matrix && i === base ? 'base' : '', delta(i) && /^[+]\s*\d/.test(plainV(v)) ? 'up' : '', delta(i) && /^[-−–]\s*\d/.test(plainV(v)) ? 'down' : ''].filter(Boolean).join(' ');
+    return `<td class="${cls}">${inline(v)}</td>`;
   };
-  return `<div class="tw${matrix ? ' matrix' : ''}"><table><thead><tr>${head.map((h) => `<th>${inline(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr${matrix && /thị giá hiện tại|khoảng tham chiếu/i.test(r[0] ?? '') ? ' class="sumrow"' : ''}>${head.map((_, i) => cell(r[i] ?? '', i)).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="tw${matrix ? ' matrix' : ''}"><table><thead><tr>${head.map((h, i) => `<th class="a${al(i)}">${inline(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr${matrix && /thị giá hiện tại|khoảng tham chiếu/i.test(r[0] ?? '') ? ' class="sumrow"' : ''}>${head.map((_, i) => cell(r[i] ?? '', i)).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
 // images: Map<đường dẫn | tên file, dataURI>; dùng để thay ![alt](path). used: Set đánh dấu ảnh đã chèn trong thân báo cáo.
@@ -242,7 +247,7 @@ h4{font-size:17px;margin:24px 0 8px;padding-left:10px;border-left:3px solid #9db
 p{margin:9px 0}ul,ol{margin:8px 0 8px;padding-left:24px}li{margin:4px 0}hr{border:0;border-top:1px dashed var(--line);margin:24px 0}
 .meta{color:var(--mut);font-size:13px}.tw{overflow-x:auto;margin:12px 0;border:1px solid var(--line);border-radius:12px}
 table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
-th{background:#eef1fa;color:#243b7a;font-weight:650;white-space:nowrap}tbody tr:last-child td{border-bottom:0}td.n{text-align:right;font-variant-numeric:tabular-nums}
+th{background:#eef1fa;color:#243b7a;font-weight:650;white-space:nowrap}tbody tr:last-child td{border-bottom:0}th.al,td.al{text-align:left}th.ar,td.ar{text-align:right}th.ac,td.ac{text-align:center}td.ar,td.ac{font-variant-numeric:tabular-nums;white-space:nowrap}
 tbody tr:nth-child(even){background:#fafaf6}tbody tr:hover{background:#f1f5ff}
 pre{white-space:pre-wrap;background:#f6f4ee;padding:12px;border-radius:10px;font-size:13px}code{background:#f0eee6;padding:1px 6px;border-radius:5px;font-size:.9em}
 figure{margin:18px 0;text-align:center}figure img{max-width:100%;border-radius:12px;border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.06)}
@@ -254,8 +259,8 @@ figcaption{color:var(--mut);font-size:13px;margin-top:6px}figure.chart svg{max-w
 .panel-hi table{background:#12345a;color:#fff}.panel-hi th{background:#1d4a7e;color:#fff;border-color:#3b6ba3}.panel-hi td{border-color:#3b6ba3}.panel-hi tbody tr:nth-child(even){background:#173f6a}
 .st{font-size:11.5px;color:#fff;border-radius:99px;padding:1px 9px;vertical-align:middle}.st.done{background:var(--ok)}.st.failed{background:var(--bad)}.st.skipped{background:#8a8f98}.fail{color:#b42318}
 details.tasks{margin-top:26px;font-size:13.5px}details.tasks summary{cursor:pointer;color:var(--mut)}
-.matrix{border:2px solid #2f5bea;box-shadow:0 4px 14px rgba(47,91,234,.12)}.matrix th{background:#2f5bea;color:#fff;text-align:center}.matrix td{text-align:center}.matrix td:first-child{text-align:left;font-weight:650}
-.matrix td.base{background:#eaf0ff;font-weight:750}.matrix td.up{color:#1f9d6b;font-weight:700}.matrix td.down{color:#d1373f;font-weight:700}.matrix tr.sumrow td{background:#f3f4f8;font-weight:700;border-top:2px solid #9db4f5}
+.matrix{border:2px solid #2f5bea;box-shadow:0 4px 14px rgba(47,91,234,.12)}.matrix th{background:#2f5bea;color:#fff}.matrix td:first-child{font-weight:650}.matrix td:last-child{font-size:12.5px;line-height:1.45;min-width:220px}
+.unc{color:#d1373f!important;font-weight:800}.matrix td.base{background:#eaf0ff;font-weight:750}.matrix td.up{color:#1f9d6b;font-weight:700}.matrix td.down{color:#d1373f;font-weight:700}.matrix tr.sumrow td{background:#f3f4f8;font-weight:700;border-top:2px solid #9db4f5}
 math{font-size:1.12em}math[display="block"]{display:block math;margin:.8em 0;padding:8px 12px;background:#f7f8fc;border-radius:8px;overflow-x:auto}
 @media(max-width:600px){.paper{padding:4px 14px 18px}.rh{padding:16px}.rh h1{font-size:20px}}
 @media print{body{background:#fff;padding:0}.paper,.rh{box-shadow:none}}`;
@@ -288,13 +293,25 @@ const chartPaths = (text) => [...String(text ?? '').matchAll(/[^\s`()"'<>\[\]]+\
 // Báo cáo gọn (mặc định): chỉ phần Kết luận cuối của Quản Lí + ma trận định giá (nếu có) + biểu đồ; KHÔNG chép phần suy luận của từng agent.
 // Muốn báo cáo đầy đủ như trước: đặt REPORT_FULL=1.
 const FULL_REPORT = /^(1|true|on)$/i.test(process.env.REPORT_FULL || '');
-function matrixMd(text) {
-  const lines = String(text ?? '').split('\n');
-  const i = lines.findIndex((l, k) => l.includes('|') && /giá cơ sở/i.test(l) && /^\s*\|?\s*:?-{2,}/.test(lines[k + 1] || ''));
-  if (i < 0) return '';
+function tableAt(lines, re) {
+  const i = lines.findIndex((l, k) => l.includes('|') && re.test(l) && /^\s*\|?\s*:?-{2,}/.test(lines[k + 1] || ''));
+  if (i < 0) return null;
   let j = i + 2;
   while (j < lines.length && lines[j].includes('|') && lines[j].trim()) j++;
-  return lines.slice(i, j).join('\n');
+  return { i, j };
+}
+// Ma trận định giá = (bảng so sánh số liệu đầu vào yfinance/Vietstock, nếu có) + bảng "Giá cơ sở" + dòng "Ghi chú:" ngay sau bảng.
+function matrixMd(text) {
+  const lines = String(text ?? '').split('\n');
+  const m = tableAt(lines, /giá cơ sở/i);
+  if (!m) return '';
+  const out = [];
+  const inp = tableAt(lines, /số liệu đầu vào/i);
+  if (inp && inp.j <= m.i) out.push(lines.slice(inp.i, inp.j).join('\n'), '');
+  out.push(lines.slice(m.i, m.j).join('\n'));
+  const note = lines.slice(m.j, m.j + 3).find((l) => /^\s*Ghi chú\s*:/i.test(l));
+  if (note) out.push('', note.trim());
+  return out.join('\n');
 }
 
 // ev: { text, tasks, details:[{agent,title,status,text}], artifacts:[đường dẫn file agent đã tạo] }
@@ -321,7 +338,9 @@ export async function buildReport(ev, command, when, title = '') {
   const rows = (ev.tasks || []).map((x) => `<tr><td>${esc(x.agent)}</td><td>${esc(x.title)}</td><td>${esc(x.status)}</td></tr>`).join('');
   // Liên kết kèm theo (vd Dashboard content): href tính từ gốc web ("reports/…") nên đổi sang đường dẫn tương đối trong thư mục reports.
   const links = (ev.links || []).filter((l) => l?.href).map((l) => `<a href="${esc(String(l.href).replace(/^reports\//, ''))}">${esc(l.label || l.href)}</a>`).join(' &nbsp;·&nbsp; ');
-  if (!FULL_REPORT) {
+  // Báo cáo gọn chỉ áp dụng cho báo cáo cổ phiếu/định giá (có ma trận hoặc do nhóm đầu tư làm). Báo cáo nội dung (marketing, thiết kế, tư vấn...) phải kèm đầy đủ sản phẩm của agent.
+  const invest = (ev.tasks || []).some((x) => /Investor|Kế toán|Financial/i.test(x.agent)) || (ev.details || []).some((d) => d.status === 'done' && matrixMd(d.text));
+  if (!FULL_REPORT && invest) {
     const mx = (ev.details || []).filter((d) => d.status === 'done').map((d) => matrixMd(d.text)).find(Boolean);
     const figs0 = attach.filter((a) => a.hero).map((a) => `<figure><img src="${a.uri}" alt="${esc(path.basename(a.f))}"></figure>`).join('');
     const failed = (ev.details || []).filter((d) => d.status === 'failed').map((d) => `${esc(d.agent)}: chưa xong`);

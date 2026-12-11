@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONFIG, LIVE } from './config.js';
 import { complete, resolveAI } from './llm.js';
-import { classify, planFor, routeGuide } from './routing.js';
+import { classify, classifyDetail, planFor, routeGuide } from './routing.js';
 import { stripData } from './report.js';
 import { webSearch, webFetch } from './web.js';
 import { learnedText, digestFor } from './learn.js';
@@ -127,7 +127,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const short = (s, n = 60) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 
 // Kế hoạch theo quy trình trong workflows.json (không tốn token). Không khớp quy trình nào thì dùng chuỗi tra cứu tối thiểu rag → reviewer.
-const FALLBACK = { id: 'general', name: 'Tổng quát', steps: ['rag', 'reviewer'] };
+const FALLBACK = { id: 'general', name: 'Tổng quát', steps: ['rag'] };
 export function templatePlan(command) {
   const w = classify(command) || FALLBACK;
   const tasks = planFor(w, command, IDS);
@@ -140,14 +140,13 @@ const MOCK = {
   strategist: (c) => `Đã ghi nhận yêu cầu "${short(c, 50)}", yêu cầu rõ ràng.`,
   rag: () => 'Top 3 nguồn liên quan đã được xếp hạng; nguồn #1 độ tin cậy 0.92.',
   financial_expert: () => 'Kết luận: nên chấp nhận dự án (NPV > 0).\n\n| Chỉ tiêu | Giá trị |\n|---|---|\n| NPV (WACC 12%) | 412 triệu đ (GIẢ ĐỊNH) |\n| IRR | 18,5% |\n| Hoàn vốn | 3,2 năm |\n\nGiả định: dòng tiền minh hoạ; thay bằng số liệu thật của bạn để có kết quả chính xác.',
-  analyst: () => 'Nhận định: doanh thu tăng đều, tháng 3 cao nhất; nên tập trung nguồn lực vào quý 2.\n\n| Tháng | Doanh thu (triệu) | Tăng trưởng |\n|---|---|---|\n| T1 | 120 | - |\n| T2 | 150 | 25% |\n| T3 | 180 | 20% |\n\n```chart\n{"type":"bar","title":"Doanh thu theo tháng (dữ liệu mẫu)","labels":["T1","T2","T3"],"series":[{"name":"Doanh thu","data":[120,150,180]}],"unit":"triệu"}\n```',
+  ops_expert: () => 'Chẩn đoán: điểm nghẽn ở công đoạn đóng gói (GIẢ ĐỊNH MINH HOẠ); đề xuất cân bằng chuyền và theo dõi OEE.',
   designer: () => 'Đề xuất bố cục 2 cột, tông màu dịu, ưu tiên đọc nhanh.',
   marketing_expert: () => 'Kịch bản TikTok 30s: hook 3s đầu, 4 cảnh, CTA cuối + caption Facebook 100 từ, 5 hashtag.',
   writer: () => 'Đã viết xong nội dung chính và tiêu đề.',
   investor: () => 'Phân tích tham khảo: định giá theo P/E và DCF cho kết quả khoảng giá, nêu rõ giả định; không phải khuyến nghị mua/bán.',
   accountant: () => 'Đã định khoản và kiểm tra cân đối: Tài sản = Nợ phải trả + Vốn chủ.',
   ops: () => 'Dịch vụ đã khởi động đủ, cleanup xác nhận. Sẵn sàng bàn giao.',
-  reviewer: () => 'Đã duyệt. Kết quả đạt yêu cầu.',
   manager: () => 'Đã xử lý xong yêu cầu.',
 };
 // MOCK: thêm "#sua" vào yêu cầu để agent duyệt (gate) trả YÊU CẦU SỬA ở vòng đầu (thử vòng sửa).
@@ -226,13 +225,14 @@ const claude = ({ agent, system, user, handlers = {}, max = 400, tools }) => com
 
 // Quản Lí tạo kế hoạch. Yêu cầu khớp quy trình thì dùng luôn (không gọi AI); không khớp mới nhờ AI chia task theo hướng dẫn quy trình.
 export async function makePlan(command) {
-  const w = classify(command);
-  if (w) { await sleep(LIVE ? 0 : 600); return templatePlan(command); }
+  const { best: w, ambiguous } = classifyDetail(command);
+  // Yêu cầu nhiều mảng (2 quy trình cùng trúng từ khoá mạnh) → Quản Lí chia task bằng AI để mỗi mảng đúng agent; một mảng rõ ràng → dùng quy trình mẫu.
+  if (w && !(ambiguous && LIVE)) { await sleep(LIVE ? 0 : 600); return templatePlan(command); }
   if (!LIVE) { await sleep(1200); return templatePlan(command); }
   try {
     const text = await claude({
       agent: AGENTS[0],
-      system: `${AGENTS[0].prompt}\nChia yêu cầu thành 1-5 task, mỗi agent tối đa 1 task, chỉ dùng agent thật sự cần, ưu tiên chuỗi ngắn nhất. ` +
+      system: `${AGENTS[0].prompt}\nChia yêu cầu thành 1-5 task, mỗi agent tối đa 1 task, chỉ dùng agent thật sự cần, ưu tiên chuỗi ngắn nhất. Giao ĐÚNG chuyên môn: viết content/marketing = marketing_expert; kế toán chỉ cho sổ sách/BCTC/giá thành/ngân sách kế toán; cổ phiếu = investor; tài chính dự án = financial_expert; nhân sự/tổ chức/vận hành = ops_expert; chiến lược/lịch = strategist; hình ảnh = designer; không giao agent chỉ vì từ khoá phụ (vd 'ngân sách' trong yêu cầu marketing). ` +
         `Quy trình mẫu:\n${routeGuide()}\n` +
         `Chỉ trả về JSON dạng {"tasks":[{"id":"t1","title":"...","assignee":"<id>","dependsOn":[]}]}. ` +
         `Agent: ${AGENTS.slice(1).map((a) => `${a.id} (${a.role})`).join('; ')}. dependsOn chỉ trỏ tới task đứng trước.`,
@@ -247,9 +247,20 @@ export async function makePlan(command) {
       return valid;
     });
     if (ok) {
-      const out = tasks.map(({ id, title, assignee, dependsOn }) => ({ id, title, assignee, dependsOn }));
+      let out = tasks.map(({ id, title, assignee, dependsOn }) => ({ id, title, assignee, dependsOn }));
+      // Rào chắn: chuyên gia lĩnh vực chỉ nhận task khi yêu cầu có từ khoá thuộc lĩnh vực của họ (tránh AI giao nhầm, vd content marketing → kế toán).
+      const HOME = { accountant: ['accounting', 'stocks', 'finance'], investor: ['stocks', 'finance'], financial_expert: ['finance', 'stocks', 'accounting'], ops_expert: ['ops'], strategist: ['strategy', 'schedule'], marketing_expert: ['content'], designer: ['design', 'content', 'report'] };
+      const hit = new Set(classifyDetail(command).scored.map((x) => x.w.id));
+      const bad = out.filter((t) => HOME[t.assignee] && !HOME[t.assignee].some((h) => hit.has(h)));
+      if (bad.length && bad.length < out.length) {
+        const gone = new Map(bad.map((t) => [t.id, t.dependsOn]));
+        const up = (d) => (gone.has(d) ? gone.get(d).flatMap(up) : [d]);
+        out = out.filter((t) => !gone.has(t.id)).map((t) => ({ ...t, dependsOn: [...new Set(t.dependsOn.flatMap(up))] }));
+      } else if (bad.length) out = null;
+      if (out) {
       out.route = 'Quản Lí tự lập kế hoạch';
       return out;
+      }
     }
   } catch { /* dùng kế hoạch mặc định */ }
   return templatePlan(command);

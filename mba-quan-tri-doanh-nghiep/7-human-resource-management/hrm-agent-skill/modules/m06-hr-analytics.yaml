@@ -1,0 +1,1208 @@
+id: "m06"
+name_vi: "Phân tích Nhân sự bằng Dữ liệu"
+name_en: "HR Analytics"
+source_file: "06-hr-analytics.md"
+purpose: >
+  Dùng dữ liệu để trả lời các câu hỏi kinh doanh về con người (vì sao nhân viên nghỉ việc, tuyển dụng có hiệu quả không,
+  chương trình giữ chân có đáng tiền không) thay vì quyết định theo cảm tính. Cung cấp bộ chỉ số (headcount/FTE, turnover,
+  turnover sớm, Bradford, cost-per-hire, RPE, HCF, HCROI, eNPS), cách quy chi phí nghỉ việc ra tiền, dự báo (hồi quy logistic,
+  chuỗi Markov), ROI chương trình giữ chân, pay equity, đạo đức và pháp lý dữ liệu nhân sự, áp dụng cho SME Việt Nam.
+when_to_use:
+  - "CEO/chủ SME thấy 'nhân viên ra vào liên tục' nhưng chưa có số liệu - cần đo turnover đúng cách, tách tự nguyện/không tự nguyện, theo nhóm"
+  - "Cần quy chi phí nghỉ việc ra tiền để thuyết phục CEO/CFO đầu tư giữ chân"
+  - "Đánh giá chương trình giữ chân/đào tạo có đáng tiền không: ROI, điểm hòa vốn, thiết kế pilot có nhóm đối chiếu"
+  - "Dự báo cung-cầu nhân lực năm tới (Markov, kế hoạch doanh thu): tuyển bao nhiêu người thật sự cần"
+  - "Xây dashboard nhân sự 6-8 chỉ số, báo cáo 1 trang cho Giám đốc"
+  - "Hai phòng ban báo hai con số turnover khác nhau - cần thống nhất định nghĩa/từ điển chỉ số, làm sạch dữ liệu"
+  - "Muốn dự đoán ai có nguy cơ nghỉ (hồi quy logistic, cây quyết định, survival) hoặc đánh giá công cụ chấm CV bằng AI có thiên kiến không"
+  - "Phân tích công bằng lương (pay gap thô, hiệu chỉnh, compa-ratio) và rủi ro đạo đức/pháp lý khi dùng dữ liệu cá nhân nhân viên"
+  - "Chọn công cụ (Sheets, Looker Studio, Power BI, HRM nội địa, Python) theo quy mô doanh nghiệp"
+prerequisites: []
+related_modules:
+  - "m01: Tuyển dụng và tuyển chọn - Time-to-Fill, Cost-per-Hire, Quality of Hire, turnover sớm 90 ngày phản ánh chất lượng tuyển chọn/onboarding"
+  - "m02: Đào tạo và phát triển - giờ/chi phí đào tạo, buddy/mentor 90 ngày, đào tạo quản lý kiểu Project Oxygen"
+  - "m03: Quản trị hiệu suất - điểm hiệu suất là biến đầu vào của hồi quy lương, nhóm hiệu suất cao nghỉ việc"
+  - "m04: Lương thưởng và phúc lợi - pay gap, compa-ratio, thưởng giữ chân, chi phí nhân sự (HCF)"
+  - "m05: Quan hệ lao động - quyền nghỉ ốm/thai sản, chấm dứt HĐLĐ, nguyên tắc không phân biệt đối xử (Bộ luật Lao động 2019)"
+  - "m07: Quản trị nhân tài - nhóm hiệu suất cao, rủi ro mất người quan trọng"
+  - "m08: Kế hoạch kế nhiệm - dự báo cung nội bộ, chuyển trạng thái cấp bậc (Markov)"
+  - "m09: Thương hiệu tuyển dụng - eNPS, offer acceptance, lý do nghỉ việc"
+  - "Vận hành (6-operations-management): phân loại ABC/Pareto và dự báo cung-cầu dùng chung tư duy phân bổ nguồn lực"
+
+concepts:
+  - term_vi: "Phân tích nhân sự"
+    term_en: "HR Analytics / People Analytics / Workforce Analytics"
+    definition: "Thu thập, làm sạch, phân tích dữ liệu về con người trong tổ chức (tuyển dụng, hiệu suất, lương thưởng, nghỉ việc, gắn kết) để ra quyết định nhân sự dựa trên bằng chứng (evidence-based HR) thay vì cảm tính."
+    why_it_matters: "Chi phí nhân sự thường là khoản chi lớn nhất của doanh nghiệp dịch vụ/bán lẻ/F&B (khoảng 20-50% doanh thu, ước tính tham khảo) nhưng phần lớn quyết định về nó ra bằng trực giác. Ví dụ: thay vì 'giới trẻ không chịu khó' thì đo turnover theo nhóm/thâm niên/quản lý; thay vì tăng lương đại trà thì can thiệp có mục tiêu; thay vì tuyển thêm 10 người vì 'đang thiếu' thì dự báo cung-cầu."
+  - term_vi: "Lịch sử HR Analytics"
+    term_en: "History of HR metrics"
+    definition: "Taylor và nghiên cứu Hawthorne (Elton Mayo, 1920-1930) mở đầu dùng số liệu cho năng suất; thập niên 1970-1990 có hạch toán nguồn nhân lực và Jac Fitz-enz đặt nền móng HR metrics/benchmarking (Human Capital ROI, năm chính xác cần kiểm chứng); 2000-2010 HRIS/ATS và Google (Project Oxygen, Aristotle); 2020s AI/ML vào HR kéo theo tranh luận thiên kiến thuật toán và quyền riêng tư (Luật BVDLCN 91/2025/QH15 và NĐ 356/2025/NĐ-CP ở Việt Nam)."
+    why_it_matters: "Hiểu bối cảnh giúp thấy HR Analytics là sự tiếp nối của quản trị khoa học chứ không chỉ là xu hướng AI, và vì sao đạo đức/pháp lý dữ liệu đi kèm ngay từ đầu. Mốc pháp lý cần đối chiếu văn bản hiện hành."
+  - term_vi: "Bốn cấp độ phân tích (mô hình trưởng thành)"
+    term_en: "Analytics Maturity Model: Descriptive, Diagnostic, Predictive, Prescriptive"
+    definition: "1) Mô tả - chuyện gì đã xảy ra (đếm, tỷ lệ, dashboard); 2) Chẩn đoán - vì sao, nhóm nào (drill-down, so sánh nhóm); 3) Dự báo - ai/khi nào sẽ nghỉ, cần bao nhiêu người (logistic, cây, survival, Markov); 4) Khuyến nghị - nên làm gì, đáng tiền không (mô phỏng, A/B test, ROI). Khung tương ứng phân loại 4 cấp phổ biến trong phân tích kinh doanh."
+    why_it_matters: "Nhiều doanh nghiệp nhảy ngay vào 'AI dự đoán nghỉ việc' khi dữ liệu còn rải rác trong 5 file Excel với 5 định nghĩa 'nghỉ việc' khác nhau. Mô hình giúp biết mình đang ở đâu. Nguyên tắc SME: 80% giá trị nằm ở cấp 1-2 với dữ liệu sạch; chỉ lên cấp 3-4 khi cấp 1-2 đã vững; một bảng Excel đúng thường tốt hơn một mô hình AI sai."
+  - term_vi: "Nguồn dữ liệu duy nhất và từ điển chỉ số"
+    term_en: "Single Source of Truth (SSOT) and Metric Dictionary"
+    definition: "Một bảng nhân sự gốc với mã nhân viên duy nhất (không chứa thông tin cá nhân như CCCD) và một từ điển chỉ số thống nhất: Headcount = số người có HĐLĐ hiệu lực cuối kỳ (không gồm CTV/thực tập chưa HĐ); Nghỉ việc = ngày hiệu lực chấm dứt HĐLĐ (gồm tự nguyện + không tự nguyện); Nghỉ tự nguyện = nhân viên chủ động xin nghỉ; Nghỉ không tự nguyện = công ty chấm dứt (kỷ luật, cắt giảm, hết hạn HĐ không tái ký)."
+    why_it_matters: "Quy tắc Garbage In, Garbage Out: nếu Kế toán tính cả cộng tác viên còn HR thì không, hai báo cáo cho hai tỷ lệ khác nhau và cuộc họp biến thành tranh cãi con số. Một định nghĩa lệch có thể làm turnover đổi từ 18% sang 24% mà thực tế không đổi. Viết định nghĩa ra giấy TRƯỚC khi làm báo cáo."
+  - term_vi: "Mô hình dữ liệu nhân sự"
+    term_en: "HR data model"
+    definition: "Các bảng cốt lõi nối bằng khóa emp_id: EMPLOYEE (hồ sơ gốc), EMPLOYMENT (hợp đồng, chức danh, ngày vào/ra), ORG_UNIT (phòng ban/chi nhánh), EVENT_LOG (thăng chức, chuyển bộ phận, nghỉ), COMPENSATION, PERFORMANCE, ATTENDANCE, SURVEY/eNPS (ẩn danh)."
+    why_it_matters: "Thiết kế bảng đúng ngay từ đầu cho phép tính mọi chỉ số (turnover theo phòng/quản lý/thâm niên) từ một nguồn và tránh gộp nhầm; mã nhân viên không chứa dữ liệu nhạy cảm giảm rủi ro khi chia sẻ dữ liệu."
+  - term_vi: "Sáu tiêu chí chất lượng dữ liệu"
+    term_en: "Data quality: Completeness, Accuracy, Consistency, Timeliness, Uniqueness, Validity"
+    definition: "Đầy đủ (ngày nghỉ việc không để trống), Chính xác (lương trong file khớp bảng lương thực trả), Nhất quán (danh mục chuẩn dạng drop-down thay vì 'Sales/Kinh doanh/KD'), Kịp thời (cập nhật theo tháng), Duy nhất (mã nhân viên trọn đời, người quay lại không tạo mã mới), Hợp lệ (ngày ra không nhỏ hơn ngày vào, quy tắc kiểm tra tự động)."
+    why_it_matters: "Phân tích đúng trên dữ liệu bẩn vẫn cho kết luận sai; kiểm tra 6 tiêu chí là bước 1 bắt buộc trước khi tính chỉ số hay chạy mô hình."
+  - term_vi: "Tương quan không phải nhân quả"
+    term_en: "Correlation vs Causation"
+    definition: "Phần lớn phân tích nhân sự chỉ phát hiện mối liên hệ. Cấp bằng chứng: thấp (quan sát tương quan - chỉ gợi ý giả thuyết), trung bình (hồi quy có kiểm soát biến nhiễu - mạnh hơn nhưng có thể thiếu biến), cao (thí nghiệm có nhóm đối chiếu: A/B test, pilot - gần nhân quả nhất)."
+    why_it_matters: "Ví dụ nhân viên đi làm xa nghỉ nhiều hơn có thể do (a) khoảng cách xa thật sự gây mệt, (b) người ở xa thường là người mới chưa gắn bó, (c) chi nhánh xa có quản lý kém - ba giải thích cho ba hành động khác nhau. Với SME khuyến nghị pilot: áp dụng ở một chi nhánh, giữ nhóm tương đương làm đối chiếu, so sánh sau 3-6 tháng."
+  - term_vi: "FTE và Headcount"
+    term_en: "Full-Time Equivalent vs Headcount"
+    definition: "Headcount đếm đầu người; FTE quy đổi mọi người về 'người toàn thời gian tương đương' theo giờ làm chia giờ chuẩn."
+    why_it_matters: "Đếm đầu người sai khi có part-time: 10 người làm 4 giờ/ngày chỉ bằng 5 người toàn thời gian. FTE giúp so sánh năng suất và chi phí công bằng."
+  - term_vi: "Phạm vi quản lý"
+    term_en: "Span of Control"
+    definition: "Số nhân viên cấp dưới trực tiếp trên mỗi quản lý."
+    why_it_matters: "Span quá nhỏ (2-3) tốn chi phí tầng trung gian; quá lớn (trên 15) quản lý không đủ thời gian huấn luyện từng người, ảnh hưởng gắn bó. Mức hợp lý phụ thuộc loại việc (lặp lại thì span lớn hơn, sáng tạo/phức tạp thì nhỏ hơn). Cách đếm khác nhau cho kết quả khác (137/13 = 10,5 so với 150/13 = 11,5) nên phải chốt định nghĩa trong từ điển chỉ số."
+  - term_vi: "Tỷ lệ nghỉ việc và headcount bình quân"
+    term_en: "Turnover Rate and Average Headcount"
+    definition: "Turnover = số người nghỉ trong kỳ / headcount bình quân. Phải tách tự nguyện (mức hấp dẫn nơi làm việc, quản lý, đãi ngộ - doanh nghiệp tác động được) và không tự nguyện (chất lượng tuyển chọn/kỷ luật/cắt giảm); cộng thêm turnover sớm 90 ngày và nghỉ nhóm hiệu suất cao."
+    why_it_matters: "Nghỉ việc là chỉ số sức khỏe nhân sự quan trọng nhất. Mẫu số phải là bình quân vì quy mô đổi trong kỳ (đầu năm 100, cuối năm 200 mà chia 200 sẽ đánh giá thấp). Tỷ lệ gộp che giấu bản chất; mỗi loại cần hành động khác nhau. Không phải turnover nào cũng xấu: turnover thấp bất thường kèm hiệu suất thấp cũng là vấn đề (người kém không đi, người giỏi đi hết)."
+  - term_vi: "Tỷ lệ giữ chân"
+    term_en: "Retention Rate"
+    definition: "Tỷ lệ nhóm gốc (cohort - người có mặt đầu kỳ) vẫn còn cuối kỳ."
+    why_it_matters: "Khác turnover ở chỗ không tính người mới vào rồi nghỉ trong cùng kỳ; dùng khi muốn biết bao nhiêu người cũ ở lại. Nếu tử số gồm cả người vào rồi ra trong năm thì chỉ là xấp xỉ."
+  - term_vi: "Vắng mặt và Bradford Factor"
+    term_en: "Absenteeism and Bradford Factor"
+    definition: "Tỷ lệ vắng mặt = ngày công vắng không kế hoạch / ngày công theo kế hoạch. Bradford Factor B = S^2 x D (S là số đợt nghỉ trong 52 tuần, D là tổng ngày nghỉ), xuất hiện từ nghiên cứu tại Trường Quản trị Bradford (Anh, thập niên 1980)."
+    why_it_matters: "Vắng mặt gây chi phí trực tiếp (trả thay, tăng ca) và gián tiếp, và là tín hiệu sớm của kiệt sức/bất mãn. Bình phương S vì nghỉ ngắn lẻ tẻ khó lên kế hoạch hơn nghỉ liền mạch. Chỉ dùng làm tín hiệu để trò chuyện hỗ trợ, KHÔNG làm căn cứ kỷ luật tự động (có thể bất công với người ốm thật/nghỉ theo quyền hợp pháp như ốm hưởng BHXH, thai sản - cần đối chiếu Bộ luật Lao động 2019 và Luật BHXH 2024)."
+  - term_vi: "Chỉ số tuyển dụng"
+    term_en: "Recruitment metrics: Time-to-Fill, Time-to-Hire, Cost-per-Hire, Offer Acceptance, Quality of Hire"
+    definition: "Time-to-Fill: ngày từ mở vị trí đến ứng viên nhận việc; Time-to-Hire: từ nộp hồ sơ đến chấp nhận offer; Cost-per-Hire = (chi phí tuyển nội bộ + bên ngoài)/số người tuyển; Offer Acceptance = offer chấp nhận/offer gửi; Quality of Hire = điểm hiệu suất sau 6-12 tháng + giữ chân sau 12 tháng."
+    why_it_matters: "Mỗi ngày trống vị trí là mất doanh thu/quá tải đồng đội; ứng viên giỏi không chờ lâu; offer acceptance thấp báo hiệu lương/thương hiệu tuyển dụng kém hấp dẫn. Cost-per-hire thấp chưa chắc tốt nếu Quality of Hire thấp - luôn đọc hai chỉ số cùng nhau."
+  - term_vi: "Doanh thu trên nhân viên và Hệ số chi phí nhân sự"
+    term_en: "Revenue per Employee (RPE) and HR Cost Factor (HCF)"
+    definition: "RPE = doanh thu / headcount bình quân; HCF = tổng chi phí nhân sự (lương + thưởng + BHXH + phúc lợi) / doanh thu."
+    why_it_matters: "Cho biết mỗi đồng lương trả ra tạo bao nhiêu đồng doanh thu; so sánh theo thời gian và với đối thủ cùng ngành. RPE tăng nhưng chất lượng dịch vụ giảm có thể là dấu hiệu quá tải."
+  - term_vi: "Human Capital ROI"
+    term_en: "Human Capital ROI (HCROI) - Fitz-enz"
+    definition: "HCROI = [Rev - (Exp - (Pay + Ben))] / (Pay + Ben): lấy doanh thu trừ mọi chi phí phi nhân sự, phần còn lại là giá trị do con người tạo ra, chia cho chi phí bỏ ra cho con người."
+    why_it_matters: "Jac Fitz-enz đề xuất để trả lời câu hỏi của CEO: đầu tư vào con người đem lại bao nhiêu. HCROI nhỏ hơn 1 nghĩa là chi phí nhân sự lớn hơn giá trị tạo ra (sau chi phí khác) - cần xem lại. Năm xuất bản chính xác của công trình cần kiểm chứng."
+  - term_vi: "Giờ/chi phí đào tạo và Engagement"
+    term_en: "Training hours/cost per employee, Engagement"
+    definition: "Giờ đào tạo/nhân viên = tổng giờ đào tạo / headcount bình quân; chi phí đào tạo/nhân viên = tổng chi phí đào tạo / headcount bình quân; điểm gắn kết = điểm trung bình khảo sát 5 bậc (ẩn danh)."
+    why_it_matters: "Đo đầu tư phát triển năng lực nhưng giờ nhiều không có nghĩa hiệu quả - phải gắn với kết quả; gắn kết là dự báo sớm nghỉ việc và năng suất."
+  - term_vi: "Chỉ số giới thiệu nơi làm việc"
+    term_en: "Employee Net Promoter Score (eNPS)"
+    definition: "Hỏi thang 0-10 'bạn có sẵn sàng giới thiệu công ty là nơi làm việc tốt cho bạn bè?'. Promoter 9-10, Passive 7-8, Detractor 0-6; eNPS = %Promoter - %Detractor, từ -100 đến +100."
+    why_it_matters: "Chỉ số đơn giản, bắt nguồn từ NPS của Fred Reichheld (Harvard Business Review, 2003). Mức gần 0 nghĩa là công ty bình thường, chưa tạo được sự ủng hộ; có ý nghĩa nhất khi nhìn theo nhóm (phòng ban, thâm niên), nhóm tối thiểu 5 người."
+  - term_vi: "Chi phí nghỉ việc"
+    term_en: "Cost of Turnover"
+    definition: "C_leaver = C_tuyển + C_phỏng vấn + C_onboarding + C_ramp (năng suất thấp khi người mới chưa quen) + C_vacancy (mất doanh thu/tăng ca khi vị trí trống) + C_hành chính."
+    why_it_matters: "Giám đốc thường xem nghỉ việc là bình thường vì không thấy dòng chi nào ghi 'chi phí nghỉ việc'; khoản này nằm rải rác nên bị đánh giá thấp. Quy thành tiền biến bài toán giữ chân thành bài toán ROI mà CEO/CFO hiểu ngay. Nguyên tắc tham khảo: chi phí thay thế một nhân viên bằng khoảng nửa đến vài lần lương năm (thậm chí hơn với quản lý/chuyên môn cao) - ước tính tham khảo, cần kiểm chứng với dữ liệu của chính doanh nghiệp."
+  - term_vi: "Hồi quy logistic và tỷ số chênh"
+    term_en: "Logistic Regression and Odds Ratio"
+    definition: "P(nghỉ) = 1/(1+e^(-z)), z = b0 + b1 x1 + b2 x2 + ...; e^(b_i) là Odds Ratio: khi x_i tăng 1 đơn vị thì odds nghỉ nhân với e^(b_i)."
+    why_it_matters: "Không dùng hồi quy tuyến tính vì kết quả cần là xác suất trong [0,1], đường thẳng có thể cho giá trị âm hoặc lớn hơn 1; hàm sigmoid ép về hình chữ S. Ưu điểm: dễ giải thích 'yếu tố nào tăng nguy cơ bao nhiêu'. Phải đánh giá bằng Precision/Recall/AUC trên dữ liệu chưa huấn luyện (train/test), không chỉ accuracy: khi chỉ ~20% người nghỉ, mô hình luôn đoán 'ở lại' đã đúng 80%."
+  - term_vi: "Cây quyết định và phân tích sống còn"
+    term_en: "Decision Tree / Random Forest; Survival Analysis (Kaplan-Meier, Cox)"
+    definition: "Cây quyết định chia nhóm bằng chuỗi câu hỏi có/không (trực quan, bắt được tương tác; cây sâu dễ học vẹt - overfit, rừng khó giải thích). Survival analysis trả lời 'xác suất còn làm việc sau t tháng': Kaplan-Meier vẽ tỷ lệ còn lại theo thời gian, Cox proportional hazards đo yếu tố làm tăng tốc độ nghỉ."
+    why_it_matters: "Survival xử lý người vẫn đang làm việc là 'chưa nghỉ tới thời điểm hiện tại' (dữ liệu bị kiểm duyệt - censored) thay vì coi là 'không nghỉ'; cần dữ liệu có thời điểm."
+  - term_vi: "Lập kế hoạch cung - cầu nhân lực và chuỗi Markov"
+    term_en: "Workforce Planning and Markov Chain"
+    definition: "Nhu cầu tuyển mới = nhu cầu nhân lực dự kiến - nguồn cung nội bộ còn lại. Chuỗi Markov chia nhân viên theo trạng thái (nhóm thâm niên/cấp bậc), ma trận chuyển P (mỗi hàng cộng bằng 1); s_{t+1} = s_t P + h_{t+1}; P_ij = số người chuyển i sang j / số người ở i đầu kỳ."
+    why_it_matters: "Andrey Markov (đầu thế kỷ 20): trạng thái ngày mai chỉ phụ thuộc trạng thái hôm nay, nên dự báo nhiều kỳ chỉ bằng phép nhân ma trận. Giới hạn: giả định xác suất không đổi (thực tế đổi theo mùa vụ/kinh tế) và 'không nhớ' lịch sử; chỉ là công cụ ước lượng, cần cập nhật P thường xuyên."
+  - term_vi: "Công bằng lương"
+    term_en: "Pay Equity: raw/adjusted pay gap, compa-ratio"
+    definition: "Pay gap thô = (lương TB nhóm A - lương TB nhóm B)/lương TB nhóm A; pay gap hiệu chỉnh = hệ số nhóm trong hồi quy ln(lương) = a + b1 nhóm + b2 cấp bậc + b3 thâm niên + b4 hiệu suất; compa-ratio = lương thực/trung điểm khung lương (dưới 0,9 hoặc trên 1,1 cần xem xét)."
+    why_it_matters: "Chênh lệch có thể chính đáng (khác chức danh, thâm niên) hoặc không; gap thô chưa phân biệt vị trí nên phải hiệu chỉnh. Dùng ln(lương) vì lương lệch phải, logarit làm phân phối cân hơn và hệ số b1 đọc gần như phần trăm chênh lệch. Nguyên tắc bình đẳng/không phân biệt đối xử theo Bộ luật Lao động 2019 (cần đối chiếu văn bản hiện hành)."
+  - term_vi: "Phân tích mạng lưới tổ chức"
+    term_en: "Organizational Network Analysis (ONA)"
+    definition: "Vẽ mạng phi hình thức (ai thực sự trao đổi thông tin với ai) khác sơ đồ tổ chức hình thức (ai báo cáo cho ai). Khái niệm: degree centrality (số kết nối trực tiếp - người kết nối), betweenness (nằm trên nhiều đường đi giữa các nhóm - điểm nghẽn/cầu nối; nếu nghỉ, 2 nhóm bị tách), silo (nhóm ít liên kết ra ngoài)."
+    why_it_matters: "Phát hiện người then chốt và điểm nghẽn phối hợp. Với SME chỉ cần khảo sát ẩn danh 3 câu, không giám sát email/chat (rủi ro pháp lý và niềm tin)."
+  - term_vi: "Đạo đức, pháp lý dữ liệu và thiên kiến thuật toán"
+    term_en: "Data ethics, privacy law, Algorithmic bias"
+    definition: "Nguyên tắc: minh bạch và mục đích, đồng ý rõ ràng/rút lại được, tối thiểu hóa dữ liệu, ẩn danh/gộp nhóm (nhóm báo cáo tối thiểu 5 người), bảo mật và phân quyền (có nhật ký truy cập), con người quyết định cuối cùng với quyết định bất lợi, kiểm tra công bằng thuật toán theo giới/tuổi/vùng. Thiên kiến thuật toán: mô hình học từ dữ liệu quá khứ đã thiên lệch và nhân rộng nó."
+    why_it_matters: "Dữ liệu nhân sự là dữ liệu về con người cụ thể (lương, sức khỏe, kỷ luật, đánh giá); dùng sai gây tổn hại thật (mất việc, bị phân biệt) và vi phạm pháp luật. Cơ sở tham khảo: Luật BVDLCN 91/2025/QH15 và NĐ 356/2025/NĐ-CP và Bộ luật Lao động 2019 - cần đối chiếu văn bản hiện hành, kể cả luật chuyên ngành bảo vệ dữ liệu cá nhân ban hành sau; dữ liệu sức khỏe/thai sản có thể là dữ liệu nhạy cảm; tài liệu không phải tư vấn pháp lý chính thức."
+  - term_vi: "Dashboard và kể chuyện bằng dữ liệu"
+    term_en: "Dashboard and Data Storytelling"
+    definition: "Công thức kể chuyện: Bối cảnh -> Phát hiện -> Hệ quả bằng tiền -> Đề xuất hành động -> Cần quyết định gì. Dashboard: ít chỉ số đúng người xem, so sánh có ngữ cảnh (kỳ trước, mục tiêu, màu xanh/vàng/đỏ), từ tổng quan xuống chi tiết, biểu đồ phù hợp (xu hướng = đường, so sánh nhóm = cột, cơ cấu = cột chồng), tiêu đề biểu đồ nêu kết luận."
+    why_it_matters: "Phân tích đúng nhưng không thuyết phục được lãnh đạo thì không tạo hành động; chuyển từ 'Turnover theo phòng' thành 'Sales nghỉ gấp 1,4 lần mức trung bình' làm rõ điều cần quyết định."
+
+formulas:
+  - id: "m06_fte"
+    name_vi: "FTE - người toàn thời gian tương đương"
+    name_en: "Full-Time Equivalent"
+    expression_latex: 'FTE = \dfrac{\text{Tong gio lam thuc te}}{\text{Gio chuan cua 1 nhan vien toan thoi gian}}'
+    expression_python: "(ft*ft_hours + pt*pt_hours) / std_hours"
+    excel: "=(ft*ft_hours+pt*pt_hours)/std_hours"
+    variables:
+      - {symbol: "ft", meaning: "Số nhân viên toàn thời gian", unit: "người"}
+      - {symbol: "ft_hours", meaning: "Giờ làm mỗi tuần của nhân viên toàn thời gian", unit: "giờ/tuần"}
+      - {symbol: "pt", meaning: "Số nhân viên bán thời gian", unit: "người"}
+      - {symbol: "pt_hours", meaning: "Giờ làm mỗi tuần của nhân viên bán thời gian", unit: "giờ/tuần"}
+      - {symbol: "std_hours", meaning: "Giờ chuẩn 1 nhân viên toàn thời gian", unit: "giờ/tuần"}
+    when_to_use: "Khi có nhân viên part-time và cần so sánh năng suất/chi phí công bằng giữa các chi nhánh hoặc kỳ."
+    why_it_works: "Đếm đầu người cho kết quả sai khi có part-time; quy mọi người về người toàn thời gian tương đương theo tổng giờ chia giờ chuẩn."
+    assumptions: ["Giờ chuẩn của công ty được định nghĩa rõ (ví dụ 48 giờ/tuần theo chuẩn của quán)"]
+    pitfalls: ["Dùng headcount thay FTE khi so sánh chi nhánh có tỷ lệ part-time khác nhau", "Không ghi rõ giờ chuẩn trong từ điển chỉ số"]
+    interpretation: "Headcount 14 nhưng FTE chỉ 10,0 nghĩa là sức lao động thật tương đương 10 người toàn thời gian."
+    example:
+      inputs: {ft: 6, ft_hours: 48, pt: 8, pt_hours: 24, std_hours: 48}
+      steps: ["Tổng giờ = 6 x 48 + 8 x 24 = 288 + 192 = 480 giờ", "FTE = 480 / 48 = 10,0 (headcount là 14)"]
+      result: "FTE = 10.0"
+
+  - id: "m06_avg_headcount"
+    name_vi: "Headcount bình quân"
+    name_en: "Average Headcount"
+    expression_latex: '\overline{H} = \dfrac{H_{dau} + H_{cuoi}}{2}'
+    expression_python: "(h_begin + h_end) / 2"
+    excel: "=AVERAGE(h_begin,h_end)"
+    variables:
+      - {symbol: "h_begin", meaning: "Headcount đầu kỳ", unit: "người"}
+      - {symbol: "h_end", meaning: "Headcount cuối kỳ", unit: "người"}
+    when_to_use: "Mẫu số cho turnover, RPE, giờ đào tạo/nhân viên."
+    why_it_works: "Quy mô đổi trong kỳ nên dùng bình quân; chia cho headcount cuối kỳ sẽ đánh giá thấp turnover khi công ty đang mở rộng."
+    assumptions: ["Quy mô thay đổi tương đối đều trong kỳ; cách chính xác hơn là bình quân 12 con số cuối tháng"]
+    pitfalls: ["Dùng headcount đầu kỳ cho tổng nhưng bình quân cho nhóm (gây lệch 24,0% vs 23,8%)"]
+    interpretation: "Dùng một cách tính nhất quán trong toàn báo cáo và ghi rõ trong từ điển chỉ số."
+    example:
+      inputs: {h_begin: 150, h_end: 152}
+      steps: ["(150 + 152)/2 = 151"]
+      result: "151.0"
+
+  - id: "m06_span_of_control"
+    name_vi: "Phạm vi quản lý"
+    name_en: "Span of Control"
+    expression_latex: '\text{Span} = \dfrac{\text{So nhan vien cap duoi truc tiep}}{\text{So quan ly}}'
+    expression_python: "subordinates / managers"
+    excel: "=subordinates/managers"
+    variables:
+      - {symbol: "subordinates", meaning: "Số nhân viên cấp dưới trực tiếp (tổng nhân sự trừ số người giữ vai trò quản lý)", unit: "người"}
+      - {symbol: "managers", meaning: "Số quản lý", unit: "người"}
+    when_to_use: "Đánh giá cấu trúc tầng quản lý, quá nhiều tầng trung gian hay quản lý quá tải."
+    why_it_works: "Quản lý quá ít người (span 2-3) tốn chi phí tầng trung gian; quá nhiều (trên 15) không đủ thời gian huấn luyện từng người. Mức hợp lý phụ thuộc loại công việc."
+    assumptions: ["Đã chốt định nghĩa cách đếm quản lý và cấp dưới trong từ điển chỉ số"]
+    pitfalls: ["Đếm cả quản lý vào tử số (150/13 = 11,5) làm kết quả lệch so với 137/13 = 10,5"]
+    interpretation: "Số liệu giả định minh họa: 150 người có 13 quản lý (1 giám đốc + 12 quản lý cửa hàng/bộ phận), cấp dưới 150 - 13 = 137, span = 10,5. Đã kiểm tra lại bằng Python: 137/13 = 10,54 (khớp bản sửa tay của nguồn)."
+    example:
+      inputs: {subordinates: 137, managers: 13}
+      steps: ["Cấp dưới = 150 - 13 = 137", "Span = 137/13 = 10,54 (cách đếm khác 150/13 = 11,54)"]
+      result: "span = 10.54"
+
+  - id: "m06_turnover"
+    name_vi: "Tỷ lệ nghỉ việc tổng (Turnover)"
+    name_en: "Turnover Rate"
+    expression_latex: '\text{Turnover} = \dfrac{L}{\overline{H}} \times 100\%, \quad \overline{H} = \dfrac{H_{dau} + H_{cuoi}}{2}'
+    expression_python: "leavers / ((h_begin + h_end) / 2) * 100"
+    excel: "=NghiTrongKy/AVERAGE(HeadcountDau,HeadcountCuoi)"
+    variables:
+      - {symbol: "leavers", meaning: "Số người nghỉ trong kỳ (L)", unit: "người"}
+      - {symbol: "h_begin", meaning: "Headcount đầu kỳ", unit: "người"}
+      - {symbol: "h_end", meaning: "Headcount cuối kỳ", unit: "người"}
+    when_to_use: "Đo sức khỏe nhân sự tổng thể và theo dõi xu hướng; luôn đi kèm phân tách tự nguyện/không tự nguyện và theo nhóm."
+    why_it_works: "Chia cho headcount bình quân vì quy mô đổi trong kỳ. Tỷ lệ gộp phản ánh sức khỏe chung nhưng che giấu nguyên nhân, nên phải phân tách."
+    assumptions: ["Định nghĩa 'nghỉ việc' = ngày hiệu lực chấm dứt HĐLĐ, đã thống nhất giữa HR và Kế toán", "Headcount không tính CTV nếu từ điển quy định như vậy"]
+    pitfalls: ["Dùng headcount cuối kỳ làm mẫu số khi công ty tăng trưởng nhanh", "Chỉ báo cáo tỷ lệ gộp không phân nhóm", "Mâu thuẫn mẫu số: bảng theo nhóm trong nguồn dùng headcount đầu kỳ 150 nên tổng 24,0%, còn tính bằng bình quân 151 là 23,8% - phải nêu rõ cách dùng"]
+    interpretation: "Mức hợp lý phụ thuộc ngành (F&B, bán lẻ, call center thường cao hơn văn phòng - cần tham khảo khảo sát lương/nhân sự uy tín hiện hành). Tăng liên tục 2 quý là tín hiệu cảnh báo."
+    example:
+      inputs: {leavers: 36, h_begin: 150, h_end: 152}
+      steps: ["Headcount bình quân = (150 + 152)/2 = 151", "Turnover = 36/151 = 23,84%"]
+      result: "turnover = 23.84%"
+
+  - id: "m06_turnover_voluntary_split"
+    name_vi: "Turnover tự nguyện và không tự nguyện"
+    name_en: "Voluntary / Involuntary Turnover"
+    expression_latex: '\text{Tu nguyen} = \dfrac{L_{tn}}{\overline{H}}, \quad \text{Khong tu nguyen} = \dfrac{L_{ktn}}{\overline{H}}'
+    expression_python: "(l_vol / h_avg * 100, l_invol / h_avg * 100)"
+    excel: "=NghiTuNguyen/HeadcountBinhQuan"
+    variables:
+      - {symbol: "l_vol", meaning: "Số người nghỉ tự nguyện", unit: "người"}
+      - {symbol: "l_invol", meaning: "Số người nghỉ không tự nguyện (kỷ luật, cắt giảm, hết hạn HĐ không tái ký)", unit: "người"}
+      - {symbol: "h_avg", meaning: "Headcount bình quân", unit: "người"}
+    when_to_use: "Chẩn đoán nguyên nhân nghỉ việc: tự nguyện -> tác động giữ chân; không tự nguyện -> cải thiện chất lượng tuyển chọn/kỷ luật."
+    why_it_works: "Nghỉ tự nguyện phản ánh mức hấp dẫn của nơi làm việc và là thứ doanh nghiệp tác động được; nghỉ không tự nguyện phản ánh chất lượng tuyển dụng/kỷ luật/chiến lược cắt giảm. Mỗi loại cần hành động khác nhau."
+    assumptions: ["Phân loại nghỉ dựa trên đơn xin nghỉ/quyết định có hồ sơ, không dựa trên suy đoán"]
+    pitfalls: ["Phân loại tùy tiện (ví dụ ép nghỉ nhưng ghi tự nguyện) làm sai chẩn đoán"]
+    interpretation: "Tự nguyện 17,9% và không tự nguyện 6,0% (tổng 23,8%): phần lớn là tự nguyện nên ưu tiên giữ chân."
+    example:
+      inputs: {l_vol: 27, l_invol: 9, h_avg: 151}
+      steps: ["Tự nguyện = 27/151 = 17,88%", "Không tự nguyện = 9/151 = 5,96%"]
+      result: "(17.88%, 5.96%)"
+
+  - id: "m06_early_turnover"
+    name_vi: "Turnover sớm 90 ngày"
+    name_en: "Early Turnover (first 90 days)"
+    expression_latex: '\text{Early} = \dfrac{\text{So nguoi nghi trong 90 ngay dau}}{\text{So nguoi vao trong ky}}'
+    expression_python: "left_90 / hires * 100"
+    excel: "=COUNTIFS(...)/SoNguoiVao"
+    variables:
+      - {symbol: "left_90", meaning: "Số người nghỉ trong 90 ngày đầu", unit: "người"}
+      - {symbol: "hires", meaning: "Số người vào trong kỳ", unit: "người"}
+    when_to_use: "Đo chất lượng tuyển dụng và onboarding; ngưỡng cảnh báo tham khảo trên 20%."
+    why_it_works: "Người nghỉ trước khi tạo giá trị là chi phí lãng phí thuần túy; tỷ lệ cao chỉ ra JD sai, tuyển nhầm hoặc hội nhập kém."
+    assumptions: ["Mẫu số là số người vào cùng kỳ, không phải headcount"]
+    pitfalls: ["Chia cho headcount thay vì số người vào", "Không tách theo phòng ban/quản lý"]
+    interpretation: "31,6% là tín hiệu đỏ: gần 1/3 người mới bỏ đi sớm. Mục tiêu hành động trong case: giảm xuống dưới 20% (dưới 8 người trong 38 người tuyển)."
+    example:
+      inputs: {left_90: 12, hires: 38}
+      steps: ["12/38 = 31,58%"]
+      result: "early turnover = 31.58%"
+
+  - id: "m06_retention"
+    name_vi: "Tỷ lệ giữ chân của nhóm gốc"
+    name_en: "Retention Rate (cohort)"
+    expression_latex: '\text{Retention} = \left(1 - \dfrac{L_{nhom\_goc}}{H_{dau}}\right) \times 100\%'
+    expression_python: "(1 - leavers_cohort / h_begin) * 100"
+    excel: "=(1-NghiNhomGoc/HeadcountDau)"
+    variables:
+      - {symbol: "leavers_cohort", meaning: "Số người của nhóm gốc (có mặt đầu kỳ) đã nghỉ", unit: "người"}
+      - {symbol: "h_begin", meaning: "Headcount đầu kỳ", unit: "người"}
+    when_to_use: "Khi muốn biết bao nhiêu người cũ ở lại, loại bỏ người vào rồi ra trong cùng kỳ."
+    why_it_works: "Theo dõi nhóm gốc đầu kỳ cho thấy mức giữ chân thật của lực lượng hiện hữu."
+    assumptions: ["Tử số chỉ tính người thuộc nhóm gốc đầu kỳ"]
+    pitfalls: ["Nguồn tính 1 - 36/151 = 76,2% chỉ là xấp xỉ vì tử số gồm cả người vào rồi ra trong năm và dùng mẫu số bình quân", "Dùng tổng nghỉ thay vì nghỉ của nhóm gốc"]
+    interpretation: "Ví dụ ở đây dùng mẫu số đầu kỳ 150 cho 76,0%; so với turnover tổng 23,8% (mẫu số bình quân) cần ghi rõ phương pháp."
+    example:
+      inputs: {leavers_cohort: 36, h_begin: 150}
+      steps: ["1 - 36/150 = 0,76 (xấp xỉ vì giả sử toàn bộ 36 người nghỉ thuộc nhóm gốc)", "Nguồn dùng mẫu số 151 cho 76,2% (xấp xỉ)"]
+      result: "retention = 76.0%"
+
+  - id: "m06_absenteeism_rate"
+    name_vi: "Tỷ lệ vắng mặt không kế hoạch"
+    name_en: "Absenteeism Rate"
+    expression_latex: '\text{Vang mat} = \dfrac{\text{Ngay cong vang khong ke hoach}}{\text{Ngay cong theo ke hoach}} \times 100\%'
+    expression_python: "unplanned_days / planned_days * 100"
+    excel: "=NgayVang/NgayCongKeHoach"
+    variables:
+      - {symbol: "unplanned_days", meaning: "Số ngày công vắng không kế hoạch", unit: "ngày công"}
+      - {symbol: "planned_days", meaning: "Số ngày công theo kế hoạch", unit: "ngày công"}
+    when_to_use: "Theo dõi tín hiệu sớm của kiệt sức/bất mãn và chi phí trả thay/tăng ca."
+    why_it_works: "Vắng mặt không lên kế hoạch gây chi phí trực tiếp (trả thay, tăng ca) và gián tiếp (giảm chất lượng, ảnh hưởng đồng đội)."
+    assumptions: ["Phân biệt nghỉ có kế hoạch (phép năm) với không kế hoạch; loại trừ nghỉ theo quyền hợp pháp khi đánh giá kỷ luật"]
+    pitfalls: ["Dùng để kỷ luật máy móc, có thể bất công với người ốm thật hoặc nghỉ thai sản/ốm hưởng BHXH (cần đối chiếu Bộ luật Lao động 2019, Luật BHXH 2024)"]
+    interpretation: "Nguồn không cho ví dụ số cho công thức này; ví dụ dưới đây là số tự đặt minh họa, không phải số của nguồn."
+    example:
+      inputs: {unplanned_days: 45, planned_days: 1200}
+      steps: ["45/1.200 = 3,75% (số tự đặt minh họa)"]
+      result: "absenteeism = 3.75%"
+
+  - id: "m06_bradford"
+    name_vi: "Bradford Factor"
+    name_en: "Bradford Factor"
+    expression_latex: 'B = S^{2} \times D'
+    expression_python: "spells**2 * days"
+    excel: "=SoDot^2*TongNgay"
+    variables:
+      - {symbol: "spells", meaning: "Số đợt nghỉ (spells) trong 52 tuần (S)", unit: "đợt"}
+      - {symbol: "days", meaning: "Tổng số ngày nghỉ (D)", unit: "ngày"}
+    when_to_use: "Làm tín hiệu để trò chuyện hỗ trợ với người nghỉ ngắn lẻ tẻ thường xuyên; KHÔNG làm căn cứ kỷ luật tự động."
+    why_it_works: "Nghỉ ngắn lẻ tẻ khó lên kế hoạch thay thế hơn nghỉ liền mạch; bình phương S làm điểm tăng rất nhanh theo số đợt. Nguồn gốc: nghiên cứu tại Trường Quản trị Bradford (Anh, thập niên 1980), thường dùng ở Anh."
+    assumptions: ["Tính trên cửa sổ 52 tuần cuốn chiếu"]
+    pitfalls: ["Dùng máy móc để kỷ luật, bất công với người ốm thật hoặc nghỉ theo quyền hợp pháp (ốm hưởng BHXH, thai sản)", "Không loại trừ nghỉ có giấy tờ hợp lệ"]
+    interpretation: "Cùng 9 ngày nghỉ: 3 đợt cho B = 81, 1 đợt (nằm viện) cho B = 9 - khác nhau 9 lần."
+    example:
+      inputs: {spells: 3, days: 9}
+      steps: ["B = 3^2 x 9 = 81", "So sánh người nghỉ 1 đợt 9 ngày: B = 1^2 x 9 = 9"]
+      result: "B = 81"
+
+  - id: "m06_cost_per_hire"
+    name_vi: "Chi phí tuyển dụng trên mỗi người (Cost-per-Hire)"
+    name_en: "Cost-per-Hire"
+    expression_latex: '\text{CPH} = \dfrac{C_{noi\_bo} + C_{ben\_ngoai}}{N_{hire}}'
+    expression_python: "(c_posting + c_interview + c_referral) / hires"
+    excel: "=TongChiPhiTuyen/SoNguoiTuyen"
+    variables:
+      - {symbol: "c_posting", meaning: "Chi phí đăng tin/headhunt/phí web việc làm", unit: "triệu VNĐ"}
+      - {symbol: "c_interview", meaning: "Thời gian phỏng vấn của quản lý và HR quy tiền", unit: "triệu VNĐ"}
+      - {symbol: "c_referral", meaning: "Chi phí kiểm tra, giới thiệu nhân viên", unit: "triệu VNĐ"}
+      - {symbol: "hires", meaning: "Số người tuyển được", unit: "người"}
+    when_to_use: "Đánh giá hiệu quả ngân sách tuyển dụng theo kỳ/kênh."
+    why_it_works: "Chia tổng chi phí tuyển (nội bộ + bên ngoài) cho số người nhận việc cho đơn giá mỗi vị trí đã lấp."
+    assumptions: ["Đã quy thời gian của quản lý/HR ra tiền theo lương giờ"]
+    pitfalls: ["Cost-per-hire thấp chưa chắc tốt nếu Quality of Hire thấp; luôn đọc hai chỉ số cùng nhau"]
+    interpretation: "(180 + 60 + 90) triệu / 38 = 8,68 triệu/người (giả định minh họa)."
+    example:
+      inputs: {c_posting: 180, c_interview: 60, c_referral: 90, hires: 38}
+      steps: ["Tổng chi phí = 180 + 60 + 90 = 330 triệu", "CPH = 330/38 = 8,68 triệu/người"]
+      result: "CPH = 8.68 triệu"
+
+  - id: "m06_offer_acceptance"
+    name_vi: "Tỷ lệ chấp nhận offer"
+    name_en: "Offer Acceptance Rate"
+    expression_latex: '\text{OAR} = \dfrac{\text{Offer chap nhan}}{\text{Offer da gui}} \times 100\%'
+    expression_python: "accepted / sent * 100"
+    excel: "=OfferChapNhan/OfferDaGui"
+    variables:
+      - {symbol: "accepted", meaning: "Số offer được chấp nhận", unit: "offer"}
+      - {symbol: "sent", meaning: "Số offer đã gửi", unit: "offer"}
+    when_to_use: "Đánh giá sức hấp dẫn của gói lương/thương hiệu tuyển dụng."
+    why_it_works: "Tỷ lệ thấp nghĩa là ứng viên đã qua sàng lọc nhưng vẫn từ chối - tín hiệu lương/thương hiệu/tốc độ quy trình kém."
+    assumptions: ["Đếm theo cùng kỳ, cùng nhóm vị trí"]
+    pitfalls: ["Không phân tích lý do từ chối"]
+    interpretation: "38/50 = 76% (giả định minh họa)."
+    example:
+      inputs: {accepted: 38, sent: 50}
+      steps: ["38/50 = 76%"]
+      result: "OAR = 76.0%"
+
+  - id: "m06_rpe"
+    name_vi: "Doanh thu trên mỗi nhân viên (RPE)"
+    name_en: "Revenue per Employee"
+    expression_latex: '\text{RPE} = \dfrac{\text{Doanh thu}}{\overline{H}}'
+    expression_python: "revenue / h_avg"
+    excel: "=DoanhThu/HeadcountBinhQuan"
+    variables:
+      - {symbol: "revenue", meaning: "Doanh thu trong kỳ", unit: "triệu VNĐ"}
+      - {symbol: "h_avg", meaning: "Headcount bình quân", unit: "người"}
+    when_to_use: "So sánh năng suất theo thời gian và với đối thủ cùng ngành; cũng dùng ngược để dự báo cầu nhân lực (nhu cầu = doanh thu kế hoạch / RPE)."
+    why_it_works: "Cho biết mỗi nhân viên tạo ra bao nhiêu doanh thu."
+    assumptions: ["Dùng cùng định nghĩa headcount trong toàn báo cáo (có thể dùng FTE cho công bằng với part-time)"]
+    pitfalls: ["RPE tăng nhưng chất lượng dịch vụ giảm có thể là dấu hiệu quá tải"]
+    interpretation: "60.000 triệu / 151 = 397,4 triệu/người/năm (giả định minh họa)."
+    example:
+      inputs: {revenue: 60000, h_avg: 151}
+      steps: ["60.000/151 = 397,35 triệu/người/năm"]
+      result: "RPE = 397.35"
+
+  - id: "m06_hr_cost_factor"
+    name_vi: "Hệ số chi phí nhân sự (HCF)"
+    name_en: "HR Cost Factor"
+    expression_latex: '\text{HCF} = \dfrac{\text{Tong chi phi nhan su}}{\text{Doanh thu}}'
+    expression_python: "hr_cost / revenue * 100"
+    excel: "=ChiPhiNhanSu/DoanhThu"
+    variables:
+      - {symbol: "hr_cost", meaning: "Tổng chi phí nhân sự (lương + thưởng + BHXH + phúc lợi)", unit: "triệu VNĐ"}
+      - {symbol: "revenue", meaning: "Doanh thu", unit: "triệu VNĐ"}
+    when_to_use: "Theo dõi gánh nặng chi phí nhân sự so với doanh thu; cảnh báo khi HCF tăng nhanh hơn doanh thu."
+    why_it_works: "Cho biết mỗi đồng doanh thu phải trả bao nhiêu cho con người."
+    assumptions: ["Chi phí nhân sự gồm cả BHXH và phúc lợi, tỷ lệ BHXH cần đối chiếu văn bản hiện hành"]
+    pitfalls: ["Bỏ sót khoản gián tiếp (BHXH, phúc lợi)"]
+    interpretation: "9.000/60.000 = 15% (giả định minh họa); ngưỡng cảnh báo là HCF tăng nhanh hơn doanh thu."
+    example:
+      inputs: {hr_cost: 9000, revenue: 60000}
+      steps: ["9.000/60.000 = 15%"]
+      result: "HCF = 15.0%"
+
+  - id: "m06_hcroi"
+    name_vi: "Human Capital ROI (Fitz-enz)"
+    name_en: "Human Capital ROI"
+    expression_latex: 'HCROI = \dfrac{Rev - (Exp - (Pay + Ben))}{Pay + Ben}'
+    expression_python: "(rev - (exp_total - pay_ben)) / pay_ben"
+    excel: "=(Rev-(Exp-PayBen))/PayBen"
+    variables:
+      - {symbol: "rev", meaning: "Doanh thu", unit: "triệu VNĐ"}
+      - {symbol: "exp_total", meaning: "Tổng chi phí hoạt động (gồm cả lương thưởng)", unit: "triệu VNĐ"}
+      - {symbol: "pay_ben", meaning: "Tổng lương, thưởng và phúc lợi (Pay + Ben)", unit: "triệu VNĐ"}
+    when_to_use: "Trả lời câu hỏi 'đầu tư vào con người đem lại bao nhiêu' cho CEO/CFO."
+    why_it_works: "Lấy doanh thu trừ mọi chi phí phi nhân sự để ra giá trị do con người tạo ra, rồi chia cho chi phí bỏ ra cho con người."
+    assumptions: ["Phân tách đúng chi phí nhân sự và phi nhân sự"]
+    pitfalls: ["Nhầm Exp là chi phí phi nhân sự (Exp là tổng chi phí gồm cả nhân sự)"]
+    interpretation: "HCROI = 1,89 nghĩa là mỗi 1 đồng chi cho nhân sự tạo ra 1,89 đồng lợi nhuận trước chi phí nhân sự. Nhỏ hơn 1 thì chi phí nhân sự lớn hơn giá trị tạo ra - cần xem lại."
+    example:
+      inputs: {rev: 60000, exp_total: 52000, pay_ben: 9000}
+      steps: ["Chi phí phi nhân sự = 52.000 - 9.000 = 43.000", "Giá trị do con người tạo = 60.000 - 43.000 = 17.000", "HCROI = 17.000/9.000 = 1,89"]
+      result: "HCROI = 1.89"
+
+  - id: "m06_enps"
+    name_vi: "eNPS - chỉ số giới thiệu nơi làm việc"
+    name_en: "Employee Net Promoter Score"
+    expression_latex: 'eNPS = \%\text{Promoter} - \%\text{Detractor}'
+    expression_python: "(promoters - detractors) / respondents * 100"
+    excel: "=(Promoters-Detractors)/Respondents*100"
+    variables:
+      - {symbol: "promoters", meaning: "Số người chấm 9-10", unit: "người"}
+      - {symbol: "detractors", meaning: "Số người chấm 0-6", unit: "người"}
+      - {symbol: "respondents", meaning: "Tổng số người trả lời (Passive là 7-8)", unit: "người"}
+    when_to_use: "Khảo sát ẩn danh 2 lần/năm đo mức gắn kết/sẵn sàng giới thiệu; xem theo nhóm (nhóm tối thiểu 5 người)."
+    why_it_works: "Một câu hỏi duy nhất, phản ánh sự ủng hộ ròng; từ NPS của Fred Reichheld (Harvard Business Review, 2003)."
+    assumptions: ["Khảo sát ẩn danh, tỷ lệ phản hồi đủ cao"]
+    pitfalls: ["Báo cáo nhóm dưới 5 người làm lộ danh tính", "Chỉ xem một con số tổng, không phân theo phòng ban/thâm niên"]
+    interpretation: "Giá trị từ -100 đến +100. Gần 0 là bình thường, chưa tạo được sự ủng hộ; dưới 0 là ngưỡng cảnh báo trong bảng 8 chỉ số tối thiểu."
+    example:
+      inputs: {promoters: 48, detractors: 40, respondents: 150}
+      steps: ["%Promoter = 48/150 = 32,0%", "%Detractor = 40/150 = 26,7%", "eNPS = 32,0 - 26,7 = +5,3 (Passive = 62)"]
+      result: "eNPS = +5.33"
+
+  - id: "m06_cost_per_leaver"
+    name_vi: "Chi phí nghỉ việc trên mỗi người"
+    name_en: "Cost of Turnover per Leaver"
+    expression_latex: 'C_{leaver} = C_{tuyen} + C_{phong\_van} + C_{onboarding} + C_{ramp} + C_{vacancy} + C_{hanh\_chinh}'
+    expression_python: "(c_hire + c_interview + c_onboard + salary*ramp_months*ramp_gap + salary*vacant_months*vacancy_loss + c_admin, (c_hire + c_interview + c_onboard + salary*ramp_months*ramp_gap + salary*vacant_months*vacancy_loss + c_admin)/salary)"
+    excel: "=Tuyen+PhongVan+Onboarding+Luong*ThangRamp*TyLeThieu+Luong*ThangTrong*TyLeThietHai+HanhChinh"
+    variables:
+      - {symbol: "c_hire", meaning: "Chi phí tuyển (đăng tin, web việc làm, headhunt, giới thiệu)", unit: "triệu VNĐ"}
+      - {symbol: "c_interview", meaning: "Thời gian phỏng vấn của HR và quản lý (giờ x lương giờ)", unit: "triệu VNĐ"}
+      - {symbol: "c_onboard", meaning: "Đào tạo hội nhập, thiết bị, đồng phục", unit: "triệu VNĐ"}
+      - {symbol: "salary", meaning: "Lương tháng của vị trí", unit: "triệu VNĐ/tháng"}
+      - {symbol: "ramp_months", meaning: "Số tháng người mới làm quen", unit: "tháng"}
+      - {symbol: "ramp_gap", meaning: "Tỷ lệ năng suất thiếu hụt trong thời gian làm quen", unit: "phần trăm (0.5 = 50%)"}
+      - {symbol: "vacant_months", meaning: "Số tháng vị trí trống", unit: "tháng"}
+      - {symbol: "vacancy_loss", meaning: "Tỷ lệ lương quy thiệt hại khi vị trí trống (hệ số)", unit: "phần trăm (0.6 = 60%)"}
+      - {symbol: "c_admin", meaning: "Hành chính: phỏng vấn nghỉ việc, chốt công, quyết toán", unit: "triệu VNĐ"}
+    when_to_use: "Quy nghỉ việc ra tiền để thuyết phục CEO/CFO, so sánh với chi phí chương trình giữ chân."
+    why_it_works: "Chi phí nghỉ việc nằm rải rác nhiều mục sổ sách (đăng tuyển, phỏng vấn, đào tạo, giảm năng suất) nên bị đánh giá thấp; cộng đủ 6 thành phần cho bức tranh thật. Nguyên tắc tham khảo: chi phí thay thế khoảng nửa đến vài lần lương năm."
+    assumptions: ["Dùng chi phí bình quân; vị trí quản lý đắt hơn nhiều", "Hệ số ramp/vacancy là giả định cần hiệu chỉnh từ dữ liệu doanh nghiệp"]
+    pitfalls: ["Chỉ tính chi phí tuyển mà bỏ ramp và vacancy (thường là phần lớn)", "Xem là kế toán chính xác (chỉ là đánh giá cấp độ lớn)"]
+    interpretation: "50,5 triệu = 3,37 tháng lương cho nhân viên bán hàng lương 15 triệu (giả định minh họa). Hai thành phần lớn nhất: ramp 22,5 và vacancy 9."
+    example:
+      inputs: {c_hire: 6, c_interview: 3, c_onboard: 8, salary: 15, ramp_months: 3, ramp_gap: 0.5, vacant_months: 1, vacancy_loss: 0.6, c_admin: 2}
+      steps: ["Ramp = 15 x 3 x 0,5 = 22,5", "Vacancy = 15 x 1 x 0,6 = 9,0", "Tổng = 6 + 3 + 8 + 22,5 + 9 + 2 = 50,5 triệu/người", "50,5/15 = 3,37 tháng lương"]
+      result: "(50.5 triệu, 3.37 tháng lương)"
+
+  - id: "m06_turnover_cost_total"
+    name_vi: "Tổng chi phí nghỉ việc năm và tỷ trọng"
+    name_en: "Annual Turnover Cost and Ratios"
+    expression_latex: 'C_{total} = L \times C_{leaver}, \quad \dfrac{C_{total}}{Rev}, \quad \dfrac{C_{total}}{C_{HR}}'
+    expression_python: "(leavers*cost_per_leaver, leavers*cost_per_leaver/revenue*100, leavers*cost_per_leaver/hr_cost*100)"
+    excel: "=NghiTrongKy*ChiPhiTrenNguoi"
+    variables:
+      - {symbol: "leavers", meaning: "Số người nghỉ", unit: "người"}
+      - {symbol: "cost_per_leaver", meaning: "Chi phí nghỉ việc trên mỗi người", unit: "triệu VNĐ/người"}
+      - {symbol: "revenue", meaning: "Doanh thu", unit: "triệu VNĐ"}
+      - {symbol: "hr_cost", meaning: "Tổng chi phí nhân sự", unit: "triệu VNĐ"}
+    when_to_use: "Báo cáo CEO: tổng thiệt hại do nghỉ việc, so với doanh thu và chi phí nhân sự; cảnh báo khi trên 2% doanh thu (ngưỡng tham khảo)."
+    why_it_works: "Quy tổng số về cùng đơn vị tiền với doanh thu/chi phí nhân sự giúp CEO thấy mức độ nghiêm trọng."
+    assumptions: ["Dùng chi phí bình quân cho mọi vị trí"]
+    pitfalls: ["Quên rằng khoản này không nằm trên dòng nào của báo cáo kết quả kinh doanh nên phải trình bày tường minh"]
+    interpretation: "1.818 triệu = 3,0% doanh thu và 20,2% chi phí nhân sự, vượt ngưỡng cảnh báo 2% doanh thu (tham khảo). Riêng 12 người nghỉ trong 90 ngày đầu tốn 606 triệu - gần 1/3 tổng và có thể ngăn ngừa bằng tuyển chọn/hội nhập tốt hơn."
+    example:
+      inputs: {leavers: 36, cost_per_leaver: 50.5, revenue: 60000, hr_cost: 9000}
+      steps: ["36 x 50,5 = 1.818 triệu", "1.818/60.000 = 3,03% doanh thu", "1.818/9.000 = 20,2% chi phí nhân sự"]
+      result: "(1818.0, 3.03%, 20.2%)"
+
+  - id: "m06_segment_turnover_index"
+    name_vi: "Chỉ số turnover nhóm so với trung bình công ty"
+    name_en: "Segment Turnover Index"
+    expression_latex: '\text{Index} = \dfrac{L_{nhom}/H_{nhom}}{L_{tong}/H_{tong}}'
+    expression_python: "(l_group / h_group) / (l_total / h_total)"
+    excel: "=(NghiNhom/HeadcountNhom)/(NghiTong/HeadcountTong)"
+    variables:
+      - {symbol: "l_group", meaning: "Số người nghỉ của nhóm", unit: "người"}
+      - {symbol: "h_group", meaning: "Headcount nhóm", unit: "người"}
+      - {symbol: "l_total", meaning: "Tổng số người nghỉ", unit: "người"}
+      - {symbol: "h_total", meaning: "Tổng headcount", unit: "người"}
+    when_to_use: "Chẩn đoán (cấp 2): so sánh nhóm với trung bình để chọn nhóm ưu tiên can thiệp."
+    why_it_works: "Chuẩn hóa turnover nhóm theo trung bình công ty cho một con số dễ nói: nhóm này nghỉ gấp k lần mức chung."
+    assumptions: ["Cùng quy ước mẫu số (đầu kỳ hoặc bình quân) cho nhóm và tổng"]
+    pitfalls: ["Trộn mẫu số: nguồn dùng headcount đầu kỳ 150 theo nhóm nên tổng 24,0%, khác 23,8% khi bình quân 151 - cần nêu rõ", "Nhóm quá nhỏ (dưới 5 người) lộ danh tính"]
+    interpretation: "Sales 18/55 = 32,7% so với 24,0% -> 1,36 lần; Sales chiếm 36,7% nhân sự nhưng 50,0% số người nghỉ."
+    example:
+      inputs: {l_group: 18, h_group: 55, l_total: 36, h_total: 150}
+      steps: ["Sales: 18/55 = 32,7%", "Công ty: 36/150 = 24,0%", "Index = 32,7/24,0 = 1,36"]
+      result: "index = 1.364"
+
+  - id: "m06_logistic_probability"
+    name_vi: "Xác suất nghỉ việc (hồi quy logistic)"
+    name_en: "Logistic Attrition Probability"
+    expression_latex: 'P(\text{nghi}) = \dfrac{1}{1 + e^{-z}}, \quad z = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \beta_3 x_3'
+    expression_python: "1 / (1 + math.exp(-(b0 + b1*x1 + b2*x2 + b3*x3)))"
+    excel: "=1/(1+EXP(-(b0+b1*x1+b2*x2+b3*x3)))"
+    variables:
+      - {symbol: "b0", meaning: "Hệ số chặn - rủi ro nền (log-odds)", unit: "log-odds"}
+      - {symbol: "b1", meaning: "Hệ số của hài lòng thấp (x1)", unit: "log-odds"}
+      - {symbol: "b2", meaning: "Hệ số của 2 năm chưa thăng tiến/tăng lương (x2)", unit: "log-odds"}
+      - {symbol: "b3", meaning: "Hệ số của đi làm trên 20 km (x3)", unit: "log-odds"}
+      - {symbol: "x1", meaning: "1 nếu điểm hài lòng thấp", unit: "0/1"}
+      - {symbol: "x2", meaning: "1 nếu 2 năm chưa thăng tiến/tăng lương", unit: "0/1"}
+      - {symbol: "x3", meaning: "1 nếu đi làm trên 20 km", unit: "0/1"}
+    when_to_use: "Cấp 3 (dự báo): ước lượng xác suất nghỉ của từng hồ sơ để can thiệp giữ chân chủ động, chỉ khi cấp 1-2 đã vững và có nhiều kỳ dữ liệu."
+    why_it_works: "Hồi quy tuyến tính có thể cho xác suất âm hoặc lớn hơn 1; hàm sigmoid ép z về [0,1] theo hình chữ S, và hệ số e^b đọc được thành tỷ số chênh."
+    assumptions: ["Hệ số trong ví dụ là giả định minh họa (thực tế ước lượng từ dữ liệu bằng phần mềm)", "Quan hệ tuyến tính trong log-odds"]
+    pitfalls: ["Đánh giá bằng accuracy khi lớp lệch (20% nghỉ): mô hình luôn đoán 'ở lại' đã đúng 80%; phải dùng Precision/Recall/AUC và kiểm tra trên tập test", "Dùng điểm nguy cơ để kỷ luật/loại nhân viên (tự thực hiện hóa lời tiên tri, rủi ro pháp lý)", "Dữ liệu ít (dưới 30 người) thì không nên xây mô hình"]
+    interpretation: "Nền 10,0%; hài lòng thấp 21,4%; hài lòng thấp + 2 năm chưa thăng tiến 45,0%; cả ba yếu tố 57,4%. Nhân viên Sales hài lòng thấp + chưa thăng tiến có nguy cơ 45,0%, gấp 4,5 lần nền 10,0%. Dùng để quản lý trò chuyện giữ chân, không dùng để kỷ luật."
+    example:
+      inputs: {b0: -2.2, b1: 0.9, b2: 1.1, b3: 0.5, x1: 1, x2: 1, x3: 0}
+      steps: ["z = -2,2 + 0,9 + 1,1 = -0,2", "e^0,2 = 1,2214", "P = 1/(1 + 1,2214) = 0,450"]
+      result: "P = 0.4502 (45.0%)"
+
+  - id: "m06_odds_ratio_2x2"
+    name_vi: "Tỷ số chênh từ bảng 2x2"
+    name_en: "Odds Ratio from 2x2 table"
+    expression_latex: 'OR = \dfrac{a/b}{c/d}'
+    expression_python: "(a / b) / (c / d)"
+    excel: "=(A/B)/(C/D)"
+    variables:
+      - {symbol: "a", meaning: "Số người nghỉ trong nhóm yếu tố rủi ro (ví dụ hài lòng thấp)", unit: "người"}
+      - {symbol: "b", meaning: "Số người ở lại trong nhóm yếu tố rủi ro", unit: "người"}
+      - {symbol: "c", meaning: "Số người nghỉ trong nhóm đối chiếu (hài lòng cao)", unit: "người"}
+      - {symbol: "d", meaning: "Số người ở lại trong nhóm đối chiếu", unit: "người"}
+    when_to_use: "Đo mức độ liên hệ giữa một yếu tố và nghỉ việc ngay trong Excel khi chưa cần hồi quy."
+    why_it_works: "Odds = nghỉ/ở lại; tỷ số hai odds cho biết nhóm có yếu tố có odds nghỉ gấp bao nhiêu lần nhóm đối chiếu."
+    assumptions: ["Chỉ là tương quan, chưa kiểm soát biến nhiễu"]
+    pitfalls: ["Nhầm odds với xác suất (32,7% vs 18,9% là xác suất, odds 0,486 vs 0,234)", "Kết luận nhân quả từ tương quan"]
+    interpretation: "OR = 2,08: nhóm hài lòng thấp có odds nghỉ gấp khoảng 2,1 lần. Giả định minh họa, 150 người: nhóm thấp 18 nghỉ/37 ở lại (32,7%), nhóm cao 18 nghỉ/77 ở lại (18,9%)."
+    example:
+      inputs: {a: 18, b: 37, c: 18, d: 77}
+      steps: ["Odds nhóm thấp = 18/37 = 0,486", "Odds nhóm cao = 18/77 = 0,234", "OR = 0,486/0,234 = 2,08"]
+      result: "OR = 2.081"
+
+  - id: "m06_odds_ratio_beta"
+    name_vi: "Tỷ số chênh từ hệ số hồi quy"
+    name_en: "Odds Ratio from coefficient"
+    expression_latex: 'OR_{i} = e^{\beta_{i}}'
+    expression_python: "math.exp(beta)"
+    excel: "=EXP(beta)"
+    variables:
+      - {symbol: "beta", meaning: "Hệ số hồi quy logistic của biến", unit: "log-odds"}
+    when_to_use: "Diễn giải hệ số hồi quy cho người không chuyên: khi x tăng 1 đơn vị thì odds nghỉ nhân với e^beta."
+    why_it_works: "Hệ số logistic ở thang log-odds; lấy mũ để về thang odds dễ đọc."
+    assumptions: ["Mô hình logistic hợp lệ"]
+    pitfalls: ["Đọc beta như phần trăm thay đổi xác suất"]
+    interpretation: "e^0,9 = 2,46; e^1,1 = 3,00; e^0,5 = 1,65 (hài lòng thấp, chưa thăng tiến, đi xa)."
+    example:
+      inputs: {beta: 0.9}
+      steps: ["e^0,9 = 2,46"]
+      result: "OR = 2.46"
+
+  - id: "m06_markov_step"
+    name_vi: "Bước chuyển Markov 1 kỳ (dự báo cung nhân lực)"
+    name_en: "Markov Single Step"
+    expression_latex: '\mathbf{s}_{t+1} = \mathbf{s}_{t} P + \mathbf{h}_{t+1}'
+    expression_python: "(np.array(s0) @ np.array(P)[:, :3] + np.array([hire, 0, 0]), (np.array(s0) * np.array(P)[:, 3]).sum())"
+    excel: "=MMULT(s_t,P_3x3)+h"
+    variables:
+      - {symbol: "s0", meaning: "Vector số người ở A (<12 tháng), B (12-36 tháng), C (>36 tháng) đầu kỳ", unit: "người"}
+      - {symbol: "P", meaning: "Ma trận chuyển 3x4 theo tháng; 3 cột đầu là A,B,C, cột cuối là Nghỉ; mỗi hàng cộng bằng 1", unit: "xác suất"}
+      - {symbol: "hire", meaning: "Số người tuyển mới mỗi tháng vào trạng thái A", unit: "người/tháng"}
+    when_to_use: "Dự báo cung nhân lực nội bộ khi nhân viên chia thành nhóm thâm niên/cấp bậc, ước lượng P từ dữ liệu lịch sử (P_ij = số chuyển i sang j / số ở i đầu kỳ)."
+    why_it_works: "Andrey Markov (đầu thế kỷ 20): trạng thái kỳ sau chỉ phụ thuộc trạng thái hiện tại, nên dự báo nhiều kỳ chỉ bằng nhân ma trận; trạng thái Nghỉ là trạng thái hấp thụ."
+    assumptions: ["Xác suất chuyển không đổi theo thời gian (thực tế đổi theo mùa vụ/kinh tế)", "Không nhớ lịch sử (không phân biệt người đã ở A lâu hay mới vào)", "Ma trận giả định minh họa, ước lượng từ dữ liệu 24 tháng"]
+    pitfalls: ["Hàng của P không cộng bằng 1", "Quên cập nhật P thường xuyên", "Coi kết quả là chắc chắn"]
+    interpretation: "Tháng 1: A = 29,6; B = 69,25; C = 51,25; nghỉ = 3,1; tổng = 150,1."
+    example:
+      inputs: {s0: [30, 70, 50], P: [[0.88, 0.08, 0.0, 0.04], [0.0, 0.955, 0.025, 0.02], [0.0, 0.0, 0.99, 0.01]], hire: 3.2}
+      steps: ["A = 30 x 0,88 + 3,2 = 29,6", "B = 30 x 0,08 + 70 x 0,955 = 2,4 + 66,85 = 69,25", "C = 70 x 0,025 + 50 x 0,99 = 1,75 + 49,5 = 51,25", "Nghỉ = 30 x 0,04 + 70 x 0,02 + 50 x 0,01 = 1,2 + 1,4 + 0,5 = 3,1", "Tổng = 29,6 + 69,25 + 51,25 = 150,1"]
+      result: "([29.6, 69.25, 51.25], 3.1)"
+
+  - id: "m06_markov_12m"
+    name_vi: "Dự báo Markov nhiều tháng: headcount cuối kỳ và tổng người nghỉ"
+    name_en: "Markov Multi-period Projection"
+    expression_latex: '\mathbf{s}_{T} = \mathbf{s}_{0} P^{T} + \sum \mathbf{h}, \quad L_{total} = \sum \mathbf{s}_{0} + T \cdot h - \sum \mathbf{s}_{T}'
+    expression_python: "(lambda sf: (sf.sum(), sum(s0) + hire*months - sf.sum()))(__import__('functools').reduce(lambda s, _: s @ np.array(P)[:, :3] + np.array([hire, 0, 0]), range(months), np.array(s0, dtype=float)))"
+    excel: "Lặp công thức MMULT trong 12 dòng (mỗi dòng 1 tháng); tổng nghỉ = tổng cột nghỉ"
+    variables:
+      - {symbol: "s0", meaning: "Vector đầu kỳ (A, B, C)", unit: "người"}
+      - {symbol: "P", meaning: "Ma trận chuyển hằng tháng 3x4", unit: "xác suất"}
+      - {symbol: "hire", meaning: "Người tuyển mỗi tháng vào A", unit: "người/tháng"}
+      - {symbol: "months", meaning: "Số tháng dự báo", unit: "tháng"}
+    when_to_use: "Dự báo 12 tháng: headcount cuối năm và tổng số nghỉ, rồi so với nhu cầu để quyết định tuyển (nhu cầu tuyển mới = nhu cầu - cung nội bộ còn lại)."
+    why_it_works: "Lặp bước Markov từng tháng; tổng nghỉ suy ra từ bảo toàn người: số đầu + số tuyển - số cuối."
+    assumptions: ["Như m06_markov_step"]
+    pitfalls: ["Kiểm tra hiệu chỉnh: tổng nghỉ mô hình (36,3) phải khớp thực tế (36) trước khi dùng dự báo"]
+    interpretation: "Cuối tháng 12: A = 27,4; B = 61,7; C = 63,0; tổng 152,1; nghỉ cả năm 36,3 (khớp thực tế 36). Cấu trúc: nhóm A co lại từ 30 xuống 27,4; C tăng từ 50 lên 63,0; nhóm C nghỉ 1%/tháng, A nghỉ 4%/tháng (gấp 4 lần) - nhất quán với turnover sớm cao. Đã kiểm tra lại bằng Python: khớp bản sửa tay của nguồn."
+    example:
+      inputs: {s0: [30, 70, 50], P: [[0.88, 0.08, 0.0, 0.04], [0.0, 0.955, 0.025, 0.02], [0.0, 0.0, 0.99, 0.01]], hire: 3.2, months: 12}
+      steps: ["Lặp 12 lần bước Markov với 3,2 người tuyển mỗi tháng", "Headcount cuối = 152,12", "Tổng nghỉ = 150 + 3,2 x 12 - 152,12 = 36,28"]
+      result: "(152.12, 36.28)"
+
+  - id: "m06_hiring_need"
+    name_vi: "Nhu cầu tuyển mới ròng (cung - cầu)"
+    name_en: "Net Hiring Need"
+    expression_latex: '\text{Nhu cau} = \dfrac{Rev_{next}}{RPE}, \quad \text{Tuyen them} = \text{Nhu cau} - \text{Cung noi bo}'
+    expression_python: "(revenue_next / rpe, revenue_next / rpe - supply_end)"
+    excel: "=DoanhThuKeHoach/RPE-CungNoiBo"
+    variables:
+      - {symbol: "revenue_next", meaning: "Doanh thu kế hoạch năm sau", unit: "triệu VNĐ"}
+      - {symbol: "rpe", meaning: "Doanh thu trên nhân viên (giữ năng suất)", unit: "triệu VNĐ/người"}
+      - {symbol: "supply_end", meaning: "Cung nội bộ cuối năm dự báo (từ Markov)", unit: "người"}
+    when_to_use: "Trước khi quyết định tuyển: nhu cầu từ kế hoạch doanh thu và cung từ Markov."
+    why_it_works: "Chỉ tuyển phần thiếu thật sự: nhu cầu - cung nội bộ còn lại."
+    assumptions: ["Giữ năng suất RPE không đổi", "Cung nội bộ là 152,1 nếu tuyển như hiện nay (3,2 người/tháng)"]
+    pitfalls: ["Tuyển theo cảm tính 'đang thiếu' thay vì cung - cầu", "Quên bù người nghỉ trong số tuyển (số tuyển gồm cả phần bù nghỉ ≈ 38-39 người và phần tăng quy mô)"]
+    interpretation: "Doanh thu +8%: 64.800 triệu / 397,35 = 163,1 người; cung 152,1 -> thiếu khoảng 11. Mô phỏng tăng tuyển từ 3,2 lên khoảng 4,3 người/tháng cho headcount cuối 163,0 và nghỉ 38,6: tuyển khoảng 52 người/năm thay vì 38. Phần lớn số tuyển là để bù người nghỉ; giảm nghỉ việc thì cần tuyển ít hơn."
+    example:
+      inputs: {revenue_next: 64800, rpe: 397.35, supply_end: 152.12}
+      steps: ["Nhu cầu = 64.800/397,35 = 163,08 người", "Cung nội bộ = 152,12", "Thiếu = 163,08 - 152,12 = 10,96"]
+      result: "(163.08, 10.96)"
+
+  - id: "m06_pay_gap_raw"
+    name_vi: "Pay gap thô"
+    name_en: "Raw (Unadjusted) Pay Gap"
+    expression_latex: '\text{Gap} = \dfrac{\bar{W}_{A} - \bar{W}_{B}}{\bar{W}_{A}} \times 100\%'
+    expression_python: "(mean(wa) - mean(wb)) / mean(wa) * 100"
+    excel: "=(AVERAGE(nhomA)-AVERAGE(nhomB))/AVERAGE(nhomA)"
+    variables:
+      - {symbol: "wa", meaning: "Danh sách lương nhóm A (ví dụ nam)", unit: "triệu VNĐ/tháng"}
+      - {symbol: "wb", meaning: "Danh sách lương nhóm B (ví dụ nữ)", unit: "triệu VNĐ/tháng"}
+    when_to_use: "Bước đầu phát hiện chênh lệch lương giữa nhóm; sau đó phải hiệu chỉnh theo chức danh/thâm niên/hiệu suất bằng hồi quy ln(lương)."
+    why_it_works: "Chênh lệch trung bình tổng thể là điểm xuất phát, nhưng chưa phân biệt vị trí nên chưa đủ kết luận bất công."
+    assumptions: ["Các nhóm cùng vị trí khi so sánh thô (ví dụ minh họa)"]
+    pitfalls: ["Kết luận bất công/không bất công từ gap thô", "Nhóm dưới 5 người lộ danh tính"]
+    interpretation: "8,57% là gap thô. Cần kiểm tra chênh do thâm niên/chức danh hay không; còn khoảng cách sau kiểm soát thì xem lại chính sách (nguyên tắc bình đẳng theo Bộ luật Lao động 2019 - cần đối chiếu văn bản hiện hành). Pay gap hiệu chỉnh ước lượng bằng hồi quy ln(lương) = a + b1 nhóm + b2 cấp bậc + b3 thâm niên + b4 hiệu suất."
+    example:
+      inputs: {wa: [22, 25, 28, 30], wb: [20, 22, 26, 28]}
+      steps: ["TB nam = 26,25; TB nữ = 24,0", "Gap = (26,25 - 24,0)/26,25 = 8,57%"]
+      result: "gap = 8.57%"
+
+  - id: "m06_compa_ratio"
+    name_vi: "Compa-ratio"
+    name_en: "Compa-ratio"
+    expression_latex: '\text{Compa} = \dfrac{\text{Luong thuc}}{\text{Trung diem khung luong}}'
+    expression_python: "actual / midpoint"
+    excel: "=LuongThuc/TrungDiem"
+    variables:
+      - {symbol: "actual", meaning: "Lương thực của nhân viên", unit: "triệu VNĐ/tháng"}
+      - {symbol: "midpoint", meaning: "Trung điểm khung lương của chức danh", unit: "triệu VNĐ/tháng"}
+    when_to_use: "Đánh giá vị trí lương thực so với khung lương; thấp hơn 0,9 hoặc cao hơn 1,1 cần xem xét."
+    why_it_works: "Chuẩn hóa lương về khung của vị trí để so sánh công bằng giữa các chức danh."
+    assumptions: ["Có khung lương/trung điểm cho từng chức danh"]
+    pitfalls: ["Dùng khi chưa có khung lương rõ ràng"]
+    interpretation: "Nguồn không cho ví dụ số; ví dụ dưới đây là số tự đặt minh họa (19/20 = 0,95, nằm trong khoảng 0,9-1,1)."
+    example:
+      inputs: {actual: 19, midpoint: 20}
+      steps: ["19/20 = 0,95 (số tự đặt minh họa)"]
+      result: "compa = 0.95"
+
+  - id: "m06_retention_roi"
+    name_vi: "ROI chương trình giữ chân"
+    name_en: "Retention Program ROI"
+    expression_latex: 'ROI = \dfrac{\text{Loi ich} - \text{Chi phi}}{\text{Chi phi}}, \quad \text{Loi ich} = \Delta L \times C_{leaver}'
+    expression_python: "(avoided*cost_per_leaver - program_cost) / program_cost * 100"
+    excel: "=(SoNguoiGiu*ChiPhiNghi-ChiPhiCT)/ChiPhiCT"
+    variables:
+      - {symbol: "avoided", meaning: "Số người nghỉ giảm được nhờ chương trình (Delta L)", unit: "người"}
+      - {symbol: "cost_per_leaver", meaning: "Chi phí nghỉ việc mỗi người", unit: "triệu VNĐ/người"}
+      - {symbol: "program_cost", meaning: "Chi phí chương trình giữ chân", unit: "triệu VNĐ/năm"}
+    when_to_use: "Cấp 4 (khuyến nghị): đánh giá chương trình giữ chân có đáng tiền không trước khi nhân rộng."
+    why_it_works: "Lợi ích = số người giữ lại nhân với chi phí nghỉ việc tránh được; so với chi phí chương trình cho ROI mà CFO hiểu."
+    assumptions: ["Mục tiêu giảm 9 người (Sales 18 -> 12, Ops 10 -> 8, Support 6 -> 5) là giả định", "Quy mọi người về cùng chi phí bình quân 50,5 triệu"]
+    pitfalls: ["Cho rằng mọi giảm nghỉ là do chương trình (có thể do thị trường) - phải có nhóm đối chiếu", "Triển khai đồng loạt, không pilot"]
+    interpretation: "ROI 89,4% với 240 triệu chi phí: lợi ích 454,5, lợi ích ròng 214,5 triệu. Nghỉ còn 27 -> turnover 27/151 = 17,9%."
+    example:
+      inputs: {avoided: 9, cost_per_leaver: 50.5, program_cost: 240}
+      steps: ["Lợi ích = 9 x 50,5 = 454,5 triệu", "Lợi ích ròng = 454,5 - 240 = 214,5 triệu", "ROI = 214,5/240 = 89,4%"]
+      result: "ROI = 89.38%"
+
+  - id: "m06_retention_breakeven"
+    name_vi: "Điểm hòa vốn chương trình giữ chân"
+    name_en: "Retention Program Break-even"
+    expression_latex: 'N_{hv} = \dfrac{\text{Chi phi chuong trinh}}{C_{leaver}}'
+    expression_python: "program_cost / cost_per_leaver"
+    excel: "=ChiPhiCT/ChiPhiNghi"
+    variables:
+      - {symbol: "program_cost", meaning: "Chi phí chương trình", unit: "triệu VNĐ/năm"}
+      - {symbol: "cost_per_leaver", meaning: "Chi phí nghỉ việc mỗi người", unit: "triệu VNĐ/người"}
+    when_to_use: "Phân tích độ nhạy: cần giữ ít nhất bao nhiêu người để không lỗ."
+    why_it_works: "Hòa vốn khi lợi ích bằng chi phí: số người giữ x chi phí mỗi người = chi phí chương trình."
+    assumptions: ["Chi phí nghỉ việc mỗi người cố định"]
+    pitfalls: ["Làm tròn xuống (4,75 phải làm tròn lên 5)"]
+    interpretation: "4,75 nghĩa là cần giữ ít nhất 5 người. Giữ 6 người: lợi ích 303 triệu, ROI 26,3%; giữ 9 người: ROI 89,4%. Ngưỡng hòa vốn thấp hơn mục tiêu gần một nửa nên rủi ro không cao."
+    example:
+      inputs: {program_cost: 240, cost_per_leaver: 50.5}
+      steps: ["240/50,5 = 4,75 -> cần giữ ít nhất 5 người"]
+      result: "break-even = 4.75 người"
+
+  - id: "m06_retention_payback"
+    name_vi: "Thời gian hoàn vốn chương trình giữ chân"
+    name_en: "Retention Program Payback (months)"
+    expression_latex: '\text{Payback} = \dfrac{\text{Chi phi}}{\text{Loi ich}/12}'
+    expression_python: "program_cost / (benefit / 12)"
+    excel: "=ChiPhiCT/(LoiIch/12)"
+    variables:
+      - {symbol: "program_cost", meaning: "Chi phí chương trình", unit: "triệu VNĐ"}
+      - {symbol: "benefit", meaning: "Lợi ích hằng năm", unit: "triệu VNĐ/năm"}
+    when_to_use: "Báo cáo CEO: thời gian hoàn vốn của đề xuất."
+    why_it_works: "Chia chi phí cho lợi ích bình quân mỗi tháng."
+    assumptions: ["Lợi ích đều theo tháng"]
+    pitfalls: ["Bỏ qua thời gian trễ thấy hiệu quả (3-6 tháng pilot)"]
+    interpretation: "Hoàn vốn 6,3 tháng."
+    example:
+      inputs: {program_cost: 240, benefit: 454.5}
+      steps: ["454,5/12 = 37,875 triệu/tháng", "240/37,875 = 6,34 tháng"]
+      result: "payback = 6.34 tháng"
+
+  - id: "m06_adverse_impact_ratio"
+    name_vi: "Tỷ lệ tác động bất lợi (quy tắc 80%)"
+    name_en: "Adverse Impact Ratio (four-fifths rule)"
+    expression_latex: '\text{AIR} = \dfrac{\text{Ty le duoc chon nhom yeu the}}{\text{Ty le duoc chon nhom cao nhat}}'
+    expression_python: "(f_hired / f_apps) / (m_hired / m_apps)"
+    excel: "=(TuyenNu/HoSoNu)/(TuyenNam/HoSoNam)"
+    variables:
+      - {symbol: "f_hired", meaning: "Số nữ được tuyển trong lịch sử", unit: "người"}
+      - {symbol: "f_apps", meaning: "Số hồ sơ nữ", unit: "hồ sơ"}
+      - {symbol: "m_hired", meaning: "Số nam được tuyển trong lịch sử", unit: "người"}
+      - {symbol: "m_apps", meaning: "Số hồ sơ nam", unit: "hồ sơ"}
+    when_to_use: "Kiểm tra công bằng (fairness audit) của dữ liệu huấn luyện hoặc kết quả công cụ sàng lọc CV theo giới/tuổi/vùng."
+    why_it_works: "Mô hình học từ nhãn 'đã được tuyển' sẽ học lại chênh lệch lịch sử; so tỷ lệ chọn giữa các nhóm cho biết thiên kiến."
+    assumptions: ["Ngưỡng 0,8 là rule of thumb trong tuyển dụng ở Mỹ, chỉ là tham chiếu quốc tế, KHÔNG phải quy định của Việt Nam"]
+    pitfalls: ["Chỉ xóa biến giới tính là chưa đủ - biến thay thế (tên trường, từ khóa, sở thích) có thể rò rỉ thông tin giới", "Áp ngưỡng 80% như quy định pháp luật Việt Nam"]
+    interpretation: "Giả định minh họa: nam 800/8.000 = 10,0%; nữ 100/2.000 = 5,0%; AIR = 0,50 (thấp hơn 0,8). Lọc 5.000 hồ sơ mới (50/50) theo xu hướng này: kỳ vọng chọn nam 250, nữ 125 - thiên kiến quá khứ được nhân rộng tự động. Đây không phải số liệu của Amazon."
+    example:
+      inputs: {f_hired: 100, f_apps: 2000, m_hired: 800, m_apps: 8000}
+      steps: ["Nam: 800/8.000 = 10,0%", "Nữ: 100/2.000 = 5,0%", "AIR = 5,0/10,0 = 0,50"]
+      result: "AIR = 0.5"
+
+  - id: "m06_attrition_savings_cohort"
+    name_vi: "Tiết kiệm khi giảm turnover của một nhóm"
+    name_en: "Savings from Reduced Group Turnover"
+    expression_latex: '\text{Tiet kiem} = N \times (r_{truoc} - r_{sau}) \times C_{thay\_the}'
+    expression_python: "n * (r_before - r_after) * cost_replace"
+    excel: "=N*(TyLeTruoc-TyLeSau)*ChiPhiThayThe"
+    variables:
+      - {symbol: "n", meaning: "Số nhân viên của nhóm", unit: "người"}
+      - {symbol: "r_before", meaning: "Turnover trước", unit: "phần trăm (0.20 = 20%)"}
+      - {symbol: "r_after", meaning: "Turnover sau", unit: "phần trăm"}
+      - {symbol: "cost_replace", meaning: "Chi phí thay thế bình quân 1 người", unit: "triệu VNĐ"}
+    when_to_use: "Ước lượng ý nghĩa kinh doanh của can thiệp chất lượng quản lý (kiểu Project Oxygen) hoặc bài tập tính tiết kiệm khi giảm turnover."
+    why_it_works: "Số người nghỉ giảm nhân chi phí thay thế bình quân."
+    assumptions: ["Số liệu giả định minh họa (1.000 nhân viên, chi phí thay thế 100 triệu) - không phải số của Google"]
+    pitfalls: ["Bỏ qua giá trị năng suất/đổi mới (chỉ là cận dưới)"]
+    interpretation: "Nhóm 200 người, giảm turnover từ 20% xuống 14%: nghỉ 40 -> 28, giảm 12 người, tiết kiệm 1.200 triệu/năm (minh họa), chưa tính giá trị năng suất/đổi mới."
+    example:
+      inputs: {n: 200, r_before: 0.20, r_after: 0.14, cost_replace: 100}
+      steps: ["Nghỉ trước 200 x 20% = 40; sau 200 x 14% = 28; giảm 12 người", "Tiết kiệm = 12 x 100 = 1.200 triệu/năm"]
+      result: "savings = 1200 triệu"
+
+frameworks:
+  - id: "m06_maturity_model"
+    name_vi: "Bốn cấp độ phân tích nhân sự"
+    name_en: "HR Analytics Maturity Model"
+    origin: "Khung 4 cấp (mô tả - chẩn đoán - dự báo - khuyến nghị) phổ biến trong phân tích dữ liệu kinh doanh, do nhiều tài liệu và các hãng nghiên cứu như Gartner phổ biến."
+    components: ["1 Descriptive: Chuyện gì đã xảy ra? (đếm, tỷ lệ, dashboard)", "2 Diagnostic: Vì sao, nhóm nào? (drill-down, tương quan, so sánh nhóm)", "3 Predictive: Ai/khi nào nghỉ, cần bao nhiêu người? (logistic, cây, survival, Markov)", "4 Prescriptive: Nên làm gì, đáng tiền không? (mô phỏng, A/B test, ROI)"]
+    when_to_use: "Xác định doanh nghiệp đang ở cấp nào và bước hợp lý tiếp theo; tránh nhảy vào AI khi dữ liệu chưa sạch."
+    how_to_apply: ["Đánh giá chất lượng dữ liệu và từ điển chỉ số", "Làm vững cấp 1 (1 kỳ dữ liệu sạch)", "Lên cấp 2 khi có thêm biến mô tả (phòng ban, quản lý, thâm niên)", "Chỉ lên cấp 3 khi có nhiều kỳ, lịch sử đủ dài, nhãn đã nghỉ/chưa nghỉ", "Cấp 4 khi có chi phí can thiệp và kết quả đã đo"]
+    how_to_read_results: "Giá trị kinh doanh tăng theo cấp nhưng độ khó/yêu cầu dữ liệu cũng tăng; 80% giá trị SME nằm ở cấp 1-2."
+    pitfalls: ["Nhảy cóc lên cấp 3-4 khi dữ liệu còn rải rác"]
+    example: "An Phát Retail: cấp 1 (turnover 23,8%), cấp 2 (Sales 32,7%), cấp 3 (Markov, logistic), cấp 4 (ROI giữ chân 89,4%)."
+  - id: "m06_hr_data_model"
+    name_vi: "Mô hình dữ liệu nhân sự và chất lượng dữ liệu"
+    name_en: "HR Data Model and Data Quality"
+    origin: "Thực hành quản trị dữ liệu (Single Source of Truth, metric dictionary) áp dụng cho HRIS."
+    components: ["Bảng EMPLOYEE, EMPLOYMENT, ORG_UNIT, EVENT_LOG, COMPENSATION, PERFORMANCE, ATTENDANCE, SURVEY", "Khóa chung emp_id (không chứa CCCD)", "6 tiêu chí chất lượng: đầy đủ, chính xác, nhất quán, kịp thời, duy nhất, hợp lệ", "Từ điển chỉ số: Headcount, Nghỉ việc, Nghỉ tự nguyện, Nghỉ không tự nguyện"]
+    when_to_use: "Trước mọi báo cáo/mô hình: thống nhất định nghĩa và làm sạch dữ liệu."
+    how_to_apply: ["Lập bảng nhân sự gốc với mã duy nhất trọn đời", "Viết từ điển chỉ số 1 trang và được HR, Kế toán, Giám đốc đồng ý", "Chuẩn hóa danh mục bằng drop-down; bắt buộc nhập ngày nghỉ khi làm thủ tục thôi việc", "Đối chiếu lương với bảng lương hàng tháng", "Cài quy tắc kiểm tra tự động (ngày ra lớn hơn ngày vào)", "Cập nhật theo tháng"]
+    how_to_read_results: "Hai báo cáo lệch nhau thường do lệch định nghĩa (ví dụ có tính CTV), không phải do dữ liệu sai."
+    pitfalls: ["Cuối năm mới nhập một lần", "Người cũ quay lại bị tạo mã mới"]
+    example: "An Phát Retail: HR và Kế toán lệch 4 người vì Kế toán tính 4 CTV thời vụ; thống nhất Headcount = người có HĐLĐ hiệu lực."
+  - id: "m06_correlation_causation_ladder"
+    name_vi: "Thang bằng chứng nhân quả và thiết kế pilot"
+    name_en: "Evidence Ladder and Pilot Design"
+    origin: "Nguyên tắc suy luận nhân quả trong phân tích dữ liệu; thí nghiệm có nhóm đối chiếu (A/B test)."
+    components: ["Thấp: quan sát tương quan đơn giản", "Trung bình: hồi quy có kiểm soát biến nhiễu", "Cao: thí nghiệm có nhóm đối chiếu (A/B test, pilot)"]
+    when_to_use: "Trước khi nhân rộng chương trình giữ chân/đào tạo tốn kém."
+    how_to_apply: ["Chia đơn vị tương đương thành nhóm thử nghiệm và nhóm đối chiếu (ví dụ 4 cửa hàng thử nghiệm + 4 đối chiếu về doanh số/khu vực)", "Chạy 3-6 tháng", "So turnover hai nhóm", "Nhân rộng nếu nhóm thử nghiệm giảm rõ hơn", "Nếu nghỉ việc giảm cả ở nhóm đối chiếu, nguyên nhân có thể do thị trường"]
+    how_to_read_results: "Chỉ thí nghiệm có đối chứng mới gần nhất với nhân quả."
+    pitfalls: ["Áp dụng đồng loạt rồi gán công cho chương trình"]
+    example: "Pilot giữ chân Sales tại 4 cửa hàng, 4 cửa hàng đối chiếu trong 6 tháng."
+  - id: "m06_turnover_diagnosis"
+    name_vi: "Chẩn đoán nghỉ việc theo nhóm (drill-down)"
+    name_en: "Turnover Drill-down Diagnosis"
+    origin: "Thực hành phân tích mô tả/chẩn đoán trong HR metrics."
+    components: ["Tách tự nguyện/không tự nguyện", "Theo phòng ban/chi nhánh/quản lý trực tiếp/thâm niên", "Turnover sớm 90 ngày", "Nghỉ nhóm hiệu suất cao", "Phỏng vấn nghỉ việc (exit interview)", "Quy ra tiền theo nhóm"]
+    when_to_use: "Khi turnover tổng cao và cần biết nhóm nào, vì sao."
+    how_to_apply: ["Tính turnover từng nhóm cùng quy ước mẫu số", "Tính chỉ số nhóm so với trung bình", "Tính tỷ trọng số người nghỉ và chi phí theo nhóm", "Đọc lý do exit interview", "Chọn nhóm ưu tiên theo nguyên tắc Pareto"]
+    how_to_read_results: "Nhóm chiếm tỷ trọng số nghỉ lớn hơn tỷ trọng nhân sự là điểm nóng (Sales 36,7% nhân sự nhưng 50,0% số nghỉ); Sales + Ops = 77,8% số nghỉ và chi phí."
+    pitfalls: ["Chỉ nhìn tỷ lệ gộp", "Báo cáo nhóm dưới 5 người"]
+    example: "An Phát: Sales 18/55 = 32,7% (1,36 lần mức chung); lý do: thu nhập không ổn định, ít huấn luyện 3 tháng đầu, quản lý cửa hàng gây áp lực."
+  - id: "m06_predictive_methods"
+    name_vi: "Các phương pháp dự báo nghỉ việc"
+    name_en: "Predictive Attrition Methods"
+    origin: "Thống kê/học máy: hồi quy logistic, cây quyết định/random forest, survival (Kaplan-Meier, Cox)."
+    components: ["Logistic regression: dễ giải thích, ra odds ratio; giả định tuyến tính trong log-odds", "Decision tree/Random forest: trực quan, bắt được tương tác; cây sâu dễ overfit, rừng khó giải thích", "Survival analysis: xử lý dữ liệu bị kiểm duyệt, cần dữ liệu thời điểm"]
+    when_to_use: "Cấp 3, khi dữ liệu nhiều kỳ, sạch, đủ lịch sử và nhãn."
+    how_to_apply: ["Xác định biến mục tiêu (nghỉ trong 12 tháng)", "Chọn đặc trưng đã kiểm tra thiên kiến", "Chia train/test", "Đánh giá bằng Precision/Recall/AUC, không chỉ accuracy", "Dùng kết quả để giữ chân chủ động, người quyết định cuối"]
+    how_to_read_results: "Ví dụ cây (minh họa): nghỉ 24% toàn bộ; thâm niên dưới 12 tháng 38% (lương dưới trung vị nhóm 52%, không 28%); thâm niên từ 12 tháng 17% (quản lý trực tiếp điểm gắn kết dưới 3,0 là 30%, không 10%)."
+    pitfalls: ["Chạy khi dữ liệu ít/bẩn", "Dùng điểm nguy cơ để xử lý nhân viên"]
+    example: "Logistic: hài lòng thấp + 2 năm chưa thăng tiến cho xác suất nghỉ 45,0% so với nền 10,0%."
+  - id: "m06_markov_workforce_planning"
+    name_vi: "Lập kế hoạch cung - cầu nhân lực bằng Markov"
+    name_en: "Workforce Planning with Markov Chain"
+    origin: "Andrey Markov (nhà toán học Nga, đầu thế kỷ 20) - trạng thái ngày mai chỉ phụ thuộc trạng thái hôm nay."
+    components: ["Các trạng thái (nhóm thâm niên/cấp bậc) và trạng thái hấp thụ Nghỉ", "Ma trận xác suất chuyển P (mỗi hàng cộng bằng 1)", "Vector đầu kỳ s_t và vector tuyển mới h", "Dự báo cầu: từ kế hoạch doanh thu/số chi nhánh/tỷ lệ người trên doanh thu (1 nhân viên trên 400 triệu doanh thu là ví dụ)"]
+    when_to_use: "Quyết định tuyển bao nhiêu năm tới; đánh giá cấu trúc thâm niên."
+    how_to_apply: ["Ước lượng P_ij từ dữ liệu 24 tháng", "Chạy mô phỏng 12 tháng", "Kiểm tra hiệu chỉnh: tổng nghỉ mô hình so với thực tế", "Tính cầu từ kế hoạch doanh thu và RPE", "Tuyển = cầu - cung nội bộ", "Cập nhật P thường xuyên"]
+    how_to_read_results: "Phần lớn nhu cầu tuyển là để bù người nghỉ chứ không phải tăng quy mô; rủi ro dồn ở nhóm thâm niên dưới 12 tháng."
+    pitfalls: ["Giả định xác suất không đổi theo mùa vụ/kinh tế", "Không nhớ lịch sử"]
+    example: "An Phát: 150 -> 152,1 người sau 12 tháng với 3,2 tuyển/tháng; cần 163 người nên tăng tuyển lên khoảng 4,3 người/tháng (khoảng 52 người/năm)."
+  - id: "m06_risk_prioritization"
+    name_vi: "Xếp hạng nhóm rủi ro nghỉ việc"
+    name_en: "Attrition Risk Prioritization"
+    origin: "Chấm điểm đa tiêu chí kết hợp nguyên tắc Pareto/ABC."
+    components: ["Turnover của nhóm (trọng số 50%)", "Tỷ lệ turnover sớm (30%)", "Điểm eNPS nhóm đảo chiều (20%)", "Trọng số là giả định"]
+    when_to_use: "Phân bổ nguồn lực giữ chân có hạn."
+    how_to_apply: ["Tính 3 yếu tố cho từng nhóm", "Chuẩn hóa và nhân trọng số", "Xếp hạng", "Dồn nguồn lực vào nhóm hạng cao (Pareto)"]
+    how_to_read_results: "Hạng 1 Sales (32,7%, 909 triệu); hạng 2 Ops (20,0%, 505); hạng 3 Support (20,0%, 303); hạng 4 Back-office (13,3%, 101)."
+    pitfalls: ["Trọng số tùy tiện không kiểm chứng", "Dùng danh sách rủi ro cá nhân để kỷ luật thay vì trò chuyện giữ chân"]
+    example: "HR lập danh sách 10 nhân viên Sales hài lòng thấp và 2 năm chưa thăng tiến để quản lý trực tiếp trò chuyện."
+  - id: "m06_retention_program_roi"
+    name_vi: "Đánh giá chương trình giữ chân (ROI + hòa vốn + pilot)"
+    name_en: "Retention Program Evaluation"
+    origin: "Phân tích chi phí - lợi ích chương trình nhân sự."
+    components: ["Chi phí chương trình (thưởng giữ chân, mentor/buddy 90 ngày, khảo sát gắn kết, đào tạo quản lý)", "Lợi ích = số người giữ x chi phí nghỉ việc", "ROI, hòa vốn, hoàn vốn", "Phân tích độ nhạy", "Thiết kế pilot có nhóm đối chiếu"]
+    when_to_use: "Trình CEO phê duyệt ngân sách giữ chân."
+    how_to_apply: ["Liệt kê hạng mục và chi phí (66 + 60 + 24 + 90 = 240 triệu/năm)", "Đặt mục tiêu giảm nghỉ theo nhóm", "Tính lợi ích, ROI, hòa vốn", "Chạy độ nhạy (giữ 5, 6, 9 người)", "Pilot 6 tháng trước khi nhân rộng"]
+    how_to_read_results: "ROI 89,4%, hoàn vốn 6,3 tháng, hòa vốn 5 người (thấp hơn mục tiêu gần một nửa)."
+    pitfalls: ["Gán mọi cải thiện cho chương trình", "Ước tính lợi ích bằng chi phí nghỉ việc bình quân khi vị trí khác nhau"]
+    example: "An Phát Retail: chi 240 triệu, lợi ích 454,5 triệu, ROI 89,4%."
+  - id: "m06_pay_equity_analysis"
+    name_vi: "Phân tích công bằng lương"
+    name_en: "Pay Equity Analysis"
+    origin: "Thực hành HR analytics và nguyên tắc bình đẳng/không phân biệt đối xử trong lao động."
+    components: ["Pay gap thô", "Pay gap hiệu chỉnh (hồi quy ln(lương))", "Compa-ratio"]
+    when_to_use: "Kiểm tra chênh lệch lương giữa nhóm (nam-nữ, chi nhánh) từ quy mô 100 người trở lên."
+    how_to_apply: ["Tính gap thô", "Hồi quy ln(lương) với biến nhóm, cấp bậc, thâm niên, hiệu suất", "Đọc hệ số nhóm như phần trăm chênh lệch còn lại", "Tính compa-ratio từng người", "Nếu còn chênh lệch sau kiểm soát thì xem lại chính sách"]
+    how_to_read_results: "Gap thô 8,57% chưa kết luận bất công; chỉ gap hiệu chỉnh còn lại mới cần giải thích."
+    pitfalls: ["Báo cáo nhóm dưới 5 người", "Kết luận từ gap thô"]
+    example: "Nam 22, 25, 28, 30; nữ 20, 22, 26, 28 triệu: gap thô 8,57%."
+  - id: "m06_ona"
+    name_vi: "Phân tích mạng lưới tổ chức (ONA)"
+    name_en: "Organizational Network Analysis"
+    origin: "Phân tích mạng xã hội áp dụng cho tổ chức; vẽ mạng phi hình thức."
+    components: ["Degree centrality", "Betweenness", "Silo", "Nguồn dữ liệu: khảo sát ('bạn hỏi ý kiến ai khi gặp vấn đề?') hoặc siêu dữ liệu giao tiếp (cực kỳ thận trọng về riêng tư)"]
+    when_to_use: "Tổ chức trên 300 người hoặc khi cần tìm cầu nối/điểm nghẽn phối hợp; SME chỉ cần khảo sát ẩn danh 3 câu."
+    how_to_apply: ["Khảo sát ẩn danh 3 câu", "Dựng mạng", "Tính centrality/betweenness", "Tìm silo", "Giữ chân người cầu nối"]
+    how_to_read_results: "Người có betweenness cao nghỉ thì hai nhóm bị tách."
+    pitfalls: ["Giám sát email/chat (rủi ro pháp lý và niềm tin)"]
+    example: "Khảo sát 3 câu thay cho giám sát email ở SME."
+  - id: "m06_data_ethics"
+    name_vi: "Bảy nguyên tắc đạo đức và pháp lý dữ liệu nhân sự"
+    name_en: "HR Data Ethics and Privacy Principles"
+    origin: "Nguyên tắc bảo vệ dữ liệu cá nhân (Luật BVDLCN 91/2025/QH15 và NĐ 356/2025/NĐ-CP, cần đối chiếu văn bản hiện hành) và nguyên tắc không phân biệt đối xử (Bộ luật Lao động 2019)."
+    components: ["Minh bạch và mục đích", "Đồng ý rõ ràng, rút lại được", "Tối thiểu hóa dữ liệu", "Ẩn danh/gộp nhóm (nhóm tối thiểu 5 người)", "Bảo mật, phân quyền, nhật ký truy cập", "Con người quyết định cuối với quyết định bất lợi", "Công bằng thuật toán (kiểm tra theo giới, tuổi, vùng)"]
+    when_to_use: "Trước khi thu thập dữ liệu, xây mô hình hoặc mua phần mềm chấm điểm CV/ dự đoán nghỉ việc."
+    how_to_apply: ["Thông báo mục đích và xin đồng ý", "Thu thập tối thiểu", "Phân quyền, lập quy chế dữ liệu nhân sự", "Lưu trữ có thời hạn", "Có quy trình đáp ứng yêu cầu xem/sửa/xóa của nhân viên", "Kiểm tra thiên kiến kết quả", "Tham vấn pháp chế/luật sư khi dùng dữ liệu nhạy cảm"]
+    how_to_read_results: "Dữ liệu sức khỏe/thai sản có thể là dữ liệu nhạy cảm, có thể cần đánh giá tác động và đăng ký/thông báo theo quy định; không dùng dữ liệu y tế để loại nhân viên."
+    pitfalls: ["Coi đạo đức dữ liệu là việc làm sau", "Dùng dữ liệu ngoài mục đích đã thông báo"]
+    example: "Công ty muốn dùng dữ liệu chấm công và tin nhắn nội bộ để dự đoán ai nghỉ và loại khỏi dự án: rủi ro về đồng ý, mục đích, minh bạch, tự thực hiện hóa lời tiên tri, thiên kiến; thay bằng khảo sát ẩn danh, báo cáo theo nhóm, có người quyết định."
+  - id: "m06_dashboard_storytelling"
+    name_vi: "Dashboard HR và kể chuyện bằng dữ liệu"
+    name_en: "HR Dashboard and Data Storytelling"
+    origin: "Thực hành trực quan hóa dữ liệu và kể chuyện bằng dữ liệu."
+    components: ["Cấu trúc: Bối cảnh -> Phát hiện -> Hệ quả bằng tiền -> Đề xuất -> Cần quyết định", "Dashboard 5 trang: Tổng quan, Nghỉ việc, Tuyển dụng, Chi phí, Công bằng và Gắn kết", "Biểu đồ: xu hướng = đường; so sánh nhóm = cột; cơ cấu = cột chồng", "Tiêu đề biểu đồ nêu kết luận"]
+    when_to_use: "Báo cáo cho CEO và trưởng bộ phận."
+    how_to_apply: ["Giám đốc xem 6-8 chỉ số, trưởng bộ phận xem chi tiết nhóm mình", "Mỗi số kèm kỳ trước, mục tiêu, màu xanh/vàng/đỏ", "Từ công ty xuống phòng, nhóm, cá nhân (cá nhân chỉ HR)", "Báo cáo 1 trang cho CEO"]
+    how_to_read_results: "Mỗi biểu đồ phải dẫn tới hành động ưu tiên."
+    pitfalls: ["Dashboard quá nhiều số", "Báo cáo nhóm dưới 5 người"]
+    example: "Mẫu dashboard: KPI headcount 152, turnover 23,8%, early-90d 31,6%, eNPS +5,3; turnover theo phòng Sales 32,7%, Ops 20,0%, Support 20,0%, Back-office 13,3%; chi phí nghỉ việc 1.818 triệu/năm."
+  - id: "m06_smb_roadmap"
+    name_vi: "Lộ trình HR Analytics theo quy mô SME"
+    name_en: "HR Analytics Roadmap by Company Size"
+    origin: "Khuyến nghị thực hành trong tài liệu nguồn."
+    components: ["Dưới 30 người: Excel/Sheets chuẩn, đếm headcount, nghỉ việc, lý do; không xây mô hình dự đoán", "30-100: dashboard 6-8 chỉ số tháng, nghỉ việc theo phòng/quản lý, eNPS 2 lần/năm (Sheets/Excel + Looker Studio)", "100-300: HRIS tập trung, chi phí nghỉ việc, pilot giữ chân, Markov, kiểm tra công bằng lương (HRIS + Power BI, Python/Excel nâng cao); không giám sát cá nhân chi tiết", "Trên 300: mô hình dự báo, ONA, A/B test thường xuyên, chuyên viên dữ liệu; không giao hoàn toàn cho thuật toán"]
+    when_to_use: "Chọn mức đầu tư và việc nên/không nên làm theo quy mô."
+    how_to_apply: ["Xác định quy mô", "Làm đúng việc của nấc đó", "Tránh các việc 'không nên làm'"]
+    how_to_read_results: "Quy mô lớn hơn mới đủ dữ liệu cho mô hình dự báo."
+    pitfalls: ["Xây mô hình dự đoán khi dưới 30 người (quá ít dữ liệu)"]
+    example: "An Phát Retail 150 người nằm ở nấc 100-300."
+
+procedures:
+  - id: "m06_proc_turnover_analysis"
+    name: "Phân tích nghỉ việc end-to-end (cấp 1-2)"
+    steps:
+      - "Chốt từ điển chỉ số (Headcount, Nghỉ việc, Tự nguyện, Không tự nguyện) và thống nhất giữa HR, Kế toán, Giám đốc"
+      - "Làm sạch dữ liệu theo 6 tiêu chí; đối chiếu số người giữa các file"
+      - "Tính headcount bình quân; tính turnover tổng, tự nguyện, không tự nguyện, turnover sớm 90 ngày, nghỉ nhóm hiệu suất cao"
+      - "Phân tách theo phòng/chi nhánh/quản lý/thâm niên; tính chỉ số nhóm so với trung bình và tỷ trọng số nghỉ"
+      - "Đọc exit interview để tìm lý do hàng đầu; ghi chú nếu mẫu số theo nhóm khác với tổng"
+      - "Quy chi phí nghỉ việc ra tiền (theo nhóm) và so với doanh thu, chi phí nhân sự"
+      - "Báo cáo theo cấu trúc Bối cảnh -> Phát hiện -> Hệ quả -> Đề xuất -> Quyết định"
+    outputs: "Bảng turnover theo nhóm, chi phí nghỉ việc, nhóm ưu tiên can thiệp."
+  - id: "m06_proc_turnover_cost"
+    name: "Ước tính chi phí nghỉ việc"
+    steps:
+      - "Chọn vị trí điển hình và lương tháng"
+      - "Thu thập chi phí tuyển, phỏng vấn (giờ x lương giờ), onboarding, hành chính từ thực tế"
+      - "Ước tính ramp = lương x số tháng làm quen x tỷ lệ năng suất thiếu; vacancy = lương x tháng trống x hệ số thiệt hại"
+      - "Cộng 6 thành phần, quy ra tháng lương, nhân với số người nghỉ"
+      - "So với doanh thu và chi phí nhân sự; ghi chú đây là ước tính cấp độ lớn, vị trí quản lý đắt hơn"
+    outputs: "Chi phí nghỉ việc mỗi người và tổng năm; tỷ trọng trên doanh thu."
+  - id: "m06_proc_workforce_forecast"
+    name: "Dự báo cung - cầu nhân lực bằng Markov"
+    steps:
+      - "Chia nhân viên theo trạng thái thâm niên/cấp bậc"
+      - "Ước lượng ma trận chuyển P từ dữ liệu lịch sử (ít nhất 24 tháng)"
+      - "Lấy vector đầu kỳ và kế hoạch tuyển; mô phỏng 12 tháng"
+      - "Kiểm tra hiệu chỉnh: tổng nghỉ mô hình so với thực tế"
+      - "Tính cầu = doanh thu kế hoạch / RPE; thiếu = cầu - cung nội bộ"
+      - "Tìm mức tuyển mỗi tháng để headcount cuối năm đạt cầu (bù người nghỉ + tăng quy mô)"
+    outputs: "Headcount cuối năm, tổng nghỉ dự kiến, số tuyển cần thiết."
+  - id: "m06_proc_retention_roi"
+    name: "Thiết kế và đánh giá chương trình giữ chân"
+    steps:
+      - "Xếp hạng nhóm rủi ro (Pareto) và chọn nhóm tập trung"
+      - "Thiết kế hạng mục và chi phí (thu nhập, mentor/buddy 90 ngày, khảo sát, đào tạo quản lý)"
+      - "Đặt mục tiêu giảm nghỉ theo nhóm; tính lợi ích = số người giữ x chi phí nghỉ việc"
+      - "Tính ROI, hòa vốn, hoàn vốn, độ nhạy"
+      - "Thiết kế pilot: nhóm thử nghiệm và nhóm đối chiếu 3-6 tháng"
+      - "Quyết định nhân rộng dựa trên chênh lệch thử nghiệm - đối chiếu"
+    outputs: "Bảng ROI, ngưỡng hòa vốn, kế hoạch pilot, quyết định phê duyệt."
+  - id: "m06_proc_ethics_audit"
+    name: "Rà soát đạo đức/pháp lý và thiên kiến trước khi dùng mô hình hoặc công cụ"
+    steps:
+      - "Xác định dữ liệu nào được thu thập, mục đích, ai được xem"
+      - "Thông báo và xin đồng ý (cần đối chiếu Luật BVDLCN 91/2025/QH15 và NĐ 356/2025/NĐ-CP hiện hành)"
+      - "Kiểm tra dữ liệu huấn luyện theo giới/tuổi/vùng; tính tỷ lệ chọn theo nhóm"
+      - "Hỏi nhà cung cấp: mô hình huấn luyện bằng dữ liệu nào, có báo cáo kiểm tra thiên kiến không, ai chịu trách nhiệm khi sai"
+      - "Chỉ dùng làm công cụ sắp xếp nếu không trả lời được; con người quyết định cuối cùng"
+      - "Báo cáo theo nhóm tối thiểu 5 người; tham vấn pháp chế nếu dữ liệu nhạy cảm"
+    outputs: "Quy chế dữ liệu nhân sự, kết luận có/không dùng công cụ."
+  - id: "m06_proc_dashboard"
+    name: "Xây dashboard và báo cáo 1 trang cho CEO"
+    steps:
+      - "Chọn 6-8 chỉ số (headcount/FTE, turnover tự nguyện, turnover 90 ngày, nghỉ nhóm hiệu suất cao, Time-to-Fill, RPE/HCF, eNPS, chi phí nghỉ việc)"
+      - "Thêm kỳ trước, mục tiêu, màu cảnh báo cho mỗi chỉ số"
+      - "Dựng 5 trang: Tổng quan, Nghỉ việc, Tuyển dụng, Chi phí, Công bằng và Gắn kết"
+      - "Đặt tiêu đề biểu đồ là kết luận; chỉ hiện nhóm từ 5 người"
+      - "Viết báo cáo 1 trang: Bối cảnh, Phát hiện, Hệ quả, Đề xuất, Kỳ vọng, Rủi ro, Cần quyết định"
+    outputs: "Dashboard Looker Studio/Power BI và báo cáo 1 trang."
+
+decision_rules:
+  - "Nếu hai báo cáo cho hai con số turnover khác nhau thì kiểm tra định nghĩa headcount/nghỉ việc (có tính CTV không, mẫu số đầu kỳ hay bình quân) trước khi kết luận dữ liệu sai."
+  - "Nếu chỉ có tỷ lệ gộp thì bắt buộc phân tách tự nguyện/không tự nguyện và theo nhóm (phòng, quản lý, thâm niên) trước khi đề xuất giải pháp."
+  - "Nếu turnover tự nguyện chiếm phần lớn thì ưu tiên giữ chân (quản lý, đãi ngộ); nếu không tự nguyện cao thì cải thiện tuyển chọn/kỷ luật."
+  - "Nếu turnover sớm 90 ngày trên 20% (ngưỡng tham khảo) thì rà soát JD, tuyển chọn và quy trình onboarding (buddy, kiểm tra tuần 2, 4, 8, 12) trước khi tăng lương."
+  - "Nếu bất kỳ người hiệu suất cao nào nghỉ thì cảnh báo ngay và ưu tiên giữ chân/phỏng vấn nghỉ việc."
+  - "Nếu chi phí nghỉ việc ước tính trên 2% doanh thu (ngưỡng tham khảo) thì đưa vào kế hoạch giữ chân có ROI; quy ra tiền để thuyết phục CEO."
+  - "Nếu một nhóm chiếm tỷ trọng số nghỉ lớn hơn tỷ trọng nhân sự thì đó là điểm nóng - dồn nguồn lực (Pareto) vào nhóm đó trước."
+  - "Nếu doanh nghiệp dưới 30 người thì chỉ đếm headcount, nghỉ việc, lý do và trò chuyện 1-1; không xây mô hình dự đoán vì quá ít dữ liệu."
+  - "Nếu cấp 1-2 chưa vững (dữ liệu bẩn, định nghĩa chưa thống nhất) thì KHÔNG chạy mô hình dự báo (cấp 3-4)."
+  - "Nếu muốn khẳng định chương trình giữ chân có hiệu quả thì pilot có nhóm đối chiếu 3-6 tháng; không áp dụng đồng loạt rồi gán công."
+  - "Nếu số người cần giữ để hòa vốn (chi phí chương trình / chi phí nghỉ việc mỗi người) thấp hơn mục tiêu gần một nửa thì rủi ro chấp nhận được; làm tròn lên số nguyên."
+  - "Nếu HCROI nhỏ hơn 1 thì chi phí nhân sự lớn hơn giá trị tạo ra (sau chi phí phi nhân sự) - xem lại cơ cấu nhân sự/năng suất."
+  - "Nếu eNPS dưới 0 thì cảnh báo (ngưỡng tham khảo); đọc theo nhóm từ 5 người trở lên, không chỉ con số tổng."
+  - "Nếu công cụ chấm điểm CV tự động không có báo cáo kiểm tra thiên kiến hoặc nhà cung cấp không trả lời được dữ liệu huấn luyện/trách nhiệm thì chỉ dùng để sắp xếp, không dùng để loại tự động; con người quyết định cuối."
+  - "Nếu dùng Bradford Factor hoặc điểm nguy cơ nghỉ thì chỉ dùng để trò chuyện hỗ trợ; không dùng để kỷ luật tự động (tránh bất công với người ốm/nghỉ theo quyền hợp pháp)."
+  - "Nếu gap lương thô khác 0 thì chưa kết luận bất công; hiệu chỉnh theo chức danh, thâm niên, hiệu suất, rồi mới xem lại chính sách."
+  - "Nếu nhóm báo cáo dưới 5 người thì gộp nhóm để không lộ danh tính."
+  - "Nếu nhu cầu tuyển lớn thì tách phần bù người nghỉ và phần tăng quy mô; giảm nghỉ việc thì cần tuyển ít hơn."
+
+benchmarks:
+  - {metric: "Chi phí nhân sự trên doanh thu (dịch vụ/bán lẻ/F&B)", value: "khoảng 20-50% doanh thu", context: "Ước tính tham khảo của nguồn, khác nhau theo ngành", confidence: "low"}
+  - {metric: "Chi phí thay thế một nhân viên", value: "khoảng nửa đến vài lần lương năm (cao hơn với quản lý/chuyên môn cao)", context: "Nguyên tắc tham khảo, cần kiểm chứng với dữ liệu của chính doanh nghiệp", confidence: "low"}
+  - {metric: "Turnover mức ngành", value: "F&B, bán lẻ, call center thường cao hơn nhiều so với hành chính văn phòng", context: "Mức ngành cần tham khảo khảo sát lương/nhân sự uy tín tại thời điểm hiện hành; nguồn không cho con số", confidence: "low"}
+  - {metric: "Turnover sớm 90 ngày", value: "Ngưỡng cảnh báo trên 20%; case An Phát 31,6%", context: "Ngưỡng giả định tham khảo, tùy ngành", confidence: "low"}
+  - {metric: "Chi phí nghỉ việc / doanh thu", value: "Cảnh báo khi trên 2%; case An Phát 3,0%", context: "Ngưỡng giả định tham khảo", confidence: "low"}
+  - {metric: "eNPS", value: "Cảnh báo khi dưới 0; gần 0 là bình thường; case +5,3", context: "Khảo sát 2 lần/năm, ngưỡng giả định tham khảo", confidence: "low"}
+  - {metric: "Time-to-Fill vị trí then chốt", value: "mục tiêu tham khảo không quá 45 ngày; ví dụ Sales 38 ngày", context: "Ngưỡng giả định tham khảo, tùy ngành", confidence: "low"}
+  - {metric: "Headcount lệch kế hoạch", value: "cảnh báo khi lệch trên 5%", context: "Ngưỡng giả định tham khảo", confidence: "low"}
+  - {metric: "Span of Control", value: "quá nhỏ (2-3) tốn chi phí tầng trung gian; quá lớn (trên 15) quản lý quá tải; An Phát 10,5", context: "Mức hợp lý phụ thuộc loại việc (lặp lại thì lớn hơn, sáng tạo thì nhỏ hơn)", confidence: "medium"}
+  - {metric: "Compa-ratio", value: "dưới 0,9 hoặc trên 1,1 cần xem xét", context: "Quy ước thực hành", confidence: "medium"}
+  - {metric: "Quy tắc 80% (tác động bất lợi)", value: "tỷ lệ chọn nhóm yếu thế / nhóm cao nhất dưới 0,8 là dấu hiệu tác động bất lợi", context: "Rule of thumb trong tuyển dụng ở Mỹ; chỉ tham chiếu quốc tế, không phải quy định Việt Nam", confidence: "medium"}
+  - {metric: "Số người tối thiểu để báo cáo nhóm", value: "từ 5 người", context: "Thực hành tốt để không lộ danh tính", confidence: "medium"}
+  - {metric: "Tần suất cập nhật dữ liệu", value: "hằng tháng", context: "Khuyến nghị của nguồn", confidence: "medium"}
+  - {metric: "Số chỉ số cho Giám đốc", value: "6-8 chỉ số", context: "Nguyên tắc dashboard; 8 chỉ số tối thiểu: headcount/FTE, turnover tự nguyện 12 tháng cuốn chiếu, turnover 90 ngày, nghỉ nhóm hiệu suất cao, Time-to-Fill, RPE/HCF, eNPS, chi phí nghỉ việc", confidence: "medium"}
+  - {metric: "An Phát Retail (SME giả định): turnover 23,8%, early 31,6%, chi phí nghỉ việc 50,5 triệu/người, HCROI 1,89", context: "Số tự thiết kế để minh họa, không phải số liệu của doanh nghiệp thật", confidence: "low"}
+  - {metric: "Luật BVDLCN 91/2025/QH15 và NĐ 356/2025/NĐ-CP (bảo vệ dữ liệu cá nhân), Bộ luật Lao động 2019, Luật BHXH 2024", value: "căn cứ pháp lý tham khảo; Luật BVDLCN 91/2025/QH15 và NĐ 356/2025/NĐ-CP", context: "Cần đối chiếu văn bản hiện hành, kể cả luật chuyên ngành bảo vệ dữ liệu cá nhân ban hành sau; không phải tư vấn pháp lý chính thức", confidence: "low"}
+  - {metric: "Chi phí phần mềm HR/HRIS", value: "Sheets/Looker Studio miễn phí; Power BI Desktop miễn phí, Pro tính theo user/tháng; Base HRM, MISA AMIS, 1Office, Fast HRM theo báo giá", context: "Giá tham khảo, cần liên hệ nhà cung cấp lấy báo giá hiện hành", confidence: "low"}
+
+pitfalls:
+  - "Định nghĩa chỉ số không thống nhất (có/không tính CTV, mẫu số khác nhau) dẫn tới tranh cãi con số; làm từ điển chỉ số 1 trang."
+  - "Chỉ báo cáo tỷ lệ gộp, che giấu nhóm có vấn đề; luôn phân tách theo nhóm và tự nguyện/không tự nguyện."
+  - "Nhầm tương quan thành nhân quả, đầu tư sai chương trình; dùng pilot có nhóm đối chiếu."
+  - "Chạy mô hình khi dữ liệu ít/bẩn cho kết quả vô nghĩa; làm sạch và mô tả trước."
+  - "Đánh giá mô hình bằng accuracy khi lớp lệch; dùng Precision/Recall/AUC trên dữ liệu chưa huấn luyện."
+  - "Dùng điểm nguy cơ hoặc Bradford Factor để xử lý/kỷ luật nhân viên: mất niềm tin, rủi ro pháp lý, tự thực hiện hóa lời tiên tri."
+  - "Thu thập quá nhiều dữ liệu cá nhân, rủi ro vi phạm bảo vệ dữ liệu; tối thiểu hóa và xin đồng ý rõ ràng."
+  - "Dashboard quá nhiều số, không ai đọc; giữ 6-8 chỉ số kèm hành động."
+  - "Bỏ qua chi phí nghỉ việc, xem nghỉ việc là bình thường; quy ra tiền."
+  - "Báo cáo số nhỏ (nhóm dưới 5 người) làm lộ danh tính; gộp nhóm."
+  - "Trộn mẫu số đầu kỳ và bình quân (24,0% vs 23,8%) mà không nói rõ; chọn một cách và dùng nhất quán."
+  - "Chỉ xóa biến giới tính khỏi mô hình là chưa đủ vì biến thay thế (tên trường, từ khóa, sở thích) rò rỉ thông tin; phải kiểm tra kết quả theo nhóm (fairness audit)."
+  - "Cost-per-hire thấp mà Quality of Hire thấp là lãng phí; đọc hai chỉ số cùng nhau."
+  - "Giả định Markov xác suất không đổi và không nhớ lịch sử nên chỉ là công cụ ước lượng; cần cập nhật P thường xuyên."
+
+sme_vn_guidance:
+  - "Lộ trình theo quy mô: dưới 30 người dùng Google Sheets (không xây mô hình dự đoán); 30-100 người dashboard 6-8 chỉ số tháng bằng Sheets/Excel + Looker Studio, eNPS 2 lần/năm; 100-300 người HRIS tập trung + Power BI, chi phí nghỉ việc, pilot giữ chân, Markov, kiểm tra công bằng lương; trên 300 người mô hình dự báo, ONA, A/B test, chuyên viên dữ liệu (Python/R)."
+  - "Công cụ HR/HRIS nội địa tham khảo: Base HRM (Base.vn), MISA AMIS Nhân sự, 1Office, Fast HRM - giá theo báo giá, cần liên hệ nhà cung cấp lấy báo giá hiện hành (chỉ mang tính tham khảo). Looker Studio và Google Sheets miễn phí; Power BI Desktop miễn phí, Pro tính theo user/tháng; Python (pandas, scikit-learn, lifelines) miễn phí; khảo sát bằng Google Forms/Typeform."
+  - "Phiên bản Project Oxygen thu nhỏ cho SME: khảo sát 8-10 câu về quản lý trực tiếp mỗi quý + so sánh turnover theo quản lý, không cần dữ liệu khổng lồ."
+  - "Bắt đầu bằng bảng Employee master một nguồn duy nhất (Google Sheets), cập nhật hằng tháng, mã nhân viên trọn đời, drop-down chuẩn; thống nhất HR - Kế toán - Giám đốc về từ điển chỉ số."
+  - "Luật BVDLCN 91/2025/QH15 và NĐ 356/2025/NĐ-CP (cần đối chiếu văn bản hiện hành): có thông báo/đồng ý khi thu thập; mục đích rõ (không dùng dữ liệu y tế để loại nhân viên); ẩn danh/gộp nhóm khi báo cáo; phân quyền truy cập; lưu trữ có thời hạn; có quy trình đáp ứng yêu cầu xem/sửa/xóa của nhân viên. Không phải tư vấn pháp lý chính thức - tham vấn luật sư/pháp chế."
+  - "Bộ luật Lao động 2019 (cần đối chiếu văn bản hiện hành): nguyên tắc không phân biệt đối xử trong tuyển dụng, tiền lương, điều kiện lao động; quy định chấm dứt hợp đồng lao động - khi dùng dữ liệu để quyết định nghỉ việc/kỷ luật phải đúng căn cứ pháp lý."
+  - "Luật Bảo hiểm xã hội 2024 (cần đối chiếu văn bản hiện hành, hiệu lực và chi tiết): ảnh hưởng chi phí nhân sự (tỷ lệ đóng) và dữ liệu nghỉ ốm/thai sản; không tự đưa tỷ lệ BHXH vào mô hình khi chưa đối chiếu văn bản hiện hành."
+  - "Khi mua phần mềm có tính năng chấm điểm CV tự động, hỏi nhà cung cấp: mô hình huấn luyện bằng dữ liệu nào, có báo cáo kiểm tra thiên kiến không, ai chịu trách nhiệm khi quyết định sai; không trả lời được thì chỉ dùng như công cụ sắp xếp."
+  - "Với SME bán lẻ/F&B turnover cao, ưu tiên nhóm Sales và nhân viên mới dưới 12 tháng; sửa quy trình 90 ngày đầu (buddy, kiểm tra tuần 2, 4, 8, 12) mục tiêu turnover sớm dưới 20%."
+  - "Quy tắc đồng ý/lưu trữ và nhóm báo cáo tối thiểu 5 người áp dụng ngay cả khi công ty chỉ có 30-50 người; với nhóm nhỏ thì gộp nhóm."
+  - "Mọi ngưỡng cảnh báo (20% turnover sớm, 2% doanh thu chi phí nghỉ việc, eNPS dưới 0, Time-to-Fill 45 ngày) là giả định tham khảo, tùy ngành; hiệu chỉnh theo dữ liệu của chính doanh nghiệp."
+
+case_lessons:
+  - name: "Google - Project Oxygen và Project Aristotle (dùng dữ liệu để hiểu quản lý giỏi và đội nhóm giỏi)"
+    type: "success"
+    setup: "Cuối thập niên 2000, Google có văn hóa kỹ sư là trung tâm, nhiều người cho rằng quản lý cấp trung không quan trọng. People Operations đặt câu hỏi khoa học: quản lý có tạo khác biệt không và quản lý giỏi làm gì? Project Oxygen (khoảng 2008): gộp khảo sát nhân viên, đánh giá hiệu suất, giữ chân; chia nhóm quản lý tốt nhất/kém nhất (tứ phân vị); so sánh mức gắn kết và nghỉ việc; phỏng vấn và mã hóa ghi chú; rút ra danh sách hành vi (ban đầu 8, sau 10); can thiệp bằng đào tạo/phản hồi và đo lại. Project Aristotle (khoảng 2012-2015): phân tích hàng trăm đội nhóm, thành phần thành viên không có liên hệ rõ rệt; an toàn tâm lý (psychological safety - khái niệm của Amy Edmondson, Harvard) nổi lên là yếu tố quan trọng nhất theo công bố của Google. Nội dung dựa trên thông tin Google công bố công khai (bài viết, phỏng vấn, tài liệu re:Work); chi tiết định lượng là ước tính/minh họa."
+    key_calculations:
+      - "Minh họa số học (giả định, không phải số của Google): 1.000 nhân viên, chi phí thay thế 100 triệu; nhóm 200 người của quản lý yếu giảm turnover 20% -> 14%"
+      - "Nghỉ trước 200 x 20% = 40; sau 200 x 14% = 28; giảm 12 người"
+      - "Tiết kiệm = 12 x 100 triệu = 1.200 triệu/năm (chưa tính năng suất/đổi mới)"
+    lesson: "(1) Bắt đầu bằng câu hỏi kinh doanh, không bắt đầu bằng công cụ. (2) Kết hợp định lượng (có khác biệt không) và định tính (khác ở đâu). (3) Đóng vòng lặp: phát hiện thành hành động (đào tạo, tiêu chí đánh giá quản lý) và đo lại. (4) Kiểm chứng giả định phổ biến trong tổ chức bằng dữ liệu. (5) SME chạy phiên bản thu nhỏ: khảo sát 8-10 câu mỗi quý về quản lý trực tiếp + turnover theo quản lý. Kỹ năng quản lý đo và huấn luyện được, không chỉ là tài năng bẩm sinh."
+    data_reliability: "unverified"
+  - name: "Công cụ tuyển dụng AI thiên kiến của Amazon (báo chí 2018, cần kiểm chứng)"
+    type: "failure"
+    setup: "Theo báo chí (đáng chú ý Reuters 2018, nguồn ẩn danh), từ khoảng 2014 một nhóm kỹ sư xây mô hình học máy chấm hồ sơ ứng viên (1-5 sao), huấn luyện bằng hồ sơ nộp trong khoảng 10 năm - phản ánh ai đã được tuyển trong quá khứ. Vì ngành công nghệ lịch sử nhiều nam, mô hình được cho là hạ điểm hồ sơ có từ như women's và hồ sơ tốt nghiệp từ một số trường nữ sinh; sửa từ khóa cụ thể nhưng không bảo đảm không tìm ra cách phân biệt khác; công cụ bị ngừng cho quyết định tuyển dụng. Chi tiết cần kiểm chứng trước khi trích dẫn chính thức."
+    key_calculations:
+      - "Phân tích số học minh họa (giả định, không phải số của Amazon): nam 800/8.000 = 10,0%; nữ 100/2.000 = 5,0%"
+      - "Tỷ lệ nữ/nam = 5,0/10,0 = 0,50, thấp hơn rule of thumb 0,8 (tham chiếu Mỹ, không phải quy định VN)"
+      - "Lọc 5.000 hồ sơ mới (2.500 nam, 2.500 nữ): kỳ vọng chọn nam 2.500 x 10% = 250; nữ 2.500 x 5% = 125 - thiên kiến quá khứ được nhân rộng"
+    lesson: "Dữ liệu quá khứ mang thiên kiến quá khứ; xóa biến giới tính chưa đủ vì biến thay thế rò rỉ; phải kiểm tra kết quả theo nhóm (fairness audit); con người quyết định cuối; minh bạch với ứng viên/nhân viên (Luật BVDLCN 91/2025/QH15 và NĐ 356/2025/NĐ-CP, cần đối chiếu); biết khi nào dừng. Với SME mua phần mềm chấm CV: hỏi nhà cung cấp về dữ liệu huấn luyện, báo cáo thiên kiến, trách nhiệm; không trả lời được thì chỉ dùng như công cụ sắp xếp."
+    data_reliability: "unverified"
+  - name: "An Phát Retail (150 nhân sự) - phân tích nghỉ việc, chi phí, dự báo Markov và ROI giữ chân"
+    type: "sme"
+    setup: "Chuỗi bán lẻ đồ gia dụng và điện máy tại TP.HCM, 8 cửa hàng, 150 nhân sự đầu năm, 152 cuối năm; doanh thu 60.000 triệu, tổng chi phí hoạt động 52.000 triệu, chi phí nhân sự 9.000 triệu. 4 nhóm: Sales 55, Ops 50, Support 30, Back-office 15. CEO thấy nhân viên ra vào liên tục nhưng chưa có số. Bước 1: làm sạch (HR và Kế toán lệch 4 CTV, thống nhất Headcount = người có HĐLĐ hiệu lực); sau làm sạch 36 người nghỉ (27 tự nguyện, 9 không tự nguyện), 38 người tuyển, 12 người nghỉ trong 90 ngày đầu. Toàn bộ số liệu giả định minh họa tự thiết kế."
+    key_calculations:
+      - "Headcount bình quân = (150 + 152)/2 = 151; turnover 36/151 = 23,8%; tự nguyện 27/151 = 17,9%; không tự nguyện 9/151 = 6,0%; early 12/38 = 31,6%"
+      - "RPE = 60.000/151 = 397,4 triệu; HCF = 9.000/60.000 = 15%; HCROI = 17.000/9.000 = 1,89; eNPS = 32,0 - 26,7 = +5,3"
+      - "Theo nhóm (mẫu số đầu kỳ): Sales 18/55 = 32,7% (909 triệu, 50% số nghỉ), Ops 10/50 = 20,0% (505), Support 6/30 = 20,0% (303), Back-office 2/15 = 13,3% (101); tổng 24,0% (khác 23,8% do mẫu số 150 vs 151); Sales gấp 1,36 lần mức chung"
+      - "Chi phí nghỉ việc/người = 6 + 3 + 8 + 22,5 + 9 + 2 = 50,5 triệu (3,37 tháng lương); tổng 36 x 50,5 = 1.818 triệu = 3,0% doanh thu = 20,2% chi phí nhân sự; 12 người nghỉ sớm = 606 triệu"
+      - "Markov 12 tháng: headcount cuối 152,1, tổng nghỉ 36,3 (khớp thực tế 36); cầu năm sau 64.800/397,35 = 163,1 người; cần tăng tuyển từ 3,2 lên khoảng 4,3 người/tháng (khoảng 52 người/năm thay vì 38)"
+      - "Logistic: Sales hài lòng thấp + 2 năm chưa thăng tiến nguy cơ 45,0% (gấp 4,5 lần nền 10,0%)"
+      - "Chương trình giữ chân: chi phí 66 + 60 + 24 + 90 = 240 triệu; giảm nghỉ 9 người (Sales -6, Ops -2, Support -1) nghỉ còn 27 (17,9%); lợi ích 9 x 50,5 = 454,5; ròng 214,5; ROI 89,4%; hoàn vốn 6,3 tháng; hòa vốn 240/50,5 = 4,75 tức 5 người; giữ 6 người ROI 26,3%"
+    lesson: "(a) Làm sạch định nghĩa trước. (b) Quy ra tiền để thuyết phục. (c) Tập trung nhóm tạo phần lớn chi phí (Sales + Ops = 77,8% số nghỉ và chi phí). (d) Thiết kế đánh giá (pilot 4 cửa hàng thử nghiệm và 4 đối chiếu 6 tháng) để không tự lừa mình. (e) Đạo đức dữ liệu không phải việc làm sau. Hành động: ngay (từ điển chỉ số, Employee master); 30 ngày (sửa onboarding 90 ngày, mục tiêu early dưới 20%); quý tới (pilot); quy chế dữ liệu, nhóm tối thiểu 5 người; báo cáo CEO theo Bối cảnh - Phát hiện - Hệ quả - Đề xuất - Quyết định. Phần lớn nhu cầu tuyển là để bù người nghỉ."
+    data_reliability: "illustrative"
+
+worked_examples:
+  - name: "An Phát Retail: các chỉ số mô tả cấp 1"
+    inputs: {h_begin: 150, h_end: 152, leavers: 36, voluntary: 27, involuntary: 9, hires: 38, left_90: 12, revenue: 60000, exp_total: 52000, pay_ben: 9000, promoters: 48, detractors: 40, respondents: 150}
+    steps:
+      - "Headcount bình quân = (150 + 152)/2 = 151"
+      - "Turnover = 36/151 = 23,84%; tự nguyện 27/151 = 17,88%; không tự nguyện 9/151 = 5,96%"
+      - "Early 90 ngày = 12/38 = 31,58%"
+      - "RPE = 60.000/151 = 397,35 triệu/người; HCF = 9.000/60.000 = 15%"
+      - "HCROI = (60.000 - (52.000 - 9.000))/9.000 = 17.000/9.000 = 1,89"
+      - "eNPS = 48/150 - 40/150 = 32,0% - 26,7% = +5,33"
+    result: "turnover 23,84% (tự nguyện 17,88%, không tự nguyện 5,96%); early 31,58%; RPE 397,35; HCF 15%; HCROI 1,89; eNPS +5,33"
+  - name: "An Phát Retail: chẩn đoán theo nhóm và chi phí nghỉ việc"
+    inputs: {groups: {Sales: [55, 18], Ops: [50, 10], Support: [30, 6], Back_office: [15, 2]}, cost_per_leaver: 50.5, mau_so: "headcount đầu kỳ 150"}
+    steps:
+      - "Turnover nhóm: Sales 18/55 = 32,7%; Ops 10/50 = 20,0%; Support 6/30 = 20,0%; Back-office 2/15 = 13,3%; tổng 36/150 = 24,0% (mẫu số đầu kỳ, khác 23,8% khi bình quân)"
+      - "Chi phí nghỉ việc: Sales 18 x 50,5 = 909; Ops 505; Support 303; Back-office 101; tổng 1.818 triệu"
+      - "Tỷ trọng số nghỉ: Sales 50,0%, Ops 27,8%, Support 16,7%, Back-office 5,6%"
+      - "Sales chiếm 55/150 = 36,7% nhân sự nhưng 50,0% số nghỉ; chỉ số 32,7/24,0 = 1,36"
+      - "Sales + Ops = 28/36 = 77,8% số nghỉ và (909 + 505)/1.818 = 77,8% chi phí"
+      - "1.818/60.000 = 3,0% doanh thu; 1.818/9.000 = 20,2% chi phí nhân sự; 12 x 50,5 = 606 triệu cho nghỉ sớm"
+    result: "Sales là nhóm ưu tiên; tổng chi phí nghỉ việc 1.818 triệu/năm (3,0% doanh thu)"
+  - name: "An Phát Retail: Markov tháng 1 và 12 tháng"
+    inputs: {s0: [30, 70, 50], P: "A: 0,88 / 0,08 / 0 / 0,04; B: 0 / 0,955 / 0,025 / 0,02; C: 0 / 0 / 0,99 / 0,01", hire: 3.2}
+    steps:
+      - "Tháng 1: A = 29,6; B = 69,25; C = 51,25; nghỉ 3,1; tổng 150,1"
+      - "Tháng 3: tổng 150,4; tháng 6: 150,8; tháng 9: 151,4; tháng 12: A 27,4, B 61,7, C 63,0, tổng 152,1"
+      - "Tổng nghỉ 12 tháng = 150 + 3,2 x 12 - 152,12 = 36,28 người (khớp thực tế 36)"
+      - "Cầu năm sau = 60.000 x 1,08 = 64.800; 64.800/397,35 = 163,1 người; thiếu 163,1 - 152,1 = 11,0"
+      - "Với 4,3 người/tháng: headcount cuối 163,0, nghỉ 38,6; tuyển khoảng 52 người/năm thay vì 38"
+      - "Lưu ý: nguồn viết chỉ +11 người ròng là so với kịch bản 152,1; so với đầu năm 150 thì tăng ròng 13 người (13 + 38,6 nghỉ = 51,6 tuyển)"
+    result: "Cuối năm 152,1 người, nghỉ 36,3; cần tuyển khoảng 52 người/năm cho nhu cầu 163 người"
+  - name: "An Phát Retail: ROI chương trình giữ chân và độ nhạy"
+    inputs: {program_cost: 240, avoided: 9, cost_per_leaver: 50.5}
+    steps:
+      - "Chi phí: 55 x 1,2 = 66 (thu nhập Sales) + 60 (mentor/buddy 90 ngày) + 24 (khảo sát) + 90 (đào tạo 8 quản lý) = 240 triệu"
+      - "Giảm nghỉ Sales 18 -> 12, Ops 10 -> 8, Support 6 -> 5 = 9 người; nghỉ còn 27; turnover 27/151 = 17,9%"
+      - "Lợi ích = 9 x 50,5 = 454,5; ròng = 214,5; ROI = 89,4%; hoàn vốn = 240/(454,5/12) = 6,3 tháng"
+      - "Hòa vốn: 240/50,5 = 4,75 -> 5 người; giữ 6 người: lợi ích 303, ROI = (303 - 240)/240 = 26,3%"
+      - "Thiết kế pilot: 4 cửa hàng thử nghiệm + 4 đối chiếu 6 tháng"
+    result: "ROI 89,4%, hoàn vốn 6,3 tháng, hòa vốn 5 người"
+  - name: "Bài 1: Quán cà phê - turnover"
+    inputs: {h_begin: 40, h_end: 44, leavers: 18, voluntary: 13, hires: 22, left_90: 7}
+    steps:
+      - "Headcount bình quân = (40 + 44)/2 = 42"
+      - "Turnover = 18/42 = 42,9%; tự nguyện 13/42 = 31,0%; không tự nguyện 5/42 = 11,9%"
+      - "Early = 7/22 = 31,8%"
+    result: "Turnover 42,9%; early 31,8% - mức cao, cần xem tuyển chọn và onboarding"
+  - name: "Bài 2: Chi phí nghỉ việc"
+    inputs: {salary: 12, c_hire: 4, c_interview: 2, c_onboard: 5, ramp_months: 2, ramp_gap: 0.4, vacant_months: 1, vacancy_loss: 0.5, c_admin: 1, leavers: 18}
+    steps:
+      - "Ramp = 12 x 2 x 0,4 = 9,6; vacancy = 12 x 1 x 0,5 = 6"
+      - "Tổng = 4 + 2 + 5 + 9,6 + 6 + 1 = 27,6 triệu (2,3 tháng lương)"
+      - "18 người = 18 x 27,6 = 496,8 triệu"
+    result: "27,6 triệu/người; 496,8 triệu cho 18 người"
+  - name: "Bài 3: Bradford Factor"
+    inputs: {X: {spells: 4, days: 12}, Y: {spells: 1, days: 12}}
+    steps:
+      - "X = 4^2 x 12 = 192"
+      - "Y = 1^2 x 12 = 12"
+      - "Dùng làm tín hiệu trò chuyện, không kỷ luật tự động"
+    result: "X = 192, Y = 12"
+  - name: "Bài 4: Hồi quy logistic"
+    inputs: {b0: -2.0, b1: 1.0, b2: 0.8}
+    steps:
+      - "(a) x1 = x2 = 0: z = -2, P = 1/(1 + e^2) = 11,9%"
+      - "(b) x1 = 1, x2 = 0: z = -1, P = 26,9%"
+      - "(c) x1 = x2 = 1: z = -0,2, P = 45,0%"
+      - "Odds Ratio: e^1 = 2,72 và e^0,8 = 2,23"
+    result: "11,9%; 26,9%; 45,0%; OR 2,72 và 2,23"
+  - name: "Bài 5: Markov hai trạng thái (Mới N, Cũ C)"
+    inputs: {N0: 20, C0: 80, hire: 2, "N->N": 0.90, "N->C": 0.06, "N->nghỉ": 0.04, "C->C": 0.99, "C->nghỉ": 0.01}
+    steps:
+      - "Tháng 1: N = 20 x 0,9 + 2 = 20,0; C = 20 x 0,06 + 80 x 0,99 = 1,2 + 79,2 = 80,4; nghỉ = 0,8 + 0,8 = 1,6"
+      - "Tháng 2: N = 20 x 0,9 + 2 = 20,0; C = 20 x 0,06 + 80,4 x 0,99 = 1,2 + 79,596 = 80,796; nghỉ = 0,8 + 0,804 = 1,604"
+    result: "T1: N = 20,0, C = 80,4, nghỉ 1,6; T2: N = 20,0, C = 80,796, nghỉ 1,604"
+  - name: "Bài 6 và 9: ROI giữ chân và mini case tổng hợp"
+    inputs: {program_cost: 150, cost_per_leaver: 40, retained: 6, company_80: {headcount: 80, turnover: 0.30, revenue: 24000, cost_per_leaver: 30, target_turnover: 0.22}}
+    steps:
+      - "Bài 6: hòa vốn 150/40 = 3,75 -> cần giữ ít nhất 4 người; giữ 6 người lợi ích 240, ROI = (240 - 150)/150 = 60%"
+      - "Bài 9: nghỉ = 80 x 30% = 24 người; (a) 24 x 30 = 720 triệu; (b) 720/24.000 = 3,0% doanh thu"
+      - "Bài 9 (c): turnover 22% -> 17,6 người nghỉ; tiết kiệm (24 - 17,6) x 30 = 192 triệu"
+    result: "Bài 6: hòa vốn 4 người, ROI 60%; Bài 9: 720 triệu, 3,0% doanh thu, tiết kiệm 192 triệu"
+  - name: "Bài 7: Pay gap thô"
+    inputs: {nam: [18, 20, 22], nu: [17, 19, 21]}
+    steps:
+      - "TB nam = 20, TB nữ = 19"
+      - "Gap = (20 - 19)/20 = 5,0%"
+      - "Bước tiếp: kiểm soát thâm niên/hiệu suất bằng hồi quy ln(lương)"
+    result: "Gap thô 5,0%; cần hiệu chỉnh trước khi kết luận"
+
+practice_questions:
+  - q: "Quán cà phê đầu năm 40 người, cuối năm 44 người. Trong năm 18 người nghỉ (13 tự nguyện), tuyển 22 người, trong đó 7 người nghỉ trong 90 ngày đầu. Tính headcount bình quân, turnover tổng/tự nguyện/không tự nguyện, turnover sớm và nhận xét."
+    a: "Bình quân 42; 18/42 = 42,9%; 13/42 = 31,0%; 5/42 = 11,9%; early 7/22 = 31,8%; mức cao, cần xem tuyển chọn/onboarding."
+  - q: "Nhân viên lương 12 triệu/tháng; chi phí tuyển 4 tr, phỏng vấn 2 tr, onboarding 5 tr; 2 tháng làm quen năng suất thấp hơn 40%; vị trí trống 1 tháng thiệt hại 50% lương; hành chính 1 tr. Tính chi phí mỗi người và tổng cho 18 người nghỉ."
+    a: "Ramp = 12 x 2 x 0,4 = 9,6; vacancy = 12 x 1 x 0,5 = 6; tổng = 4 + 2 + 5 + 9,6 + 6 + 1 = 27,6 tr (2,3 tháng lương); 18 người = 496,8 tr."
+  - q: "Nhân viên X nghỉ 12 ngày trong 4 đợt; Y nghỉ 12 ngày trong 1 đợt. Tính Bradford Factor và bàn luận cách dùng."
+    a: "X = 4^2 x 12 = 192; Y = 1^2 x 12 = 12. Dùng làm tín hiệu để trò chuyện hỗ trợ, không kỷ luật tự động (có thể có nghỉ ốm hợp pháp)."
+  - q: "z = -2,0 + 1,0 x1 + 0,8 x2 (x1: quản lý trực tiếp bị đánh giá thấp; x2: không tăng lương 2 năm). Tính xác suất nghỉ cho cả hai bằng 0; x1 = 1, x2 = 0; cả hai bằng 1; và Odds Ratio."
+    a: "(a) 1/(1 + e^2) = 11,9%; (b) z = -1, P = 26,9%; (c) z = -0,2, P = 45,0%; OR = e^1 = 2,72 và e^0,8 = 2,23."
+  - q: "Hai trạng thái Mới (N) và Cũ (C). Xác suất tháng: N ở lại 0,90, thành C 0,06, nghỉ 0,04; C ở lại 0,99, nghỉ 0,01. Đầu kỳ N = 20, C = 80, tuyển 2 người/tháng vào N. Tính N, C và số nghỉ sau 1 và 2 tháng."
+    a: "T1: N = 20 x 0,9 + 2 = 20,0; C = 20 x 0,06 + 80 x 0,99 = 80,4; nghỉ = 0,8 + 0,8 = 1,6. T2: N = 20,0; C = 1,2 + 79,596 = 80,796; nghỉ = 0,8 + 0,804 = 1,604."
+  - q: "Chi phí chương trình giữ chân 150 triệu; chi phí nghỉ việc 40 triệu/người. Cần giữ ít nhất bao nhiêu người để hòa vốn? Nếu giữ 6 người thì ROI bao nhiêu?"
+    a: "150/40 = 3,75, tức giữ ít nhất 4 người. 6 người: lợi ích 240; ROI = (240 - 150)/150 = 60%."
+  - q: "Nhóm nam lương 18, 20, 22 triệu; nhóm nữ 17, 19, 21 triệu (cùng chức danh). Tính pay gap thô và bàn luận bước tiếp theo."
+    a: "TB nam 20, nữ 19; gap = 1/20 = 5,0%. Cần kiểm soát thâm niên/hiệu suất bằng hồi quy ln(lương) để xem gap hiệu chỉnh."
+  - q: "Công ty muốn dùng dữ liệu chấm công và tin nhắn nội bộ để dự đoán ai sắp nghỉ và tự động loại họ khỏi dự án quan trọng. Phân tích rủi ro đạo đức/pháp lý và đề xuất cách khác."
+    a: "Rủi ro về đồng ý, mục đích, minh bạch (Luật BVDLCN 91/2025/QH15 và NĐ 356/2025/NĐ-CP, cần đối chiếu văn bản hiện hành); tự thực hiện hóa lời tiên tri; thiên kiến. Đề xuất: khảo sát ẩn danh, báo cáo theo nhóm, có người quyết định, dùng để hỗ trợ giữ chân."
+  - q: "Công ty 80 người có turnover 30%, doanh thu 24.000 triệu, chi phí nghỉ việc/người 30 triệu. (a) Chi phí nghỉ việc hằng năm? (b) Tỷ lệ so với doanh thu? (c) Nếu giảm turnover còn 22%, tiết kiệm bao nhiêu?"
+    a: "Nghỉ = 80 x 30% = 24 người; (a) 720 triệu; (b) 3,0%; (c) nghỉ 17,6 người, tiết kiệm (24 - 17,6) x 30 = 192 triệu."
+  - q: "FTE của quán có 6 nhân viên toàn thời gian (48 giờ/tuần) và 8 nhân viên part-time mỗi người 24 giờ/tuần là bao nhiêu? Vì sao dùng FTE thay vì headcount?"
+    a: "Tổng giờ = 6 x 48 + 8 x 24 = 480; FTE = 480/48 = 10,0 (headcount 14). Đếm đầu người sai khi có part-time nên cần quy đổi."
+  - q: "Cost-per-Hire: chi phí đăng tin/headhunt 180 triệu, thời gian phỏng vấn quy tiền 60 triệu, chi phí kiểm tra/giới thiệu 90 triệu, tuyển được 38 người. Tính và nêu cảnh báo."
+    a: "330/38 = 8,68 triệu/người; cost-per-hire thấp chưa chắc tốt nếu Quality of Hire thấp, cần đọc hai chỉ số cùng nhau."
+  - q: "Bảng 2x2: nhóm hài lòng thấp 18 nghỉ, 37 ở lại; nhóm hài lòng cao 18 nghỉ, 77 ở lại. Tính Odds Ratio và diễn giải."
+    a: "Odds thấp = 18/37 = 0,486; odds cao = 18/77 = 0,234; OR = 2,08; nhóm hài lòng thấp có odds nghỉ gấp khoảng 2,1 lần (chỉ là tương quan)."
+  - q: "Vì sao dữ liệu cho thấy nhân viên đi làm xa nghỉ nhiều hơn thì chưa kết luận khoảng cách gây nghỉ việc? Cách kiểm chứng?"
+    a: "Có thể do người xa là người mới, hoặc chi nhánh xa có quản lý kém (biến nhiễu). Kiểm chứng bằng hồi quy có kiểm soát hoặc pilot có nhóm đối chiếu."
+  - q: "Vì sao mô hình luôn đoán 'ở lại' có accuracy 80% mà vẫn vô dụng khi chỉ ~20% người nghỉ?"
+    a: "Lớp lệch: mô hình không bắt được người nghỉ nào. Cần Precision/Recall/AUC và kiểm tra trên dữ liệu test chưa dùng huấn luyện."
+
+checklist:
+  - "Có một bảng nhân sự gốc (single source of truth) với mã nhân viên duy nhất"
+  - "Từ điển chỉ số 1 trang đã được HR, Kế toán, Giám đốc đồng ý"
+  - "Kiểm tra 6 tiêu chí chất lượng dữ liệu (đầy đủ, chính xác, nhất quán, kịp thời, duy nhất, hợp lệ)"
+  - "Dữ liệu cập nhật theo tháng; có người chịu trách nhiệm"
+  - "Phân quyền truy cập; báo cáo cá nhân chỉ HR xem"
+  - "Bắt đầu từ câu hỏi kinh doanh, không từ công cụ"
+  - "Luôn tách turnover tự nguyện/không tự nguyện và theo nhóm"
+  - "Đo turnover 90 ngày đầu và nghỉ nhóm hiệu suất cao"
+  - "Quy chi phí nghỉ việc ra tiền"
+  - "Phân biệt tương quan với nhân quả; thử nghiệm có nhóm đối chiếu khi có thể"
+  - "Mô hình dự báo được kiểm tra trên dữ liệu chưa dùng huấn luyện; xem Precision/Recall, không chỉ Accuracy"
+  - "Dự báo cung-cầu nhân lực (Markov/kế hoạch doanh thu) trước khi quyết định tuyển"
+  - "Thông báo mục đích thu thập dữ liệu cho nhân viên; có sự đồng ý khi cần (Luật BVDLCN 91/2025/QH15 và NĐ 356/2025/NĐ-CP - đối chiếu văn bản hiện hành)"
+  - "Chỉ thu thập dữ liệu thật sự cần"
+  - "Báo cáo theo nhóm tối thiểu 5 người"
+  - "Kiểm tra thiên kiến kết quả theo giới, tuổi, vùng"
+  - "Quyết định bất lợi luôn có người xem xét; không tự động hóa hoàn toàn"
+  - "Tham vấn pháp chế/luật sư khi dùng dữ liệu nhạy cảm"
+  - "Dashboard 6-8 chỉ số, mỗi chỉ số có kỳ trước/mục tiêu/màu cảnh báo"
+  - "Tiêu đề biểu đồ nêu kết luận"
+  - "Báo cáo 1 trang theo cấu trúc Bối cảnh -> Phát hiện -> Hệ quả -> Đề xuất -> Quyết định"
+
+excel_google_sheets_templates:
+  - "Sheet Employee (cột): emp_id | họ tên (chỉ HR thấy) | phòng | chức danh | quản lý | ngày vào (F) | ngày ra (G) | loại nghỉ (TN/KTN/Còn làm) | lý do nghỉ | lương | điểm hiệu suất; cột I = ngày ra - ngày vào để tính nghỉ 90 ngày đầu"
+  - "Headcount cuối kỳ: =COUNTIFS(Employee!G:G,\"\",Employee!F:F,\"<=\"&B1) (B1 = ngày cuối kỳ, ngày ra để trống)"
+  - "Số người nghỉ trong kỳ: =COUNTIFS(Employee!G:G,\">=\"&B2,Employee!G:G,\"<=\"&B1) (B2 = ngày đầu kỳ)"
+  - "Turnover: =NghiTrongKy/AVERAGE(HeadcountDau,HeadcountCuoi)"
+  - "Thâm niên (tháng): =DATEDIF(F2,IF(G2=\"\",TODAY(),G2),\"m\")"
+  - "Nghỉ trong 90 ngày đầu: =COUNTIFS(Employee!G:G,\"<>\",Employee!I:I,\"<=90\") với cột I = ngày ra - ngày vào"
+  - "Chi phí nghỉ việc: =NghiTrongKy*ChiPhiTrenNguoi"
+  - "Odds Ratio bảng 2x2: =(A/B)/(C/D)"
+  - "Bradford Factor: =SoDot^2*TongNgay"
+  - "Template Python (pandas): turnover theo nhóm (lọc left, hc_begin, hc_end rồi groupby dept), Markov 12 tháng (ma trận P 3x4, vòng lặp s = s @ P[:, :3] + [hire, 0, 0]; kết quả khoảng 152,1 người, 36,3 người nghỉ), logistic regression (scikit-learn LogisticRegression với low_satisfaction, no_promo_2y, commute_gt20; np.exp(coef) là odds ratio)"
+  - "Dashboard Looker Studio/Power BI, 5 trang: 1 Tổng quan (KPI headcount, turnover, early-90d, eNPS, HCF); 2 Nghỉ việc (cột turnover theo phòng, đường xu hướng 12 tháng, lý do nghỉ cột ngang); 3 Tuyển dụng (phễu ứng viên -> phỏng vấn -> offer -> nhận việc, Time-to-Fill, Cost-per-Hire); 4 Chi phí (chi phí nghỉ việc lũy kế, RPE, HCF); 5 Công bằng và Gắn kết (pay gap theo nhóm, eNPS theo phòng chỉ nhóm từ 5 người)"
+  - "Mẫu báo cáo 1 trang cho CEO: Tiêu đề (kết luận có số) | 1 Bối cảnh | 2 Phát hiện | 3 Hệ quả bằng tiền | 4 Đề xuất | 5 Kỳ vọng | 6 Rủi ro | 7 Cần quyết định"

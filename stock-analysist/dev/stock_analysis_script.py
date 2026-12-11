@@ -44,6 +44,7 @@ import yfinance as yf
 from scipy.signal import argrelextrema
 import telegram_script  # Module phụ trợ gửi ảnh qua Telegram
 import auction_market_theory as amt  # Bộ công cụ TPO / Session Volume Profile / Daily VWAP (AMT)
+import technical_view as tv  # Phân tích cấu trúc có lập luận + kịch bản có điều kiện
 
 # Thiết lập thư mục gốc
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -872,8 +873,8 @@ def plot_advanced_chart(df_ind: pd.DataFrame, channel: dict, sr: dict, boxes: li
     # chiều ngang khiến ảnh xuất ra bị bbox_inches="tight" kéo rộng, làm vùng nến
     # trong ảnh cuối cùng bị thu nhỏ tương đối khi hiển thị trên web).
     fig, (ax1, ax3, ax_gap, ax_legend, ax_rec) = plt.subplots(
-        5, 1, figsize=(15, 12.6),
-        gridspec_kw={"height_ratios": [6.5, 2, 0.3, 1.0, 1.3]},
+        5, 1, figsize=(15, 14.2),
+        gridspec_kw={"height_ratios": [6.5, 2, 0.3, 1.0, 2.9]},
     )
     ax1.sharex(ax3)
     ax_gap.axis("off")
@@ -968,30 +969,21 @@ def plot_advanced_chart(df_ind: pd.DataFrame, channel: dict, sr: dict, boxes: li
     # khi savefig() sẽ tự mở rộng khung ảnh để chứa trọn phần nhãn nhô ra ngoài này.
     if rec:
         current_price = rec.get("current_price") or float(df_ind.iloc[-1]["Close"])
-        tp_ref = rec.get("tp_ref")
-        cutoff_ref = rec.get("cutoff_ref")
+        view = rec.get("tech_view") or {}
+        lv = view.get("levels") or {}
         label_transform = ax1.get_yaxis_transform()  # (axes fraction X, data Y)
         label_x = 1.012
 
-        ax1.axhline(y=current_price, color="orange", linestyle="--", linewidth=1.0, alpha=0.9, zorder=6)
-        ax1.text(label_x, current_price, f"Giá hiện tại: {current_price:,.0f}",
-                 transform=label_transform, clip_on=False,
-                 fontsize=7.5, color="darkorange", fontweight="bold", va="center", ha="left", zorder=7,
-                 bbox=dict(boxstyle="round,pad=0.15", facecolor="white", edgecolor="none", alpha=0.8))
+        def _ref(y, txt, col):
+            ax1.axhline(y=y, color=col, linestyle="--", linewidth=1.0, alpha=0.9, zorder=6)
+            ax1.text(label_x, y, txt, transform=label_transform, clip_on=False, fontsize=7.5, color=col, fontweight="bold",
+                     va="center", ha="left", zorder=7, bbox=dict(boxstyle="round,pad=0.15", facecolor="white", edgecolor="none", alpha=0.8))
 
-        if tp_ref:
-            ax1.axhline(y=tp_ref, color="green", linestyle="--", linewidth=1.0, alpha=0.9, zorder=6)
-            ax1.text(label_x, tp_ref, f"Take Profit: {tp_ref:,.0f}",
-                     transform=label_transform, clip_on=False,
-                     fontsize=7.5, color="green", fontweight="bold", va="center", ha="left", zorder=7,
-                     bbox=dict(boxstyle="round,pad=0.15", facecolor="white", edgecolor="none", alpha=0.8))
-
-        if cutoff_ref:
-            ax1.axhline(y=cutoff_ref, color="red", linestyle="--", linewidth=1.0, alpha=0.9, zorder=6)
-            ax1.text(label_x, cutoff_ref, f"Cut Loss: {cutoff_ref:,.0f}",
-                     transform=label_transform, clip_on=False,
-                     fontsize=7.5, color="red", fontweight="bold", va="center", ha="left", zorder=7,
-                     bbox=dict(boxstyle="round,pad=0.15", facecolor="white", edgecolor="none", alpha=0.8))
+        _ref(current_price, f"Giá hiện tại: {current_price:,.0f}", "darkorange")
+        if lv.get("r1"):
+            _ref(lv["r1"][0], f"Kháng cự R1: {lv['r1'][0]:,.0f}", "#2e7d32")
+        if lv.get("s1"):
+            _ref(lv["s1"][0], f"Hỗ trợ S1: {lv['s1'][0]:,.0f}", "#c62828")
 
     # --- Fibonacci Retracement/Extension cho nhịp sóng breakout ---
     # Chỉ vẽ khi rec đã xác nhận is_breakout & tính được fib_levels (đáy->đỉnh nhịp gần nhất).
@@ -1084,37 +1076,38 @@ def plot_advanced_chart(df_ind: pd.DataFrame, channel: dict, sr: dict, boxes: li
     if rec:
         import textwrap
         from datetime import datetime
-        action = rec.get("action", "THEO DÕI")
-        colors = {"MUA": "darkgreen", "BÁN": "red", "THEO DÕI": "#fbc02d"}
-        text_color = "black" if action == "THEO DÕI" else "white"
-        label = f"BỘ LỌC LUẬT (kỹ thuật): {action}"
-        # Chú thích khung thời gian (interval) của biểu đồ & thời điểm tạo khuyến nghị,
-        # giúp người xem biết khuyến nghị này áp dụng cho khung nào và còn mới hay cũ.
+        view = rec.get("tech_view") or {}
         tf_label = interval or "N/A"
         created_at = datetime.now().strftime("%d/%m/%Y %H:%M")
-        label += f"   |   Khung thời gian: {tf_label}   |   Tạo lúc: {created_at}"
+        bias = view.get("bias", 0)
+        face = {1: "#e8f5e9", -1: "#ffebee", 0: "#fff8e1"}[bias]
+        edge = {1: "#2e7d32", -1: "#c62828", 0: "#f9a825"}[bias]
+        lines = [f"PHÂN TÍCH CẤU TRÚC (khung {tf_label})  |  Thiên về: {view.get('bias_label', 'n/a')}  (điểm {view.get('score', 0):+d}/{view.get('n_votes', 0)})  |  Tạo lúc {created_at}"]
+        for v in view.get("votes", []):
+            mark = "▲" if v["vote"] > 0 else ("▼" if v["vote"] < 0 else "•")
+            lines.append(f"{mark} {v['factor']}: {v['reason']}")
+        if view.get("divergence"):
+            lines.append("⚠ " + view["divergence"])
+        sc = view.get("scenarios") or {}
+        if view.get("range_note"):
+            lines.append("◆ " + view["range_note"])
+        if sc.get("up"):
+            u = sc["up"]
+            lines.append(f"▲ KỊCH BẢN TĂNG: đóng cửa trên {u['trigger']:,.0f} ({u['trigger_note']}), {u['confirm']} → vùng mục tiêu {u['target']:,.0f}" + (f"; vô hiệu nếu quay lại dưới {u['invalid']:,.0f}" if u.get("invalid") else ""))
+        if sc.get("down"):
+            d_ = sc["down"]
+            lines.append(f"▼ KỊCH BẢN GIẢM: đóng cửa dưới {d_['trigger']:,.0f} ({d_['trigger_note']}), {d_['confirm']} → vùng hỗ trợ kế {d_['target']:,.0f}" + (f"; vô hiệu nếu vượt lại trên {d_['invalid']:,.0f}" if d_.get("invalid") else ""))
         ol = rec.get("outlook")
         if ol:
-            ts = ol.get("trend_state") or {}
-            label += (f"\n▶ NHẬN ĐỊNH HIỆU CHUẨN: {ol['label']}"
-                      + (f" | P(tăng {ol['horizon']} phiên)≈{ol['p_up']*100:.0f}% (n={ol['n']})" if ol.get("p_up") is not None else "")
-                      + f" | Biến động ±{ol.get('sigma_h_pct', 0):.1f}%/{ol['horizon']} phiên")
-            label += f"\n▶ Trạng thái xu hướng: {ts.get('structure', 'n/a')} | Đà 20 phiên {ts.get('roc20_pct', 'n/a')}% | Vị trí trong biên 60 phiên {ts.get('pos60_pct', 'n/a')}%"
-            label += "\n▶ Lưu ý: hướng giá 10-20 phiên khó dự báo (xác suất gần 50%); nhãn MUA/BÁN chưa được kiểm chứng và KHÔNG phải khuyến nghị đầu tư."
-        if rec.get("reasons"):
-            for r in rec["reasons"][:3]:
-                wrapped = textwrap.fill(r, width=150)
-                label += "\n- " + wrapped.replace("\n", "\n  ")
-        if action == "MUA":
-            label += f"\n• Vùng mua: {rec['entry_zone'][0]:,} - {rec['entry_zone'][1]:,}"
-            label += f"\n• TP1: {rec['tp1']:,} (R:R 1:{rec['risk_reward_tp1']}) | TP2: {rec['tp2']:,} (R:R 1:{rec['risk_reward_tp2']})"
-            label += f"\n• Cắt lỗ: {rec['stop_loss']:,}"
-
-        ax_rec.text(
-            0.005, 0.95, label, transform=ax_rec.transAxes,
-            fontsize=9, fontweight="bold", color=text_color, va="top", ha="left",
-            bbox=dict(boxstyle="round,pad=0.5", facecolor=colors.get(action, "gray"), edgecolor="black", alpha=0.92)
-        )
+            lines.append(f"% Xác suất hiệu chuẩn: {ol['label']}" + (f" | P(tăng {ol['horizon']} phiên)≈{ol['p_up']*100:.0f}% (n={ol['n']})" if ol.get("p_up") is not None else "")
+                         + f" | Vùng biến động 80%: {ol['cone_low']:,.0f}–{ol['cone_high']:,.0f}")
+        if view.get("conflicts_with_probability"):
+            lines.append("⚠ Cấu trúc và xác suất hiệu chuẩn nghiêng ngược nhau: giảm độ tin cậy, chờ tín hiệu xác nhận.")
+        lines.append("ℹ " + view.get("reliability", "Hướng giá 10-20 phiên khó dự báo (xác suất gần 50%)."))
+        lines.append("ℹ " + view.get("disclaimer", "Không phải khuyến nghị mua/bán/giữ."))
+        text = "\n".join(textwrap.fill(x, width=175, subsequent_indent="   ") for x in lines)
+        ax_rec.text(0.005, 0.97, text, transform=ax_rec.transAxes, fontsize=8.3, fontweight="bold", color="black", va="top", ha="left", linespacing=1.35,
+                    bbox=dict(boxstyle="round,pad=0.5", facecolor=face, edgecolor=edge, linewidth=2.0, alpha=0.95))
 
     clean_tk = ticker.split(".")[0]
     ax1.set_title(f"{clean_tk} - Phân tích Kỹ thuật Định lượng, Kênh Xu hướng & Nến Nhật (v3.0)", fontsize=13, fontweight="bold")
@@ -1162,25 +1155,26 @@ def plot_advanced_chart(df_ind: pd.DataFrame, channel: dict, sr: dict, boxes: li
         ax1.fill([curr_x, tx, tx], [curr_y, ol["cone_high"], ol["cone_low"]], color=col, alpha=0.10, zorder=3)
         ax1.plot([curr_x, tx], [curr_y, ol["cone_high"]], color=col, lw=0.8, ls="--", zorder=4)
         ax1.plot([curr_x, tx], [curr_y, ol["cone_low"]], color=col, lw=0.8, ls="--", zorder=4)
-        # Mũi tên LUÔN chỉ rõ thiên hướng (lên/xuống theo xác suất đã hiệu chuẩn P(tăng) >= 50% hay không) với độ dốc đủ nhìn thấy:
-        # độ dài >= 40% nửa bề rộng vùng biến động. Hướng yếu (CHƯA RÕ) vẽ màu cam + ghi chú "≈ nền 50%": đây là thiên hướng, không phải dự báo chắc chắn.
-        p_up = ol.get("p_up")
-        tilt = ol["direction"] if ol["direction"] != 0 else ((1 if p_up >= 0.5 else -1) if p_up is not None else 0)
-        weak = ol["direction"] == 0 and tilt != 0
-        if weak:
-            col = "#ef6c00"
+        # Hai nhánh KỊCH BẢN CÓ ĐIỀU KIỆN (thay cho một mũi tên đoán hướng): nhánh khớp thiên hướng cấu trúc vẽ đậm/liền, nhánh kia mảnh/đứt.
+        view = rec.get("tech_view") or {}
+        sc = view.get("scenarios") or {}
+        base = view.get("bias", 0)
         half = max(ol["cone_high"] - curr_y, curr_y - ol["cone_low"])
-        move = max(abs((ol.get("mean_ret") or 0.0) * curr_y), 0.40 * half) if tilt != 0 else 0.0
-        mid = curr_y + tilt * move
-        ax1.annotate("", xy=(tx, mid), xytext=(curr_x, curr_y),
-                     arrowprops=dict(facecolor=col, edgecolor=col, arrowstyle="-|>", mutation_scale=24, linewidth=3.2,
-                                     linestyle="--" if weak else "-"), zorder=8)
-        p_txt = f"P(tăng {h} phiên)≈{ol['p_up']*100:.0f}%" if ol.get("p_up") is not None else "P: n/a"
-        if weak:
-            p_txt += " (thiên hướng yếu ≈ nền 50%)"
-        ax1.text(tx, ol["cone_high"] * 1.008, f"{ol['label']}\n{p_txt}\nVùng 80%: {ol['cone_low']:,.0f} – {ol['cone_high']:,.0f}",
-                 fontsize=7.8, fontweight="bold", color=col, ha="center", va="bottom",
-                 bbox=dict(boxstyle="round,pad=0.25", facecolor="white", edgecolor=col, alpha=0.92), zorder=9)
+        for key, colr, sign in (("up", "#2e7d32", 1), ("down", "#c62828", -1)):
+            s_ = sc.get(key)
+            if not s_:
+                continue
+            main = base == sign
+            end_y = min(max(float(s_["target"]), curr_y - 1.6 * half), curr_y + 1.6 * half)
+            ax1.annotate("", xy=(tx, end_y), xytext=(curr_x, curr_y),
+                         arrowprops=dict(facecolor=colr, edgecolor=colr, arrowstyle="-|>", mutation_scale=24 if main else 14,
+                                         linewidth=3.2 if main else 1.4, linestyle="-" if main else "--", alpha=1.0 if main else 0.75), zorder=8)
+            ax1.text(tx, end_y + sign * 0.006 * curr_y,
+                     f"{'▲ Đóng cửa trên' if sign > 0 else '▼ Đóng cửa dưới'} {s_['trigger']:,.0f}\n→ mục tiêu {s_['target']:,.0f}",
+                     fontsize=7.6, fontweight="bold", color=colr, ha="center", va="bottom" if sign > 0 else "top",
+                     bbox=dict(boxstyle="round,pad=0.2", facecolor="white", edgecolor=colr, alpha=0.92), zorder=9)
+        lo_, hi_ = ax1.get_ylim()
+        ax1.set_ylim(min(lo_, curr_y - 1.7 * half), max(hi_, curr_y + 1.7 * half))
     elif action == "MUA":
         # Mũi tên xanh lá cây hướng lên mục tiêu TP2 hoặc TP1
         target_y = rec.get("tp2") or (channel["upper_line"][-1] if channel.get("valid") else curr_y * 1.12)
@@ -1320,13 +1314,7 @@ def plot_advanced_chart(df_ind: pd.DataFrame, channel: dict, sr: dict, boxes: li
         date_str = datetime.now().strftime("%d-%m-%Y")
 
     # Xác định action slug không dấu
-    action_raw = rec.get("action", "THEO DÕI") if rec else "THEO DÕI"
-    if "MUA" in action_raw.upper():
-        action_slug = "MUA"
-    elif "BÁN" in action_raw.upper() or "BAN" in action_raw.upper():
-        action_slug = "BAN"
-    else:
-        action_slug = "THEO-DOI"
+    action_slug = {1: "THIEN-VE-TANG", -1: "THIEN-VE-GIAM", 0: "TRUNG-LAP"}[((rec or {}).get("tech_view") or {}).get("bias", 0)]
 
     filename = f"V2-{clean_tk}-{date_str}-{action_slug}.png"
     out_path = os.path.join(output_dir, filename)
@@ -1438,6 +1426,17 @@ def run_stock_analysis_skill(ticker: str, period: str = "12mo", interval: str = 
     except Exception as exc:  # noqa: BLE001 - thiếu file hiệu chuẩn/dữ liệu thị trường không làm hỏng biểu đồ
         rec["outlook"] = None
         rec["reasons"] = list(rec.get("reasons", [])) + [f"(Chưa tính được nhận định hiệu chuẩn outlook_v3: {exc})"]
+
+    # 4a'. Phân tích cấu trúc có lập luận (technical_view): bỏ phiếu các yếu tố + kịch bản có điều kiện + mức vô hiệu.
+    try:
+        vp60 = amt.compute_volume_profile(df.tail(60).reset_index(drop=True), num_bins=40)
+    except Exception:  # noqa: BLE001
+        vp60 = None
+    try:
+        rec["tech_view"] = tv.build_view(df_ind, channel, sr, rec.get("outlook"), vp60)
+    except Exception as exc:  # noqa: BLE001
+        rec["tech_view"] = {}
+        rec["reasons"] = list(rec.get("reasons", [])) + [f"(Chưa tính được technical_view: {exc})"]
 
     # 4b. Bộ ba công cụ Auction Market Theory (AMT): TPO / Session Volume Profile / VWAP+Bands
     # (chỉ tính khi người dùng chọn ở UI qua checkbox "indicators"; gộp nhận định vào rec).

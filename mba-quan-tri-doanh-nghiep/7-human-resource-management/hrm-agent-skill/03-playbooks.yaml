@@ -1,0 +1,385 @@
+# 03-playbooks.yaml — Kịch bản end-to-end. formulas/procedures/frameworks là id thật trong modules/.
+playbooks:
+  pb_hiring_plan:
+    name: "Lập kế hoạch tuyển dụng và phễu ngược"
+    when: "Mở điểm mới, bù người nghỉ, mùa cao điểm"
+    modules: [m01, m06]
+    formulas: [m01_headcount_demand, m01_turnover_rate, m01_backward_funnel, m01_funnel_conversion, m01_source_effectiveness, m01_time_to_fill]
+    procedures: [m01_proc_plan_funnel, m01_proc_cph_by_source]
+    frameworks: [m01_hr_planning_methods, m01_job_analysis_jd, m01_sourcing_channels]
+    intake: ["khối lượng công việc", "giờ làm khả dụng/người", "nhân sự hiện có và dự kiến nghỉ", "tỷ lệ chuyển đổi lịch sử", "thời hạn, ngân sách"]
+    steps:
+      - "Tính FTE cần từ khối lượng, cộng người dự kiến nghỉ, trừ hiện có (m01_headcount_demand)"
+      - "Viết JD, tách yêu cầu bắt buộc và ưu tiên (m01_job_analysis_jd)"
+      - "Tính ngược số hồ sơ từ số người mục tiêu và tỷ lệ từng bước (m01_backward_funnel, m01_funnel_conversion)"
+      - "Chọn nguồn theo chi phí trên người qua thử việc và chất lượng (m01_source_effectiveness)"
+      - "Đặt lịch lùi theo time-to-fill, phân công người phỏng vấn (m01_time_to_fill)"
+    outputs: "Bảng nhu cầu, phễu mục tiêu, kênh và ngân sách, timeline (rpt_hiring)"
+    guardrails: ["Không đăng yêu cầu giới/tuổi/ngoại hình không cần thiết", "Tỷ lệ chưa có lịch sử phải ghi GIẢ ĐỊNH"]
+  pb_structured_selection:
+    name: "Thiết kế quy trình chọn có cấu trúc"
+    when: "Phỏng vấn cảm tính, tỷ lệ qua thử việc thấp, nghi thiên kiến"
+    modules: [m01]
+    formulas: [m01_weighted_scorecard, m01_spearman_brown, m01_air, m01_utility_bcg, m01_qoh]
+    procedures: [m01_proc_structured_interview, m01_proc_bias_audit]
+    frameworks: [m01_validity_ranking, m01_structured_interview, m01_assessment_tools, m01_biases_dei, m01_reference_check]
+    intake: ["JD và năng lực cốt lõi", "quy trình hiện tại", "số nộp/đạt theo bước và theo nhóm", "số giám khảo"]
+    steps:
+      - "Chọn 4-6 năng lực, đặt trọng số và điểm cắt trước"
+      - "Viết câu hỏi hành vi/tình huống và thang BARS; thêm work sample (m01_assessment_tools)"
+      - "Giám khảo chấm độc lập rồi mới họp; tính điểm (m01_weighted_scorecard, m01_spearman_brown)"
+      - "Kiểm tra AIR từng bước; AIR dưới 0,8 thì rà tiêu chí (m01_air)"
+      - "Hậu kiểm với hiệu suất 90 ngày (m01_qoh)"
+    outputs: "Thẻ điểm, bộ câu hỏi, kết quả kiểm tra thiên kiến (rpt_hiring)"
+    guardrails: ["Trắc nghiệm tính cách không là căn cứ duy nhất", "Con người quyết định cuối khi dùng AI lọc CV", "Thông báo mục đích dùng dữ liệu ứng viên"]
+  pb_cost_of_bad_hire:
+    name: "Chi phí tuyển dụng, tuyển sai và ROI cải tiến"
+    when: "Hay tuyển lại, muốn thuyết phục đầu tư quy trình hoặc chọn kênh"
+    modules: [m01, m09]
+    formulas: [m01_internal_recruit_cost, m01_hourly_cost, m01_cph, m01_cph_retained, m01_bad_hire_cost, m01_bad_hire_ratio, m01_expected_loss_roi, m01_improvement_roi]
+    procedures: [m01_proc_cph_by_source, m01_proc_bad_hire_roi]
+    frameworks: [m01_metrics_set, m01_process_funnel]
+    intake: ["chi phí đăng tin, giờ phỏng vấn, headhunt", "lương vị trí", "số người nghỉ trong thử việc", "thời gian đào tạo và đạt năng suất"]
+    steps:
+      - "Tính CPH và CPH trên người qua thử việc theo nguồn (m01_cph, m01_cph_retained)"
+      - "Cộng các cấu phần chi phí một ca tuyển sai, tránh tính trùng (m01_bad_hire_cost)"
+      - "So chi phí tuyển sai cả năm với tổng ngân sách tuyển"
+      - "Ước mức giảm (GIẢ ĐỊNH), tính ROI và hòa vốn (m01_expected_loss_roi, m01_improvement_roi)"
+    outputs: "Bảng chi phí theo nguồn và ca tuyển sai, ROI có độ nhạy (rpt_hiring)"
+    guardrails: ["Chi phí cơ hội là ước lượng, tách riêng", "Không đổ lỗi cho ứng viên; rà quy trình, JD, quản lý"]
+  pb_onboarding_early_attrition:
+    name: "Giảm nghỉ sớm bằng onboarding"
+    when: "Nhân viên mới nghỉ trong 90 ngày"
+    modules: [m01, m02, m06]
+    formulas: [m01_early_turnover, m01_probation_pass_rate, m06_early_turnover, m06_cost_per_leaver]
+    procedures: [m01_proc_offer_onboarding, m06_proc_turnover_analysis]
+    frameworks: [m01_onboarding_30_60_90, m01_offer_probation_contract, m02_onboarding_plan]
+    intake: ["danh sách vào/nghỉ theo ngày", "lý do nghỉ", "nội dung hứa khi tuyển", "kế hoạch tuần đầu hiện tại"]
+    steps:
+      - "Đo turnover 90 ngày theo ca/quản lý/nguồn tuyển (m06_early_turnover)"
+      - "So lời hứa tuyển dụng với thực tế (RJP, EVP Gap)"
+      - "Thiết kế 30-60-90: buddy, mục tiêu, check-in ngày 7/30/60 (m01_onboarding_30_60_90)"
+      - "Chốt kết quả thử việc bằng văn bản; đo lại sau 2-3 đợt (m01_probation_pass_rate)"
+    outputs: "Lộ trình onboarding và chỉ số theo dõi"
+    guardrails: ["Thời gian và lương thử việc cần đối chiếu Bộ luật Lao động hiện hành"]
+  pb_training_needs_design:
+    name: "Chẩn đoán nhu cầu và thiết kế đào tạo"
+    when: "Hiệu suất thấp nghi thiếu kỹ năng, xin ngân sách khóa học, cam kết đào tạo"
+    modules: [m02, m03, m05]
+    formulas: [m02_competency_gap, m02_priority_score, m02_total_training_cost, m02_cost_per_person, m02_payroll_pct, m02_clawback]
+    procedures: [m02_proc_tna, m02_proc_design, m02_proc_sme_7steps, m02_proc_training_bond]
+    frameworks: [m02_mager_diagnostic, m02_tna_three_levels, m02_70_20_10, m02_method_matrix, m02_addie_sam, m02_idp]
+    intake: ["vấn đề kinh doanh bằng số", "nhóm học viên", "năng lực yêu cầu/hiện tại", "ngân sách, thời gian"]
+    steps:
+      - "Chẩn đoán Mager: không biết làm hay không muốn/không có điều kiện làm; nếu không phải kỹ năng thì không đào tạo (m02_mager_diagnostic)"
+      - "Tính gap và ưu tiên = gap x mức quan trọng (m02_competency_gap, m02_priority_score)"
+      - "Viết mục tiêu đo được, chọn phương pháp, pilot (m02_bloom, m02_method_matrix)"
+      - "Lập kế hoạch hỗ trợ sau lớp của quản lý; ghi baseline"
+      - "Nếu có cam kết hoàn trả: lập thỏa thuận trước khi học, giảm dần theo thời gian (m02_clawback), nhờ luật sư soát"
+    outputs: "Bảng TNA, kế hoạch đào tạo, ngân sách (rpt_training)"
+    guardrails: ["Không áp cam kết hoàn trả cho đào tạo bắt buộc/an toàn", "Hoàn trả không vượt chi phí thực có chứng từ"]
+  pb_training_roi:
+    name: "Đánh giá hiệu quả và ROI đào tạo"
+    when: "Hỏi đào tạo có đáng tiền không"
+    modules: [m02]
+    formulas: [m02_normalized_gain, m02_transfer_rate, m02_did_effect, m02_effective_months, m02_total_training_cost, m02_phillips_benefit, m02_phillips_roi, m02_bcr, m02_payback_simple, m02_breakeven_uplift, m02_cost_per_applier]
+    procedures: [m02_proc_evaluate]
+    frameworks: [m02_kirkpatrick, m02_phillips_process, m02_transfer_framework]
+    intake: ["chi phí trực tiếp và gián tiếp", "điểm trước/sau", "chỉ số kinh doanh nền", "nhóm đối chứng", "biên lợi nhuận gộp"]
+    steps:
+      - "Thu L1, L2 (m02_normalized_gain) và L3 sau 30-90 ngày (m02_transfer_rate)"
+      - "Cô lập hiệu ứng bằng nhóm đối chứng (m02_did_effect)"
+      - "Quy lợi ích theo lợi nhuận gộp, độ tin cậy, 12 tháng đầu (m02_phillips_benefit)"
+      - "Tính ROI, BCR, hoàn vốn, mức hòa vốn; độ nhạy tin cậy 50/80/100% (m02_phillips_roi)"
+    outputs: "Báo cáo L1-L5 và quyết định nhân rộng/chỉnh/dừng (rpt_training)"
+    guardrails: ["L1 cao không chứng minh hiệu quả", "Không có đối chứng thì hạ độ tin cậy", "Không cộng lợi ích vô hình vào ROI"]
+  pb_kpi_okr_design:
+    name: "Thiết kế KPI/OKR cho vị trí hoặc công ty"
+    when: "Giao việc bằng lời, KPI bị chạy số, muốn dùng OKR"
+    modules: [m03, m04]
+    formulas: [m03_kpi_forward, m03_kpi_reverse, m03_kpi_weighted_score, m03_okr_kr_score, m03_okr_objective_score, m03_economic_contribution, m03_quota_gap, m03_bonus_pool_coverage]
+    procedures: [m03_proc_design_kpi_position, m03_proc_okr_quarter, m03_proc_90_day_roadmap]
+    frameworks: [m03_goal_cascade, m03_smart_kra_kpi, m03_okr_system, m03_kpi_okr_mbo_compare, m03_kpi_design_7_steps, m03_gaming_catalog]
+    intake: ["mục tiêu công ty", "mô tả vị trí", "dữ liệu 4-8 kỳ gần nhất", "cách thưởng hiện tại"]
+    steps:
+      - "Cascade mục tiêu, chọn 4-6 KRA (m03_goal_cascade)"
+      - "Tối đa 7 KPI, ghép cặp đối trọng số lượng - chất lượng, trọng số tổng 100%"
+      - "Đặt target theo baseline và năng lực nguồn lực (m03_quota_gap)"
+      - "Đặt trần, sàn, cổng loại trừ; chạy thử 1 tháng không gắn thưởng"
+      - "OKR chỉ 3-5 O, không gắn thẳng thưởng trong 2 quý đầu (m03_okr_system)"
+    outputs: "Bảng KPI/OKR và quy tắc chấm (rpt_performance)"
+    guardrails: ["Rà gaming mỗi quý", "KPI không đo được thì chưa đưa vào thưởng", "Công bố tiêu chí trước kỳ đánh giá"]
+  pb_appraisal_calibration:
+    name: "Đánh giá, 360 độ và calibration"
+    when: "Đánh giá lệch giữa quản lý, muốn 360 hoặc xếp hạng cưỡng bức"
+    modules: [m03, m07]
+    formulas: [m03_360_group_score, m03_360_rater_bias_adjust, m03_360_blind_spot_gap, m07_forced_ranking_hit_rate, m03_misrating_cost]
+    procedures: [m03_proc_360_round, m03_proc_score_and_bonus]
+    frameworks: [m03_360_design, m03_appraisal_methods_bars, m03_calibration, m03_one_on_one_cfr_sbi, m03_forced_distribution]
+    intake: ["mục đích (phát triển hay thưởng)", "điểm theo người chấm", "quy mô đội"]
+    steps:
+      - "360 cho phát triển: ẩn danh, nhóm từ 3 người (m03_360_design)"
+      - "Hiệu chỉnh độ khắt khe, đọc điểm mù (m03_360_rater_bias_adjust, m03_360_blind_spot_gap)"
+      - "Họp calibration dựa trên bằng chứng hành vi (m03_calibration)"
+      - "Phản hồi 1-1 theo SBI, lập kế hoạch phát triển"
+      - "Nếu đề xuất xếp hạng cứng: nêu tỷ lệ xếp nhầm mô phỏng và chi phí (m07_forced_ranking_hit_rate, m03_misrating_cost)"
+    outputs: "Bảng điểm hiệu chỉnh và biên bản calibration (rpt_performance)"
+    guardrails: ["Không áp phân bố cứng cho đội nhỏ", "Không dùng 360 làm căn cứ duy nhất để thưởng phạt", "Kết quả cá nhân chỉ người có thẩm quyền xem"]
+  pb_low_performer_pip:
+    name: "Xử lý hiệu suất thấp (PIP)"
+    when: "Nhân viên không đạt nhiều kỳ"
+    modules: [m03, m05]
+    formulas: [m03_kpi_weighted_score, m03_error_cost]
+    procedures: [m03_proc_pip_low_performer]
+    frameworks: [m03_low_performance_diagnosis_pip, m03_one_on_one_cfr_sbi, m02_mager_diagnostic]
+    intake: ["dữ liệu hiệu suất", "mục tiêu đã giao bằng văn bản", "hỗ trợ đã cung cấp", "quy chế đánh giá"]
+    steps:
+      - "Chẩn đoán nguyên nhân: kỹ năng, động lực, hệ thống, vai trò, cá nhân"
+      - "Sửa nguyên nhân hệ thống trước"
+      - "Ký PIP SMART có hỗ trợ và tiêu chí; rà tuần 2/4/6 có biên bản"
+      - "Kết thúc, gia hạn, điều chuyển; nếu tính chấm dứt thì chuyển pb_discipline_or_termination"
+    outputs: "Kế hoạch PIP và hồ sơ theo dõi (rpt_performance)"
+    guardrails: ["PIP không phải thủ tục hợp thức hóa sa thải", "Chấm dứt vì không hoàn thành công việc cần quy chế đánh giá hợp lệ và luật sư soát", "Không suy đoán sức khỏe tâm thần"]
+  pb_salary_structure:
+    name: "Dựng thang bảng lương và chu kỳ tăng lương"
+    when: "Lương thỏa thuận từng người, nén lương, tăng lương cuối năm"
+    modules: [m04, m06]
+    formulas: [m04_job_points, m04_midpoint, m04_range_spread, m04_max_from_spread, m04_midpoint_progression, m04_overlap, m04_compa_ratio, m04_range_penetration, m04_salary_aging, m04_market_ratio, m04_merit_budget, m04_merit_scaling_factor, m04_pay_gap]
+    procedures: [m04_proc_build_salary_structure, m04_proc_merit_cycle, m04_proc_pay_audit]
+    frameworks: [m04_pay_philosophy, m04_job_evaluation_methods, m04_salary_structure_design, m04_salary_survey, m04_merit_matrix, m04_pay_3p]
+    intake: ["danh sách vị trí, lương, thâm niên, xếp loại", "dữ liệu thị trường (nguồn, thời điểm)", "ngân sách"]
+    steps:
+      - "Đánh giá công việc, xếp grade (m04_job_points)"
+      - "Chọn triết lý, đặt Mid theo khảo sát đã aging (m04_salary_aging, m04_market_ratio)"
+      - "Tính Min/Max, progression, overlap"
+      - "Tính CR từng người, xử lý green/red-circle (m04_compa_ratio)"
+      - "Merit matrix, co theo ngân sách, kiểm tra pay gap (m04_merit_scaling_factor, m04_pay_gap)"
+    outputs: "Thang lương, bảng phương án chuyển đổi và chi phí (rpt_compensation)"
+    guardrails: ["Không giảm lương đã thỏa thuận một cách đơn phương", "Lương tối thiểu vùng cần đối chiếu", "Tham khảo đại diện NLĐ và công bố thang lương theo quy định", "Dữ liệu lương hạn chế người xem"]
+  pb_variable_pay:
+    name: "Thiết kế hoa hồng, thưởng, quỹ thưởng"
+    when: "Hoa hồng theo doanh thu gây giảm giá, quỹ thưởng không đủ"
+    modules: [m04, m03]
+    formulas: [m04_ote, m04_commission_rate, m04_commission_on_gp_accelerator, m04_gp_after_discount, m04_proportional_bonus, m03_payout_curve, m03_bonus_actual, m03_bonus_pool_coverage]
+    procedures: [m04_proc_design_commission, m03_proc_score_and_bonus]
+    frameworks: [m04_variable_pay_forms, m04_incentive_design_principles, m03_gaming_catalog]
+    intake: ["doanh số, biên gộp, công nợ", "quyền giảm giá", "cơ chế thưởng hiện tại", "quỹ"]
+    steps:
+      - "Chọn kết quả cần thưởng (lợi nhuận gộp, tiền thu được)"
+      - "Đặt quota, OTE, tỷ lệ và accelerator (m04_ote, m04_commission_rate)"
+      - "Thêm giá sàn, trả sau thu tiền, clawback, điều kiện tuân thủ"
+      - "Mô phỏng hành vi cực đoan và quỹ thưởng (m04_gp_after_discount, m03_bonus_pool_coverage)"
+    outputs: "Quy chế thưởng dự thảo và mô phỏng (rpt_compensation)"
+    guardrails: ["Không trừ/phạt lương trái luật", "Cam kết đã ghi trong hợp đồng/thỏa ước không tự ý đổi"]
+  pb_total_labor_cost:
+    name: "Tổng chi phí lao động, Gross-Net, làm thêm giờ"
+    when: "Trước khi tuyển, tăng lương, tăng ca"
+    modules: [m04, m05]
+    formulas: [m04_total_cost_employment, m04_cost_factor, m04_marginal_cost_factor, m04_employer_cost_gross, m04_taxable_income, m04_progressive_tax, m04_net_income, m04_hourly_rate, m04_ot_night_multiplier, m04_overtime_pay, m05_ot_annual_cap_check, m05_ot_vs_hire_cost]
+    procedures: [m04_proc_total_cost_offer]
+    frameworks: [m04_total_cost_framework, m04_overtime_framework, m04_benefits_framework]
+    intake: ["lương, phụ cấp, thưởng, phúc lợi", "mức đóng BH", "người phụ thuộc", "giờ OT theo loại ngày"]
+    steps:
+      - "Yêu cầu/xác nhận tỷ lệ BH, trần đóng, giảm trừ, biểu thuế, hệ số OT hiện hành"
+      - "Tính tổng chi phí và hệ số trên lương (m04_total_cost_employment, m04_cost_factor)"
+      - "Quy đổi Net (m04_taxable_income, m04_progressive_tax, m04_net_income)"
+      - "Tính OT, kiểm tra trần, so với tuyển thêm (m04_overtime_pay, m05_ot_annual_cap_check, m05_ot_vs_hire_cost)"
+    outputs: "Bảng chi phí/người và kịch bản (rpt_labor_cost)"
+    guardrails: ["Mọi tham số pháp lý gắn nhãn cần đối chiếu; số trong module chỉ minh họa", "Không đề xuất né đóng bảo hiểm hay trả lương ngoài sổ"]
+  pb_discipline_or_termination:
+    name: "Kỷ luật, chấm dứt HĐLĐ, cắt giảm (CẦN LUẬT SƯ)"
+    when: "Muốn sa thải, kỷ luật, đơn phương chấm dứt, cắt giảm"
+    modules: [m05, m03]
+    formulas: [m05_severance_allowance, m05_job_loss_allowance, m05_replacement_cost]
+    procedures: [m05_proc_discipline, m05_proc_safe_termination, m05_proc_retrenchment]
+    frameworks: [m05_discipline_procedure, m05_termination_framework, m05_contract_probation]
+    intake: ["loại và thời hạn hợp đồng", "nội quy đã đăng ký", "hành vi và chứng cứ, ngày xảy ra", "tình trạng được bảo vệ (thai sản, ốm, phép...)", "thâm niên, lương"]
+    steps:
+      - "Xác định loại chấm dứt và căn cứ pháp lý; dừng nếu thuộc trường hợp được bảo vệ"
+      - "Kiểm tra thời hiệu, hành vi có trong nội quy, chứng cứ"
+      - "Thực hiện đúng trình tự: biên bản, mời họp có đại diện NLĐ, họp, quyết định bằng văn bản (m05_proc_discipline)"
+      - "Tính khoản phải trả (m05_severance_allowance, m05_job_loss_allowance), bàn giao, chốt sổ"
+      - "Chuyển hồ sơ cho luật sư soát TRƯỚC khi ra quyết định"
+    outputs: "Checklist thủ tục, bảng khoản phải trả, danh sách câu hỏi cho luật sư (rpt_labor_relations)"
+    guardrails: ["BẮT BUỘC luật sư lao động xác nhận", "Không soạn lý do ngụy tạo hay ép viết đơn nghỉ", "Không phạt tiền/cắt lương thay kỷ luật"]
+  pb_labor_dispute:
+    name: "Xử lý tranh chấp, kiến nghị tập thể"
+    when: "Khiếu nại, dọa ngừng việc, đã ngừng việc"
+    modules: [m05]
+    formulas: [m05_expected_dispute_cost, m05_ot_shortfall_backpay, m05_strike_cost, m05_daily_contribution, m05_prevention_net_benefit, m05_prevention_breakeven_prob]
+    procedures: [m05_proc_internal_grievance, m05_proc_collective_petition_response]
+    frameworks: [m05_dispute_taxonomy, m05_dispute_resolution_ladder, m05_interest_based_negotiation, m05_strike_conditions, m05_exit_voice]
+    intake: ["nội dung kiến nghị, số người", "bảng công, bảng lương 12 tháng", "tổ chức đại diện NLĐ", "mốc thời gian"]
+    steps:
+      - "Tiếp nhận, họp đại diện trong 1-3 ngày, lập biên bản, không trả đũa"
+      - "Phân loại tranh chấp quyền/lợi ích, cá nhân/tập thể (m05_dispute_taxonomy)"
+      - "Định cỡ rủi ro truy lĩnh và gián đoạn (m05_ot_shortfall_backpay, m05_strike_cost)"
+      - "Thương lượng theo lợi ích, ký biên bản lộ trình; liên hệ hòa giải viên/cơ quan lao động khi cần"
+      - "Sửa nguyên nhân gốc và lập kênh đối thoại"
+    outputs: "Kế hoạch 90 ngày, chi phí kỳ vọng (rpt_labor_relations)"
+    guardrails: ["Luật sư tham gia", "Không đe dọa, không dùng vũ lực, không xử phạt hàng loạt", "Bảo mật danh tính người phản ánh"]
+  pb_labor_compliance_foundation:
+    name: "Nền tảng quan hệ lao động và tuân thủ"
+    when: "SME chưa có nội quy/quy chế, chuẩn bị kiểm toán khách hàng"
+    modules: [m05, m06]
+    formulas: [m05_ltifr, m05_supplier_compliance_score, m05_on_time_resolution_rate, m05_turnover_rate]
+    procedures: [m05_proc_90_day_package, m05_proc_hr_data_protection]
+    frameworks: [m05_participation_levels, m05_collective_bargaining, m05_social_compliance_audit, m05_maturity_model, m05_heinrich_pyramid]
+    intake: ["số lao động", "hồ sơ hợp đồng, BH, nội quy", "ngành và yêu cầu khách hàng"]
+    steps:
+      - "Rà soát hợp đồng, BH, giờ làm thêm, hồ sơ"
+      - "Soạn nội quy, thang lương, quy chế đối thoại, kênh khiếu nại"
+      - "Lập chính sách dữ liệu nhân sự và phòng chống quấy rối"
+      - "Đo chỉ số và đối thoại định kỳ (m05_ltifr)"
+    outputs: "Bảng khoảng trống tuân thủ và lộ trình (rpt_labor_relations)"
+    guardrails: ["Ngưỡng bắt buộc theo quy mô cần đối chiếu", "An toàn lao động cần người có chuyên môn"]
+  pb_turnover_diagnosis:
+    name: "Chẩn đoán nghỉ việc và ROI giữ chân"
+    when: "Nghỉ việc nhiều, cần thuyết phục đầu tư giữ chân"
+    modules: [m06, m07, m09]
+    formulas: [m06_avg_headcount, m06_turnover, m06_turnover_voluntary_split, m06_early_turnover, m06_segment_turnover_index, m06_cost_per_leaver, m06_turnover_cost_total, m06_retention_roi, m06_retention_breakeven, m06_retention_payback]
+    procedures: [m06_proc_turnover_analysis, m06_proc_turnover_cost, m06_proc_retention_roi]
+    frameworks: [m06_turnover_diagnosis, m06_correlation_causation_ladder, m06_retention_program_roi, m07_retention_toolkit]
+    intake: ["danh sách vào/nghỉ có ngày, loại nghỉ, phòng, quản lý, thâm niên, xếp loại", "lương", "exit interview"]
+    steps:
+      - "Chốt định nghĩa, làm sạch, tính turnover tự nguyện và không (m06_turnover_voluntary_split)"
+      - "Drill-down theo nhóm, xếp điểm nóng (m06_segment_turnover_index)"
+      - "Quy chi phí ra tiền (m06_cost_per_leaver, m06_turnover_cost_total)"
+      - "Đề xuất can thiệp theo nguyên nhân, pilot có nhóm đối chiếu, tính ROI và hòa vốn"
+    outputs: "Báo cáo chẩn đoán và phương án (rpt_turnover)"
+    guardrails: ["Tương quan không phải nhân quả", "Không hiển thị nhóm dưới 5 người", "Benchmark turnover chỉ tham khảo"]
+  pb_workforce_forecast:
+    name: "Dự báo cung cầu nhân lực"
+    when: "Lập kế hoạch nhân sự năm"
+    modules: [m06, m01]
+    formulas: [m06_markov_step, m06_markov_12m, m06_rpe, m06_hiring_need, m06_fte]
+    procedures: [m06_proc_workforce_forecast]
+    frameworks: [m06_markov_workforce_planning]
+    intake: ["trạng thái nhân sự 24 tháng", "kế hoạch doanh thu", "kế hoạch tuyển"]
+    steps:
+      - "Lập ma trận chuyển, kiểm tra với số nghỉ thực"
+      - "Mô phỏng cung 12 tháng (m06_markov_12m)"
+      - "Tính cầu từ doanh thu/RPE, xác định thiếu hụt (m06_hiring_need)"
+      - "Kịch bản thấp/cơ sở/cao; chuyển pb_hiring_plan"
+    outputs: "Bảng cung cầu theo tháng (rpt_workforce_plan)"
+    guardrails: ["Dữ liệu ít thì dùng phương pháp đơn giản và nêu bất định"]
+  pb_hr_dashboard:
+    name: "Xây dashboard và báo cáo nhân sự"
+    when: "Cần theo dõi định kỳ hoặc đánh giá công cụ phân tích/AI"
+    modules: [m06]
+    formulas: [m06_fte, m06_turnover, m06_early_turnover, m06_cost_per_hire, m06_offer_acceptance, m06_rpe, m06_hr_cost_factor, m06_hcroi, m06_enps, m06_absenteeism_rate, m06_bradford, m06_span_of_control, m06_adverse_impact_ratio]
+    procedures: [m06_proc_dashboard, m06_proc_ethics_audit]
+    frameworks: [m06_maturity_model, m06_hr_data_model, m06_dashboard_storytelling, m06_data_ethics, m06_smb_roadmap]
+    intake: ["nguồn dữ liệu", "người xem và quyết định cần ra", "công cụ đang có"]
+    steps:
+      - "Chốt từ điển chỉ số và chất lượng dữ liệu"
+      - "Chọn 6-8 chỉ số, mục tiêu, cảnh báo"
+      - "Phân quyền, ẩn danh, rà đạo đức trước khi dùng mô hình/AI"
+      - "Báo cáo 1 trang: phát hiện, hệ quả, đề xuất, quyết định"
+    outputs: "Dashboard và báo cáo 1 trang (rpt_hr_dashboard)"
+    guardrails: ["Bradford hay điểm dự đoán không dùng để phạt tự động", "Cần đối chiếu quy định dữ liệu cá nhân"]
+  pb_9box_talent_review:
+    name: "Vị trí then chốt, 9-box, talent review"
+    when: "Cần nhận diện nhân tài, phân bổ ngân sách phát triển"
+    modules: [m07, m03]
+    formulas: [m07_position_score, m07_performance_axis, m07_potential_axis, m07_ninebox_cell, m07_position_value_added]
+    procedures: [m07_proc_identify_key_positions, m07_proc_ninebox_talent_review, m07_proc_rollout_90_days]
+    frameworks: [m07_exclusive_inclusive_hybrid, m07_a_positions, m07_nine_box, m07_potential_model, m07_talent_review, m07_bias_register]
+    intake: ["danh sách vị trí", "điểm hiệu suất đã calibration", "bằng chứng tiềm năng"]
+    steps:
+      - "Xếp vị trí A/B/C (m07_position_score)"
+      - "Chấm hai trục và ra ô (m07_performance_axis, m07_potential_axis, m07_ninebox_cell)"
+      - "Calibration, mỗi quyết định tối thiểu 2 bằng chứng"
+      - "Hành động theo ô, IDP, đối thoại"
+    outputs: "Ma trận 9-box và kế hoạch hành động (rpt_talent)"
+    guardrails: ["Ô 9-box không là nhãn vĩnh viễn, không công bố", "Không làm căn cứ duy nhất cho sa thải/thưởng", "Bảo mật, phân quyền"]
+  pb_retain_key_talent:
+    name: "Giữ chân người chủ chốt"
+    when: "Người giỏi có nguy cơ nghỉ"
+    modules: [m07, m06]
+    formulas: [m07_flight_risk, m07_turnover_probability, m07_replacement_cost_components, m07_replacement_cost_multiple, m07_expected_loss, m07_retention_saving, m07_retention_roi, m07_breakeven_efficiency, m07_sensitivity_roi]
+    procedures: [m07_proc_flight_risk_roi, m07_proc_stay_interview_idp]
+    frameworks: [m07_stay_interview, m07_flight_risk_matrix, m07_retention_toolkit, m07_key_person_risk]
+    intake: ["vị trí, lương so thị trường", "kết quả stay interview", "chi phí gói giữ chân"]
+    steps:
+      - "Stay interview trước khi đoán lý do"
+      - "Chấm flight risk, xác suất (GIẢ ĐỊNH), chi phí kỳ vọng (m07_expected_loss)"
+      - "So gói giữ chân: ROI, độ nhạy, hòa vốn (m07_retention_roi, m07_breakeven_efficiency)"
+      - "Kiểm tra công bằng nội bộ, chuẩn bị người thay"
+    outputs: "Phương án giữ chân cá nhân hóa (rpt_talent)"
+    guardrails: ["Không theo dõi lén mạng xã hội/thiết bị cá nhân", "Thỏa thuận giữ chân cần soát pháp lý"]
+  pb_succession_plan:
+    name: "Kế hoạch kế nhiệm vị trí then chốt"
+    when: "Không có người thay, rủi ro người chủ chốt"
+    modules: [m08, m07, m02]
+    formulas: [m08_criticality_score, m08_readiness_index, m08_readiness_gap_milestone, m08_scr, m08_rnr, m08_bench_strength, m08_ifr, m08_vacancy_probability, m08_expected_vacancies, m08_cost_of_vacancy]
+    procedures: [m08_proc_identify_critical_positions, m08_proc_readiness_assessment, m08_proc_bench_dashboard, m08_proc_90_days]
+    frameworks: [m08_seven_step_process, m08_leadership_pipeline, m08_readiness_levels_9box, m08_development_70_20_10_idp, m08_knowledge_transfer_toolkit]
+    intake: ["vị trí và người đang giữ", "ứng viên", "yêu cầu năng lực", "thời gian dự kiến"]
+    steps:
+      - "Chấm CS = I x D x R, chọn vị trí bắt buộc"
+      - "Chấm RI với gate bắt buộc, hỏi ứng viên có muốn không"
+      - "Tính SCR/RNR/BS, xác suất trống, chi phí khoảng trống"
+      - "IDP 70-20-10, milestone 6 tháng, phương án B và chuyển giao tri thức"
+    outputs: "Succession chart, readiness matrix, dashboard (rpt_succession)"
+    guardrails: ["Không hứa chắc chức vụ", "Tiêu chí không dựa tuổi/giới/quan hệ gia đình", "Rà soát định kỳ"]
+  pb_family_business_succession:
+    name: "Chuyển giao doanh nghiệp gia đình"
+    when: "Giao con, thuê CEO ngoài hoặc bán"
+    modules: [m08]
+    formulas: [m08_readiness_index, m08_normalized_ebitda, m08_ev_multiple_equity, m08_gordon_dcf, m08_minority_discount, m08_scenario_value, m08_sale_net_proceeds, m08_pmt_annuity, m08_payment_capacity, m08_transfer_tax_estimate, m08_cagr]
+    procedures: [m08_proc_family_transfer, m08_proc_letting_go_handover]
+    frameworks: [m08_three_circle_model, m08_family_charter, m08_transfer_roadmap_4_years, m08_ceo_succession_models]
+    intake: ["nguyện vọng chủ và con", "EBITDA, nợ, cổ phần", "thời gian muốn rời", "mâu thuẫn hiện có"]
+    steps:
+      - "Tách ba vòng sở hữu - gia đình - quản lý; hỏi từng người"
+      - "So 3 phương án (giao con, CEO ngoài, bán) và phương án lai"
+      - "Định giá tham chiếu, stress khả năng trả góp (m08_ev_multiple_equity, m08_payment_capacity)"
+      - "Lộ trình 3-5 năm, hiến chương, ma trận quyền quyết định"
+    outputs: "Bảng so sánh phương án và lộ trình (rpt_succession)"
+    guardrails: ["Luật sư, chuyên gia thuế và thẩm định giá độc lập trước khi ký", "Định giá trong module là ước tính, không phải chứng thư"]
+  pb_emergency_succession:
+    name: "Kế nhiệm khẩn cấp"
+    when: "Người chủ chốt đột ngột vắng"
+    modules: [m08]
+    formulas: [m08_documentation_ratio, m08_cost_of_vacancy]
+    procedures: [m08_proc_90_days]
+    frameworks: [m08_emergency_plan, m08_knowledge_transfer_toolkit]
+    intake: ["ai được ký, truy cập ngân hàng, hệ thống", "khách và nhà cung cấp chính", "SOP hiện có"]
+    steps:
+      - "Chỉ định người tạm quyền và ủy quyền bằng văn bản"
+      - "Làm theo quy tắc 24-72-30, kích hoạt Emergency Binder (m08_emergency_plan)"
+      - "Thông báo nội bộ, ngân hàng, khách hàng"
+      - "Tài liệu hóa quy trình then chốt (m08_documentation_ratio)"
+    outputs: "Danh sách việc khẩn và Emergency Binder"
+    guardrails: ["Không lưu mật khẩu dạng văn bản thô", "Ủy quyền và quyền ký cần luật sư xác nhận"]
+  pb_employer_branding_evp:
+    name: "Xây EVP và thương hiệu nhà tuyển dụng"
+    when: "Ít ứng viên, từ chối offer, nghỉ sớm vì lời hứa lệch"
+    modules: [m09, m01]
+    formulas: [m09_evp_gap_index, m09_candidate_nps_enps, m09_cost_per_hire, m09_offer_acceptance_rate, m09_career_page_conversion, m09_application_to_hire, m09_referral_rate, m09_retention_rate, m09_retention_saving, m09_hiring_cost_saving, m09_vacancy_cost_saving, m09_eb_roi, m09_breakeven_attribution]
+    procedures: [m09_proc_90_day_plan, m09_proc_evp_research_to_statement, m09_proc_roi_report, m09_proc_remediation_90, m09_proc_jd_legal_check]
+    frameworks: [m09_evp_5_groups, m09_evp_house, m09_employer_brand_funnel, m09_positioning_map, m09_rjp, m09_advocacy_referral]
+    intake: ["khảo sát nhân viên, exit interview", "phễu, CPH, OAR", "ngân sách"]
+    steps:
+      - "Đo baseline, nghiên cứu EVP từ ba nguồn"
+      - "Tính EVP Gap; lệch lớn thì sửa gốc trước khi quảng bá"
+      - "Chọn 2-3 trụ, proof point, JD và careers page"
+      - "Referral, đo hàng tuần, ROI nhiều mức quy kết"
+    outputs: "EVP, kế hoạch 90 ngày, dashboard (rpt_employer_brand)"
+    guardrails: ["Không quảng cáo điều không có thật", "Xin đồng ý khi dùng hình ảnh nhân viên"]
+  pb_review_response:
+    name: "Phản hồi đánh giá tiêu cực"
+    when: "Review xấu công khai"
+    modules: [m09, m05]
+    formulas: [m09_evp_gap_index]
+    procedures: [m09_proc_review_response, m09_proc_remediation_90]
+    frameworks: [m09_respond]
+    intake: ["nội dung và nền tảng", "sự kiện thực tế", "người phát ngôn"]
+    steps:
+      - "Kiểm chứng đúng/sai/một phần"
+      - "Phản hồi ngắn, lịch sự trong 72 giờ theo RESPOND, mời trao đổi riêng"
+      - "Đưa vấn đề thật vào backlog sửa"
+      - "Nếu nêu vi phạm lao động thì chuyển pb_labor_dispute và pháp chế"
+    outputs: "Bản phản hồi và kế hoạch khắc phục"
+    guardrails: ["Không tiết lộ thông tin cá nhân", "Không truy tìm/trả đũa người viết", "Không đăng review giả"]

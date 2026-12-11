@@ -11,7 +11,7 @@ Vì sao phải chuyển đổi: bộ gốc rất lớn (~1 MB YAML mỗi bộ) �
                               chỉ tra cứu (khoá `when` không bao giờ khớp): agent gọi công cụ `skill_search`.
 Mọi khoá/mục của bộ gốc đều thành một "section" tra cứu được (không bỏ sót). Bộ gốc vẫn là nguồn chính: sửa ở đó rồi chạy lại script này.
 
-Chạy:  python3 scripts/import_agent_skill.py <finance|marketing|strategy|accounting|investor> [thư_mục_bộ_skill]   (cần pyyaml; SKILL_OUT=<thư mục> để ghi nơi khác)
+Chạy:  python3 scripts/import_agent_skill.py <finance|marketing|strategy|accounting|investor|organization|operations|hrm> [thư_mục_bộ_skill]   (cần pyyaml; SKILL_OUT=<thư mục> để ghi nơi khác)
 """
 import json, os, re, sys, unicodedata, glob
 import yaml
@@ -32,6 +32,15 @@ DOMAINS = {
     'accounting': dict(agent='accountant', extra_agents=(), prefix='accounting', label='Kế toán', src=('4-accounting', 'accounting-agent-skill'),
                        title='Chuyên gia kế toán — vai trò, quy tắc, định tuyến', field='kế toán', unit='công thức/bút toán',
                        ex_formula='m03_abc_costing', ex_play='pb_variance_analysis', ex_terms='"khấu hao", "giá thành"', ex_kw='"ví dụ định khoản", "lỗi thường gặp khấu hao"', pack='accounting-agent-skill', short_kw='COGS, EBITDA'),
+    'organization': dict(agent='ops_expert', extra_agents=(), prefix='org', label='Hành vi tổ chức', src=('5-organizational-behavior', 'organizational-behavior-agent-skill'),
+                         title='Ops Expert (hành vi tổ chức) — vai trò, quy tắc, định tuyến', field='hành vi tổ chức', unit='công thức/chỉ số',
+                         ex_formula='m01_vroom_motivation', ex_play='pb_motivation_diagnosis', ex_terms='"Herzberg", "eNPS"', ex_kw='"ví dụ động lực", "lỗi thường gặp KPI"', pack='organizational-behavior-agent-skill', short_kw='eNPS, ROI'),
+    'operations': dict(agent='ops_expert', extra_agents=(), prefix='ops', label='Quản trị vận hành', src=('6-operations-management', 'operations-agent-skill'),
+                       title='Ops Expert (quản trị vận hành) — vai trò, quy tắc, định tuyến', field='quản trị vận hành', unit='công thức/chỉ số',
+                       ex_formula='m03_bullwhip_ratio', ex_play='pb_process_diagnosis', ex_terms='"OEE", "Little"', ex_kw='"ví dụ điểm nghẽn", "lỗi thường gặp tồn kho"', pack='operations-agent-skill', short_kw='OEE, EOQ'),
+    'hrm': dict(agent='ops_expert', extra_agents=(), prefix='hrm', label='Quản trị nhân sự', src=('7-human-resource-management', 'hrm-agent-skill'),
+                title='Ops Expert (quản trị nhân sự) — vai trò, quy tắc, định tuyến', field='quản trị nhân sự', unit='công thức/chỉ số',
+                ex_formula='m01_cph', ex_play='pb_salary_structure', ex_terms='"compa-ratio", "turnover"', ex_kw='"ví dụ OKR", "lỗi thường gặp tuyển dụng"', pack='hrm-agent-skill', short_kw='KPI, OKR, CPH'),
     'investor': dict(agent='investor', extra_agents=(), prefix='investor', label='Đầu tư', base='.', src=('stock-analysist', 'investor-agent-skill'),
                      title='Investor — vai trò, quy tắc, định tuyến', field='đầu tư, định giá và phân tích cổ phiếu', unit='công thức',
                      ex_formula='m05_dcf', ex_play='pb_company_valuation', ex_terms='"DCF", "Value Area"', ex_kw='"ví dụ DCF", "lỗi thường gặp định giá"', pack='investor-agent-skill', short_kw='WACC, FCFF, P/E'),

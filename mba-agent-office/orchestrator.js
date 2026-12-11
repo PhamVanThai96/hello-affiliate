@@ -2,6 +2,7 @@ import { remember, recall } from './memory.js';
 import { recordRun, recordTask, recordVerdict, addLesson, lessonFromReview } from './learn.js';
 import { AGENTS, work, makePlan, summarize, answer } from './agents.js';
 import { toolsFor } from './access.js';
+import { TRUNC_MARK } from './llm.js';
 
 const byId = new Proxy({}, { get: (_, id) => AGENTS.find((a) => a.id === id) });
 const CEO = 'manager';
@@ -121,13 +122,18 @@ export function createOrchestrator({ emit, state }) {
             think(a.id, 'Kết quả chưa hợp lệ (chỉ có lệnh công cụ hoặc rỗng), thử lại một lần');
             text = await attempt(`${command}\n[Hệ thống] Lần trước bạn chỉ trả về lệnh gọi công cụ chưa thực thi. Lần này hãy gọi công cụ thật (functionCall), đọc kết quả rồi TRẢ LỜI cuối cùng bằng văn bản/bảng; không viết lệnh gọi công cụ thành văn bản.`);
           }
+          // Kết quả bị cắt dở (hết giới hạn độ dài dù đã xin viết tiếp): thử lại một lần với yêu cầu súc tích, vẫn cụt thì báo chưa hoàn chỉnh.
+          if (!bad(text) && text.includes(TRUNC_MARK)) {
+            think(a.id, 'Kết quả bị cắt dở, thử lại một lần với bản súc tích hơn');
+            text = await attempt(`${command}\n[Hệ thống] Lần trước câu trả lời quá dài nên bị cắt dở. Lần này viết SÚC TÍCH hơn (mỗi mục vài gạch đầu dòng, bỏ phần diễn giải) nhưng PHẢI đủ mọi mục được yêu cầu và kết thúc trọn vẹn.`);
+          }
           if (bad(text)) throw new Error('Agent chưa trả được kết quả (chỉ có lệnh gọi công cụ, hết bước hoặc rỗng) sau 2 lần thử.');
           think(a.id, 'Hoàn thành, gửi báo cáo cho Quản Lí ✓', text);
           setStatus(a.id, 'idle', text);
           msg(a.id, CEO, 'report', short(text, 140));
           emit({ type: 'task', id: t.id, status: 'done', round: extra.round || 0 });
           recordRun(a.id, { ok: true }); recordTask(a.id, { title: t.title, text });
-          return { status: 'done', text };
+          return { status: 'done', text: text.replace(TRUNC_MARK, '').trim(), incomplete: text.includes(TRUNC_MARK) || undefined };
         } catch (e) {
           const text = `Lỗi: ${e.message}`;
           think(a.id, short(text, 90), text);
@@ -198,6 +204,16 @@ export function createOrchestrator({ emit, state }) {
 
     await Promise.all(tasks.map(start));
 
+    // Chưa đủ điều kiện tạo báo cáo: có task lỗi/bỏ qua hoặc kết quả vẫn bị cắt dở → KHÔNG tạo báo cáo cụt; báo CEO và hỏi hướng xử lý.
+    const notDone = tasks.filter((t) => results[t.id].status !== 'done' || results[t.id].incomplete);
+    if (notDone.length && !direct) {
+      const why = notDone.map((t) => `- ${byId[t.assignee].name} (#${t.assignee}): ${results[t.id].status !== 'done' ? short(String(results[t.id].text).replace(/\s+/g, ' '), 140) : 'kết quả bị cắt dở do quá dài, chưa đủ các mục yêu cầu'}`).join('\n');
+      const ask = `### Chưa tạo báo cáo\nCòn ${notDone.length}/${tasks.length} phần chưa hoàn chỉnh nên tôi không xuất báo cáo thiếu nội dung:\n${why}\n\n### Bạn muốn\n- Chạy lại phần chưa xong (gõ lại yêu cầu, có thể chia nhỏ hơn hoặc bổ sung thông tin còn thiếu), hoặc\n- Xuất báo cáo với phần đã có (nói rõ "xuất báo cáo dở dang").`;
+      msg(CEO, 'user', 'final', short(ask, 140));
+      await emit({ type: 'final', text: ask, incomplete: true, artifacts: [], tasks: tasks.map((t) => ({ agent: byId[t.assignee].name, title: t.title, status: results[t.id].status })) });
+      setStatus(CEO, 'idle', 'Chưa tạo báo cáo: còn phần chưa hoàn chỉnh');
+      return;
+    }
     setStatus(CEO, 'working', 'Đang tổng hợp báo cáo…');
     think(CEO, 'Tổng hợp báo cáo từ các agent…');
     const items = tasks.map((t) => {
