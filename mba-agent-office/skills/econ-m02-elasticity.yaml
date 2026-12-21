@@ -1,0 +1,2482 @@
+id: econ-m02
+title: "Kinh tế học m02: Độ co giãn"
+summary: "Đo ĐỘ MẠNH phản ứng của cầu và cung (với giá, thu nhập, giá hàng khác) bằng một con số không đơn vị, rồi dùng nó để trả lời bài toán SME: nên tăng hay giảm giá, giá nào cho LỢI NHUẬN (không phải doanh thu) cao nhất, ai chịu thuế, cần sản xuất và tích trữ bao nhiêu. Gồm cách tính…"
+agents: ["strategist"]
+order: 22
+when: ["co gian", "ped", "tang gia co loi khong", "giam gia", "khuyen mai", "doanh thu khi doi gia", "gia toi uu", "lerner", "du lieu pos", "thu gia", "a/b gia", "hoi quy log-log", "do co gian", "thi nghiem gia", "co gian cheo", "an lan san pham", "hang thay the", "hang bo sung", "co gian thu nhap", "combo", "vat", "thue tieu thu dac biet", "chuyen chi phi", "tang gia von", "giam thue", "het giam vat", "thue ganh ai", "elasticity"]
+body_max: 3600
+sections:
+  - id: "m02-tong-quan"
+    title: "Tổng quan m02"
+    tags: ["m02", "độ", "co", "giãn", "elasticity"]
+    text: |-
+      Độ co giãn (Elasticity) — module m02
+
+      Mục đích: Đo ĐỘ MẠNH phản ứng của cầu và cung (với giá, thu nhập, giá hàng khác) bằng một con số không đơn vị, rồi dùng nó để trả lời bài toán SME: nên tăng hay giảm giá, giá nào cho LỢI NHUẬN (không phải doanh thu) cao nhất, ai chịu thuế, cần sản xuất và tích trữ bao nhiêu. Gồm cách tính đúng (điểm, midpoint, log), ngưỡng hòa vốn khi đổi giá, quy tắc Lerner, gánh nặng thuế, cách ước lượng từ dữ liệu bán hàng có nhóm đối chứng và các case có tính toán từng bước.
+
+      Dùng khi:
+      - Chủ SME hỏi: nguyên liệu tăng, có nên tăng giá (ví dụ ly trà sữa 30.000 lên 36.000 đồng) và lượng bán sẽ mất bao nhiêu?
+      - Cần biết giảm giá/khuyến mãi có sinh lời không (tính sản lượng hòa vốn g* trước khi khuyến mãi)
+      - Cần tính độ co giãn từ hai điểm giá - lượng (midpoint/log) hoặc ước lượng từ dữ liệu POS (hồi quy log-log, DiD)
+      - Tìm giá tối ưu theo quy tắc Lerner/markup, hoặc theo cầu tuyến tính (a/b + c)/2
+      - Phân tích gánh nặng thuế (VAT, TTĐB): doanh nghiệp nên chuyển bao nhiêu thuế vào giá, ai thật sự chịu thuế
+      - Dự báo cầu khi thu nhập khách đổi (co giãn theo thu nhập) hoặc khi đối thủ đổi giá (co giãn chéo); đánh giá ăn thịt lẫn nhau (cannibalization) và hàng bổ sung
+      - Thiết kế thử nghiệm giá có nhóm đối chứng, đọc sai số/khoảng tin cậy của độ co giãn
+      - Đánh giá khả năng đáp ứng của cung (công suất, tồn kho) khi giá/cầu biến động mùa vụ
+
+      Nên nắm trước: - m01
+
+      Module liên quan: - 'm01: Cung - cầu - nền tảng: đường cầu, đường cung, dịch chuyển đường cầu so với di chuyển dọc đường cầu (đối chiếu case J.C. Penney)' - 'm03: Cấu trúc thị trường - quy tắc Lerner và sức mạnh định giá (độc quyền/cạnh tranh độc quyền), co giãn của hãng so với co giãn của ngành' - 'm04: Lý thuyết trò chơi - phản ứng của đối thủ khi đổi giá làm thay đổi co giãn thực nhận được' - 'm05: Ngoại tác và…
+
+      Công thức (tra chi tiết bằng skill_search("<id>")):
+      - m02_elasticity_general: Độ co giãn tổng quát (phần trăm đơn giản)
+      - m02_ped_midpoint: Co giãn của cầu theo giá - điểm giữa (Midpoint/Arc)
+      - m02_ped_log: Co giãn log (co giãn không đổi trên đoạn)
+      - m02_ped_point_linear: Co giãn điểm của cầu tuyến tính
+      - m02_revenue_max_price_linear: Giá tối đa hóa doanh thu (cầu tuyến tính)
+      - m02_constant_elasticity_demand: Lượng cầu theo mô hình co giãn không đổi
+      - m02_quantity_change_forecast: Dự báo thay đổi lượng khi đổi giá (xấp xỉ tuyến tính)
+      - m02_marginal_revenue: Doanh thu biên theo co giãn
+      - m02_total_revenue_change: Thay đổi doanh thu khi đổi giá
+      - m02_breakeven_volume_change: Sản lượng hòa vốn khi đổi giá (g*)
+      - m02_required_elasticity: Độ co giãn cần có để khuyến mãi hòa vốn
+      - m02_lerner_index: Chỉ số Lerner (sức mạnh định giá)
+      - m02_optimal_price_constant_elasticity: Giá tối ưu - cầu co giãn không đổi (markup Lerner)
+      - m02_optimal_price_linear: Giá tối ưu - cầu tuyến tính
+      - m02_linear_contribution_profit: Lợi nhuận đóng góp theo cầu tuyến tính
+      - m02_did_price_effect: Tác động của giá có nhóm đối chứng (DiD, dạng tỷ số)
+      - m02_elasticity_confidence_interval: Khoảng tin cậy 95% của độ co giãn ước lượng
+      - m02_pes: Độ co giãn của cung theo giá (PES)
+      - m02_income_elasticity: Độ co giãn theo thu nhập (YED)
+      - m02_cross_elasticity: Độ co giãn chéo (XED)
+      - m02_cannibalization_net_profit: Lãi thuần sản phẩm mới sau ăn thịt lẫn nhau
+      - m02_basket_contribution: Lợi nhuận đóng góp giỏ hàng (có hàng bán kèm)
+      - m02_tax_incidence_buyer_share: Phần thuế người mua chịu
+      - m02_tax_buyer_price_increase: Mức tăng giá người mua phải trả do thuế
+      - m02_vat_reversion_price_effect: Tác động lên giá sau thuế khi thuế GTGT quay về mức cũ
+      - m02_excise_net_price: Giá xưởng thực nhận khi có thuế TTĐB theo tỷ lệ
+      - m02_cost_pass_through: Chi phí biến đổi tăng do tỷ giá
+      - m02_demand_change_multi: Dự báo thay đổi cầu từ thu nhập và giá đối thủ
+
+      Kho tra cứu của module: Khái niệm 18, Công thức 28, frameworks 14, Quy trình 6, Quy tắc quyết định 23, Chuẩn so sánh 14, Lỗi thường gặp 18, Lưu ý SME Việt Nam 12, Bài học case 5, Ví dụ có lời giải 12, Câu hỏi luyện tập 7, Checklist 17, Mẫu Excel/Sheets 10. Tra bằng skill_search với từ khoá chủ đề (vd "ví dụ co giãn", "lỗi thường gặp tỷ giá").
+  - id: "m02-concepts-1"
+    title: "Khái niệm: Độ co giãn (tổng quát)"
+    tags: ["khái", "niệm", "độ", "co", "giãn", "tổng", "quát"]
+    text: |-
+      term_vi: Độ co giãn (tổng quát)
+      term_en: Elasticity
+      definition: 'E = %ΔY / %ΔX: biến X (giá, thu nhập, giá hàng khác) đổi 1% thì biến phản ứng Y (lượng cầu, lượng cung) đổi khoảng E%.'
+      why_it_matters: Quy luật cầu chỉ cho biết CHIỀU phản ứng (giá tăng, lượng giảm); quyết định kinh doanh phụ thuộc vào ĐỘ MẠNH. Tăng giá 20% mà lượng giảm 5% thì doanh thu +14%, giảm 20% thì -4%, giảm 40% thì -28%. Độ co giãn là con số đo độ mạnh đó.
+  - id: "m02-concepts-2"
+    title: "Khái niệm: Tại sao dùng phần trăm thay vì độ dốc"
+    tags: ["khái", "niệm", "tại", "sao", "dùng", "phần", "trăm", "thay", "vì", "độ", "dốc"]
+    text: |-
+      term_vi: Tại sao dùng phần trăm thay vì độ dốc
+      term_en: Percent change vs slope
+      definition: Độ dốc ΔQ/ΔP phụ thuộc đơn vị (nghìn đồng hay đồng, ly hay lít) nên không so sánh được giữa sản phẩm; độ co giãn dùng phần trăm nên không có đơn vị.
+      why_it_matters: '1.000 đồng là rất lớn với gói tăm nhưng không đáng kể với xe máy; khách cảm nhận thay đổi theo TỈ LỆ. Độ co giãn KHÔNG phải độ dốc: đường cầu tuyến tính có độ dốc không đổi nhưng độ co giãn đổi dọc theo đường.'
+  - id: "m02-concepts-3"
+    title: "Khái niệm: Nguồn gốc lý thuyết"
+    tags: ["khái", "niệm", "nguồn", "gốc", "lý", "thuyết"]
+    text: |-
+      term_vi: Nguồn gốc lý thuyết
+      term_en: Intellectual history
+      definition: Cournot (1838) mô tả hàm cầu bằng toán và bài toán chọn giá tối đa hóa doanh thu của nhà độc quyền; Ernst Engel (1857) quan sát thu nhập càng cao tỷ trọng chi cho thực phẩm càng giảm; Alfred Marshall (Principles of Economics, 1890) đặt tên và phổ biến 'độ co giãn của cầu'; R. G. D. Allen (1934) phân tích co giãn theo đoạn (arc); Abba Lerner (1934) đề xuất chỉ số đo sức mạnh định giá.
+      why_it_matters: 'Biết mỗi công cụ ra đời để giải bài toán nào: Marshall cho cầu theo giá, Engel cho co giãn theo thu nhập, Allen cho tính giữa hai điểm, Lerner cho định giá/markup.'
+  - id: "m02-concepts-4"
+    title: "Khái niệm: Độ co giãn của cầu theo giá (PED)"
+    tags: ["khái", "niệm", "độ", "co", "giãn", "của", "cầu", "theo", "giá", "ped"]
+    text: |-
+      term_vi: Độ co giãn của cầu theo giá (PED)
+      term_en: Price Elasticity of Demand
+      definition: E_d = %ΔQ_d / %ΔP, thường ÂM; khi phân loại xét |E_d|. |E|=0 hoàn toàn không co giãn; 0<|E|<1 ít co giãn (inelastic); |E|=1 co giãn đơn vị; |E|>1 co giãn nhiều (elastic); |E|→∞ co giãn hoàn toàn.
+      why_it_matters: 'Quyết định hướng đổi giá: cầu ít co giãn thì tăng giá làm doanh thu tăng, cầu co giãn thì tăng giá làm doanh thu giảm. Ví dụ gần đúng: thuốc đặc trị không có thuốc thay thế gần như không co giãn; nông sản giống hệt nhau ở chợ đầu mối gần như co giãn hoàn toàn.'
+  - id: "m02-concepts-5"
+    title: "Khái niệm: Yếu tố quyết định cầu co giãn nhiều hay ít"
+    tags: ["khái", "niệm", "yếu", "tố", "quyết", "định", "cầu", "co", "giãn", "nhiều", "hay", "ít"]
+    text: |-
+      term_vi: Yếu tố quyết định cầu co giãn nhiều hay ít
+      term_en: Determinants of price elasticity
+      definition: 'Co giãn CAO khi: nhiều hàng thay thế, món chiếm tỷ trọng lớn trong ngân sách, hàng xa xỉ/hoãn được, dài hạn, thị trường được định nghĩa hẹp (một quán so với cả ngành cà phê), chi phí chuyển đổi thấp, người dùng tự trả tiền, giá minh bạch dễ so sánh.'
+      why_it_matters: 'Lỗi phổ biến nhất là định nghĩa thị trường: cà phê nói chung ít co giãn nhưng MỘT quán cụ thể giữa nhiều quán thường co giãn mạnh. SME giảm co giãn bằng khác biệt hóa (công thức riêng, dịch vụ, thương hiệu), tích điểm/hợp đồng/dữ liệu khách, bán combo khó so giá, nhắm khách doanh nghiệp.'
+  - id: "m02-concepts-6"
+    title: "Khái niệm: Co giãn điểm và co giãn đoạn (midpoint)"
+    tags: ["khái", "niệm", "co", "giãn", "điểm", "và", "đoạn", "midpoint"]
+    text: |-
+      term_vi: Co giãn điểm và co giãn đoạn (midpoint)
+      term_en: Point vs Arc (Midpoint) elasticity
+      definition: Cùng hai điểm dữ liệu, phần trăm đơn giản cho kết quả khác nhau tùy chiều tính (mốc gốc). Midpoint lấy trung bình hai điểm làm gốc nên đối xứng. Co giãn điểm E = (dQ/dP)·(P/Q) dùng khi đã có hàm cầu.
+      why_it_matters: 'Trà sữa 30.000 bán 1.000 ly, 36.000 bán 800 ly: tính xuôi -1,00 (co giãn đơn vị), tính ngược -1,50 (co giãn nhiều); midpoint -1,22 cho cả hai chiều. Khi thay đổi giá lớn (trên khoảng 10%) phải dùng midpoint/log và nói rõ cách tính.'
+  - id: "m02-concepts-7"
+    title: "Khái niệm: Cầu tuyến tính và cầu co giãn không đổi"
+    tags: ["khái", "niệm", "cầu", "tuyến", "tính", "và", "co", "giãn", "không", "đổi"]
+    text: |-
+      term_vi: Cầu tuyến tính và cầu co giãn không đổi
+      term_en: Linear demand vs constant-elasticity demand
+      definition: 'Tuyến tính Q = a - bP: độ dốc không đổi, co giãn đổi theo giá (E = -bP/Q), có giá trần P=a/b; Co giãn không đổi Q = K·P^E (ln Q = ln K + E ln P): hệ số của ln P chính là E, không có giá trần.'
+      why_it_matters: Hai dạng cho kết luận khác nhau về giá tối ưu và mức chuyển giá thuế; nên chạy cả hai và chọn quyết định bền ở cả hai. Mô hình log-log được ưa dùng khi hồi quy nhưng KHÔNG được ngoại suy xa vùng giá đã quan sát.
+  - id: "m02-concepts-8"
+    title: "Khái niệm: Quy tắc tổng doanh thu và doanh thu biên"
+    tags: ["khái", "niệm", "quy", "tắc", "tổng", "doanh", "thu", "và", "biên"]
+    text: |-
+      term_vi: Quy tắc tổng doanh thu và doanh thu biên
+      term_en: Total Revenue Test; Marginal Revenue
+      definition: '|E|<1: tăng giá thì doanh thu tăng; |E|>1: tăng giá thì doanh thu giảm; |E|=1: doanh thu cực đại. MR = P(1 - 1/|E|).'
+      why_it_matters: 'Bán thêm một đơn vị phải hạ giá nên có hai hiệu ứng ngược nhau: thu thêm tiền đơn vị mới và mất một ít trên các đơn vị cũ. |E|>1 thì MR>0 (giảm giá có lợi doanh thu), |E|<1 thì MR<0.'
+  - id: "m02-concepts-9"
+    title: "Khái niệm: Sản lượng hòa vốn khi đổi giá"
+    tags: ["khái", "niệm", "sản", "lượng", "hòa", "vốn", "khi", "đổi", "giá"]
+    text: |-
+      term_vi: Sản lượng hòa vốn khi đổi giá
+      term_en: Break-even volume change
+      definition: g* = -δ/(m+δ), với m = (P-c)/P là biên đóng góp hiện tại và δ = ΔP/P là tỷ lệ đổi giá; g* là mức đổi lượng để lợi nhuận đóng góp không đổi.
+      why_it_matters: Doanh thu tăng chưa chắc lợi nhuận tăng vì còn chi phí biến đổi mỗi đơn vị. Biên 20% mà giảm giá 10% thì phải bán gấp đôi mới giữ được lãi (|E| khoảng 10, rất ít sản phẩm co giãn đến vậy). Tính g* trước, rồi hỏi 'lượng bán đổi như vậy có thực tế không' - dùng được cả khi chưa biết E chính xác.
+  - id: "m02-concepts-10"
+    title: "Khái niệm: Chỉ số Lerner và markup tối ưu"
+    tags: ["khái", "niệm", "chỉ", "số", "lerner", "và", "markup", "tối", "ưu"]
+    text: |-
+      term_vi: Chỉ số Lerner và markup tối ưu
+      term_en: Lerner Index; optimal markup
+      definition: 'Lợi nhuận cực đại khi MR = MC nên (P-MC)/P = 1/|E| và P* = MC·|E|/(|E|-1). Lerner (1934). Cầu tuyến tính: P* = (a/b + c)/2.'
+      why_it_matters: 'Khách càng ít phản ứng với giá thì biên lợi nhuận tối ưu càng cao. Lerner gần 0: gần như không có sức mạnh định giá; gần 1: sức mạnh lớn. Công thức chỉ hợp lệ khi |E|>1; |E|<1 nghĩa là đang ở vùng nên tăng giá.'
+  - id: "m02-concepts-11"
+    title: "Khái niệm: Độ co giãn của cung theo giá (PES)"
+    tags: ["khái", "niệm", "độ", "co", "giãn", "của", "cung", "theo", "giá", "pes"]
+    text: |-
+      term_vi: Độ co giãn của cung theo giá (PES)
+      term_en: Price Elasticity of Supply
+      definition: E_s = %ΔQ_s/%ΔP, thường dương; đo khả năng tăng sản lượng nhanh đến đâu khi giá tăng. Cung ít co giãn trong tức thời (chỉ có hàng sẵn), co giãn hơn ở ngắn hạn (tăng ca) và dài hạn (thêm máy, mặt bằng).
+      why_it_matters: 'Khi cầu tăng vọt mà cung ngành ít co giãn (nông sản theo vụ, mặt bằng trung tâm) thì giá tăng mạnh; doanh nghiệp chuẩn bị công suất, hợp đồng mua trước, vốn thì hưởng chênh lệch, ngược lại chỉ chịu giá đầu vào cao hơn. Ví dụ xưởng bánh trung thu: 1 tuần E_s=0,25; 6 tháng E_s=1,5 (giả định minh họa).'
+  - id: "m02-concepts-12"
+    title: "Khái niệm: Độ co giãn theo thu nhập (YED) và định luật Engel"
+    tags: ["khái", "niệm", "độ", "co", "giãn", "theo", "thu", "nhập", "yed", "và", "định", "luật"]
+    text: |-
+      term_vi: Độ co giãn theo thu nhập (YED) và định luật Engel
+      term_en: Income Elasticity of Demand; Engel's Law
+      definition: 'E_I = %ΔQ/%ΔI, DẤU quan trọng: E_I<0 hàng cấp thấp (inferior); 0<E_I<1 hàng thiết yếu; E_I>1 hàng xa xỉ/cao cấp. Engel: thực phẩm thiết yếu có E_I<1 nên tỷ trọng chi cho ăn uống giảm khi giàu lên.'
+      why_it_matters: 'Dự báo hàng nào tăng nhanh hơn thu nhập (du lịch, ăn nhà hàng, nội thất) và hàng nào giảm khi suy thoái. GDP bình quân đầu người danh nghĩa không phải thu nhập khả dụng thực của khách hàng bạn: phải dùng thu nhập thực của phân khúc mục tiêu.'
+  - id: "m02-concepts-13"
+    title: "Khái niệm: Độ co giãn chéo (XED) và ăn thịt lẫn nhau"
+    tags: ["khái", "niệm", "độ", "co", "giãn", "chéo", "xed", "và", "ăn", "thịt", "lẫn", "nhau"]
+    text: |-
+      term_vi: Độ co giãn chéo (XED) và ăn thịt lẫn nhau
+      term_en: Cross-price Elasticity; Cannibalization
+      definition: 'E_xy = %ΔQ_x/%ΔP_y: dương là thay thế, âm là bổ sung, gần 0 là độc lập. Ra sản phẩm giá rẻ làm sản phẩm cũ mất khách là E_xy>0 ngay trong danh mục.'
+      why_it_matters: Lãi thuần của sản phẩm mới phải trừ phần lợi nhuận mất ở sản phẩm cũ; giá cà phê tăng làm bánh ngọt (hàng bổ sung) giảm theo, nên phải định giá cả giỏ hàng.
+  - id: "m02-concepts-14"
+    title: "Khái niệm: Gánh nặng thuế (Tax Incidence)"
+    tags: ["khái", "niệm", "gánh", "nặng", "thuế", "tax", "incidence"]
+    text: |-
+      term_vi: Gánh nặng thuế (Tax Incidence)
+      term_en: Tax Incidence
+      definition: 'Người NỘP thuế theo luật chưa chắc là người CHỊU thuế kinh tế. Thuế nhỏ, thị trường cạnh tranh: người mua chịu E_s/(E_s+|E_d|), người bán chịu |E_d|/(E_s+|E_d|).'
+      why_it_matters: 'Gánh thuế chia theo ai khó ''chạy trốn'' hơn, tức ai ít co giãn hơn: cầu ít co giãn thì người mua chịu nhiều; cầu co giãn, cung ít co giãn thì người bán kẹt vốn/máy móc chịu nhiều. Thuế làm giảm lượng giao dịch, phần mất đi là tổn thất vô ích (DWL). Với doanh nghiệp có sức định giá phải dùng mô hình giá tối ưu.'
+  - id: "m02-concepts-15"
+    title: "Khái niệm: Vấn đề nhận dạng (identification problem)"
+    tags: ["khái", "niệm", "vấn", "đề", "nhận", "dạng", "identification", "problem"]
+    text: |-
+      term_vi: Vấn đề nhận dạng (identification problem)
+      term_en: Identification problem
+      definition: 'Giá trong sổ sách không được đặt ngẫu nhiên: Tết cầu cao nên bạn đặt giá cao mà vẫn bán nhiều; mùa mưa cầu thấp nên giá thấp mà vẫn bán ít. Hồi quy thô cho ''co giãn dương'' (SAI).'
+      why_it_matters: 'Điểm dữ liệu là giao của cung và cầu, cả hai cùng dịch chuyển. Khắc phục: chủ động đổi giá theo lịch định trước, hoặc đưa mùa vụ, khuyến mãi, ngày lễ vào mô hình; đọc kèm sai số chuẩn (E = -1,6 với sai số chuẩn 0,9 thì khoảng tin cậy quá rộng để quyết định).'
+  - id: "m02-concepts-16"
+    title: "Khái niệm: Sự dịch chuyển đường cầu so với di chuyển dọc đường cầu"
+    tags: ["khái", "niệm", "sự", "dịch", "chuyển", "đường", "cầu", "so", "với", "di", "dọc"]
+    text: |-
+      term_vi: Sự dịch chuyển đường cầu so với di chuyển dọc đường cầu
+      term_en: Shift of demand vs movement along demand
+      definition: Độ co giãn mô tả di chuyển dọc một đường cầu với các yếu tố khác không đổi; đổi cách trình bày giá (giá tham chiếu, bỏ khuyến mãi), thương hiệu hay cửa hàng làm dịch chính đường cầu.
+      why_it_matters: 'Case J.C. Penney: giá giảm mà lượng cũng giảm nên không thể là di chuyển dọc đường cầu bình thường - đường cầu đã dịch trái. Co giãn không dự báo được khi đổi cùng lúc nhiều biến.'
+  - id: "m02-concepts-17"
+    title: "Khái niệm: Điều kiện Marshall-Lerner và chuyển tỷ giá vào giá"
+    tags: ["khái", "niệm", "điều", "kiện", "marshall", "lerner", "và", "chuyển", "tỷ", "giá", "vào"]
+    text: |-
+      term_vi: Điều kiện Marshall-Lerner và chuyển tỷ giá vào giá
+      term_en: Marshall-Lerner condition; exchange-rate pass-through
+      definition: Phá giá cải thiện cán cân thương mại khi tổng trị tuyệt đối co giãn cầu xuất khẩu và nhập khẩu lớn hơn 1. Pass-through đo tỷ lệ biến động tỷ giá được chuyển vào giá bán.
+      why_it_matters: Người mua nước ngoài có nhiều nhà cung cấp thay thế nên cầu với MỘT nhà xuất khẩu nhỏ rất co giãn; giảm giá ngoại tệ nhờ tỷ giá có thể lấy đơn nhưng đối thủ cùng nước cũng được lợi.
+  - id: "m02-concepts-18"
+    title: "Khái niệm: Phân biệt giá theo độ co giãn"
+    tags: ["khái", "niệm", "phân", "biệt", "giá", "theo", "độ", "co", "giãn"]
+    text: |-
+      term_vi: Phân biệt giá theo độ co giãn
+      term_en: Price discrimination by elasticity
+      definition: 'Tách khách thành nhóm có |E| khác nhau và định giá mỗi nhóm theo Lerner: nhóm ít nhạy giá giá cao hơn, nhóm nhạy giá giá thấp hơn.'
+      why_it_matters: 'Một mức giá cho mọi người bỏ phí tiền ở nhóm ít nhạy giá và mất khách ở nhóm nhạy giá. Điều kiện: nhận diện được nhóm, khó bán lại giữa các nhóm, khách thấy công bằng và phù hợp quy định cạnh tranh/bảo vệ người tiêu dùng hiện hành.'
+  - id: "m02-formulas-1"
+    title: "Công thức: m02_elasticity_general — Độ co giãn tổng quát (phần trăm đơn giản)"
+    tags: ["công", "thức", "m02_elasticity_general", "độ", "co", "giãn", "tổng", "quát", "phần", "trăm", "đơn", "giản"]
+    text: |-
+      id: m02_elasticity_general
+      name_vi: Độ co giãn tổng quát (phần trăm đơn giản)
+      name_en: General elasticity
+      expression_latex: E = \dfrac{\%\Delta Y}{\%\Delta X} = \dfrac{(Y_2 - Y_1)/Y_1}{(X_2 - X_1)/X_1}
+      expression_python: ((y2 - y1) / y1) / ((x2 - x1) / x1)
+      excel: =((y2-y1)/y1)/((x2-x1)/x1)
+      variables:
+      - symbol: y1
+        meaning: Giá trị biến phản ứng (lượng) ở điểm đầu
+        unit: đơn vị lượng
+      - symbol: y2
+        meaning: Giá trị biến phản ứng (lượng) ở điểm sau
+        unit: đơn vị lượng
+      - symbol: x1
+        meaning: Giá trị biến tác động (giá, thu nhập...) ở điểm đầu
+        unit: đơn vị của X
+      - symbol: x2
+        meaning: Giá trị biến tác động ở điểm sau
+        unit: đơn vị của X
+      when_to_use: Đánh giá nhanh 'so với hiện tại' khi thay đổi nhỏ; khung chung cho PED, PES, YED, XED.
+      why_it_works: Phần trăm không phụ thuộc đơn vị đo nên so sánh được giữa mọi sản phẩm/thị trường; khách hàng cảm nhận thay đổi theo tỷ lệ.
+      assumptions:
+      - Các yếu tố khác không đổi (ceteris paribus)
+      - Thay đổi nhỏ, vì mốc gốc là điểm đầu
+      pitfalls:
+      - 'Không đối xứng: tính xuôi và tính ngược cho số khác nhau khi thay đổi lớn'
+      - Nhầm với độ dốc ΔQ/ΔP
+      interpretation: X đổi 1% thì Y đổi khoảng E%.
+      example:
+        inputs:
+          y1: 1000
+          y2: 800
+          x1: 30
+          x2: 36
+        steps:
+        - '%Q = (800 - 1000)/1000 = -0.20'
+        - '%P = (36 - 30)/30 = +0.20'
+        - E = -0.20/0.20 = -1.00
+        result: E = -1.00 (tính xuôi; tính ngược 36 -> 30 cho -1.50)
+  - id: "m02-formulas-2"
+    title: "Công thức: m02_ped_midpoint — Co giãn của cầu theo giá - điểm giữa (Midpoint/Arc)"
+    tags: ["công", "thức", "m02_ped_midpoint", "co", "giãn", "của", "cầu", "theo", "giá", "điểm", "giữa", "midpoint"]
+    text: |-
+      id: m02_ped_midpoint
+      name_vi: Co giãn của cầu theo giá - điểm giữa (Midpoint/Arc)
+      name_en: Midpoint (arc) price elasticity of demand
+      expression_latex: E_{mid} = \dfrac{(Q_2 - Q_1)/\left(\frac{Q_1+Q_2}{2}\right)}{(P_2 - P_1)/\left(\frac{P_1+P_2}{2}\right)}
+      expression_python: ((q2 - q1) / ((q1 + q2) / 2)) / ((p2 - p1) / ((p1 + p2) / 2))
+      excel: =((B3-B2)/AVERAGE(B2,B3))/((A3-A2)/AVERAGE(A2,A3))
+      variables:
+      - symbol: p1
+        meaning: Giá điểm đầu
+        unit: nghìn đồng
+      - symbol: q1
+        meaning: Lượng bán điểm đầu
+        unit: đơn vị/kỳ
+      - symbol: p2
+        meaning: Giá điểm sau
+        unit: nghìn đồng
+      - symbol: q2
+        meaning: Lượng bán điểm sau
+        unit: đơn vị/kỳ
+      when_to_use: Chỉ có hai quan sát giá - lượng và thay đổi lớn (trên khoảng 10%); cần kết quả không phụ thuộc chiều tính.
+      why_it_works: Phần trăm đơn giản phụ thuộc mốc gốc nên xuôi/ngược cho hai số khác nhau; lấy trung bình hai điểm làm gốc cho cùng một kết quả cả hai chiều (Allen 1934, arc elasticity).
+      assumptions:
+      - Hai điểm cùng một đường cầu, các yếu tố khác không đổi
+      - Là co giãn TRUNG BÌNH trên đoạn, không phải tại một mức giá
+      pitfalls:
+      - Hai điểm lấy từ hai thời kỳ khác mùa vụ
+      - Dùng cho thay đổi rất lớn thì vẫn chỉ là trung bình đoạn
+      interpretation: '|E|>1 co giãn (giảm giá tăng doanh thu), |E|<1 ít co giãn, |E|=1 doanh thu cực đại.'
+      example:
+        inputs:
+          p1: 30
+          q1: 1000
+          p2: 36
+          q2: 800
+        steps:
+        - '% lượng = (800-1000)/900 = -0.2222'
+        - '% giá = (36-30)/33 = +0.1818'
+        - E_mid = -0.2222/0.1818 = -1.222
+        result: E_mid = -1.22 (chiều nào cũng ra số này)
+  - id: "m02-formulas-3"
+    title: "Công thức: m02_ped_log — Co giãn log (co giãn không đổi trên đoạn)"
+    tags: ["công", "thức", "m02_ped_log", "co", "giãn", "log", "không", "đổi", "trên", "đoạn"]
+    text: |-
+      id: m02_ped_log
+      name_vi: Co giãn log (co giãn không đổi trên đoạn)
+      name_en: Log (constant-elasticity) price elasticity
+      expression_latex: E_{log} = \dfrac{\ln(Q_2/Q_1)}{\ln(P_2/P_1)}
+      expression_python: __import__('math').log(q2 / q1) / __import__('math').log(p2 / p1)
+      excel: =LN(q2/q1)/LN(p2/p1)
+      variables:
+      - symbol: p1
+        meaning: Giá điểm đầu
+        unit: nghìn đồng
+      - symbol: q1
+        meaning: Lượng bán điểm đầu
+        unit: đơn vị/kỳ
+      - symbol: p2
+        meaning: Giá điểm sau
+        unit: nghìn đồng
+      - symbol: q2
+        meaning: Lượng bán điểm sau
+        unit: đơn vị/kỳ
+      when_to_use: Giả định co giãn không đổi trên đoạn; khớp với hồi quy log-log.
+      why_it_works: Nếu Q = K·P^E thì ln Q = ln K + E ln P nên độ dốc trên đồ thị log-log chính là E; đối xứng giữa hai chiều.
+      assumptions:
+      - Cầu co giãn không đổi trên đoạn P1-P2
+      pitfalls:
+      - Khó giải thích cho người không quen
+      - Không ngoại suy ngoài vùng giá đã quan sát
+      interpretation: 'Cho kết quả gần midpoint khi thay đổi nhỏ-vừa (ví dụ trà sữa: -1.224 so với -1.222).'
+      example:
+        inputs:
+          p1: 30
+          q1: 1000
+          p2: 36
+          q2: 800
+        steps:
+        - ln(0.8) = -0.22314
+        - ln(1.2) = 0.18232
+        - E_log = -0.22314/0.18232 = -1.224
+        result: E_log = -1.22
+  - id: "m02-formulas-4"
+    title: "Công thức: m02_ped_point_linear — Co giãn điểm của cầu tuyến tính"
+    tags: ["công", "thức", "m02_ped_point_linear", "co", "giãn", "điểm", "của", "cầu", "tuyến", "tính"]
+    text: |-
+      id: m02_ped_point_linear
+      name_vi: Co giãn điểm của cầu tuyến tính
+      name_en: Point elasticity on linear demand Q = a - bP
+      expression_latex: E_{point} = \dfrac{dQ}{dP}\cdot\dfrac{P}{Q} = \dfrac{-bP}{a - bP}
+      expression_python: -b * p / (a - b * p)
+      excel: =-b*P/(a-b*P)
+      variables:
+      - symbol: a
+        meaning: Hệ số chặn của đường cầu Q = a - bP (lượng khi giá = 0)
+        unit: đơn vị lượng
+      - symbol: b
+        meaning: Độ dốc (giá trị tuyệt đối) của đường cầu
+        unit: đơn vị lượng/nghìn đồng
+      - symbol: p
+        meaning: Mức giá đang xét
+        unit: nghìn đồng
+      when_to_use: Đã ước lượng được hàm cầu tuyến tính; cần co giãn đúng tại mức giá đang xét (tối ưu giá).
+      why_it_works: 'Độ dốc không đổi nhưng tỷ số P/Q đổi dọc đường: giá cao thì %Q của mỗi lần giảm giá nhỏ mà lượng tăng là % lớn trên nền thấp, nên cầu co giãn ở phần trên, ít co giãn ở phần dưới.'
+      assumptions:
+      - Đường cầu thực sự gần tuyến tính trong vùng giá xét
+      - Q>0 (P<a/b)
+      pitfalls:
+      - Dùng co giãn đo ở giá 20 cho giá 40
+      - Nghĩ 'sản phẩm có một độ co giãn cố định'
+      interpretation: 'Với Q = 1000 - 20P: P=5 cho -0.11; P=25 cho -1.00 (doanh thu cực đại 12500); P=45 cho -9.00.'
+      example:
+        inputs:
+          a: 1000
+          b: 20
+          p: 30
+        steps:
+        - Q = 1000 - 20*30 = 400
+        - E = -20*30/400 = -1.50
+        result: E = -1.50 (vùng co giãn; tại P=25 là -1.00, P=40 là -4.00)
+  - id: "m02-formulas-5"
+    title: "Công thức: m02_revenue_max_price_linear — Giá tối đa hóa doanh thu (cầu tuyến tính)"
+    tags: ["công", "thức", "m02_revenue_max_price_linear", "giá", "tối", "đa", "hóa", "doanh", "thu", "cầu", "tuyến", "tính"]
+    text: |-
+      id: m02_revenue_max_price_linear
+      name_vi: Giá tối đa hóa doanh thu (cầu tuyến tính)
+      name_en: Revenue-maximizing price, linear demand
+      expression_latex: P_{TR\max} = \dfrac{a}{2b} \quad (|E| = 1)
+      expression_python: a / (2 * b)
+      excel: =a/(2*b)
+      variables:
+      - symbol: a
+        meaning: Hệ số chặn đường cầu Q = a - bP
+        unit: đơn vị lượng
+      - symbol: b
+        meaning: Độ dốc (trị tuyệt đối) đường cầu
+        unit: đơn vị lượng/nghìn đồng
+      when_to_use: 'Hàng số, chi phí biên gần 0 (khóa học online, phần mềm, e-book): lợi nhuận gộp gần trùng doanh thu.'
+      why_it_works: Doanh thu cực đại khi MR = 0 tức |E| = 1, đạt ở trung điểm đường cầu P = a/(2b).
+      assumptions:
+      - Cầu tuyến tính
+      - MC ≈ 0 nếu dùng làm giá tối ưu lợi nhuận
+      pitfalls:
+      - Với MC lớn hơn 0, giá tối ưu LỢI NHUẬN cao hơn giá tối đa doanh thu
+      interpretation: 'Với Q = 1000 - 20P: P = 25 (nghìn), Q = 500, doanh thu 12500 nghìn.'
+      example:
+        inputs:
+          a: 1000
+          b: 20
+        steps:
+        - P = 1000/(2*20) = 25
+        result: P tối đa doanh thu = 25 nghìn đồng
+  - id: "m02-formulas-6"
+    title: "Công thức: m02_constant_elasticity_demand — Lượng cầu theo mô hình co giãn không đổi"
+    tags: ["công", "thức", "m02_constant_elasticity_demand", "lượng", "cầu", "theo", "mô", "hình", "co", "giãn", "không", "đổi"]
+    text: |-
+      id: m02_constant_elasticity_demand
+      name_vi: Lượng cầu theo mô hình co giãn không đổi
+      name_en: Constant-elasticity demand quantity
+      expression_latex: Q = Q_0\left(\dfrac{P}{P_0}\right)^{E}
+      expression_python: q0 * (p / p0) ** e
+      excel: =q0*(p/p0)^e
+      variables:
+      - symbol: q0
+        meaning: Lượng cầu ở giá tham chiếu
+        unit: đơn vị/kỳ
+      - symbol: p0
+        meaning: Giá tham chiếu
+        unit: đồng
+      - symbol: p
+        meaning: Giá mới
+        unit: đồng
+      - symbol: e
+        meaning: Độ co giãn (âm)
+        unit: không đơn vị
+      when_to_use: Dự báo lượng bán ở giá mới trong vùng giá đã quan sát; so sánh với mô hình tuyến tính.
+      why_it_works: 'Là dạng Q = K·P^E chuẩn hóa tại điểm (P0,Q0): K = Q0/P0^E.'
+      assumptions:
+      - E không đổi mọi mức giá (mạnh)
+      - Chỉ dùng trong vùng giá đã thử
+      pitfalls:
+      - 'Ngoại suy xa vùng giá đã quan sát cho giá tối ưu ảo (case cold brew: ra 50 nghìn ngoài vùng thử 33-45)'
+      interpretation: Giá +4% với E=-3 làm lượng giảm khoảng 11.1%.
+      example:
+        inputs:
+          q0: 100000
+          p0: 8000
+          p: 8320
+          e: -3
+        steps:
+        - (8320/8000) = 1.04
+        - 1.04^-3 = 0.8890
+        - Q = 100000 * 0.8890 = 88900
+        result: Q = 88900 chai
+  - id: "m02-formulas-7"
+    title: "Công thức: m02_quantity_change_forecast — Dự báo thay đổi lượng khi đổi giá (xấp xỉ tuyến tính)"
+    tags: ["công", "thức", "m02_quantity_change_forecast", "dự", "báo", "thay", "đổi", "lượng", "khi", "giá", "xấp", "xỉ"]
+    text: |-
+      id: m02_quantity_change_forecast
+      name_vi: Dự báo thay đổi lượng khi đổi giá (xấp xỉ tuyến tính)
+      name_en: Quantity change forecast from elasticity
+      expression_latex: \%\Delta Q \approx E_d \times \%\Delta P
+      expression_python: e * dp
+      excel: =e*dp
+      variables:
+      - symbol: e
+        meaning: Độ co giãn của cầu theo giá (âm)
+        unit: không đơn vị
+      - symbol: dp
+        meaning: Tỷ lệ thay đổi giá (0.1 = +10%)
+        unit: tỷ lệ
+      when_to_use: Lập kế hoạch tồn kho/sản lượng cho đợt khuyến mãi, thay đổi nhỏ.
+      why_it_works: 'Định nghĩa PED đảo lại: %ΔQ = E × %ΔP.'
+      assumptions:
+      - Thay đổi nhỏ, E không đổi
+      - Các yếu tố khác không đổi
+      pitfalls:
+      - Hết hàng giữa chừng vừa mất doanh thu vừa làm sai số đo co giãn
+      interpretation: 'E=-3, giảm giá 10% thì cầu tăng khoảng 30%: chuẩn bị đủ hàng trước đợt giảm giá.'
+      example:
+        inputs:
+          e: -3
+          dp: -0.1
+        steps:
+        - '%ΔQ = (-3) * (-0.10) = +0.30'
+        result: Cầu tăng khoảng 0.30 (30%)
+  - id: "m02-formulas-8"
+    title: "Công thức: m02_marginal_revenue — Doanh thu biên theo co giãn"
+    tags: ["công", "thức", "m02_marginal_revenue", "doanh", "thu", "biên", "theo", "co", "giãn"]
+    text: |-
+      id: m02_marginal_revenue
+      name_vi: Doanh thu biên theo co giãn
+      name_en: Marginal revenue from elasticity
+      expression_latex: MR = P\left(1 + \dfrac{1}{E_d}\right) = P\left(1 - \dfrac{1}{|E_d|}\right)
+      expression_python: p * (1 - 1 / abs(e))
+      excel: =P*(1-1/ABS(E))
+      variables:
+      - symbol: p
+        meaning: Giá bán hiện tại
+        unit: nghìn đồng
+      - symbol: e
+        meaning: Độ co giãn của cầu theo giá tại giá đó (âm)
+        unit: không đơn vị
+      when_to_use: Nối co giãn với doanh thu; xác định hướng đổi giá; bước trung gian của quy tắc Lerner.
+      why_it_works: 'TR = PQ; MR = d(PQ)/dQ = P + Q·dP/dQ = P(1 + 1/E_d). Hai hiệu ứng ngược nhau: thêm tiền đơn vị mới, mất một ít trên đơn vị cũ khi phải hạ giá.'
+      assumptions:
+      - Hãng phải hạ giá để bán thêm (đường cầu dốc xuống)
+      - Một mức giá cho mọi khách
+      pitfalls:
+      - Nhầm MR với doanh thu thêm theo đơn vị bán
+      - '|E|<1 cho MR âm (không bao giờ tối ưu ở đó)'
+      interpretation: '|E|>1 thì MR>0; |E|<1 thì MR<0; |E|=1 thì MR=0 (doanh thu cực đại).'
+      example:
+        inputs:
+          p: 30
+          e: -1.5
+        steps:
+        - MR = 30 * (1 - 1/1.5) = 30 * 0.3333 = 10
+        - 'Khớp bảng cầu Q=1000-20P: tại P=30, MR = 10'
+        result: MR = 10 nghìn đồng
+  - id: "m02-formulas-9"
+    title: "Công thức: m02_total_revenue_change — Thay đổi doanh thu khi đổi giá"
+    tags: ["công", "thức", "m02_total_revenue_change", "thay", "đổi", "doanh", "thu", "khi", "giá"]
+    text: |-
+      id: m02_total_revenue_change
+      name_vi: Thay đổi doanh thu khi đổi giá
+      name_en: Total revenue change after price move
+      expression_latex: \dfrac{TR_1}{TR_0} - 1 = (1+\delta)(1+g) - 1
+      expression_python: (1 + delta) * (1 + g) - 1
+      excel: =(1+delta)*(1+g)-1
+      variables:
+      - symbol: delta
+        meaning: Tỷ lệ thay đổi giá (0.2 = +20%)
+        unit: tỷ lệ
+      - symbol: g
+        meaning: Tỷ lệ thay đổi lượng bán (-0.2 = -20%)
+        unit: tỷ lệ
+      when_to_use: Nhanh chóng xem tăng/giảm giá làm doanh thu đổi bao nhiêu khi đã biết hoặc giả định phản ứng của lượng.
+      why_it_works: TR = P × Q nên tỷ số TR là tích hai tỷ số thành phần.
+      assumptions:
+      - Lượng đo cùng kỳ
+      - Chưa trừ chi phí biến đổi
+      pitfalls:
+      - Doanh thu tăng chưa chắc lợi nhuận tăng (xem m02_breakeven_volume_change)
+      interpretation: 'Tăng giá 20%: lượng -5% thì +14%; -20% thì -4%; -40% thì -28%.'
+      example:
+        inputs:
+          delta: 0.2
+          g: -0.2
+        steps:
+        - 1.20 * 0.80 = 0.96
+        - Thay đổi = -0.04
+        result: Doanh thu giảm 4% (-0.04)
+  - id: "m02-formulas-10"
+    title: "Công thức: m02_breakeven_volume_change — Sản lượng hòa vốn khi đổi giá (g*)"
+    tags: ["công", "thức", "m02_breakeven_volume_change", "sản", "lượng", "hòa", "vốn", "khi", "đổi", "giá"]
+    text: |-
+      id: m02_breakeven_volume_change
+      name_vi: Sản lượng hòa vốn khi đổi giá (g*)
+      name_en: Break-even volume change for a price move
+      expression_latex: g^{*} = \dfrac{-\delta}{m + \delta}, \quad m = \dfrac{P - c}{P},\ \delta = \dfrac{\Delta P}{P}
+      expression_python: -delta / (m + delta)
+      excel: =-delta/(m+delta)
+      variables:
+      - symbol: m
+        meaning: Biên đóng góp hiện tại (P-c)/P
+        unit: tỷ lệ
+      - symbol: delta
+        meaning: Tỷ lệ đổi giá (-0.1 = giảm 10%)
+        unit: tỷ lệ
+      when_to_use: 'TRƯỚC khi giảm giá/khuyến mãi hoặc tăng giá: tính mức đổi lượng cần/được phép để lợi nhuận đóng góp không đổi, rồi so với khả năng thực tế.'
+      why_it_works: Giải (P-c)Q = (P(1+δ)-c)·Q(1+g) theo g. Lợi nhuận đóng góp = biên × lượng; khi giá giảm, biên mỏng đi nên lượng phải tăng bù.
+      assumptions:
+      - Chi phí biến đổi đơn vị c không đổi
+      - Chỉ xét lợi nhuận đóng góp của sản phẩm này (chưa tính bán kèm)
+      pitfalls:
+      - Chỉ nhìn doanh thu
+      - Quên sản phẩm bán kèm và ăn thịt lẫn nhau
+      interpretation: g*>0 là lượng PHẢI tăng (khi giảm giá); g*<0 là mức lượng ĐƯỢC PHÉP mất (khi tăng giá). Biên 20% giảm giá 10% cần +100%; biên 40% cần +33.3%; biên 60% cần +20%.
+      example:
+        inputs:
+          m: 0.3
+          delta: -0.1
+        steps:
+        - g* = 0.1/(0.3 - 0.1) = +0.50
+        result: g* = +0.50 (phải bán thêm 50%; tương ứng |E| khoảng 5)
+  - id: "m02-formulas-11"
+    title: "Công thức: m02_required_elasticity — Độ co giãn cần có để khuyến mãi hòa vốn"
+    tags: ["công", "thức", "m02_required_elasticity", "độ", "co", "giãn", "cần", "có", "để", "khuyến", "mãi", "hòa"]
+    text: |-
+      id: m02_required_elasticity
+      name_vi: Độ co giãn cần có để khuyến mãi hòa vốn
+      name_en: Required elasticity for break-even promotion
+      expression_latex: E_{req} = \dfrac{g^{*}}{\delta} = \dfrac{-1}{m + \delta}
+      expression_python: (-delta / (m + delta)) / delta
+      excel: =(-delta/(m+delta))/delta
+      variables:
+      - symbol: m
+        meaning: Biên đóng góp hiện tại
+        unit: tỷ lệ
+      - symbol: delta
+        meaning: Tỷ lệ đổi giá
+        unit: tỷ lệ
+      when_to_use: Tự hỏi 'cầu phải co giãn bao nhiêu thì giảm giá này có lợi?'
+      why_it_works: Đảo g* thành E = g*/δ cho một ngưỡng so sánh được với bảng yếu tố co giãn.
+      assumptions:
+      - Như g*
+      pitfalls:
+      - Đòi hỏi |E| rất lớn khi biên mỏng nên khuyến mãi gần như luôn lỗ
+      interpretation: 'Biên 20%, giảm 10%: |E| cần khoảng 10; rất ít sản phẩm co giãn đến vậy.'
+      example:
+        inputs:
+          m: 0.2
+          delta: -0.1
+        steps:
+        - g* = 0.1/(0.2-0.1) = 1.0
+        - E_req = 1.0/(-0.1) = -10
+        result: E cần có = -10
+  - id: "m02-formulas-12"
+    title: "Công thức: m02_lerner_index — Chỉ số Lerner (sức mạnh định giá)"
+    tags: ["công", "thức", "m02_lerner_index", "chỉ", "số", "lerner", "sức", "mạnh", "định", "giá"]
+    text: |-
+      id: m02_lerner_index
+      name_vi: Chỉ số Lerner (sức mạnh định giá)
+      name_en: Lerner Index
+      expression_latex: L = \dfrac{P - MC}{P} = \dfrac{1}{|E_d|}
+      expression_python: (p - mc) / p
+      excel: =(P-MC)/P
+      variables:
+      - symbol: p
+        meaning: Giá bán
+        unit: đồng
+      - symbol: mc
+        meaning: Chi phí biên (xấp xỉ chi phí biến đổi đơn vị)
+        unit: đồng
+      when_to_use: Đo sức mạnh định giá; kiểm tra giá hiện tại có phù hợp độ co giãn ước tính (L = 1/|E| khi tối ưu).
+      why_it_works: 'Lợi nhuận cực đại khi MR = MC: P(1-1/|E|) = MC suy ra (P-MC)/P = 1/|E|. Lerner (1934).'
+      assumptions:
+      - Hãng tối đa hóa lợi nhuận một sản phẩm
+      - MC đúng là chi phí BIÊN
+      pitfalls:
+      - Dùng chi phí đầy đủ (gồm tiền thuê, lương cố định) thay MC
+      - Dùng co giãn của cả ngành cho doanh nghiệp mình
+      - Bỏ qua bán kèm và phản ứng đối thủ
+      interpretation: 'Gần 0: gần như không có sức mạnh định giá; gần 1: sức mạnh lớn. Giá tối ưu ứng với L = 1/|E|.'
+      example:
+        inputs:
+          p: 83333.33
+          mc: 50000
+        steps:
+        - L = (83333.33 - 50000)/83333.33 = 0.40
+        - Khớp 1/|E| = 1/2.5 = 0.40
+        result: L = 0.40
+  - id: "m02-formulas-13"
+    title: "Công thức: m02_optimal_price_constant_elasticity — Giá tối ưu - cầu co giãn không đổi (markup Lerner)"
+    tags: ["công", "thức", "m02_optimal_price_constant_elasticity", "giá", "tối", "ưu", "cầu", "co", "giãn", "không", "đổi", "markup"]
+    text: |-
+      id: m02_optimal_price_constant_elasticity
+      name_vi: Giá tối ưu - cầu co giãn không đổi (markup Lerner)
+      name_en: Optimal price under constant elasticity
+      expression_latex: P^{*} = MC\cdot\dfrac{|E|}{|E|-1}
+      expression_python: mc * abs(e) / (abs(e) - 1)
+      excel: =MC*ABS(E)/(ABS(E)-1)
+      variables:
+      - symbol: mc
+        meaning: Chi phí biên/biến đổi đơn vị
+        unit: đồng
+      - symbol: e
+        meaning: Độ co giãn của cầu theo giá (âm, |E|>1)
+        unit: không đơn vị
+      when_to_use: Cầu co giãn không đổi trong vùng giá quan tâm; định giá theo nhóm khách (phân biệt giá); kiểm tra nhanh giá hiện tại.
+      why_it_works: Từ L = 1/|E| suy ra P* = MC·|E|/(|E|-1). Khách càng ít nhạy giá thì markup càng cao.
+      assumptions:
+      - '|E|>1 (nếu |E|<=1 công thức vô nghĩa)'
+      - E không đổi và đúng cho cả nhóm khách
+      pitfalls:
+      - 'Thay |E|<1 ra giá âm (nghĩa đúng: đang ở vùng nên tăng giá)'
+      - Dùng giá tính ra ngoài vùng giá đã quan sát
+      - Chuyển giá thuế/chi phí lớn hơn 1 đồng cho mỗi đồng chi phí tăng (E/(E+1) với E âm)
+      interpretation: '|E|=1.25 -> 5.00xMC; 1.5 -> 3.00; 2 -> 2.00; 3 -> 1.50; 4 -> 1.33; 10 -> 1.11 lần chi phí biên.'
+      example:
+        inputs:
+          mc: 50000
+          e: -2.5
+        steps:
+        - '|E|/(|E|-1) = 2.5/1.5 = 1.6667'
+        - P* = 50000 * 1.6667 = 83333.33
+        result: P* = 83333.33 đồng (Lerner = 0.4)
+  - id: "m02-formulas-14"
+    title: "Công thức: m02_optimal_price_linear — Giá tối ưu - cầu tuyến tính"
+    tags: ["công", "thức", "m02_optimal_price_linear", "giá", "tối", "ưu", "cầu", "tuyến", "tính"]
+    text: |-
+      id: m02_optimal_price_linear
+      name_vi: Giá tối ưu - cầu tuyến tính
+      name_en: Optimal price under linear demand
+      expression_latex: P^{*} = \dfrac{a/b + c}{2}
+      expression_python: (a / b + c) / 2
+      excel: =(a/b+c)/2
+      variables:
+      - symbol: a
+        meaning: Hệ số chặn đường cầu Q = a - bP
+        unit: đơn vị lượng
+      - symbol: b
+        meaning: Độ dốc (trị tuyệt đối)
+        unit: đơn vị lượng/nghìn đồng
+      - symbol: c
+        meaning: Chi phí biến đổi đơn vị
+        unit: nghìn đồng
+      when_to_use: Vùng giá hẹp, dữ liệu ít, đã hồi quy tuyến tính.
+      why_it_works: Lợi nhuận (P-c)(a-bP) cực đại khi P = (a/b + c)/2, trung điểm giữa giá trần (cầu = 0) và chi phí biến đổi. Khi chi phí tăng 1 đồng, giá tối ưu chỉ tăng 0.5 đồng.
+      assumptions:
+      - Cầu tuyến tính
+      - Một sản phẩm, không tính bán kèm
+      pitfalls:
+      - 'Bỏ qua sản phẩm bán kèm (case cold brew: 40.8 nếu chỉ cà phê, 39.2 nếu tính cả bánh)'
+      interpretation: Đỉnh lợi nhuận thường khá phẳng quanh P*, không cần tìm tới từng trăm đồng.
+      example:
+        inputs:
+          a: 800
+          b: 10
+          c: 20
+        steps:
+        - a/b = 80
+        - P* = (80 + 20)/2 = 50
+        result: P* = 50 nghìn đồng
+  - id: "m02-formulas-15"
+    title: "Công thức: m02_linear_contribution_profit — Lợi nhuận đóng góp theo cầu tuyến tính"
+    tags: ["công", "thức", "m02_linear_contribution_profit", "lợi", "nhuận", "đóng", "góp", "theo", "cầu", "tuyến", "tính"]
+    text: |-
+      id: m02_linear_contribution_profit
+      name_vi: Lợi nhuận đóng góp theo cầu tuyến tính
+      name_en: Contribution profit under linear demand
+      expression_latex: \pi = (P - c)(a - bP)
+      expression_python: (p - c) * (a - b * p)
+      excel: =(P-c)*(a-b*P)
+      variables:
+      - symbol: p
+        meaning: Giá bán
+        unit: nghìn đồng
+      - symbol: c
+        meaning: Chi phí biến đổi đơn vị
+        unit: nghìn đồng
+      - symbol: a
+        meaning: Hệ số chặn đường cầu
+        unit: đơn vị lượng
+      - symbol: b
+        meaning: Độ dốc đường cầu (trị tuyệt đối)
+        unit: đơn vị lượng/nghìn đồng
+      when_to_use: Tính lợi nhuận đóng góp tại một mức giá từ hàm cầu đã ước lượng; dùng bảng giá - lợi nhuận.
+      why_it_works: Lợi nhuận đóng góp = biên trên mỗi đơn vị × lượng bán.
+      assumptions:
+      - Không tính chi phí cố định
+      - Cầu tuyến tính
+      pitfalls:
+      - Quên trừ chi phí biến đổi
+      - Bỏ qua bán kèm
+      interpretation: Dùng để vẽ bảng giá - lợi nhuận và chọn vùng đỉnh.
+      example:
+        inputs:
+          p: 50
+          c: 20
+          a: 800
+          b: 10
+        steps:
+        - Q = 800 - 10*50 = 300
+        - Lãi = (50-20)*300 = 9000 (nghìn)
+        result: Lãi đóng góp = 9000 nghìn đồng (9 triệu)
+  - id: "m02-formulas-16"
+    title: "Công thức: m02_did_price_effect — Tác động của giá có nhóm đối chứng (DiD, dạng tỷ số)"
+    tags: ["công", "thức", "m02_did_price_effect", "tác", "động", "của", "giá", "có", "nhóm", "đối", "chứng", "did"]
+    text: |-
+      id: m02_did_price_effect
+      name_vi: Tác động của giá có nhóm đối chứng (DiD, dạng tỷ số)
+      name_en: Difference-in-differences price effect (ratio form)
+      expression_latex: \text{Tác động giá} = \dfrac{Q^{T}_{sau}/Q^{T}_{trước}}{Q^{C}_{sau}/Q^{C}_{trước}} - 1
+      expression_python: (ta / tb) / (ca / cb) - 1
+      excel: =(ta/tb)/(ca/cb)-1
+      variables:
+      - symbol: tb
+        meaning: Lượng bán nhóm thử (đổi giá) trước thử nghiệm
+        unit: đơn vị/tuần
+      - symbol: ta
+        meaning: Lượng bán nhóm thử trong thời gian thử
+        unit: đơn vị/tuần
+      - symbol: cb
+        meaning: Lượng bán nhóm đối chứng (giữ giá) trước
+        unit: đơn vị/tuần
+      - symbol: ca
+        meaning: Lượng bán nhóm đối chứng trong thời gian thử
+        unit: đơn vị/tuần
+      when_to_use: Thử đổi giá ở một cửa hàng/kênh, giữ nguyên cửa hàng khác làm đối chứng; loại bỏ mùa vụ, thời tiết, xu hướng chung.
+      why_it_works: Cả hai nhóm cùng chịu các yếu tố chung; chia hai tỷ số để phần còn lại gần với tác động riêng của giá.
+      assumptions:
+      - Hai nơi có xu hướng giống nhau trước đó
+      - Chỉ đổi một biến (giá)
+      pitfalls:
+      - 'Không có đối chứng thì đánh giá thấp mức mất khách (case cold brew: ngây thơ -22% so với -24.3%)'
+      - 'Mẫu nhỏ, 2 quán, vài tuần: chỉ là co giãn ngắn hạn'
+      interpretation: Sau đó chia cho %ΔP để ra E; tính lượng quy đổi = lượng cũ × (1 + tác động).
+      example:
+        inputs:
+          tb: 600
+          ta: 468
+          cb: 500
+          ca: 515
+        steps:
+        - 'Quán A: 468/600 = 0.78'
+        - 'Quán B (đối chứng): 515/500 = 1.03'
+        - Tác động = 0.78/1.03 - 1 = -0.2427
+        result: Tác động của giá = -0.2427 (-24.3%)
+  - id: "m02-formulas-17"
+    title: "Công thức: m02_elasticity_confidence_interval — Khoảng tin cậy 95% của độ co giãn ước lượng"
+    tags: ["công", "thức", "m02_elasticity_confidence_interval", "khoảng", "tin", "cậy", "95", "của", "độ", "co", "giãn", "ước"]
+    text: |-
+      id: m02_elasticity_confidence_interval
+      name_vi: Khoảng tin cậy 95% của độ co giãn ước lượng
+      name_en: 95% confidence interval for estimated elasticity
+      expression_latex: \hat{E} \pm 1.96 \cdot SE(\hat{E})
+      expression_python: (e_hat - 1.96 * se, e_hat + 1.96 * se)
+      excel: =e_hat-1.96*se ; =e_hat+1.96*se
+      variables:
+      - symbol: e_hat
+        meaning: Độ co giãn ước lượng (hệ số của ln P)
+        unit: không đơn vị
+      - symbol: se
+        meaning: Sai số chuẩn của hệ số
+        unit: không đơn vị
+      when_to_use: Đọc kết quả hồi quy log-log; quyết định có đủ tin cậy để đổi giá hay không.
+      why_it_works: Xấp xỉ chuẩn cho ước lượng; 1.96 là phân vị z cho 95%.
+      assumptions:
+      - Mẫu đủ lớn để xấp xỉ chuẩn (mẫu nhỏ nên dùng phân vị t)
+      - Mô hình đúng, sai số độc lập
+      pitfalls:
+      - Tin con số không có sai số
+      - Dùng 1.96 cho mẫu rất nhỏ
+      interpretation: E=-1.6, SE=0.9 cho khoảng (-3.36; 0.16) gồm cả 0 - quá rộng để quyết định.
+      example:
+        inputs:
+          e_hat: -1.6
+          se: 0.9
+        steps:
+        - Cận dưới = -1.6 - 1.96*0.9 = -3.364
+        - Cận trên = -1.6 + 1.96*0.9 = 0.164
+        result: '[-3.364, 0.164]'
+  - id: "m02-formulas-18"
+    title: "Công thức: m02_pes — Độ co giãn của cung theo giá (PES)"
+    tags: ["công", "thức", "m02_pes", "độ", "co", "giãn", "của", "cung", "theo", "giá", "pes"]
+    text: |-
+      id: m02_pes
+      name_vi: Độ co giãn của cung theo giá (PES)
+      name_en: Price Elasticity of Supply
+      expression_latex: E_s = \dfrac{\%\Delta Q_s}{\%\Delta P} = \dfrac{(Q_2-Q_1)/Q_1}{(P_2-P_1)/P_1}
+      expression_python: ((q2 - q1) / q1) / ((p2 - p1) / p1)
+      excel: =((q2-q1)/q1)/((p2-p1)/p1)
+      variables:
+      - symbol: p1
+        meaning: Giá ban đầu
+        unit: đồng
+      - symbol: q1
+        meaning: Sản lượng cung ban đầu
+        unit: đơn vị
+      - symbol: p2
+        meaning: Giá mới
+        unit: đồng
+      - symbol: q2
+        meaning: Sản lượng cung mới
+        unit: đơn vị
+      when_to_use: Đánh giá khả năng tăng sản lượng khi giá tăng; hoạch định công suất, tồn kho đệm, hạn mức tín dụng trước mùa cao điểm.
+      why_it_works: 'Cùng khung phần trăm; dương vì giá và lượng cung cùng chiều. Thời gian là yếu tố quyết định: thêm máy/mặt bằng cần nhiều tháng.'
+      assumptions:
+      - Khung thời gian được ghi rõ (tức thời, ngắn hạn, dài hạn)
+      pitfalls:
+      - Dùng E_s ngắn hạn cho quyết định dài hạn
+      interpretation: 'E_s<1 cung ít co giãn (còn ít công suất dư); E_s>1 co giãn. Xưởng bánh: 1 tuần 0.25, 6 tháng 1.5 (giả định minh họa).'
+      example:
+        inputs:
+          p1: 20000
+          q1: 1000
+          p2: 24000
+          q2: 1050
+        steps:
+        - '%Q = 50/1000 = 5%'
+        - '%P = 4000/20000 = 20%'
+        - E_s = 0.05/0.20 = 0.25
+        result: E_s = 0.25 (sau 6 tháng đạt 1300 hộp thì E_s = 0.30/0.20 = 1.5)
+  - id: "m02-formulas-19"
+    title: "Công thức: m02_income_elasticity — Độ co giãn theo thu nhập (YED)"
+    tags: ["công", "thức", "m02_income_elasticity", "độ", "co", "giãn", "theo", "thu", "nhập", "yed"]
+    text: |-
+      id: m02_income_elasticity
+      name_vi: Độ co giãn theo thu nhập (YED)
+      name_en: Income Elasticity of Demand
+      expression_latex: E_I = \dfrac{\%\Delta Q_d}{\%\Delta I}
+      expression_python: pct_dq / pct_di
+      excel: =pct_dq/pct_di
+      variables:
+      - symbol: pct_dq
+        meaning: '% thay đổi lượng cầu (0.075 = 7.5%)'
+        unit: tỷ lệ
+      - symbol: pct_di
+        meaning: '% thay đổi thu nhập thực của khách mục tiêu'
+        unit: tỷ lệ
+      when_to_use: Phân loại hàng (cấp thấp/thiết yếu/xa xỉ); dự báo cầu khi thu nhập đổi.
+      why_it_works: 'Engel (1857): hàng thiết yếu E_I<1 nên tỷ trọng chi giảm khi thu nhập tăng. Dấu có ý nghĩa nên không lấy trị tuyệt đối.'
+      assumptions:
+      - Giá và đối thủ không đổi
+      - Dùng thu nhập thực của phân khúc mục tiêu, không dùng GDP/người danh nghĩa
+      pitfalls:
+      - Lấy trị tuyệt đối làm mất dấu
+      - Coi E_I như hằng số, cần kiểm tra
+      interpretation: E_I<0 cấp thấp (cầu giảm khi kinh tế tăng); 0-1 thiết yếu; >1 xa xỉ (giảm mạnh khi suy thoái).
+      example:
+        inputs:
+          pct_dq: 0.075
+          pct_di: 0.05
+        steps:
+        - E_I = 0.075/0.05 = 1.5
+        - 'Quán ăn gia đình E_I=1.5: thu nhập thực +5% thì cầu +7.5% (giả định minh họa)'
+        result: E_I = 1.5 (hàng xa xỉ/cao cấp)
+  - id: "m02-formulas-20"
+    title: "Công thức: m02_cross_elasticity — Độ co giãn chéo (XED)"
+    tags: ["công", "thức", "m02_cross_elasticity", "độ", "co", "giãn", "chéo", "xed"]
+    text: |-
+      id: m02_cross_elasticity
+      name_vi: Độ co giãn chéo (XED)
+      name_en: Cross-price Elasticity of Demand
+      expression_latex: E_{xy} = \dfrac{\%\Delta Q_x}{\%\Delta P_y} = \dfrac{(Q_{x2}-Q_{x1})/Q_{x1}}{(P_{y2}-P_{y1})/P_{y1}}
+      expression_python: ((qx2 - qx1) / qx1) / ((py2 - py1) / py1)
+      excel: =((qx2-qx1)/qx1)/((py2-py1)/py1)
+      variables:
+      - symbol: qx1
+        meaning: Lượng hàng X trước
+        unit: đơn vị
+      - symbol: qx2
+        meaning: Lượng hàng X sau
+        unit: đơn vị
+      - symbol: py1
+        meaning: Giá hàng Y trước
+        unit: nghìn đồng
+      - symbol: py2
+        meaning: Giá hàng Y sau
+        unit: nghìn đồng
+      when_to_use: Xác định quan hệ thay thế/bổ sung giữa hai sản phẩm; theo dõi giá đối thủ; định giá cả giỏ hàng.
+      why_it_works: Dấu của phản ứng X trước thay đổi giá Y cho biết hai hàng thay thế (+) hay bổ sung (-).
+      assumptions:
+      - Các yếu tố khác không đổi, đã loại xu hướng chung bằng nhóm đối chứng
+      pitfalls:
+      - Quên đo sản phẩm bán kèm khi đổi giá
+      - Không loại mùa vụ
+      interpretation: 'Dương: thay thế (trà sữa quán A/B); Âm: bổ sung (cà phê và bánh); gần 0: độc lập.'
+      example:
+        inputs:
+          qx1: 150
+          qx2: 126
+          py1: 39
+          py2: 45
+        steps:
+        - '%Q bánh = (126-150)/150 = -0.16'
+        - '%P cà phê = (45-39)/39 = 0.1538'
+        - E_xy = -0.16/0.1538 = -1.04
+        result: E_xy = -1.04 (hàng bổ sung)
+  - id: "m02-formulas-21"
+    title: "Công thức: m02_cannibalization_net_profit — Lãi thuần sản phẩm mới sau ăn thịt lẫn nhau"
+    tags: ["công", "thức", "m02_cannibalization_net_profit", "lãi", "thuần", "sản", "phẩm", "mới", "sau", "ăn", "thịt", "lẫn"]
+    text: |-
+      id: m02_cannibalization_net_profit
+      name_vi: Lãi thuần sản phẩm mới sau ăn thịt lẫn nhau
+      name_en: Net profit after cannibalization
+      expression_latex: \Delta\Pi = N_{new}\cdot m_{new} - N_{lost}\cdot m_{old}
+      expression_python: n_new * margin_new - n_lost * margin_old
+      excel: =n_new*margin_new-n_lost*margin_old
+      variables:
+      - symbol: n_new
+        meaning: Số đơn vị bán của sản phẩm mới
+        unit: đơn vị
+      - symbol: margin_new
+        meaning: Lãi mỗi đơn vị sản phẩm mới
+        unit: đồng
+      - symbol: n_lost
+        meaning: Số đơn vị sản phẩm cũ bị mất do chuyển sang sản phẩm mới
+        unit: đơn vị
+      - symbol: margin_old
+        meaning: Lãi mỗi đơn vị sản phẩm cũ
+        unit: đồng
+      when_to_use: Ra dòng sản phẩm/size giá rẻ; mở thêm chi nhánh gần chi nhánh cũ.
+      why_it_works: 'E_xy>0 trong danh mục: phần doanh số mới có một phần là khách chuyển từ sản phẩm cũ, nên chỉ phần tăng thêm thực sự mới.'
+      assumptions:
+      - Biết/ước lượng được tỷ lệ chuyển từ sản phẩm cũ
+      pitfalls:
+      - Tính lãi sản phẩm mới như toàn bộ lãi tăng thêm
+      interpretation: 'Ví dụ trà size nhỏ: tưởng +8 triệu nhưng lãi thuần chỉ 2 triệu/tháng.'
+      example:
+        inputs:
+          n_new: 1000
+          margin_new: 8000
+          n_lost: 400
+          margin_old: 15000
+        steps:
+        - 1000*8000 = 8000000
+        - 400*15000 = 6000000
+        - Lãi thuần = 8000000 - 6000000 = 2000000
+        result: Lãi thuần = 2000000 đồng/tháng
+  - id: "m02-formulas-22"
+    title: "Công thức: m02_basket_contribution — Lợi nhuận đóng góp giỏ hàng (có hàng bán kèm)"
+    tags: ["công", "thức", "m02_basket_contribution", "lợi", "nhuận", "đóng", "góp", "giỏ", "hàng", "có", "bán", "kèm"]
+    text: |-
+      id: m02_basket_contribution
+      name_vi: Lợi nhuận đóng góp giỏ hàng (có hàng bán kèm)
+      name_en: Basket contribution including attach products
+      expression_latex: \pi_{basket} = (P - c) Q + m_{attach} Q_{attach}
+      expression_python: (p - c) * q + margin_attach * q_attach
+      excel: =(P-c)*Q+margin_attach*Q_attach
+      variables:
+      - symbol: p
+        meaning: Giá sản phẩm chính
+        unit: nghìn đồng
+      - symbol: c
+        meaning: Chi phí biến đổi sản phẩm chính
+        unit: nghìn đồng
+      - symbol: q
+        meaning: Lượng sản phẩm chính bán
+        unit: đơn vị/tuần
+      - symbol: margin_attach
+        meaning: Lãi mỗi đơn vị hàng bán kèm
+        unit: nghìn đồng
+      - symbol: q_attach
+        meaning: Lượng hàng bán kèm
+        unit: đơn vị/tuần
+      when_to_use: 'Sản phẩm chính có hàng bổ sung (cà phê và bánh): tìm giá tối đa hóa lợi nhuận cả giỏ.'
+      why_it_works: Hàng bổ sung có E_xy<0 nên đổi giá sản phẩm chính kéo theo lượng hàng bổ sung.
+      assumptions:
+      - Quan hệ lượng bán kèm - giá đã được ước lượng
+      pitfalls:
+      - Chọn giá chỉ theo sản phẩm chính (ra ~40.8 thay vì ~39.2)
+      interpretation: 'Case cold brew: chỉ cà phê chọn gần 41 nghìn; cả giỏ chọn khoảng 39.2 nghìn.'
+      example:
+        inputs:
+          p: 39
+          c: 16
+          q: 593.73
+          q_attach: 150
+          margin_attach: 18
+        steps:
+        - 'Cà phê: (39-16)*593.73 = 13655.8 nghìn'
+        - 'Bánh: 18*150 = 2700 nghìn'
+        - Tổng = 16355.8 nghìn
+        result: Lãi giỏ = 16355.8 nghìn đồng/tuần (khoảng 16.36 triệu)
+  - id: "m02-formulas-23"
+    title: "Công thức: m02_tax_incidence_buyer_share — Phần thuế người mua chịu"
+    tags: ["công", "thức", "m02_tax_incidence_buyer_share", "phần", "thuế", "người", "mua", "chịu"]
+    text: |-
+      id: m02_tax_incidence_buyer_share
+      name_vi: Phần thuế người mua chịu
+      name_en: Buyer share of tax burden
+      expression_latex: \text{Phần người mua chịu} = \dfrac{E_s}{E_s + |E_d|}
+      expression_python: es / (es + abs(ed))
+      excel: =Es/(Es+ABS(Ed))
+      variables:
+      - symbol: es
+        meaning: Độ co giãn của cung (dương)
+        unit: không đơn vị
+      - symbol: ed
+        meaning: Độ co giãn của cầu (âm)
+        unit: không đơn vị
+      when_to_use: 'Thuế nhỏ trên thị trường cạnh tranh: ước tính ai thực chịu thuế, giá khách trả tăng bao nhiêu.'
+      why_it_works: Bên ít co giãn hơn khó 'chạy trốn' khỏi thị trường nên gánh phần lớn thuế; tỷ lệ chia ngược với độ co giãn.
+      assumptions:
+      - Cạnh tranh hoàn hảo, thuế nhỏ (xấp xỉ tuyến tính)
+      pitfalls:
+      - Áp cho doanh nghiệp có sức định giá (phải dùng mô hình giá tối ưu)
+      - Nhầm người nộp thuế với người chịu thuế
+      interpretation: Phần người bán chịu = 1 - kết quả = |E_d|/(E_s+|E_d|). Hai bên bằng nhau chia đôi 50/50.
+      example:
+        inputs:
+          es: 3
+          ed: -1.5
+        steps:
+        - 3/(3+1.5) = 0.6667
+        - 'Thuế 640 đồng/đơn vị: người mua tăng 640*0.6667 = 426.7; người bán giảm 213.3'
+        result: Người mua chịu 0.6667 (66.7%)
+  - id: "m02-formulas-24"
+    title: "Công thức: m02_tax_buyer_price_increase — Mức tăng giá người mua phải trả do thuế"
+    tags: ["công", "thức", "m02_tax_buyer_price_increase", "mức", "tăng", "giá", "người", "mua", "phải", "trả", "do", "thuế"]
+    text: |-
+      id: m02_tax_buyer_price_increase
+      name_vi: Mức tăng giá người mua phải trả do thuế
+      name_en: Buyer price increase from a per-unit tax
+      expression_latex: \Delta P_{buyer} = t \cdot \dfrac{E_s}{E_s + |E_d|}
+      expression_python: tax * es / (es + abs(ed))
+      excel: =tax*Es/(Es+ABS(Ed))
+      variables:
+      - symbol: tax
+        meaning: Thuế trên mỗi đơn vị
+        unit: đồng/đơn vị
+      - symbol: es
+        meaning: Độ co giãn của cung
+        unit: không đơn vị
+      - symbol: ed
+        meaning: Độ co giãn của cầu (âm)
+        unit: không đơn vị
+      when_to_use: Đổi tỷ lệ chịu thuế thành số tiền cụ thể trên mỗi đơn vị.
+      why_it_works: Giá người mua trả tăng đúng bằng phần thuế người mua chịu.
+      assumptions:
+      - Như m02_tax_incidence_buyer_share
+      pitfalls:
+      - Cộng cả hai phần phải bằng đúng mức thuế
+      interpretation: Phần còn lại (tax - kết quả) là mức giá người bán nhận bị giảm.
+      example:
+        inputs:
+          tax: 640
+          es: 3
+          ed: -1.5
+        steps:
+        - 640*3/4.5 = 426.67 (người mua)
+        - 640 - 426.67 = 213.33 (người bán)
+        result: Giá người mua trả tăng 426.67 đồng
+  - id: "m02-formulas-25"
+    title: "Công thức: m02_vat_reversion_price_effect — Tác động lên giá sau thuế khi thuế GTGT quay về mức cũ"
+    tags: ["công", "thức", "m02_vat_reversion_price_effect", "tác", "động", "lên", "giá", "sau", "thuế", "khi", "gtgt", "quay"]
+    text: |-
+      id: m02_vat_reversion_price_effect
+      name_vi: Tác động lên giá sau thuế khi thuế GTGT quay về mức cũ
+      name_en: Price effect of VAT rate reverting
+      expression_latex: \Delta = \dfrac{1 + r_{new}}{1 + r_{old}} - 1
+      expression_python: (1 + r_new) / (1 + r_old) - 1
+      excel: =(1+r_new)/(1+r_old)-1
+      variables:
+      - symbol: r_old
+        meaning: Thuế suất GTGT đang áp dụng (0.08 = 8%)
+        unit: tỷ lệ
+      - symbol: r_new
+        meaning: Thuế suất GTGT mới (0.10 = 10%)
+        unit: tỷ lệ
+      when_to_use: Chuẩn bị hai kịch bản giá khi ưu đãi giảm 2% GTGT hết hạn (cần đối chiếu văn bản hiện hành về thời hạn).
+      why_it_works: Giá niêm yết sau thuế = giá chưa thuế × (1 + thuế suất); giữ nguyên giá chưa thuế và chuyển hết thuế vào giá.
+      assumptions:
+      - Chuyển hết thuế vào giá khách
+      - Mặt hàng thuộc diện được giảm (cần đối chiếu danh mục)
+      pitfalls:
+      - Hàng chịu TTĐB không thuộc diện giảm 2% GTGT theo Nghị định 174/2025 (cần đối chiếu)
+      - 'Số pháp lý thay đổi theo thời gian: cần đối chiếu văn bản hiện hành'
+      interpretation: Chuyển 8% lên 10% làm giá sau thuế tăng khoảng 1.85%; nhân với E để ước lượng lượng mất.
+      example:
+        inputs:
+          r_old: 0.08
+          r_new: 0.1
+        steps:
+        - 1.10/1.08 = 1.018519
+        - Thay đổi = +1.85%
+        result: +0.0185 (1.85%)
+  - id: "m02-formulas-26"
+    title: "Công thức: m02_excise_net_price — Giá xưởng thực nhận khi có thuế TTĐB theo tỷ lệ"
+    tags: ["công", "thức", "m02_excise_net_price", "giá", "xưởng", "thực", "nhận", "khi", "có", "thuế", "ttđb", "theo"]
+    text: |-
+      id: m02_excise_net_price
+      name_vi: Giá xưởng thực nhận khi có thuế TTĐB theo tỷ lệ
+      name_en: Producer net price under ad-valorem excise tax
+      expression_latex: P_{net} = \dfrac{P}{1+t}
+      expression_python: p / (1 + t)
+      excel: =P/(1+t)
+      variables:
+      - symbol: p
+        meaning: Giá khách trả (chưa VAT) đã gồm TTĐB
+        unit: đồng/chai
+      - symbol: t
+        meaning: Thuế suất TTĐB (0.08 = 8%)
+        unit: tỷ lệ
+      when_to_use: Mô hình hóa kịch bản chuyển giá thuế TTĐB (nước giải khát có đường theo TCVN trên 5g/100ml, cần đối chiếu văn bản hiện hành).
+      why_it_works: Với TTĐB theo tỷ lệ, giá khách trả P = P_net × (1+t) nên P_net là phần xưởng được hưởng.
+      assumptions:
+      - Giá tính thuế = giá xưởng thực nhận (cần xác nhận cách tính thuế)
+      - Sản phẩm thuộc diện chịu thuế (phải xác nhận phân loại với cơ quan thuế)
+      pitfalls:
+      - 'Số tỷ lệ pháp lý: Luật 66/2025/QH15 (8% từ 2027, 10% từ 2028; đã có sửa đổi bởi Luật 09/2026/QH16) cần đối chiếu văn bản hợp nhất'
+      interpretation: Xưởng nhận = giá khách trả / (1+t); lãi/chai = P_net - chi phí biến đổi.
+      example:
+        inputs:
+          p: 8320
+          t: 0.08
+        steps:
+        - 8320/1.08 = 7703.7
+        result: Xưởng nhận 7703.7 đồng/chai
+  - id: "m02-formulas-27"
+    title: "Công thức: m02_cost_pass_through — Chi phí biến đổi tăng do tỷ giá"
+    tags: ["công", "thức", "m02_cost_pass_through", "chi", "phí", "biến", "đổi", "tăng", "do", "tỷ", "giá"]
+    text: |-
+      id: m02_cost_pass_through
+      name_vi: Chi phí biến đổi tăng do tỷ giá
+      name_en: Variable cost increase from exchange rate
+      expression_latex: \Delta c / c = \Delta e \times s_{import}
+      expression_python: de * s_import
+      excel: =de*s_import
+      variables:
+      - symbol: de
+        meaning: '% tăng tỷ giá (0.04 = 4%)'
+        unit: tỷ lệ
+      - symbol: s_import
+        meaning: Tỷ trọng hàng nhập trong chi phí biến đổi
+        unit: tỷ lệ
+      when_to_use: Ước lượng chi phí biến đổi tăng khi tỷ giá tăng; đầu vào bài toán giá tối ưu mới (E=-2.5 thì giá tăng cùng tỷ lệ 2.8%, lượng giảm khoảng 6.7%).
+      why_it_works: Chỉ phần chi phí nhập khẩu chịu ảnh hưởng tỷ giá.
+      assumptions:
+      - Chi phí còn lại không đổi
+      - 'Giả định minh họa: 4% tỷ giá, 70% nhập khẩu'
+      pitfalls:
+      - 'Cầu tuyến tính: giá tối ưu chỉ tăng khoảng một nửa mức tăng chi phí tính bằng tiền'
+      interpretation: 'Với E không đổi: P* tăng đúng tỷ lệ chi phí tăng (tỷ lệ markup không đổi).'
+      example:
+        inputs:
+          de: 0.04
+          s_import: 0.7
+        steps:
+        - 0.04*0.7 = 0.028
+        - 'Co giãn không đổi E=-2.5: lượng đổi 1.028^-2.5 - 1 = -6.67%'
+        result: Chi phí biến đổi +2.8%
+  - id: "m02-formulas-28"
+    title: "Công thức: m02_demand_change_multi — Dự báo thay đổi cầu từ thu nhập và giá đối thủ"
+    tags: ["công", "thức", "m02_demand_change_multi", "dự", "báo", "thay", "đổi", "cầu", "từ", "thu", "nhập", "và"]
+    text: |-
+      id: m02_demand_change_multi
+      name_vi: Dự báo thay đổi cầu từ thu nhập và giá đối thủ
+      name_en: Demand change from income and competitor price
+      expression_latex: \%\Delta Q \approx E_I \cdot \%\Delta I + E_{xy}\cdot \%\Delta P_y
+      expression_python: e_i * d_income + e_xy * d_price_other
+      excel: =E_I*dI+E_xy*dPy
+      variables:
+      - symbol: e_i
+        meaning: Độ co giãn theo thu nhập
+        unit: không đơn vị
+      - symbol: d_income
+        meaning: '% thay đổi thu nhập (-0.04 = -4%)'
+        unit: tỷ lệ
+      - symbol: e_xy
+        meaning: Độ co giãn chéo với giá đối thủ
+        unit: không đơn vị
+      - symbol: d_price_other
+        meaning: '% thay đổi giá đối thủ'
+        unit: tỷ lệ
+      when_to_use: 'Kịch bản nhiều yếu tố: thu nhập giảm, đối thủ khuyến mãi.'
+      why_it_works: 'Xấp xỉ tuyến tính: tác động riêng từng yếu tố cộng lại cho thay đổi nhỏ.'
+      assumptions:
+      - Thay đổi nhỏ (cộng tuyến tính là gần đúng)
+      - Giá của mình không đổi
+      pitfalls:
+      - Dùng cho thay đổi lớn
+      - E là giả định cần kiểm tra
+      interpretation: 'Bài 7: -7.2% do thu nhập, -3.0% do đối thủ, tổng khoảng -10.2%.'
+      example:
+        inputs:
+          e_i: 1.8
+          d_income: -0.04
+          e_xy: 0.6
+          d_price_other: -0.05
+        steps:
+        - 1.8 * (-0.04) = -0.072
+        - 0.6 * (-0.05) = -0.03
+        - Tổng = -0.102
+        result: Cầu thay đổi -0.102 (-10.2%)
+  - id: "m02-frameworks-1"
+    title: "Frameworks: m02_ped_classification — Phân loại cầu theo giá trị |E_d| và quy tắc tổng doanh thu"
+    tags: ["frameworks", "m02_ped_classification", "phân", "loại", "cầu", "theo", "giá", "trị", "e_d", "và", "quy", "tắc"]
+    text: |-
+      id: m02_ped_classification
+      name_vi: Phân loại cầu theo giá trị |E_d| và quy tắc tổng doanh thu
+      name_en: PED classification and total revenue test
+      origin: Marshall (1890) đặt tên độ co giãn của cầu; quy tắc tổng doanh thu bắt nguồn từ phân tích doanh thu độc quyền của Cournot (1838).
+      components:
+      - '|E|=0: hoàn toàn không co giãn; tăng giá thì doanh thu tăng đúng bằng % tăng giá'
+      - '0<|E|<1: ít co giãn; tăng giá thì doanh thu tăng, giảm giá thì giảm'
+      - '|E|=1: co giãn đơn vị; doanh thu gần như không đổi (cực đại)'
+      - '|E|>1: co giãn nhiều; tăng giá thì doanh thu giảm, giảm giá thì tăng'
+      - '|E|→∞: co giãn hoàn toàn; chỉ tăng giá chút là mất hết khách, doanh thu về 0'
+      when_to_use: Bước đầu xác định hướng đổi giá khi đã biết hoặc ước đoán |E|.
+      how_to_apply:
+      - Ước đoán/đo E bằng midpoint hoặc log
+      - Đối chiếu vùng của E với bảng 'tăng giá thì doanh thu...'
+      - Chuyển sang lợi nhuận bằng g* (không dừng ở doanh thu)
+      how_to_read_results: '|E|>1: giảm giá tăng doanh thu; |E|<1: tăng giá tăng doanh thu. Doanh thu tăng chưa chắc lợi nhuận tăng.'
+      pitfalls:
+      - Độ dốc vẽ trên đồ thị chỉ gợi ý trực quan, độ co giãn không phải độ dốc
+      - Nhầm tối đa hóa doanh thu với tối đa hóa lợi nhuận
+      example: 'Bảng cầu Q=1000-20P: doanh thu cực đại 12500 tại P=25 (|E|=1); P=30 co giãn -1.50 doanh thu 12000; P=20 ít co giãn -0.67 doanh thu 12000.'
+  - id: "m02-frameworks-2"
+    title: "Frameworks: m02_elasticity_determinants — Tám yếu tố quyết định độ co giãn và cách SME làm cầu bớt co giãn"
+    tags: ["frameworks", "m02_elasticity_determinants", "tám", "yếu", "tố", "quyết", "định", "độ", "co", "giãn", "và", "cách"]
+    text: |-
+      id: m02_elasticity_determinants
+      name_vi: Tám yếu tố quyết định độ co giãn và cách SME làm cầu bớt co giãn
+      name_en: Determinants of price elasticity of demand
+      origin: Tổng hợp từ lý thuyết cầu của Marshall (1890); bảng áp dụng cho SME trong file nguồn.
+      components:
+      - 'Hàng thay thế: nhiều lựa chọn tương tự thì co giãn cao - khác biệt hóa bằng công thức riêng, dịch vụ, thương hiệu'
+      - 'Tỷ trọng trong thu nhập: món chiếm phần lớn ngân sách đáng để so giá - trả góp, gói nhỏ'
+      - 'Tính thiết yếu: hàng xa xỉ, hoãn được thì co giãn - gắn với nhu cầu định kỳ'
+      - 'Thời gian: dài hạn co giãn hơn - đừng đánh giá chỉ bằng tuần đầu sau tăng giá'
+      - 'Định nghĩa thị trường: hẹp (một quán) co giãn hơn rộng (cà phê nói chung) - dùng co giãn của quán mình'
+      - 'Chi phí chuyển đổi: thấp thì co giãn - tích điểm, hợp đồng, dữ liệu khách'
+      - 'Ai trả tiền: người dùng tự trả thì co giãn hơn người được công ty thanh toán - nhắm khách doanh nghiệp'
+      - 'Minh bạch giá: dễ so sánh trên sàn thì co giãn - bán combo khó so trực tiếp'
+      when_to_use: Đoán định tính độ co giãn trước khi đo; thiết kế chiến lược giảm nhạy giá.
+      how_to_apply:
+      - Chấm từng yếu tố cho sản phẩm/cửa hàng của mình
+      - Dự đoán E cao hay thấp, rồi tính g* xem có thực tế không
+      - Chọn đòn bẩy khác biệt hóa phù hợp để giảm co giãn
+      how_to_read_results: 'Nhiều yếu tố cùng cao thì cầu rất co giãn: không chạy đua giá khi biên mỏng, chuyển sang phân khúc ít nhạy giá.'
+      pitfalls:
+      - Lấy co giãn của cả ngành áp cho quán mình (lỗi phổ biến nhất)
+      - Cho rằng 'cà phê ít co giãn' nên tăng giá thoải mái
+      example: Cà phê nói chung ít co giãn nhưng một quán cụ thể giữa 50 quán lân cận thường co giãn mạnh (xem case cold brew E khoảng -1.5).
+  - id: "m02-frameworks-3"
+    title: "Frameworks: m02_point_vs_arc_methods — Bốn cách tính co giãn: đơn giản, midpoint, điểm, log"
+    tags: ["frameworks", "m02_point_vs_arc_methods", "bốn", "cách", "tính", "co", "giãn", "đơn", "giản", "midpoint", "điểm", "log"]
+    text: |-
+      id: m02_point_vs_arc_methods
+      name_vi: 'Bốn cách tính co giãn: đơn giản, midpoint, điểm, log'
+      name_en: Four ways to compute elasticity
+      origin: Allen (1934) hệ thống hóa co giãn theo đoạn (arc elasticity) để khắc phục tính không đối xứng của phần trăm đơn giản.
+      components:
+      - 'Phần trăm đơn giản (gốc = điểm đầu): đánh giá nhanh so với hiện tại, dễ hiểu, không đối xứng'
+      - 'Midpoint: chỉ có hai quan sát, thay đổi lớn (>10%); đối xứng; là trung bình trên đoạn'
+      - 'Điểm (point) dQ/dP×P/Q: đã ước lượng hàm cầu; chính xác tại mức giá đang xét, dùng cho tối ưu giá; cần mô hình'
+      - 'Log ln(Q2/Q1)/ln(P2/P1): giả định co giãn không đổi; khớp hồi quy log-log; khó giải thích'
+      when_to_use: Chọn cách tính phù hợp dữ liệu và mục đích.
+      how_to_apply:
+      - 'Thay đổi nhỏ và so với hiện tại: phần trăm đơn giản'
+      - 'Hai điểm, thay đổi lớn: midpoint hoặc log, ghi rõ cách tính khi trích dẫn'
+      - 'Có hàm cầu: co giãn điểm cho tối ưu giá'
+      how_to_read_results: 'Amazon e-book: đơn giản -2.22, midpoint -1.35, log -1.36 - ba số khác nhau vì thay đổi giá một phần ba.'
+      pitfalls:
+      - Trích dẫn một con số co giãn mà không nói cách tính
+      - Kết luận 'co giãn đơn vị' từ cách tính xuôi trong khi tính ngược cho -1.50
+      example: 'Trà sữa 30 -> 36 nghìn, 1000 -> 800 ly: xuôi -1.00, ngược -1.50, midpoint -1.22, log -1.22.'
+  - id: "m02-frameworks-4"
+    title: "Frameworks: m02_linear_vs_constant_elasticity — So sánh cầu tuyến tính và cầu co giãn không đổi"
+    tags: ["frameworks", "m02_linear_vs_constant_elasticity", "so", "sánh", "cầu", "tuyến", "tính", "và", "co", "giãn", "không", "đổi"]
+    text: |-
+      id: m02_linear_vs_constant_elasticity
+      name_vi: So sánh cầu tuyến tính và cầu co giãn không đổi
+      name_en: Linear vs constant-elasticity demand
+      origin: Dạng tuyến tính là cách xấp xỉ cổ điển của Cournot/Marshall; dạng log-log (Cobb-Douglas của cầu) được ưa dùng trong kinh tế lượng vì hệ số hồi quy là co giãn.
+      components:
+      - 'Co giãn: tuyến tính đổi theo giá; không đổi thì cố định'
+      - 'Giá trần khiến cầu = 0: tuyến tính có (P=a/b); log-log không'
+      - 'Giá tối ưu khi chi phí tăng 1 đồng: tuyến tính tăng khoảng 0.5 đồng; log-log tăng E/(E+1) đồng (E âm) tức lớn hơn 1 đồng'
+      - 'Hợp với: tuyến tính ở vùng giá hẹp, dữ liệu ít; log-log ở nhiều mức giá, phân tích theo %'
+      when_to_use: Chọn dạng hàm cầu khi ước lượng/ra quyết định.
+      how_to_apply:
+      - Ước lượng cả hai dạng trên cùng dữ liệu
+      - Tính giá/mức chuyển giá tối ưu theo từng dạng
+      - Chọn quyết định bền (gần tốt nhất ở cả hai), như chuyển một nửa thuế TTĐB
+      how_to_read_results: Nếu hai mô hình cho kết luận khác nhau, chọn phương án gần tối ưu ở cả hai và đo lại thực tế.
+      pitfalls:
+      - Ngoại suy log-log xa vùng giá đã quan sát (ra giá ảo 50 nghìn ở case cold brew)
+      example: 'Trà Nhà Lá: log-log ủng hộ chuyển hết thuế, tuyến tính ủng hộ chuyển một nửa; chọn chuyển một nửa (8320 đồng).'
+  - id: "m02-frameworks-5"
+    title: "Frameworks: m02_lerner_pricing — Quy tắc định giá Lerner và các bẫy"
+    tags: ["frameworks", "m02_lerner_pricing", "quy", "tắc", "định", "giá", "lerner", "và", "các", "bẫy"]
+    text: |-
+      id: m02_lerner_pricing
+      name_vi: Quy tắc định giá Lerner và các bẫy
+      name_en: Lerner pricing rule and its traps
+      origin: Abba Lerner (1934), 'The Concept of Monopoly and the Measurement of Monopoly Power'; dựa trên điều kiện MR = MC của Cournot (1838).
+      components:
+      - 'Điều kiện: MR = MC; P(1 - 1/|E|) = MC'
+      - Chỉ số Lerner (P-MC)/P = 1/|E|; P* = MC·|E|/(|E|-1)
+      - 'Cầu tuyến tính: P* = (a/b + c)/2'
+      - 'Bảng markup: |E|=1.25 -> 5.00xMC (biên 80%); 1.5 -> 3.00 (66.7%); 2 -> 2.00 (50%); 3 -> 1.50 (33.3%); 4 -> 1.33 (25%); 10 -> 1.11 (10%)'
+      when_to_use: Định giá theo sức mạnh định giá; phân biệt giá theo nhóm; kiểm tra giá hiện tại.
+      how_to_apply:
+      - Ước lượng E ở cấp doanh nghiệp và MC (chi phí biến đổi đơn vị)
+      - Tính P* và so với giá hiện tại; đi từng bước nhỏ rồi đo lại
+      - Kiểm tra các bẫy trước khi áp dụng
+      how_to_read_results: Giá hiện tại gần P* thì giữ; P* ngoài vùng giá đã thử thì không tin (ra 50 nghìn trong case cold brew dù lãi ở 45 đã giảm).
+      pitfalls:
+      - 'Thay |E|<1 vào công thức ra giá âm: đúng nghĩa là nên tăng giá cho đến khi |E|>1'
+      - Dùng co giãn đo ở giá hiện tại cho một giá rất xa
+      - Dùng co giãn cả ngành cho doanh nghiệp mình (ngành ít co giãn hơn từng hãng nên giá tính ra quá cao)
+      - 'Dùng chi phí đầy đủ (gồm tiền thuê, lương cố định) thay MC: chi phí cố định quyết định CÓ NÊN tiếp tục kinh doanh, không quyết định giá tối ưu'
+      - Bỏ qua sản phẩm bán kèm
+      - Bỏ qua phản ứng đối thủ
+      example: 'Chi phí biến đổi 50000, E=-2.5: P*=83333 đồng, Lerner 0.4.'
+  - id: "m02-frameworks-6"
+    title: "Frameworks: m02_breakeven_price_analysis — Phân tích hòa vốn khi đổi giá (g*)"
+    tags: ["frameworks", "m02_breakeven_price_analysis", "phân", "tích", "hòa", "vốn", "khi", "đổi", "giá"]
+    text: |-
+      id: m02_breakeven_price_analysis
+      name_vi: Phân tích hòa vốn khi đổi giá (g*)
+      name_en: Break-even analysis for price changes
+      origin: Dạng chuẩn của phân tích lợi nhuận đóng góp (contribution margin) trong kế toán quản trị và marketing analytics.
+      components:
+      - Biên đóng góp m = (P-c)/P
+      - Tỷ lệ đổi giá δ = ΔP/P
+      - g* = -δ/(m+δ)
+      - 'Bảng: m=20%: giảm 10% cần +100%, giảm 5% +33.3%, tăng 5% được mất tối đa -20%, tăng 10% -33.3%; m=40%: +33.3%, +14.3%, -11.1%, -20.0%; m=60%: +20.0%, +9.1%, -7.7%, -14.3%'
+      when_to_use: Mọi quyết định khuyến mãi/tăng giá, kể cả khi chưa biết E chính xác.
+      how_to_apply:
+      - Tính m và δ
+      - Tính g*
+      - Hỏi 'khả năng lượng đổi như vậy có thực tế không?' bằng bảng yếu tố co giãn
+      how_to_read_results: 'Biên mỏng + khuyến mãi sâu: g* rất lớn, gần như luôn lỗ. Biên dày: khuyến mãi dễ sinh lời.'
+      pitfalls:
+      - Quên bán kèm và ăn thịt lẫn nhau
+      - Dùng m tính từ chi phí đầy đủ thay vì chi phí biến đổi
+      example: 'Cold brew 39 -> 45 nghìn, c=16: m=23/39, δ=6/39: g* = -20.7% mà thực tế -24.3% nên lỗ.'
+  - id: "m02-frameworks-7"
+    title: "Frameworks: m02_supply_elasticity_horizons — Cung theo thời gian và đòn bẩy làm cung co giãn hơn"
+    tags: ["frameworks", "m02_supply_elasticity_horizons", "cung", "theo", "thời", "gian", "và", "đòn", "bẩy", "làm", "co", "giãn"]
+    text: |-
+      id: m02_supply_elasticity_horizons
+      name_vi: Cung theo thời gian và đòn bẩy làm cung co giãn hơn
+      name_en: Supply elasticity across time horizons
+      origin: 'Phân tích cung theo thời gian của Marshall (1890): tức thời, ngắn hạn, dài hạn.'
+      components:
+      - 'Tức thời: chỉ có hàng sẵn có (dốc đứng)'
+      - 'Ngắn hạn: tăng ca, tận dụng công suất dư'
+      - 'Dài hạn: thêm máy, mặt bằng'
+      - 'Yếu tố làm cung co giãn: công suất dư (hoạch định công suất), hàng dự trữ được (tồn kho đệm), nguyên liệu dễ mua (đa nguồn), chu kỳ sản xuất ngắn (rút lead time), vốn tiếp cận được (xin hạn mức trước mùa cao điểm)'
+      when_to_use: Chuẩn bị mùa cao điểm; đánh giá rủi ro giá đầu vào.
+      how_to_apply:
+      - Xác định cung của mình ở ngắn/dài hạn bằng E_s
+      - Đầu tư vào đòn bẩy làm cung co giãn trước khi cầu tăng vọt
+      how_to_read_results: 'E_s thấp trong lúc cầu tăng vọt: giá tăng mạnh; ai chuẩn bị công suất/hợp đồng/vốn hưởng chênh lệch.'
+      pitfalls:
+      - Dùng E_s ngắn hạn cho quyết định dài hạn
+      example: 'Xưởng bánh trung thu: sau 1 tuần E_s=0.25, sau 6 tháng 1.5 (giả định minh họa).'
+  - id: "m02-frameworks-8"
+    title: "Frameworks: m02_income_cross_elasticity_classification — Phân loại hàng theo co giãn thu nhập và co giãn chéo"
+    tags: ["frameworks", "m02_income_cross_elasticity_classification", "phân", "loại", "hàng", "theo", "co", "giãn", "thu", "nhập", "và", "chéo"]
+    text: |-
+      id: m02_income_cross_elasticity_classification
+      name_vi: Phân loại hàng theo co giãn thu nhập và co giãn chéo
+      name_en: Income and cross elasticity classification
+      origin: Engel (1857) cho thu nhập; Marshall mở rộng khái niệm hàng thay thế/bổ sung.
+      components:
+      - 'E_I<0: hàng cấp thấp (mì gói giá rẻ, xe buýt tùy thị trường): cầu giảm khi kinh tế tăng, tăng khi suy thoái'
+      - '0<E_I<1: thiết yếu (gạo, rau, dịch vụ sửa xe): tăng chậm hơn thu nhập, giảm ít khi suy thoái'
+      - 'E_I>1: xa xỉ (du lịch, nội thất, ăn nhà hàng): tăng nhanh hơn thu nhập, giảm mạnh khi suy thoái'
+      - 'E_xy dương: thay thế (trà sữa quán A và B) - theo dõi giá đối thủ có E_xy cao'
+      - 'E_xy âm: bổ sung (cà phê và bánh; máy in và mực) - định giá cả giỏ'
+      - 'E_xy gần 0: độc lập - quản lý riêng'
+      when_to_use: Dự báo cầu theo chu kỳ thu nhập và theo dõi mối quan hệ danh mục.
+      how_to_apply:
+      - Ước lượng E_I cho từng nhóm sản phẩm bằng dữ liệu theo phân khúc thu nhập
+      - Dự báo thay đổi cầu = E_I × %ΔI + E_xy × %ΔP_y
+      - Ghi giả định E_I và kiểm tra lại
+      how_to_read_results: Dùng thu nhập thực của phân khúc mục tiêu; GDP/người danh nghĩa USD không phải thu nhập khả dụng thực.
+      pitfalls:
+      - Dùng GDP/người danh nghĩa thay thu nhập khách
+      - Lấy trị tuyệt đối của E_I
+      example: Quán ăn gia đình E_I=1.5, thu nhập thực khu vực +5% thì cầu +7.5% (giả định minh họa).
+  - id: "m02-frameworks-9"
+    title: "Frameworks: m02_tax_incidence_framework — Phân tích gánh nặng thuế và hai thay đổi thuế SME cần theo dõi"
+    tags: ["frameworks", "m02_tax_incidence_framework", "phân", "tích", "gánh", "nặng", "thuế", "và", "hai", "thay", "đổi", "sme"]
+    text: |-
+      id: m02_tax_incidence_framework
+      name_vi: Phân tích gánh nặng thuế và hai thay đổi thuế SME cần theo dõi
+      name_en: Tax incidence framework
+      origin: Lý thuyết gánh nặng thuế trong kinh tế học vi mô cổ điển (Marshall; Harberger sau này cho mô hình cân bằng tổng quát).
+      components:
+      - 'Cầu ít co giãn, cung co giãn: người mua chịu phần lớn'
+      - 'Cầu co giãn, cung ít co giãn: người bán chịu phần lớn (kẹt vốn và máy móc)'
+      - 'Hai bên co giãn bằng nhau: chia đôi'
+      - Công thức người mua chịu = E_s/(E_s+|E_d|); mất lượng giao dịch là tổn thất vô ích (DWL)
+      - 'Thay đổi 1 (cần đối chiếu): giảm 2% GTGT (10% còn 8%) theo Nghị quyết 204/2025/QH15, Nghị định 174/2025/NĐ-CP, đến hết 31/12/2026; tại thời điểm tra cứu (12/2026) chưa tìm thấy văn bản gia hạn sang 2027; quay về 10% thì giá sau thuế tăng 1.85%'
+      - 'Thay đổi 2 (cần đối chiếu): TTĐB nước giải khát theo TCVN có đường trên 5g/100ml: 8% từ 01/01/2027, 10% từ 01/01/2028 theo Luật 66/2025/QH15 (đã có sửa đổi bởi Luật 09/2026/QH16, cần đọc văn bản hợp nhất); hàng chịu TTĐB không thuộc diện giảm 2% GTGT'
+      when_to_use: Có thay đổi thuế (GTGT, TTĐB, thuế nhập khẩu) và cần quyết định chuyển giá.
+      how_to_apply:
+      - Ước lượng E_d (nhóm khách) và E_s
+      - Tính phần thuế chuyển vào giá và mức giảm lượng
+      - Thử cả cầu tuyến tính và co giãn không đổi
+      - Đối chiếu văn bản pháp luật hiện hành trước khi ra giá
+      how_to_read_results: Công thức chỉ cho cạnh tranh hoàn hảo/thuế nhỏ; doanh nghiệp có sức định giá phải dùng mô hình giá tối ưu (tỷ lệ chuyển giá có thể thấp hoặc cao hơn).
+      pitfalls:
+      - Nhầm người nộp với người chịu thuế
+      - Áp công thức cho thuế lớn hoặc doanh nghiệp có sức định giá
+      - Số pháp lý chưa đối chiếu văn bản hiện hành
+      example: 'E_s=3, E_d=-1.5: người mua chịu 66.7%; thuế tăng 640 đồng/đơn vị thì giá người mua trả tăng khoảng 427 đồng, người bán nhận ít đi khoảng 213 đồng.'
+  - id: "m02-frameworks-10"
+    title: "Frameworks: m02_estimation_methods — Bốn phương pháp ước lượng độ co giãn từ dữ liệu SME"
+    tags: ["frameworks", "m02_estimation_methods", "bốn", "phương", "pháp", "ước", "lượng", "độ", "co", "giãn", "từ", "dữ"]
+    text: |-
+      id: m02_estimation_methods
+      name_vi: Bốn phương pháp ước lượng độ co giãn từ dữ liệu SME
+      name_en: Four estimation methods
+      origin: Phương pháp thực nghiệm kinh tế lượng (hồi quy cầu), nghiên cứu thị trường (Van Westendorp, conjoint) và thiết kế quasi-experiment (Difference-in-Differences).
+      components:
+      - 'Trước - sau đổi giá: chi phí rất thấp, độ tin cậy thấp; rủi ro mùa vụ, thời tiết, đối thủ, quảng cáo trộn vào'
+      - 'Trước - sau có nhóm đối chứng (DiD): chi phí thấp, tin cậy trung bình đến khá; rủi ro hai nơi không có xu hướng giống nhau'
+      - 'A/B giá và hồi quy: chi phí trung bình, tin cậy khá; rủi ro khách phát hiện giá khác nhau, mẫu nhỏ'
+      - 'Khảo sát (Van Westendorp, conjoint): chi phí trung bình, tin cậy thấp đến trung bình; rủi ro nói khác với làm'
+      when_to_use: Chọn phương pháp đo E theo ngân sách và độ chính xác cần.
+      how_to_apply:
+      - Bắt đầu bằng DiD có đối chứng (ít tốn nhất mà đủ tin cậy)
+      - Nâng lên A/B giá + hồi quy khi có dữ liệu nhiều SKU/cửa hàng
+      - Dùng khảo sát để sàng lọc, không thay thế đo hành vi thật
+      how_to_read_results: Báo cáo khoảng tin cậy; E=-1.6 với SE=0.9 quá rộng để quyết định.
+      pitfalls:
+      - 'Hồi quy thô lượng theo giá từ sổ sách (vấn đề nhận dạng: giá cao đi với bán nhiều do Tết)'
+      example: 'Cold brew Ngõ Xanh: ngây thơ -1.43, DiD -1.58 (midpoint -1.93), hồi quy tuyến tính -1.46 tại giá 39.'
+  - id: "m02-frameworks-11"
+    title: "Frameworks: m02_price_experiment_rules — Sáu quy tắc thiết kế thử nghiệm giá"
+    tags: ["frameworks", "m02_price_experiment_rules", "sáu", "quy", "tắc", "thiết", "kế", "thử", "nghiệm", "giá"]
+    text: |-
+      id: m02_price_experiment_rules
+      name_vi: Sáu quy tắc thiết kế thử nghiệm giá
+      name_en: Price experiment design rules
+      origin: Nguyên tắc thiết kế thử nghiệm có đối chứng (Fisher) áp dụng cho bán lẻ/F&B.
+      components:
+      - 1. Chỉ đổi MỘT thứ (giá), giữ nguyên trưng bày, quảng cáo, định lượng
+      - 2. Mỗi mức giá chạy đủ ít nhất 2-4 tuần, bao trùm cả cuối tuần
+      - 3. Xoay thứ tự mức giá để mùa vụ không dính với một giá
+      - 4. Ghi số ngày hết hàng (hết hàng làm lượng bán thấp hơn cầu thật)
+      - 5. Biến động giá trong phạm vi khách chấp nhận (khoảng ±15%)
+      - 6. Tránh phân biệt giá theo cá nhân khó giải thích; ưu tiên khác nhau theo cửa hàng, khung giờ, tuần và công bố rõ ràng
+      when_to_use: Mọi lần thử giá.
+      how_to_apply:
+      - Lập sổ thử nghiệm (ngày, cửa hàng, nhóm thử/đối chứng, SKU, giá niêm yết, giá thực thu, lượng, hết hàng, KM, lễ/mưa, giá đối thủ)
+      - Chạy, ghi, loại ngày hết hàng khi ước lượng
+      how_to_read_results: 'Mẫu nhỏ, 2 cửa hàng, vài tuần chỉ cho co giãn ngắn hạn: theo dõi tiếp 2-3 tháng.'
+      pitfalls:
+      - Đổi nhiều biến cùng lúc (J.C. Penney)
+      - Chỉ đo tuần đầu (hiệu ứng tích trữ/sốc)
+      example: Quán A đổi giá cold brew 4 tuần, quán B giữ nguyên làm đối chứng.
+  - id: "m02-frameworks-12"
+    title: "Frameworks: m02_price_discrimination_by_elasticity — Phân biệt giá theo độ co giãn"
+    tags: ["frameworks", "m02_price_discrimination_by_elasticity", "phân", "biệt", "giá", "theo", "độ", "co", "giãn"]
+    text: |-
+      id: m02_price_discrimination_by_elasticity
+      name_vi: Phân biệt giá theo độ co giãn
+      name_en: Price discrimination by elasticity
+      origin: Từ quy tắc Lerner (1934) áp cho từng nhóm khách; thuật ngữ price discrimination cấp độ ba của Pigou (1920).
+      components:
+      - 'Nhóm ít nhạy giá (khách văn phòng giờ cao điểm, |E|=2): giá tối ưu 40000 (MC=20000)'
+      - 'Nhóm nhạy giá (sinh viên giờ thấp điểm, |E|=4): giá tối ưu khoảng 26700'
+      - 'Điều kiện: nhận diện được nhóm, khó bán lại giữa nhóm, khách thấy công bằng, phù hợp quy định cạnh tranh và bảo vệ người tiêu dùng hiện hành'
+      when_to_use: Cầu có nhóm với |E| khác biệt rõ và có cách tách nhóm.
+      how_to_apply:
+      - Đo E từng nhóm
+      - Tính P* mỗi nhóm bằng Lerner
+      - Tách bằng thẻ sinh viên, khung giờ, kênh
+      how_to_read_results: Chênh giá đủ lớn để bù chi phí vận hành nhưng không bị coi là bất công.
+      pitfalls:
+      - Khách bán lại giữa nhóm
+      - Vi phạm quy định cạnh tranh/bảo vệ người tiêu dùng
+      example: 'MC=20000: nhóm |E|=2 giá 40000; nhóm |E|=4 giá 26667.'
+  - id: "m02-frameworks-13"
+    title: "Frameworks: m02_decision_by_elasticity_zone — Bảng quyết định theo vùng co giãn"
+    tags: ["frameworks", "m02_decision_by_elasticity_zone", "bảng", "quyết", "định", "theo", "vùng", "co", "giãn"]
+    text: |-
+      id: m02_decision_by_elasticity_zone
+      name_vi: Bảng quyết định theo vùng co giãn
+      name_en: Decision table by elasticity zone
+      origin: Tổng hợp thực hành (file nguồn) từ quy tắc tổng doanh thu và Lerner.
+      components:
+      - '|E|<1: thử tăng giá từng bước 3-5%; lượng ổn định, dự trữ dễ hơn; giữ chất lượng, tránh khuyến mãi tràn lan'
+      - '|E| quanh 1-2: chỉ đổi khi g* cho phép; dự phòng biến động theo giá; tăng khác biệt hóa'
+      - '|E|>2, biên dày: khuyến mãi có thể sinh lời; chuẩn bị đủ hàng trước đợt giảm giá; phân khúc giá (giờ thấp điểm, sinh viên)'
+      - '|E|>2, biên mỏng: không chạy đua giá; giảm chi phí biến đổi trước; chuyển sang phân khúc ít nhạy giá'
+      when_to_use: Sau khi đo E và biên đóng góp.
+      how_to_apply:
+      - Xác định vùng E và độ dày biên
+      - Chọn hành động giá, sản lượng và marketing theo hàng tương ứng
+      how_to_read_results: Mỗi vùng có hành động giá, sản lượng/tồn kho và marketing riêng.
+      pitfalls:
+      - Ra quyết định khi E chưa có khoảng tin cậy
+      example: 'Cold brew quán A (|E| khoảng 1.5, biên 59%): giữ giá, tìm lãi bằng size lớn, combo, giảm hao hụt.'
+  - id: "m02-frameworks-14"
+    title: "Frameworks: m02_business_linkages — Liên kết co giãn với sản lượng, vay vốn, tỷ giá, xuất khẩu"
+    tags: ["frameworks", "m02_business_linkages", "liên", "kết", "co", "giãn", "với", "sản", "lượng", "vay", "vốn", "tỷ"]
+    text: |-
+      id: m02_business_linkages
+      name_vi: Liên kết co giãn với sản lượng, vay vốn, tỷ giá, xuất khẩu
+      name_en: Linking elasticity to operations, financing, FX and exports
+      origin: Tích hợp với quản trị vận hành (dự báo, tồn kho), tài chính (vốn lưu động) và kinh tế vĩ mô (pass-through, Marshall-Lerner).
+      components:
+      - 'Sản lượng/tồn kho: mỗi thay đổi giá đổi nhu cầu nên cập nhật dự báo và điểm đặt hàng lại; giảm giá 10% với E=-3 thì cầu tăng khoảng 30%'
+      - 'Vay vốn: khuyến mãi cần vốn lưu động cho tồn kho và công nợ (tính lãi vay vào lợi nhuận đợt KM); hàng giá trị lớn trả góp nhạy lãi suất (lãi vay tăng như giá tăng) - thử nhiều mức giảm cầu'
+      - 'Tỷ giá/nhập khẩu: tỷ giá +4%, nhập khẩu 70% chi phí biến đổi -> chi phí +2.8%; E=-2.5 thì giá tối ưu +2.8%, lượng -6.7%; cầu tuyến tính: giá tối ưu tăng khoảng một nửa mức tăng chi phí tính bằng tiền'
+      - 'Xuất khẩu: cầu với một nhà xuất khẩu nhỏ rất co giãn; Marshall-Lerner: tổng |E| cầu xuất khẩu và nhập khẩu >1'
+      when_to_use: Khi quyết định giá kéo theo thay đổi vận hành, tài chính, ngoại thương.
+      how_to_apply:
+      - Sau khi đổi giá cập nhật dự báo, tồn kho, công suất, vốn lưu động
+      - Ghi điều khoản điều chỉnh giá theo tỷ giá, cân nhắc phòng ngừa rủi ro, tìm nguồn thay thế trong nước
+      how_to_read_results: Hết hàng giữa đợt khuyến mãi vừa mất doanh thu vừa làm sai số đo co giãn.
+      pitfalls:
+      - Dùng một con số cầu cố định cho kịch bản lãi suất
+      example: 'Giả định minh họa: tỷ giá +4%, 70% nhập khẩu: chi phí +2.8%.'
+  - id: "m02-procedures-1"
+    title: "Quy trình: m02_p_price_decision_7_steps — Quy trình 7 bước ra quyết định giá bằng co giãn (SME)"
+    tags: ["quy", "trình", "m02_p_price_decision_7_steps", "bước", "ra", "quyết", "định", "giá", "bằng", "co", "giãn", "sme"]
+    text: |-
+      id: m02_p_price_decision_7_steps
+      name: Quy trình 7 bước ra quyết định giá bằng co giãn (SME)
+      steps:
+      - 1. Xác định quyết định (tăng giá? khuyến mãi? ra size mới?)
+      - 2. Tính biên đóng góp m và sản lượng hòa vốn g* = -δ/(m+δ)
+      - 3. Đoán định tính co giãn theo bảng 8 yếu tố -> g* có thực tế không?
+      - 4. Thiết kế thử nghiệm có đối chứng, đổi một biến
+      - 5. Ước lượng E (midpoint/log-log), đo cả sản phẩm bán kèm
+      - 6. Tính lợi nhuận cả giỏ hàng ở vài mức giá; chọn vùng đỉnh (đỉnh thường phẳng)
+      - 7. Triển khai, theo dõi 3 tháng, đo lại (co giãn dài hạn lớn hơn); đặt ngưỡng đảo ngược quyết định
+      outputs: Quyết định giá có biên đóng góp, g*, E ước lượng kèm khoảng, lợi nhuận 3 kịch bản và ngưỡng đảo ngược.
+  - id: "m02-procedures-2"
+    title: "Quy trình: m02_p_estimate_elasticity_from_pos — Ước lượng độ co giãn từ dữ liệu POS/sổ bán hàng"
+    tags: ["quy", "trình", "m02_p_estimate_elasticity_from_pos", "ước", "lượng", "độ", "co", "giãn", "từ", "dữ", "liệu", "pos"]
+    text: |-
+      id: m02_p_estimate_elasticity_from_pos
+      name: Ước lượng độ co giãn từ dữ liệu POS/sổ bán hàng
+      steps:
+      - '1. Xuất dữ liệu theo ngày/SKU: giá thực thu, lượng, ngày hết hàng, khuyến mãi, lễ/mưa, giá đối thủ'
+      - 2. Loại ngày hết hàng và quan sát lượng = 0 do hết hàng
+      - '3. Nếu có thử nghiệm đổi giá: tính tác động bằng DiD với nhóm đối chứng (m02_did_price_effect)'
+      - 4. Chia tác động cho %ΔP để ra E (midpoint nếu thay đổi lớn)
+      - 5. Hồi quy ln Q = α + E ln P + β1 KM + β2 CuốiTuần + β3 Lễ + ε; đọc E và sai số chuẩn
+      - 6. Tính khoảng tin cậy 95% (m02_elasticity_confidence_interval)
+      - 7. Chạy cả mô hình tuyến tính và log-log; so sánh kết luận
+      - 8. Đo cả hàng bán kèm (XED)
+      outputs: E ước lượng với khoảng tin cậy, XED với hàng bán kèm, lưu ý giới hạn (ngắn hạn, mẫu nhỏ).
+  - id: "m02-procedures-3"
+    title: "Quy trình: m02_p_loglog_regression — Hồi quy log-log với Python (statsmodels)"
+    tags: ["quy", "trình", "m02_p_loglog_regression", "hồi", "log", "với", "python", "statsmodels"]
+    text: |-
+      id: m02_p_loglog_regression
+      name: Hồi quy log-log với Python (statsmodels)
+      steps:
+      - '1. Đọc CSV: price, qty, promo, weekend, stockout'
+      - 2. Lọc stockout == 0 và qty > 0
+      - 3. smf.ols('np.log(qty) ~ np.log(price) + promo + weekend', data=df).fit()
+      - 4. Hệ số của np.log(price) là độ co giãn; conf_int() cho khoảng 95%
+      outputs: E và khoảng tin cậy 95%.
+  - id: "m02-procedures-4"
+    title: "Quy trình: m02_p_price_test_design — Thiết kế và ghi sổ thử nghiệm giá"
+    tags: ["quy", "trình", "m02_p_price_test_design", "thiết", "kế", "và", "ghi", "sổ", "thử", "nghiệm", "giá"]
+    text: |-
+      id: m02_p_price_test_design
+      name: Thiết kế và ghi sổ thử nghiệm giá
+      steps:
+      - 1. Chọn nhóm thử và nhóm đối chứng có xu hướng trước đó tương đương
+      - 2. Áp 6 quy tắc thiết kế thử nghiệm (m02_price_experiment_rules)
+      - '3. Ghi sổ theo mẫu: ngày, cửa hàng, nhóm thử/đối chứng, SKU, giá niêm yết, giá thực thu, lượng, hết hàng, KM, lễ/mưa, giá đối thủ'
+      - '4. Đặt ngưỡng đảo ngược trước khi bắt đầu (vd: lượng giảm quá 8% sau 4 tuần thì quay lại giá cũ)'
+      outputs: Sổ thử nghiệm giá sẵn sàng phân tích.
+  - id: "m02-procedures-5"
+    title: "Quy trình: m02_p_tax_pass_through_scenarios — Lập kịch bản chuyển giá khi có thuế mới (VD: TTĐB 2027)"
+    tags: ["quy", "trình", "m02_p_tax_pass_through_scenarios", "lập", "kịch", "bản", "chuyển", "giá", "khi", "có", "thuế", "mới"]
+    text: |-
+      id: m02_p_tax_pass_through_scenarios
+      name: 'Lập kịch bản chuyển giá khi có thuế mới (VD: TTĐB 2027)'
+      steps:
+      - 1. Xác nhận phân loại sản phẩm với cơ quan thuế và thuế suất theo văn bản hiện hành
+      - '2. Đặt E cho sản phẩm (kiểm tra bằng Lerner: giá tối ưu theo E có gần giá hiện tại không)'
+      - '3. Lập 4 phương án: tự chịu hết, chuyển một nửa, hai phần ba, chuyển hết; giá khách trả = P0(1 + t×tỷ lệ chuyển)'
+      - 4. Xưởng nhận = giá khách trả/(1+t); lãi/chai = xưởng nhận - chi phí biến đổi
+      - 5. Tính lượng theo cầu co giãn không đổi và theo cầu tuyến tính có cùng E tại giá hiện tại
+      - 6. Chọn phương án bền (gần tốt nhất ở cả hai mô hình)
+      - 7. So với phương án giảm đường xuống không quá 5g/100ml (tính điểm hòa theo % cầu mất do đổi vị)
+      - 8. Lặp cho kịch bản 2028 (10%)
+      - 9. Cập nhật kế hoạch vay vốn, bao bì, nguyên liệu, ca sản xuất theo lượng mới; sửa hợp đồng phân phối về điều chỉnh giá khi thuế đổi
+      outputs: Bảng 4 phương án (lãi đóng góp theo 2 mô hình), phương án đề xuất, điểm hòa của phương án đổi công thức.
+  - id: "m02-procedures-6"
+    title: "Quy trình: m02_p_tax_incidence_analysis — Phân tích ai chịu thuế"
+    tags: ["quy", "trình", "m02_p_tax_incidence_analysis", "phân", "tích", "ai", "chịu", "thuế"]
+    text: |-
+      id: m02_p_tax_incidence_analysis
+      name: Phân tích ai chịu thuế
+      steps:
+      - 1. Ước lượng E_s và E_d
+      - 2. Tính phần người mua chịu = E_s/(E_s+|E_d|)
+      - 3. Nhân với mức thuế để ra số tiền mỗi bên chịu
+      - '4. Kiểm tra giới hạn: cạnh tranh hoàn hảo, thuế nhỏ; nếu hãng có sức định giá dùng mô hình giá tối ưu'
+      outputs: Phân bổ gánh nặng thuế giữa người mua và người bán.
+  - id: "m02-decision_rules-1"
+    title: "Quy tắc quyết định: Nếu |E|<1 thì tăng giá làm doanh thu tăng; thử tăng từng bước 3-5% và đo lại"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "thì", "tăng", "giá", "làm", "doanh", "thu", "thử"]
+    text: |-
+      Nếu |E|<1 thì tăng giá làm doanh thu tăng; thử tăng từng bước 3-5% và đo lại
+  - id: "m02-decision_rules-2"
+    title: "Quy tắc quyết định: Nếu |E|>1 thì tăng giá làm doanh thu giảm; giảm giá có thể tăng doanh thu, nhưng phải kiểm tra g* t…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "thì", "tăng", "giá", "làm", "doanh", "thu", "giảm"]
+    text: |-
+      Nếu |E|>1 thì tăng giá làm doanh thu giảm; giảm giá có thể tăng doanh thu, nhưng phải kiểm tra g* theo lợi nhuận
+  - id: "m02-decision_rules-3"
+    title: "Quy tắc quyết định: Nếu |E|<1 tại giá hiện tại thì đang ở vùng nên tăng giá cho đến khi |E|>1 (không thay vào công thức…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "tại", "giá", "hiện", "thì", "đang", "vùng", "nên"]
+    text: |-
+      Nếu |E|<1 tại giá hiện tại thì đang ở vùng nên tăng giá cho đến khi |E|>1 (không thay vào công thức Lerner)
+  - id: "m02-decision_rules-4"
+    title: "Quy tắc quyết định: Nếu cần quyết định giá thì tối đa hóa LỢI NHUẬN (MR=MC), không phải doanh thu; chỉ khi MC≈0 mới gần…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "cần", "giá", "thì", "tối", "đa", "hóa", "lợi"]
+    text: |-
+      Nếu cần quyết định giá thì tối đa hóa LỢI NHUẬN (MR=MC), không phải doanh thu; chỉ khi MC≈0 mới gần trùng
+  - id: "m02-decision_rules-5"
+    title: "Quy tắc quyết định: Nếu biên đóng góp m nhỏ thì khuyến mãi sâu đòi |E| rất lớn mới có lãi (biên 20%, giảm 10% cần +100%…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "biên", "đóng", "góp", "nhỏ", "thì", "khuyến", "mãi"]
+    text: |-
+      Nếu biên đóng góp m nhỏ thì khuyến mãi sâu đòi |E| rất lớn mới có lãi (biên 20%, giảm 10% cần +100% lượng)
+  - id: "m02-decision_rules-6"
+    title: "Quy tắc quyết định: Nếu chưa biết E chính xác thì tính g* trước, rồi hỏi lượng đổi như vậy có thực tế không"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "chưa", "biết", "chính", "xác", "thì", "tính", "trước"]
+    text: |-
+      Nếu chưa biết E chính xác thì tính g* trước, rồi hỏi lượng đổi như vậy có thực tế không
+  - id: "m02-decision_rules-7"
+    title: "Quy tắc quyết định: Nếu chỉ có hai điểm giá - lượng với thay đổi lớn (>10%) thì dùng midpoint/log và ghi rõ cách tính"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "chỉ", "có", "hai", "điểm", "giá", "lượng", "với"]
+    text: |-
+      Nếu chỉ có hai điểm giá - lượng với thay đổi lớn (>10%) thì dùng midpoint/log và ghi rõ cách tính
+  - id: "m02-decision_rules-8"
+    title: "Quy tắc quyết định: Nếu hai mô hình cầu (tuyến tính, co giãn không đổi) cho giá/mức chuyển giá khác nhau thì chọn phươn…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "hai", "mô", "hình", "cầu", "tuyến", "tính", "co"]
+    text: |-
+      Nếu hai mô hình cầu (tuyến tính, co giãn không đổi) cho giá/mức chuyển giá khác nhau thì chọn phương án gần tối ưu ở cả hai
+  - id: "m02-decision_rules-9"
+    title: "Quy tắc quyết định: Nếu định giá bằng Lerner thì dùng E của doanh nghiệp/cửa hàng mình, chi phí biên (không phải chi ph…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "giá", "bằng", "lerner", "thì", "dùng", "của", "doanh"]
+    text: |-
+      Nếu định giá bằng Lerner thì dùng E của doanh nghiệp/cửa hàng mình, chi phí biên (không phải chi phí đầy đủ) và không ngoại suy xa vùng giá đã thử
+  - id: "m02-decision_rules-10"
+    title: "Quy tắc quyết định: Nếu sản phẩm có hàng bổ sung (E_xy<0) thì tối ưu lợi nhuận cả giỏ hàng, không chỉ sản phẩm chính"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "sản", "phẩm", "có", "hàng", "bổ", "sung", "e_xy"]
+    text: |-
+      Nếu sản phẩm có hàng bổ sung (E_xy<0) thì tối ưu lợi nhuận cả giỏ hàng, không chỉ sản phẩm chính
+  - id: "m02-decision_rules-11"
+    title: "Quy tắc quyết định: Nếu ra sản phẩm giá thấp trong cùng danh mục thì trừ ăn thịt lẫn nhau khỏi lãi sản phẩm mới"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "ra", "sản", "phẩm", "giá", "thấp", "trong", "cùng"]
+    text: |-
+      Nếu ra sản phẩm giá thấp trong cùng danh mục thì trừ ăn thịt lẫn nhau khỏi lãi sản phẩm mới
+  - id: "m02-decision_rules-12"
+    title: "Quy tắc quyết định: Nếu hàng có chi phí biên gần 0 (e-book, khóa học online) thì nhắm vùng |E| gần 1, nhưng cộng tác độ…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "hàng", "có", "chi", "phí", "biên", "gần", "book"]
+    text: |-
+      Nếu hàng có chi phí biên gần 0 (e-book, khóa học online) thì nhắm vùng |E| gần 1, nhưng cộng tác động lên kênh khác trước khi giảm giá
+  - id: "m02-decision_rules-13"
+    title: "Quy tắc quyết định: Nếu có thay đổi đồng thời nhiều biến (giá, bố trí, thương hiệu) thì coi đường cầu có thể đã dịch ch…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "có", "thay", "đổi", "đồng", "thời", "nhiều", "biến"]
+    text: |-
+      Nếu có thay đổi đồng thời nhiều biến (giá, bố trí, thương hiệu) thì coi đường cầu có thể đã dịch chuyển: không dự báo bằng co giãn cũ
+  - id: "m02-decision_rules-14"
+    title: "Quy tắc quyết định: Nếu phải thử giá thì dùng nhóm đối chứng, chỉ đổi một biến, ghi ngày hết hàng, chạy đủ 2-4 tuần"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "phải", "thử", "giá", "thì", "dùng", "nhóm", "đối"]
+    text: |-
+      Nếu phải thử giá thì dùng nhóm đối chứng, chỉ đổi một biến, ghi ngày hết hàng, chạy đủ 2-4 tuần
+  - id: "m02-decision_rules-15"
+    title: "Quy tắc quyết định: Nếu khách đã quen khuyến mãi thì giảm dần tần suất thay vì cắt đột ngột"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "khách", "đã", "quen", "khuyến", "mãi", "thì", "giảm"]
+    text: |-
+      Nếu khách đã quen khuyến mãi thì giảm dần tần suất thay vì cắt đột ngột
+  - id: "m02-decision_rules-16"
+    title: "Quy tắc quyết định: Nếu cầu ít co giãn và cung co giãn thì người mua chịu phần lớn thuế; nếu cầu co giãn mà cung ít co …"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "cầu", "ít", "co", "giãn", "và", "cung", "thì"]
+    text: |-
+      Nếu cầu ít co giãn và cung co giãn thì người mua chịu phần lớn thuế; nếu cầu co giãn mà cung ít co giãn thì người bán chịu phần lớn
+  - id: "m02-decision_rules-17"
+    title: "Quy tắc quyết định: Nếu mô hình thuê bao tăng giá thì đo riêng tỷ lệ rời, khách mới, tỷ lệ hạ gói và tăng từng bước, gi…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "mô", "hình", "thuê", "bao", "tăng", "giá", "thì"]
+    text: |-
+      Nếu mô hình thuê bao tăng giá thì đo riêng tỷ lệ rời, khách mới, tỷ lệ hạ gói và tăng từng bước, giữ giá cũ cho khách lâu năm
+  - id: "m02-decision_rules-18"
+    title: "Quy tắc quyết định: Nếu tách được nhóm có |E| khác nhau (văn phòng giờ cao điểm so với sinh viên giờ thấp điểm) thì địn…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "tách", "được", "nhóm", "có", "khác", "nhau", "văn"]
+    text: |-
+      Nếu tách được nhóm có |E| khác nhau (văn phòng giờ cao điểm so với sinh viên giờ thấp điểm) thì định giá từng nhóm theo Lerner, đảm bảo công bằng và tuân thủ quy định
+  - id: "m02-decision_rules-19"
+    title: "Quy tắc quyết định: Nếu E ước lượng có khoảng tin cậy quá rộng (vd -1.6 ± 1.76) thì chưa đủ cơ sở đổi giá, chạy thử ngh…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "ước", "lượng", "có", "khoảng", "tin", "cậy", "quá"]
+    text: |-
+      Nếu E ước lượng có khoảng tin cậy quá rộng (vd -1.6 ± 1.76) thì chưa đủ cơ sở đổi giá, chạy thử nghiệm tiếp
+  - id: "m02-decision_rules-20"
+    title: "Quy tắc quyết định: Nếu |E|>2 và biên mỏng thì không chạy đua giá: giảm chi phí biến đổi hoặc chuyển phân khúc ít nhạy …"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "và", "biên", "mỏng", "thì", "không", "chạy", "đua"]
+    text: |-
+      Nếu |E|>2 và biên mỏng thì không chạy đua giá: giảm chi phí biến đổi hoặc chuyển phân khúc ít nhạy giá
+  - id: "m02-decision_rules-21"
+    title: "Quy tắc quyết định: Nếu cầu tăng vọt mà cung ngành ít co giãn thì chuẩn bị công suất, hợp đồng mua trước và hạn mức vốn…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "cầu", "tăng", "vọt", "mà", "cung", "ngành", "ít"]
+    text: |-
+      Nếu cầu tăng vọt mà cung ngành ít co giãn thì chuẩn bị công suất, hợp đồng mua trước và hạn mức vốn trước mùa cao điểm
+  - id: "m02-decision_rules-22"
+    title: "Quy tắc quyết định: Nếu tỷ giá/chi phí nhập khẩu tăng thì tính chi phí biến đổi mới rồi dùng Lerner; ghi điều khoản điề…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "tỷ", "giá", "chi", "phí", "nhập", "khẩu", "tăng"]
+    text: |-
+      Nếu tỷ giá/chi phí nhập khẩu tăng thì tính chi phí biến đổi mới rồi dùng Lerner; ghi điều khoản điều chỉnh giá theo tỷ giá
+  - id: "m02-decision_rules-23"
+    title: "Quy tắc quyết định: Nếu có thuế mới (GTGT, TTĐB) thì đối chiếu văn bản hiện hành, lập 4 phương án chuyển giá và đo E th…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "có", "thuế", "mới", "gtgt", "ttđb", "thì", "đối"]
+    text: |-
+      Nếu có thuế mới (GTGT, TTĐB) thì đối chiếu văn bản hiện hành, lập 4 phương án chuyển giá và đo E thật bằng thử ở một khu vực trước khi thuế có hiệu lực
+  - id: "m02-benchmarks-1"
+    title: "Chuẩn so sánh: Co giãn theo giá trung bình cấp thương hiệu/SKU"
+    tags: ["chuẩn", "so", "sánh", "co", "giãn", "theo", "giá", "trung", "bình", "cấp", "thương", "hiệu"]
+    text: |-
+      metric: Co giãn theo giá trung bình cấp thương hiệu/SKU
+      value: '-2.62'
+      context: Phân tích tổng hợp 1.851 ước lượng từ 81 nghiên cứu (Bijmolt, van Heerde, Pieters 2005, Journal of Marketing Research); chủ yếu thị trường phát triển; chỉ để so sánh, không thay cho đo của bạn
+      confidence: medium
+  - id: "m02-benchmarks-2"
+    title: "Chuẩn so sánh: Co giãn theo giá của ăn uống ngoài nhà"
+    tags: ["chuẩn", "so", "sánh", "co", "giãn", "theo", "giá", "của", "ăn", "uống", "ngoài", "nhà"]
+    text: |-
+      metric: Co giãn theo giá của ăn uống ngoài nhà
+      value: khoảng -0.81
+      context: Tổng quan 160 nghiên cứu, chủ yếu dữ liệu Mỹ (Andreyeva, Long, Brownell 2010, American Journal of Public Health); không phải số của Việt Nam
+      confidence: medium
+  - id: "m02-benchmarks-3"
+    title: "Chuẩn so sánh: Co giãn theo giá của nước ngọt"
+    tags: ["chuẩn", "so", "sánh", "co", "giãn", "theo", "giá", "của", "nước", "ngọt"]
+    text: |-
+      metric: Co giãn theo giá của nước ngọt
+      value: khoảng -0.79
+      context: Như trên (Andreyeva và cộng sự 2010); không phải số của Việt Nam
+      confidence: medium
+  - id: "m02-benchmarks-4"
+    title: "Chuẩn so sánh: Co giãn theo giá của trứng"
+    tags: ["chuẩn", "so", "sánh", "co", "giãn", "theo", "giá", "của", "trứng"]
+    text: |-
+      metric: Co giãn theo giá của trứng
+      value: khoảng -0.27
+      context: Như trên (Andreyeva và cộng sự 2010); không phải số của Việt Nam
+      confidence: medium
+  - id: "m02-benchmarks-5"
+    title: "Chuẩn so sánh: Co giãn theo giá của thuốc lá"
+    tags: ["chuẩn", "so", "sánh", "co", "giãn", "theo", "giá", "của", "thuốc", "lá"]
+    text: |-
+      metric: Co giãn theo giá của thuốc lá
+      value: trung bình -0.48
+      context: Phân tích tổng hợp 86 nghiên cứu (Gallet và List 2003, Health Economics, dẫn lại qua Tobacco in Australia); không phải số của Việt Nam
+      confidence: medium
+  - id: "m02-benchmarks-6"
+    title: "Chuẩn so sánh: So sánh cấp thương hiệu và cấp loại hàng"
+    tags: ["chuẩn", "so", "sánh", "cấp", "thương", "hiệu", "và", "loại", "hàng"]
+    text: |-
+      metric: So sánh cấp thương hiệu và cấp loại hàng
+      value: Một thương hiệu co giãn mạnh hơn cả loại hàng (-2.62 so với khoảng -0.8)
+      context: Đúng với lý thuyết yếu tố 'định nghĩa thị trường' (hàng thay thế)
+      confidence: medium
+  - id: "m02-benchmarks-7"
+    title: "Chuẩn so sánh: Tăng trưởng GDP Việt Nam"
+    tags: ["chuẩn", "so", "sánh", "tăng", "trưởng", "gdp", "việt", "nam"]
+    text: |-
+      metric: Tăng trưởng GDP Việt Nam
+      value: 8.02%
+      context: Cả năm 2025 (Cục Thống kê, thông cáo quý IV và năm 2025); số công bố, chưa kiểm chứng độc lập
+      confidence: medium
+  - id: "m02-benchmarks-8"
+    title: "Chuẩn so sánh: GDP bình quân đầu người Việt Nam"
+    tags: ["chuẩn", "so", "sánh", "gdp", "bình", "quân", "đầu", "người", "việt", "nam"]
+    text: |-
+      metric: GDP bình quân đầu người Việt Nam
+      value: '5.026 USD (2024: 4.700 USD)'
+      context: Năm 2025 (VCCI dẫn Cục Thống kê); số danh nghĩa, chịu ảnh hưởng giá và tỷ giá, KHÔNG phải thu nhập khả dụng thực của khách hàng
+      confidence: medium
+  - id: "m02-benchmarks-9"
+    title: "Chuẩn so sánh: Tăng trưởng GDP Việt Nam 9 tháng"
+    tags: ["chuẩn", "so", "sánh", "tăng", "trưởng", "gdp", "việt", "nam", "tháng"]
+    text: |-
+      metric: Tăng trưởng GDP Việt Nam 9 tháng
+      value: 9.01%
+      context: 9 tháng 2026 (CAND); số theo file nguồn, chưa kiểm chứng độc lập; cần đối chiếu số liệu mới nhất của Cục Thống kê
+      confidence: low
+  - id: "m02-benchmarks-10"
+    title: "Chuẩn so sánh: CPI bình quân"
+    tags: ["chuẩn", "so", "sánh", "cpi", "bình", "quân"]
+    text: |-
+      metric: CPI bình quân
+      value: +4.44% (lạm phát cơ bản +4.19%)
+      context: 11 tháng 2026 so cùng kỳ (Vietstock dẫn Cục Thống kê); số theo file nguồn, cần đối chiếu số mới
+      confidence: low
+  - id: "m02-benchmarks-11"
+    title: "Chuẩn so sánh: Giảm 2% thuế GTGT (10% còn 8%)"
+    tags: ["chuẩn", "so", "sánh", "giảm", "thuế", "gtgt", "10", "còn"]
+    text: |-
+      metric: Giảm 2% thuế GTGT (10% còn 8%)
+      value: Áp dụng đến hết 31/12/2026
+      context: Nghị quyết 204/2025/QH15, Nghị định 174/2025/NĐ-CP; tại thời điểm tra cứu 12/2026 chưa tìm thấy văn bản gia hạn sang 2027; CẦN ĐỐI CHIẾU VĂN BẢN HIỆN HÀNH
+      confidence: low
+  - id: "m02-benchmarks-12"
+    title: "Chuẩn so sánh: Thuế TTĐB nước giải khát theo TCVN có đường trên 5g/100ml"
+    tags: ["chuẩn", "so", "sánh", "thuế", "ttđb", "nước", "giải", "khát", "theo", "tcvn", "có", "đường"]
+    text: |-
+      metric: Thuế TTĐB nước giải khát theo TCVN có đường trên 5g/100ml
+      value: 8% từ 01/01/2027; 10% từ 01/01/2028
+      context: Luật 66/2025/QH15, đã có sửa đổi bởi Luật 09/2026/QH16; CẦN ĐỐI CHIẾU VĂN BẢN HỢP NHẤT; phân loại sản phẩm phải xác nhận với cơ quan thuế
+      confidence: low
+  - id: "m02-benchmarks-13"
+    title: "Chuẩn so sánh: Quy mô thử nghiệm giá"
+    tags: ["chuẩn", "so", "sánh", "quy", "mô", "thử", "nghiệm", "giá"]
+    text: |-
+      metric: Quy mô thử nghiệm giá
+      value: Mỗi mức giá chạy tối thiểu 2-4 tuần; biến động giá trong khoảng ±15%
+      context: Quy tắc thực hành trong file nguồn (không phải tiêu chuẩn quốc tế)
+      confidence: medium
+  - id: "m02-benchmarks-14"
+    title: "Chuẩn so sánh: Ngưỡng bỏ ngoài: khoảng tin cậy quá rộng"
+    tags: ["chuẩn", "so", "sánh", "ngưỡng", "bỏ", "ngoài", "khoảng", "tin", "cậy", "quá", "rộng"]
+    text: |-
+      metric: 'Ngưỡng bỏ ngoài: khoảng tin cậy quá rộng'
+      value: E=-1.6, SE=0.9 (khoảng 95% khoảng -3.4 đến +0.2)
+      context: 'Ví dụ minh họa trong file nguồn: không đủ tin cậy để quyết định'
+      confidence: medium
+  - id: "m02-pitfalls-1"
+    title: "Lỗi thường gặp: Nhầm co giãn với độ dốc: kết luận sai khi so sánh sản phẩm; dùng phần trăm"
+    tags: ["lỗi", "thường", "gặp", "nhầm", "co", "giãn", "với", "độ", "dốc", "kết", "luận", "sai"]
+    text: |-
+      Nhầm co giãn với độ dốc: kết luận sai khi so sánh sản phẩm; dùng phần trăm
+  - id: "m02-pitfalls-2"
+    title: "Lỗi thường gặp: Tối đa hóa doanh thu thay vì lợi nhuận: giảm giá quá tay; tính biên đóng góp và g*"
+    tags: ["lỗi", "thường", "gặp", "tối", "đa", "hóa", "doanh", "thu", "thay", "vì", "lợi", "nhuận"]
+    text: |-
+      Tối đa hóa doanh thu thay vì lợi nhuận: giảm giá quá tay; tính biên đóng góp và g*
+  - id: "m02-pitfalls-3"
+    title: "Lỗi thường gặp: So trước - sau không đối chứng: gán mùa vụ cho giá; dùng nhóm đối chứng (DiD)"
+    tags: ["lỗi", "thường", "gặp", "so", "trước", "sau", "không", "đối", "chứng", "gán", "mùa", "vụ"]
+    text: |-
+      So trước - sau không đối chứng: gán mùa vụ cho giá; dùng nhóm đối chứng (DiD)
+  - id: "m02-pitfalls-4"
+    title: "Lỗi thường gặp: Bỏ ngày hết hàng khỏi ghi chép: ước thấp độ co giãn; đánh dấu và loại ngày đó"
+    tags: ["lỗi", "thường", "gặp", "bỏ", "ngày", "hết", "hàng", "khỏi", "ghi", "chép", "ước", "thấp"]
+    text: |-
+      Bỏ ngày hết hàng khỏi ghi chép: ước thấp độ co giãn; đánh dấu và loại ngày đó
+  - id: "m02-pitfalls-5"
+    title: "Lỗi thường gặp: Lấy co giãn của ngành áp cho quán mình: tăng giá quá mức; đo ở cấp doanh nghiệp"
+    tags: ["lỗi", "thường", "gặp", "lấy", "co", "giãn", "của", "ngành", "áp", "cho", "quán", "mình"]
+    text: |-
+      Lấy co giãn của ngành áp cho quán mình: tăng giá quá mức; đo ở cấp doanh nghiệp
+  - id: "m02-pitfalls-6"
+    title: "Lỗi thường gặp: Chỉ đo tuần đầu sau đổi giá: đo cả hiệu ứng tích trữ/sốc; đo đủ chu kỳ mua (co giãn dài hạn lớn hơn)"
+    tags: ["lỗi", "thường", "gặp", "chỉ", "đo", "tuần", "đầu", "sau", "đổi", "giá", "cả", "hiệu"]
+    text: |-
+      Chỉ đo tuần đầu sau đổi giá: đo cả hiệu ứng tích trữ/sốc; đo đủ chu kỳ mua (co giãn dài hạn lớn hơn)
+  - id: "m02-pitfalls-7"
+    title: "Lỗi thường gặp: Ngoại suy ra ngoài vùng giá đã thử: giá 'tối ưu' ảo; đi từng bước nhỏ rồi đo lại"
+    tags: ["lỗi", "thường", "gặp", "ngoại", "suy", "ra", "ngoài", "vùng", "giá", "đã", "thử", "tối"]
+    text: |-
+      Ngoại suy ra ngoài vùng giá đã thử: giá 'tối ưu' ảo; đi từng bước nhỏ rồi đo lại
+  - id: "m02-pitfalls-8"
+    title: "Lỗi thường gặp: Quên sản phẩm bán kèm: lãi giỏ hàng giảm; tính XED"
+    tags: ["lỗi", "thường", "gặp", "quên", "sản", "phẩm", "bán", "kèm", "lãi", "giỏ", "hàng", "giảm"]
+    text: |-
+      Quên sản phẩm bán kèm: lãi giỏ hàng giảm; tính XED
+  - id: "m02-pitfalls-9"
+    title: "Lỗi thường gặp: Tin con số không có sai số: báo cáo khoảng tin cậy và thử nhiều mô hình"
+    tags: ["lỗi", "thường", "gặp", "tin", "con", "số", "không", "có", "sai", "báo", "cáo", "khoảng"]
+    text: |-
+      Tin con số không có sai số: báo cáo khoảng tin cậy và thử nhiều mô hình
+  - id: "m02-pitfalls-10"
+    title: "Lỗi thường gặp: Hồi quy thô lượng theo giá từ sổ sách (giá không ngẫu nhiên): ra 'co giãn dương' sai; kiểm soát mùa…"
+    tags: ["lỗi", "thường", "gặp", "hồi", "quy", "thô", "lượng", "theo", "giá", "từ", "sổ", "sách"]
+    text: |-
+      Hồi quy thô lượng theo giá từ sổ sách (giá không ngẫu nhiên): ra 'co giãn dương' sai; kiểm soát mùa vụ, khuyến mãi, lễ
+  - id: "m02-pitfalls-11"
+    title: "Lỗi thường gặp: Tính xuôi một chiều rồi kết luận (co giãn đơn vị) trong khi tính ngược ra co giãn nhiều: dùng midpo…"
+    tags: ["lỗi", "thường", "gặp", "tính", "xuôi", "một", "chiều", "rồi", "kết", "luận", "co", "giãn"]
+    text: |-
+      Tính xuôi một chiều rồi kết luận (co giãn đơn vị) trong khi tính ngược ra co giãn nhiều: dùng midpoint/log và ghi rõ cách tính
+  - id: "m02-pitfalls-12"
+    title: "Lỗi thường gặp: Dùng chi phí đầy đủ thay chi phí biên trong Lerner"
+    tags: ["lỗi", "thường", "gặp", "dùng", "chi", "phí", "đầy", "đủ", "thay", "biên", "trong", "lerner"]
+    text: |-
+      Dùng chi phí đầy đủ thay chi phí biên trong Lerner
+  - id: "m02-pitfalls-13"
+    title: "Lỗi thường gặp: Cho |E|<1 vào P* = MC·|E|/(|E|-1) ra giá âm"
+    tags: ["lỗi", "thường", "gặp", "cho", "vào", "mc", "ra", "giá", "âm"]
+    text: |-
+      Cho |E|<1 vào P* = MC·|E|/(|E|-1) ra giá âm
+  - id: "m02-pitfalls-14"
+    title: "Lỗi thường gặp: Kết luận 'co giãn' từ thay đổi thuê bao ròng (Netflix 2011): che mất khách rời, chỉ đo một quý, đổi…"
+    tags: ["lỗi", "thường", "gặp", "kết", "luận", "co", "giãn", "từ", "thay", "đổi", "thuê", "bao"]
+    text: |-
+      Kết luận 'co giãn' từ thay đổi thuê bao ròng (Netflix 2011): che mất khách rời, chỉ đo một quý, đổi thương hiệu cùng lúc
+  - id: "m02-pitfalls-15"
+    title: "Lỗi thường gặp: Cho rằng thay đổi cách trình bày giá vẫn là di chuyển dọc đường cầu: có thể làm dịch chuyển đường c…"
+    tags: ["lỗi", "thường", "gặp", "cho", "rằng", "thay", "đổi", "cách", "trình", "bày", "giá", "vẫn"]
+    text: |-
+      Cho rằng thay đổi cách trình bày giá vẫn là di chuyển dọc đường cầu: có thể làm dịch chuyển đường cầu (J.C. Penney)
+  - id: "m02-pitfalls-16"
+    title: "Lỗi thường gặp: Dùng GDP bình quân đầu người danh nghĩa USD thay thu nhập khả dụng thực của khách hàng khi dự báo t…"
+    tags: ["lỗi", "thường", "gặp", "dùng", "gdp", "bình", "quân", "đầu", "người", "danh", "nghĩa", "usd"]
+    text: |-
+      Dùng GDP bình quân đầu người danh nghĩa USD thay thu nhập khả dụng thực của khách hàng khi dự báo theo E_I
+  - id: "m02-pitfalls-17"
+    title: "Lỗi thường gặp: Áp công thức chuyển thuế cạnh tranh hoàn hảo cho doanh nghiệp có sức định giá"
+    tags: ["lỗi", "thường", "gặp", "áp", "công", "thức", "chuyển", "thuế", "cạnh", "tranh", "hoàn", "hảo"]
+    text: |-
+      Áp công thức chuyển thuế cạnh tranh hoàn hảo cho doanh nghiệp có sức định giá
+  - id: "m02-pitfalls-18"
+    title: "Lỗi thường gặp: Tin số liệu co giãn do đối tác/nền tảng có lợi ích đưa ra (Amazon) mà không kiểm chứng độc lập"
+    tags: ["lỗi", "thường", "gặp", "tin", "số", "liệu", "co", "giãn", "do", "đối", "tác", "nền"]
+    text: |-
+      Tin số liệu co giãn do đối tác/nền tảng có lợi ích đưa ra (Amazon) mà không kiểm chứng độc lập
+  - id: "m02-sme_vn_guidance-1"
+    title: "Lưu ý SME Việt Nam: Với mỗi lần tăng giá: tính biên đóng góp m và g* trước, rồi thử ở MỘT cửa hàng có đối chứng (không …"
+    tags: ["lưu", "sme", "việt", "nam", "với", "mỗi", "lần", "tăng", "giá", "tính", "biên", "đóng"]
+    text: |-
+      Với mỗi lần tăng giá: tính biên đóng góp m và g* trước, rồi thử ở MỘT cửa hàng có đối chứng (không đổi hàng loạt). Ví dụ cold brew 39.000 -> 45.000 đồng, chi phí biến đổi 16.000: g* = -20.7% mà thực tế mất 24.3% nên tăng giá gây lỗ (giả định minh họa).
+  - id: "m02-sme_vn_guidance-2"
+    title: "Lưu ý SME Việt Nam: Dùng dữ liệu POS (KiotViet, Sapo, iPOS...) xuất lượng bán theo ngày/SKU/giá thực thu; kiểm tra khả …"
+    tags: ["lưu", "sme", "việt", "nam", "dùng", "dữ", "liệu", "pos", "kiotviet", "sapo", "ipos", "xuất"]
+    text: |-
+      Dùng dữ liệu POS (KiotViet, Sapo, iPOS...) xuất lượng bán theo ngày/SKU/giá thực thu; kiểm tra khả năng xuất dữ liệu của gói đang dùng (cần xác nhận với nhà cung cấp, chi phí/gói thay đổi theo thời gian).
+  - id: "m02-sme_vn_guidance-3"
+    title: "Lưu ý SME Việt Nam: Công cụ ước lượng: Excel/Google Sheets (SLOPE, INTERCEPT, LINEST, LN) đủ cho đa số SME; Python (pan…"
+    tags: ["lưu", "sme", "việt", "nam", "công", "cụ", "ước", "lượng", "excel", "google", "sheets", "slope"]
+    text: |-
+      Công cụ ước lượng: Excel/Google Sheets (SLOPE, INTERCEPT, LINEST, LN) đủ cho đa số SME; Python (pandas, statsmodels) và R miễn phí cho nhiều SKU; Google Forms miễn phí để khảo sát mức giá chỉ để tham khảo.
+  - id: "m02-sme_vn_guidance-4"
+    title: "Lưu ý SME Việt Nam: Khác biệt hóa để giảm co giãn: công thức riêng, dịch vụ, combo khó so giá, tích điểm/hợp đồng, nhắm…"
+    tags: ["lưu", "sme", "việt", "nam", "khác", "biệt", "hóa", "để", "giảm", "co", "giãn", "công"]
+    text: |-
+      Khác biệt hóa để giảm co giãn: công thức riêng, dịch vụ, combo khó so giá, tích điểm/hợp đồng, nhắm khách doanh nghiệp (người dùng không tự trả tiền).
+  - id: "m02-sme_vn_guidance-5"
+    title: "Lưu ý SME Việt Nam: Khi nguyên liệu tăng giá: ngoài tăng giá, bù bằng size lớn giá cao hơn, combo cà phê + bánh, giảm h…"
+    tags: ["lưu", "sme", "việt", "nam", "khi", "nguyên", "liệu", "tăng", "giá", "ngoài", "bù", "bằng"]
+    text: |-
+      Khi nguyên liệu tăng giá: ngoài tăng giá, bù bằng size lớn giá cao hơn, combo cà phê + bánh, giảm hao hụt, đàm phán nhà cung cấp - vì giá hiện tại có thể đã gần tối ưu.
+  - id: "m02-sme_vn_guidance-6"
+    title: "Lưu ý SME Việt Nam: Thuế GTGT: ưu đãi giảm 2% (10% còn 8%) theo Nghị quyết 204/2025/QH15 và Nghị định 174/2025/NĐ-CP áp…"
+    tags: ["lưu", "sme", "việt", "nam", "thuế", "gtgt", "ưu", "đãi", "giảm", "10", "còn", "theo"]
+    text: |-
+      Thuế GTGT: ưu đãi giảm 2% (10% còn 8%) theo Nghị quyết 204/2025/QH15 và Nghị định 174/2025/NĐ-CP áp dụng đến hết 31/12/2026; tại thời điểm tra cứu chưa tìm thấy văn bản gia hạn sang 2027, hãy chuẩn bị hai kịch bản (giá sau thuế +1.85% nếu về 10%). CẦN ĐỐI CHIẾU VĂN BẢN HIỆN HÀNH.
+  - id: "m02-sme_vn_guidance-7"
+    title: "Lưu ý SME Việt Nam: Thuế TTĐB nước giải khát có đường: theo Luật 66/2025/QH15 là 8% từ 2027, 10% từ 2028 (đã có Luật 09…"
+    tags: ["lưu", "sme", "việt", "nam", "thuế", "ttđb", "nước", "giải", "khát", "có", "đường", "theo"]
+    text: |-
+      Thuế TTĐB nước giải khát có đường: theo Luật 66/2025/QH15 là 8% từ 2027, 10% từ 2028 (đã có Luật 09/2026/QH16 sửa đổi; cần đọc văn bản hợp nhất); hàng chịu TTĐB không thuộc diện giảm 2% GTGT (cần đối chiếu danh mục). Xưởng đồ uống nên thử giá ở một khu vực trước khi thuế có hiệu lực, song song thử công thức ít đường, và cập nhật hợp đồng phân phối.
+  - id: "m02-sme_vn_guidance-8"
+    title: "Lưu ý SME Việt Nam: Đặt bao bì, nguyên liệu và ca sản xuất theo lượng dự kiến mới (giảm 11-24% với các phương án tăng g…"
+    tags: ["lưu", "sme", "việt", "nam", "đặt", "bao", "bì", "nguyên", "liệu", "và", "ca", "sản"]
+    text: |-
+      Đặt bao bì, nguyên liệu và ca sản xuất theo lượng dự kiến mới (giảm 11-24% với các phương án tăng giá trong case Trà Nhà Lá), không theo lượng 2026; xem lại kế hoạch vay vốn và trả nợ theo dòng tiền mới.
+  - id: "m02-sme_vn_guidance-9"
+    title: "Lưu ý SME Việt Nam: Dự báo cầu theo thu nhập: dùng thu nhập thực của phân khúc mục tiêu và coi E_I là giả định cần kiểm…"
+    tags: ["lưu", "sme", "việt", "nam", "dự", "báo", "cầu", "theo", "thu", "nhập", "dùng", "thực"]
+    text: |-
+      Dự báo cầu theo thu nhập: dùng thu nhập thực của phân khúc mục tiêu và coi E_I là giả định cần kiểm tra.
+  - id: "m02-sme_vn_guidance-10"
+    title: "Lưu ý SME Việt Nam: Xuất khẩu nhỏ: cầu rất co giãn với từng nhà xuất khẩu; tỷ giá giúp lấy đơn nhưng đối thủ cùng nước …"
+    tags: ["lưu", "sme", "việt", "nam", "xuất", "khẩu", "nhỏ", "cầu", "rất", "co", "giãn", "với"]
+    text: |-
+      Xuất khẩu nhỏ: cầu rất co giãn với từng nhà xuất khẩu; tỷ giá giúp lấy đơn nhưng đối thủ cùng nước cũng được lợi.
+  - id: "m02-sme_vn_guidance-11"
+    title: "Lưu ý SME Việt Nam: Phân biệt giá theo khung giờ/thẻ sinh viên cần công bố rõ ràng và phù hợp quy định cạnh tranh, bảo …"
+    tags: ["lưu", "sme", "việt", "nam", "phân", "biệt", "giá", "theo", "khung", "giờ", "thẻ", "sinh"]
+    text: |-
+      Phân biệt giá theo khung giờ/thẻ sinh viên cần công bố rõ ràng và phù hợp quy định cạnh tranh, bảo vệ người tiêu dùng hiện hành.
+  - id: "m02-sme_vn_guidance-12"
+    title: "Lưu ý SME Việt Nam: Thiết kế sổ thử nghiệm giá, báo cáo một trang cho chủ doanh nghiệp (xem excel_google_sheets_templat…"
+    tags: ["lưu", "sme", "việt", "nam", "thiết", "kế", "sổ", "thử", "nghiệm", "giá", "báo", "cáo"]
+    text: |-
+      Thiết kế sổ thử nghiệm giá, báo cáo một trang cho chủ doanh nghiệp (xem excel_google_sheets_templates) và đặt ngưỡng đảo ngược quyết định.
+  - id: "m02-case_lessons-1"
+    title: "Bài học case: Amazon lập luận giá e-book bằng độ co giãn (2014)"
+    tags: ["bài", "học", "case", "amazon", "lập", "luận", "giá", "book", "bằng", "độ", "co", "giãn"]
+    text: |-
+      name: Amazon lập luận giá e-book bằng độ co giãn (2014)
+      type: success
+      setup: Amazon tranh chấp với Hachette về giá e-book, lập luận nên bán 9.99 USD thay vì 14.99 USD; Amazon công bố cứ 1 bản bán ở 14.99 USD thì bán được 1.74 bản ở 9.99 USD. Đây là số do một bên có lợi ích đưa ra, không được kiểm chứng độc lập.
+      key_calculations:
+      - Co giãn phần trăm đơn giản = 0.74/(-0.334) = -2.22; midpoint = (0.74/1.37=0.54)/(-5/12.49=-0.40) = -1.35; log = ln1.74/ln(9.99/14.99) = -1.36
+      - 'Doanh thu trên 100000 bản gốc: 14.99 -> 1499000 USD; 9.99 -> 174000 × 9.99 = 1738260 USD; chênh +239260 USD = +16%'
+      - MC≈0 nên MR=0 tương ứng |E|=1; |E|≈1.35>1 nên giảm giá còn có lợi
+      lesson: 'Hàng số, chi phí biên gần 0: tìm vùng |E| gần 1. Khi trích dẫn độ co giãn phải nói rõ cách tính (ba số khác nhau đáng kể). Luôn cộng tác động lên kênh khác (e-book rẻ kéo khách khỏi sách in, E_xy>0, yếu kênh nhà sách, đẩy quyền lực về một nhà bán lẻ) và hỏi bên đưa số liệu được lợi gì.'
+      data_reliability: unverified
+  - id: "m02-case_lessons-2"
+    title: "Bài học case: J.C. Penney bỏ khuyến mãi (2012)"
+    tags: ["bài", "học", "case", "penney", "bỏ", "khuyến", "mãi", "2012"]
+    text: |-
+      name: J.C. Penney bỏ khuyến mãi (2012)
+      type: failure
+      setup: 'Chuỗi bách hóa Mỹ quen giá niêm yết cao rồi giảm sâu bằng coupon; năm 2012 CEO Ron Johnson chuyển sang ''Fair and Square'' (giá thấp hằng ngày, bỏ phần lớn khuyến mãi) cùng lúc đổi bố trí cửa hàng và danh mục thương hiệu. Số liệu từ 10-K năm tài chính 2012 (SEC): doanh thu 17260 -> 12985 triệu USD; cùng cửa hàng +0.2% -> -25.2%; biên gộp 36.0% -> 31.3%; lỗ ròng hoạt động tiếp diễn 152 -> 985 triệu USD.'
+      key_calculations:
+      - Lợi nhuận gộp 2011 = 17260 × 36.0% = 6214 triệu USD; 2012 = 12985 × 31.3% = 4064 triệu USD; giảm 2149 triệu = -34.6%, nặng hơn mức giảm doanh thu -24.8%
+      - 'Giả định minh họa: giá giao dịch trung bình giảm 5% thì lượng đổi = (12985/17260)/0.95 - 1 = -20.8%: giá giảm mà lượng giảm không thể là di chuyển dọc đường cầu -> đường cầu dịch trái'
+      - 'Giá tham chiếu: trước niêm yết 100 coupon trả 60 (cảm nhận ''lời 40''); sau niêm yết 60 trả 60 (cảm nhận ''bình thường'')'
+      lesson: 'Co giãn giả định các yếu tố khác không đổi; đổi cách trình bày giá là đổi chính đường cầu, và đổi nhiều thứ cùng lúc không tách được tác động của giá. Hành động: thử ở vài cửa hàng có đối chứng, mỗi đợt đổi một biến, với khách quen khuyến mãi thì giảm dần tần suất thay vì cắt đột ngột. CEO sau đó tự thừa nhận chính sách là sai lầm.'
+      data_reliability: verified
+  - id: "m02-case_lessons-3"
+    title: "Bài học case: Netflix tăng giá năm 2011 - ít co giãn nhưng vẫn đau"
+    tags: ["bài", "học", "case", "netflix", "tăng", "giá", "năm", "2011", "ít", "co", "giãn", "nhưng"]
+    text: |-
+      name: Netflix tăng giá năm 2011 - ít co giãn nhưng vẫn đau
+      type: failure
+      setup: Năm 2011 Netflix tách gói DVD và streaming, khiến khách dùng cả hai trả tăng khoảng 60% (9.99 lên khoảng 16 USD), đồng thời công bố tách thương hiệu DVD rồi rút lại. Quý 3/2011 thuê bao Mỹ giảm ròng khoảng 0.81 triệu, từ khoảng 24.6 triệu xuống 23.8 triệu (8-K, 10-Q/A).
+      key_calculations:
+      - '% thuê bao = -0.81/24.6 = -3.3%'
+      - '% giá (nhóm bị ảnh hưởng) = +60%'
+      - Co giãn biểu kiến = -3.3%/60% = -0.055 (KHÔNG phải PED thật)
+      lesson: 'Co giãn biểu kiến không phải PED thật: không phải toàn bộ thuê bao bị tăng 60% (mẫu số phồng), thuê bao ròng = mới - rời nên khách rời thật lớn hơn 3.3%, có khách hạ gói thay vì rời, chỉ đo một quý (co giãn dài hạn lớn hơn), đổi thương hiệu cùng lúc. Cổ phiếu giảm mạnh vì thị trường định giá tăng trưởng tương lai. Mô hình thuê bao: đo riêng tỷ lệ rời, khách mới, tỷ lệ hạ gói; tăng giá từng bước; giữ giá cũ cho khách lâu năm; đừng gộp tăng giá với thay đổi gây khó chịu khác.'
+      data_reliability: verified
+  - id: "m02-case_lessons-4"
+    title: "Bài học case: Chuỗi 'Cà phê Ngõ Xanh' thử tăng giá cold brew (giả định minh họa)"
+    tags: ["bài", "học", "case", "chuỗi", "cà", "phê", "ngõ", "xanh", "thử", "tăng", "giá", "cold"]
+    text: |-
+      name: Chuỗi 'Cà phê Ngõ Xanh' thử tăng giá cold brew (giả định minh họa)
+      type: sme
+      setup: 'Chuỗi hai quán ở TP.HCM, khách văn phòng. Muốn nâng cold brew từ 39000 lên 45000 đồng (chi phí biến đổi 16000 đồng/ly). Quán A thử giá mới 4 tuần, quán B giữ giá làm đối chứng. Trung bình tuần: A cold brew 600 -> 468 ly; B 500 -> 515 ly; bánh ngọt A 150 -> 126 cái (lãi 18000/bánh).'
+      key_calculations:
+      - 'Ngây thơ: A giảm 468/600-1 = -22%, giá +15.4% nên E = -1.43'
+      - 'Đối chứng: B +3% dù không đổi giá; tác động giá = (468/600)/(515/500) - 1 = 0.78/1.03 - 1 = -24.3%; lượng quy đổi 600 × (1-0.243) = 454 ly; E đơn giản = -24.3/15.4 = -1.58; midpoint khoảng -1.93 (cầu co giãn mạnh hơn cách ngây thơ)'
+      - 'Hòa vốn: biên đóng góp 39-16 = 23 nghìn; g* = -6/(23+6) = -20.7%; thực tế -24.3% vượt ngưỡng; lãi cold brew/tuần: 39 -> 13.80 triệu, 45 (đã chỉnh, 454 ly) -> 13.18 triệu, 45 (ngây thơ, 468 ly) -> 13.57 triệu'
+      - XED bánh = (126/150-1)/(45/39-1) = -16%/15.4% = -1.04 (bổ sung); mất 24 bánh × 18000 = 432000 đồng/tuần; tổng thiệt hại ≈ (13.18-13.80) - 0.43 = -1.05 đến -1.06 triệu/tuần
+      - 'Nhiều mức giá (33/36/39/42/45 -> 722/662/600/529/455 ly): lãi cold brew 12.27/13.24/13.80/13.75/13.20; hồi quy tuyến tính Q = 1460.7 - 22.23P (R²=0.998, SE hệ số góc 0.61); log-log ln Q = 11.75 - 1.47 ln P (R²=0.975); E tại giá 39 = -22.23×39/593.6 = -1.46'
+      - Giá tối ưu cold brew đơn lẻ P* = (1460.7/22.23 + 16)/2 ≈ 40.8 nghìn; Lerner co giãn không đổi 1.47 cho 16×1.47/0.47 ≈ 50 nghìn (ngoài vùng thử 33-45, mâu thuẫn quan sát nên bỏ); tính cả bánh (4 cái mỗi 1000 đồng giá cà phê) tối đa 16.35 triệu/tuần ở 39 nghìn, tối ưu khoảng 39.2 nghìn
+      lesson: 'Giá hiện tại đã gần tối ưu; đỉnh lợi nhuận khá phẳng (39-42 chênh khoảng 1%). Nhìn riêng cold brew chọn gần 41000, tính cả giỏ hàng giữ khoảng 39000. Bù giá vốn bằng size lớn, combo cà phê + bánh, giảm hao hụt, đàm phán nhà cung cấp. Luôn có nhóm đối chứng (không có thì đánh giá thấp mức mất khách), đo cả hàng bán kèm; giới hạn: 2 quán, vài tuần, co giãn ngắn hạn, theo dõi tiếp 2-3 tháng.'
+      data_reliability: illustrative
+  - id: "m02-case_lessons-5"
+    title: "Bài học case: Xưởng 'Trà Nhà Lá' và thuế TTĐB 2027 (giả định minh họa)"
+    tags: ["bài", "học", "case", "xưởng", "trà", "nhà", "lá", "và", "thuế", "ttđb", "2027", "giả"]
+    text: |-
+      name: Xưởng 'Trà Nhà Lá' và thuế TTĐB 2027 (giả định minh họa)
+      type: sme
+      setup: 'Xưởng trà thảo mộc đóng chai (giả định) bán 100000 chai/tháng, giá xuất xưởng chưa VAT 8000 đồng, chi phí biến đổi 5500 đồng; giả định sản phẩm là nước giải khát theo TCVN có đường trên 5g/100ml chịu TTĐB 8% từ 2027 (phải xác nhận phân loại với cơ quan thuế). Ước E=-3; kiểm tra Lerner: giá tối ưu 5500×3/2 = 8250 gần giá hiện tại.'
+      key_calculations:
+      - Lãi hiện tại = (8000-5500)×100000 = 250 triệu/tháng; giá khách trả P = P_net × 1.08; xưởng nhận = P/1.08
+      - 'Co giãn không đổi Q = 100000×(P/8000)^-3: tự chịu hết (P=8000, nhận 7407, lãi 190.7 triệu); chuyển một nửa (8320, nhận 7704, lượng 88900, lãi 195.9); hai phần ba (8427, nhận 7802, lượng khoảng 85556, lãi 197.0); chuyển hết (8640, nhận 8000, lượng 79383, lãi 198.5)'
+      - 'Cầu tuyến tính Q = 100000×(1-3×(P-8000)/8000) cùng E=-3 tại 8000: tự chịu hết 100000 lãi 190.7; một nửa 88000 lãi 193.9 (tốt nhất); hai phần ba 84000 lãi 193.4; chuyển hết 76000 lãi 190.0; giá tối ưu tuyến tính khoảng 8303 (+3.8%)'
+      - 'Giảm đường dưới 5g/100ml (chi phí biến đổi +200, giá 8000, lãi/chai 2300): cầu mất 0% -> 230.0; 5% -> 218.5; 10% -> 207.0 triệu; điểm hòa so với phương án chịu thuế tốt nhất (khoảng 194-198) là cầu mất khoảng 14-16%'
+      - 'Năm 2028 (10%): tự chịu hết 177.3; một nửa (8400) 184.5 (co giãn không đổi) / 181.6 (tuyến tính); chuyển hết (8800) 187.8 / 175.0'
+      lesson: 'Mô hình co giãn không đổi ủng hộ chuyển hết, tuyến tính ủng hộ chuyển một nửa; chuyển một nửa (8320 đồng) gần tốt nhất ở cả hai nên là lựa chọn bền khi chưa biết dạng cầu. Mọi phương án chịu thuế đều thấp hơn 250 triệu hiện tại (lãi giảm khoảng một phần năm đến một phần tư năm 2027), sản lượng dự kiến giảm 11-24% với phương án tăng giá: lập kế hoạch vay vốn, bao bì, nguyên liệu, ca sản xuất theo lượng mới. Hành động: thử giá ở một khu vực trước khi thuế có hiệu lực, thử công thức ít đường, cập nhật hợp đồng phân phối. Số thuế suất là pháp lý, cần đối chiếu văn bản hiện hành.'
+      data_reliability: illustrative
+  - id: "m02-worked_examples-1"
+    title: "Ví dụ có lời giải: Trà sữa: bốn cách tính co giãn từ hai điểm (30 -> 36 nghìn)"
+    tags: ["ví", "dụ", "có", "lời", "giải", "trà", "sữa", "bốn", "cách", "tính", "co", "giãn"]
+    text: |-
+      name: 'Trà sữa: bốn cách tính co giãn từ hai điểm (30 -> 36 nghìn)'
+      inputs:
+        p1: 30
+        q1: 1000
+        p2: 36
+        q2: 800
+      steps:
+      - 'Xuôi: %Q = -20%, %P = +20% -> E = -1.00 (co giãn đơn vị)'
+      - 'Ngược (36 -> 30): %Q = +25%, %P = -16.7% -> E = -1.50 (co giãn nhiều)'
+      - 'Midpoint: (800-1000)/900 = -22.22%; (36-30)/33 = 18.18% -> E = -1.22 (chiều nào cũng ra)'
+      - 'Log: ln0.8/ln1.2 = -1.22'
+      result: 'Dùng midpoint/log: E khoảng -1.22 (cầu co giãn); tăng giá 20% làm doanh thu 30000×1000=30 triệu -> 36000×800=28.8 triệu (-4%)'
+  - id: "m02-worked_examples-2"
+    title: "Ví dụ có lời giải: Bảng cầu tuyến tính Q = 1000 - 20P: co giãn và doanh thu dọc đường"
+    tags: ["ví", "dụ", "có", "lời", "giải", "bảng", "cầu", "tuyến", "tính", "1000", "20p", "co"]
+    text: |-
+      name: 'Bảng cầu tuyến tính Q = 1000 - 20P: co giãn và doanh thu dọc đường'
+      inputs:
+        a: 1000
+        b: 20
+      steps:
+      - 'P=5: Q=900, E=-0.11, TR=4500, MR=-40'
+      - 'P=10: Q=800, E=-0.25, TR=8000, MR=-30'
+      - 'P=20: Q=600, E=-0.67, TR=12000, MR=-10'
+      - 'P=25: Q=500, E=-1.00, TR=12500 (cực đại), MR=0'
+      - 'P=30: Q=400, E=-1.50, TR=12000, MR=10'
+      - 'P=40: Q=200, E=-4.00, TR=8000, MR=30'
+      - 'P=45: Q=100, E=-9.00, TR=4500, MR=40'
+      result: Doanh thu cực đại tại P=25 (|E|=1); ở P=20 và 30 doanh thu bằng nhau (12000) nhưng một bên ít co giãn, một bên co giãn
+  - id: "m02-worked_examples-3"
+    title: "Ví dụ có lời giải: Bảng sản lượng hòa vốn g* theo biên đóng góp"
+    tags: ["ví", "dụ", "có", "lời", "giải", "bảng", "sản", "lượng", "hòa", "vốn", "theo", "biên"]
+    text: |-
+      name: Bảng sản lượng hòa vốn g* theo biên đóng góp
+      inputs:
+        m:
+        - 0.2
+        - 0.4
+        - 0.6
+        delta:
+        - -0.1
+        - -0.05
+        - 0.05
+        - 0.1
+      steps:
+      - 'm=20%: giảm 10% cần +100.0%; giảm 5% +33.3%; tăng 5% được mất tối đa -20.0%; tăng 10% -33.3%'
+      - 'm=40%: +33.3%; +14.3%; -11.1%; -20.0%'
+      - 'm=60%: +20.0%; +9.1%; -7.7%; -14.3%'
+      result: 'Biên 20%, giảm 10%: phải bán gấp đôi (|E| khoảng 10)'
+  - id: "m02-worked_examples-4"
+    title: "Ví dụ có lời giải: Bảng markup tối ưu theo |E|"
+    tags: ["ví", "dụ", "có", "lời", "giải", "bảng", "markup", "tối", "ưu", "theo"]
+    text: |-
+      name: Bảng markup tối ưu theo |E|
+      inputs:
+        e:
+        - 1.25
+        - 1.5
+        - 2
+        - 3
+        - 4
+        - 10
+      steps:
+      - '|E|=1.25: P*=5.00 MC, markup 400%, biên 80%'
+      - '|E|=1.5: 3.00 MC, 200%, 66.7%'
+      - '|E|=2: 2.00 MC, 100%, 50%'
+      - '|E|=3: 1.50 MC, 50%, 33.3%'
+      - '|E|=4: 1.33 MC, 33.3%, 25%'
+      - '|E|=10: 1.11 MC, 11.1%, 10%'
+      result: Khách càng ít phản ứng với giá thì biên tối ưu càng cao
+  - id: "m02-worked_examples-5"
+    title: "Ví dụ có lời giải: Ăn thịt lẫn nhau: trà size nhỏ"
+    tags: ["ví", "dụ", "có", "lời", "giải", "ăn", "thịt", "lẫn", "nhau", "trà", "size", "nhỏ"]
+    text: |-
+      name: 'Ăn thịt lẫn nhau: trà size nhỏ'
+      inputs:
+        n_new: 1000
+        margin_new: 8000
+        n_lost: 400
+        margin_old: 15000
+      steps:
+      - Lãi gộp sản phẩm mới = 1000 × 8000 = 8000000
+      - Lãi mất ở size lớn = 400 × 15000 = 6000000
+      - Lãi thuần = 2000000
+      result: Lãi thuần 2 triệu đồng/tháng, không phải 8 triệu
+  - id: "m02-worked_examples-6"
+    title: "Ví dụ có lời giải: Gánh nặng thuế E_s=3, E_d=-1.5, thuế 640 đồng"
+    tags: ["ví", "dụ", "có", "lời", "giải", "gánh", "nặng", "thuế", "e_s", "e_d", "640", "đồng"]
+    text: |-
+      name: Gánh nặng thuế E_s=3, E_d=-1.5, thuế 640 đồng
+      inputs:
+        es: 3
+        ed: -1.5
+        tax: 640
+      steps:
+      - Phần người mua = 3/4.5 = 66.7%
+      - Giá người mua trả tăng = 640 × 0.6667 = 426.7 đồng
+      - Người bán nhận ít đi = 640 - 426.7 = 213.3 đồng
+      result: Người mua chịu 66.7% (427 đồng), người bán 33.3% (213 đồng)
+  - id: "m02-worked_examples-7"
+    title: "Ví dụ có lời giải: Ưu đãi GTGT quay về 10%"
+    tags: ["ví", "dụ", "có", "lời", "giải", "ưu", "đãi", "gtgt", "quay", "về", "10"]
+    text: |-
+      name: Ưu đãi GTGT quay về 10%
+      inputs:
+        r_old: 0.08
+        r_new: 0.1
+      steps:
+      - Giá sau thuế tăng = 1.10/1.08 - 1 = 1.85%
+      - 'Với E=-2: lượng giảm khoảng 3.7% nếu chuyển hết vào giá'
+      result: Chuẩn bị hai kịch bản giá (8% và 10%); số pháp lý cần đối chiếu văn bản hiện hành
+  - id: "m02-worked_examples-8"
+    title: "Ví dụ có lời giải: Phân biệt giá theo độ co giãn (MC=20000)"
+    tags: ["ví", "dụ", "có", "lời", "giải", "phân", "biệt", "giá", "theo", "độ", "co", "giãn"]
+    text: |-
+      name: Phân biệt giá theo độ co giãn (MC=20000)
+      inputs:
+        mc: 20000
+        e:
+        - -2
+        - -4
+      steps:
+      - 'Nhóm văn phòng giờ cao điểm |E|=2: P* = 20000 × 2/1 = 40000'
+      - 'Nhóm sinh viên giờ thấp điểm |E|=4: P* = 20000 × 4/3 = 26667'
+      result: 'Giá khác nhau theo nhóm: 40000 và khoảng 26700'
+  - id: "m02-worked_examples-9"
+    title: "Ví dụ có lời giải: Chuyển tỷ giá vào giá (E=-2.5)"
+    tags: ["ví", "dụ", "có", "lời", "giải", "chuyển", "tỷ", "giá", "vào"]
+    text: |-
+      name: Chuyển tỷ giá vào giá (E=-2.5)
+      inputs:
+        de: 0.04
+        s_import: 0.7
+        e: -2.5
+      steps:
+      - Chi phí biến đổi tăng = 0.04 × 0.7 = 2.8%
+      - 'Co giãn không đổi: P* tăng 2.8%; lượng = 1.028^-2.5 - 1 = -6.7%'
+      result: Giá +2.8%, lượng -6.7%; nếu cầu tuyến tính, giá tối ưu tăng khoảng một nửa mức tăng chi phí tính bằng tiền
+  - id: "m02-worked_examples-10"
+    title: "Ví dụ có lời giải: Bài tập 1: áo thun 100000 -> 120000, 500 -> 350 áo"
+    tags: ["ví", "dụ", "có", "lời", "giải", "bài", "tập", "áo", "thun", "100000", "120000", "500"]
+    text: |-
+      name: 'Bài tập 1: áo thun 100000 -> 120000, 500 -> 350 áo'
+      inputs:
+        p1: 100000
+        q1: 500
+        p2: 120000
+        q2: 350
+      steps:
+      - '%Q = -150/425 = -35.3%'
+      - '%P = 20/110 = 18.2%'
+      - E = -1.94
+      - 'Doanh thu: 100000×500 = 50 triệu -> 120000×350 = 42 triệu (-16%)'
+      result: E_mid = -1.94 (co giãn), doanh thu giảm 16% đúng quy tắc
+  - id: "m02-worked_examples-11"
+    title: "Ví dụ có lời giải: Bài tập 4: cầu Q = 800 - 10P, chi phí biến đổi 20 nghìn"
+    tags: ["ví", "dụ", "có", "lời", "giải", "bài", "tập", "cầu", "800", "10p", "chi", "phí"]
+    text: |-
+      name: 'Bài tập 4: cầu Q = 800 - 10P, chi phí biến đổi 20 nghìn'
+      inputs:
+        a: 800
+        b: 10
+        c: 20
+      steps:
+      - a/b = 80; P* = (80+20)/2 = 50
+      - Q = 800 - 500 = 300
+      - Lãi đóng góp = 30 × 300 = 9000 nghìn = 9 triệu
+      - 'E = -10×50/300 = -1.67; kiểm tra Lerner: (50-20)/50 = 0.6 = 1/1.67'
+      result: P*=50 nghìn, Q=300, lãi 9 triệu, E=-1.67
+  - id: "m02-worked_examples-12"
+    title: "Ví dụ có lời giải: Bài tập 6: quán bún giảm giá 40000 -> 36000"
+    tags: ["ví", "dụ", "có", "lời", "giải", "bài", "tập", "quán", "bún", "giảm", "giá", "40000"]
+    text: |-
+      name: 'Bài tập 6: quán bún giảm giá 40000 -> 36000'
+      inputs:
+        q1: 1000
+        q2: 1150
+        control_growth: 0.05
+        c: 18000
+        p1: 40000
+        p2: 36000
+      steps:
+      - Tác động giá = (1150/1000)/1.05 - 1 = +9.52%; lượng quy đổi cùng nền 1095 tô
+      - Lãi cũ = (40000-18000)×1000 = 22 triệu
+      - Lãi mới = (36000-18000)×1095 = 19.7 triệu
+      - Cần tăng 22/18 - 1 = 22.2% mới hòa; thực tế +9.52%
+      result: Không nên giữ giá mới (trừ khi bán kèm hoặc giá trị khách dài hạn bù được)
+  - id: "m02-practice_questions-1"
+    title: "Câu hỏi luyện tập: Bài 1. Giá áo thun tăng từ 100.000 lên 120.000 đồng, lượng bán giảm từ 500 xuống 350 áo/tháng. Tính…"
+    tags: ["câu", "hỏi", "luyện", "tập", "bài", "giá", "áo", "thun", "tăng", "từ", "100", "000"]
+    text: |-
+      q: Bài 1. Giá áo thun tăng từ 100.000 lên 120.000 đồng, lượng bán giảm từ 500 xuống 350 áo/tháng. Tính co giãn midpoint và nhận xét doanh thu.
+      a: '%Q = -150/425 = -35,3%; %P = 20/110 = 18,2%; E = -1,94 (co giãn). Doanh thu từ 50 triệu còn 42 triệu (-16%), đúng quy tắc cầu co giãn.'
+  - id: "m02-practice_questions-2"
+    title: "Câu hỏi luyện tập: Bài 2. Biên đóng góp 30%. Muốn giảm giá 10%. Lượng bán phải tăng bao nhiêu để lãi không đổi?"
+    tags: ["câu", "hỏi", "luyện", "tập", "bài", "biên", "đóng", "góp", "30", "muốn", "giảm", "giá"]
+    text: |-
+      q: Bài 2. Biên đóng góp 30%. Muốn giảm giá 10%. Lượng bán phải tăng bao nhiêu để lãi không đổi?
+      a: g* = 0,1/(0,3 - 0,1) = +50%. Cần |E| khoảng 5.
+  - id: "m02-practice_questions-3"
+    title: "Câu hỏi luyện tập: Bài 3. Chi phí biến đổi 50.000 đồng, co giãn ước tính -2,5 (không đổi). Giá tối ưu và chỉ số Lerner…"
+    tags: ["câu", "hỏi", "luyện", "tập", "bài", "chi", "phí", "biến", "đổi", "50", "000", "đồng"]
+    text: |-
+      q: Bài 3. Chi phí biến đổi 50.000 đồng, co giãn ước tính -2,5 (không đổi). Giá tối ưu và chỉ số Lerner là bao nhiêu?
+      a: P* = 50.000 × 2,5/1,5 ≈ 83.333 đồng; Lerner = 1/2,5 = 0,4.
+  - id: "m02-practice_questions-4"
+    title: "Câu hỏi luyện tập: Bài 4. Cầu Q = 800 - 10P (P nghìn đồng), chi phí biến đổi 20 nghìn. Tìm giá tối ưu, lượng, lãi đóng…"
+    tags: ["câu", "hỏi", "luyện", "tập", "bài", "cầu", "800", "10p", "nghìn", "đồng", "chi", "phí"]
+    text: |-
+      q: Bài 4. Cầu Q = 800 - 10P (P nghìn đồng), chi phí biến đổi 20 nghìn. Tìm giá tối ưu, lượng, lãi đóng góp và co giãn tại đó.
+      a: 'a/b = 80; P* = (80 + 20)/2 = 50; Q = 300; lãi = 30 × 300 = 9.000 nghìn (9 triệu); E = -10×50/300 = -1,67. Kiểm tra Lerner: (50-20)/50 = 0,6 = 1/1,67.'
+  - id: "m02-practice_questions-5"
+    title: "Câu hỏi luyện tập: Bài 5. E_s = 0,5, E_d = -2. Thuế thêm 1.000 đồng/sản phẩm. Người mua chịu bao nhiêu?"
+    tags: ["câu", "hỏi", "luyện", "tập", "bài", "e_s", "e_d", "thuế", "thêm", "000", "đồng", "sản"]
+    text: |-
+      q: Bài 5. E_s = 0,5, E_d = -2. Thuế thêm 1.000 đồng/sản phẩm. Người mua chịu bao nhiêu?
+      a: Người mua chịu 0,5/2,5 = 20%, tức 200 đồng; người bán chịu 800 đồng.
+  - id: "m02-practice_questions-6"
+    title: "Câu hỏi luyện tập: Bài 6. Quán A giảm giá bún từ 40.000 còn 36.000: lượng từ 1.000 lên 1.150 tô. Quán đối chứng cùng k…"
+    tags: ["câu", "hỏi", "luyện", "tập", "bài", "quán", "giảm", "giá", "bún", "từ", "40", "000"]
+    text: |-
+      q: 'Bài 6. Quán A giảm giá bún từ 40.000 còn 36.000: lượng từ 1.000 lên 1.150 tô. Quán đối chứng cùng kỳ tăng 5%. Chi phí biến đổi 18.000. Quán có nên giữ giá mới? (Bỏ qua bán kèm.)'
+      a: 'Tác động giá: (1.150/1.000)/1,05 - 1 = +9,52%; lượng quy về cùng nền 1.095 tô. Lãi cũ 22.000 × 1.000 = 22 triệu. Lãi mới 18.000 × 1.095 ≈ 19,7 triệu. Cần tăng 22/18 - 1 = 22,2% mới hòa. KHÔNG giữ giá mới (trừ khi bán kèm hoặc giá trị khách dài hạn bù được).'
+  - id: "m02-practice_questions-7"
+    title: "Câu hỏi luyện tập: Bài 7. Thu nhập khách hàng giảm 4%, sản phẩm có E_I = 1,8; cùng lúc đối thủ giảm giá 5% và E_xy = 0…"
+    tags: ["câu", "hỏi", "luyện", "tập", "bài", "thu", "nhập", "khách", "hàng", "giảm", "sản", "phẩm"]
+    text: |-
+      q: Bài 7. Thu nhập khách hàng giảm 4%, sản phẩm có E_I = 1,8; cùng lúc đối thủ giảm giá 5% và E_xy = 0,6. Ước lượng thay đổi cầu.
+      a: 'Thu nhập: 1,8 × (-4%) = -7,2%. Đối thủ: 0,6 × (-5%) = -3,0%. Tổng xấp xỉ -10,2% (cộng tuyến tính là gần đúng cho thay đổi nhỏ).'
+  - id: "m02-checklist-1"
+    title: "Checklist: Trước khi đổi giá: đã tính chi phí biến đổi đơn vị và biên đóng góp"
+    tags: ["checklist", "trước", "khi", "đổi", "giá", "đã", "tính", "chi", "phí", "biến", "đơn", "vị"]
+    text: |-
+      Trước khi đổi giá: đã tính chi phí biến đổi đơn vị và biên đóng góp
+  - id: "m02-checklist-2"
+    title: "Checklist: Trước khi đổi giá: đã tính sản lượng hòa vốn g*"
+    tags: ["checklist", "trước", "khi", "đổi", "giá", "đã", "tính", "sản", "lượng", "hòa", "vốn"]
+    text: |-
+      Trước khi đổi giá: đã tính sản lượng hòa vốn g*
+  - id: "m02-checklist-3"
+    title: "Checklist: Trước khi đổi giá: đã xét hàng thay thế, tỷ trọng ngân sách, thời gian, chi phí chuyển đổi"
+    tags: ["checklist", "trước", "khi", "đổi", "giá", "đã", "xét", "hàng", "thay", "thế", "tỷ", "trọng"]
+    text: |-
+      Trước khi đổi giá: đã xét hàng thay thế, tỷ trọng ngân sách, thời gian, chi phí chuyển đổi
+  - id: "m02-checklist-4"
+    title: "Checklist: Trước khi đổi giá: đã phân biệt co giãn của ngành và của doanh nghiệp mình"
+    tags: ["checklist", "trước", "khi", "đổi", "giá", "đã", "phân", "biệt", "co", "giãn", "của", "ngành"]
+    text: |-
+      Trước khi đổi giá: đã phân biệt co giãn của ngành và của doanh nghiệp mình
+  - id: "m02-checklist-5"
+    title: "Checklist: Trước khi đổi giá: đã đặt ngưỡng đảo ngược quyết định"
+    tags: ["checklist", "trước", "khi", "đổi", "giá", "đã", "đặt", "ngưỡng", "đảo", "ngược", "quyết", "định"]
+    text: |-
+      Trước khi đổi giá: đã đặt ngưỡng đảo ngược quyết định
+  - id: "m02-checklist-6"
+    title: "Checklist: Khi thử nghiệm và ước lượng: có nhóm đối chứng, chỉ đổi một biến"
+    tags: ["checklist", "khi", "thử", "nghiệm", "và", "ước", "lượng", "có", "nhóm", "đối", "chứng", "chỉ"]
+    text: |-
+      Khi thử nghiệm và ước lượng: có nhóm đối chứng, chỉ đổi một biến
+  - id: "m02-checklist-7"
+    title: "Checklist: Khi thử nghiệm và ước lượng: đủ thời gian, bao trùm chu kỳ mua"
+    tags: ["checklist", "khi", "thử", "nghiệm", "và", "ước", "lượng", "đủ", "thời", "gian", "bao", "trùm"]
+    text: |-
+      Khi thử nghiệm và ước lượng: đủ thời gian, bao trùm chu kỳ mua
+  - id: "m02-checklist-8"
+    title: "Checklist: Khi thử nghiệm và ước lượng: ghi ngày hết hàng, khuyến mãi, lễ, giá đối thủ"
+    tags: ["checklist", "khi", "thử", "nghiệm", "và", "ước", "lượng", "ghi", "ngày", "hết", "hàng", "khuyến"]
+    text: |-
+      Khi thử nghiệm và ước lượng: ghi ngày hết hàng, khuyến mãi, lễ, giá đối thủ
+  - id: "m02-checklist-9"
+    title: "Checklist: Khi thử nghiệm và ước lượng: dùng midpoint hoặc log khi thay đổi giá lớn"
+    tags: ["checklist", "khi", "thử", "nghiệm", "và", "ước", "lượng", "dùng", "midpoint", "hoặc", "log", "thay"]
+    text: |-
+      Khi thử nghiệm và ước lượng: dùng midpoint hoặc log khi thay đổi giá lớn
+  - id: "m02-checklist-10"
+    title: "Checklist: Khi thử nghiệm và ước lượng: báo cáo sai số hoặc khoảng tin cậy"
+    tags: ["checklist", "khi", "thử", "nghiệm", "và", "ước", "lượng", "báo", "cáo", "sai", "số", "hoặc"]
+    text: |-
+      Khi thử nghiệm và ước lượng: báo cáo sai số hoặc khoảng tin cậy
+  - id: "m02-checklist-11"
+    title: "Checklist: Khi thử nghiệm và ước lượng: không ngoại suy xa vùng giá đã thử"
+    tags: ["checklist", "khi", "thử", "nghiệm", "và", "ước", "lượng", "không", "ngoại", "suy", "xa", "vùng"]
+    text: |-
+      Khi thử nghiệm và ước lượng: không ngoại suy xa vùng giá đã thử
+  - id: "m02-checklist-12"
+    title: "Checklist: Khi quyết định: tối đa hóa lợi nhuận, không phải doanh thu"
+    tags: ["checklist", "khi", "quyết", "định", "tối", "đa", "hóa", "lợi", "nhuận", "không", "phải", "doanh"]
+    text: |-
+      Khi quyết định: tối đa hóa lợi nhuận, không phải doanh thu
+  - id: "m02-checklist-13"
+    title: "Checklist: Khi quyết định: đã tính sản phẩm bán kèm và ăn thịt lẫn nhau"
+    tags: ["checklist", "khi", "quyết", "định", "đã", "tính", "sản", "phẩm", "bán", "kèm", "và", "ăn"]
+    text: |-
+      Khi quyết định: đã tính sản phẩm bán kèm và ăn thịt lẫn nhau
+  - id: "m02-checklist-14"
+    title: "Checklist: Khi quyết định: đã cập nhật dự báo, tồn kho, công suất, vốn lưu động"
+    tags: ["checklist", "khi", "quyết", "định", "đã", "cập", "nhật", "dự", "báo", "tồn", "kho", "công"]
+    text: |-
+      Khi quyết định: đã cập nhật dự báo, tồn kho, công suất, vốn lưu động
+  - id: "m02-checklist-15"
+    title: "Checklist: Khi quyết định: đã thử kịch bản thuế, tỷ giá, thu nhập"
+    tags: ["checklist", "khi", "quyết", "định", "đã", "thử", "kịch", "bản", "thuế", "tỷ", "giá", "thu"]
+    text: |-
+      Khi quyết định: đã thử kịch bản thuế, tỷ giá, thu nhập
+  - id: "m02-checklist-16"
+    title: "Checklist: Khi quyết định: đã đối chiếu văn bản thuế hiện hành"
+    tags: ["checklist", "khi", "quyết", "định", "đã", "đối", "chiếu", "văn", "bản", "thuế", "hiện", "hành"]
+    text: |-
+      Khi quyết định: đã đối chiếu văn bản thuế hiện hành
+  - id: "m02-checklist-17"
+    title: "Checklist: Khi quyết định: lên lịch đo lại sau 3 tháng"
+    tags: ["checklist", "khi", "quyết", "định", "lên", "lịch", "đo", "lại", "sau", "tháng"]
+    text: |-
+      Khi quyết định: lên lịch đo lại sau 3 tháng
+  - id: "m02-excel_google_sheets_templates-1"
+    title: "Mẫu Excel/Sheets: Midpoint (P1=A2, Q1=B2, P2=A3, Q2=B3): =((B3-B2)/AVERAGE(B2,B3))/((A3-A2)/AVERAGE(A2,A3))"
+    tags: ["mẫu", "excel", "sheets", "midpoint", "p1", "a2", "q1", "b2", "p2", "a3", "q2", "b3"]
+    text: |-
+      Midpoint (P1=A2, Q1=B2, P2=A3, Q2=B3): =((B3-B2)/AVERAGE(B2,B3))/((A3-A2)/AVERAGE(A2,A3))
+  - id: "m02-excel_google_sheets_templates-2"
+    title: "Mẫu Excel/Sheets: Hệ số góc và chặn của cầu tuyến tính (cột A giá, cột B lượng): =SLOPE(B2:B6, A2:A6) ; =INTERCEPT(B2…"
+    tags: ["mẫu", "excel", "sheets", "hệ", "số", "góc", "và", "chặn", "của", "cầu", "tuyến", "tính"]
+    text: |-
+      Hệ số góc và chặn của cầu tuyến tính (cột A giá, cột B lượng): =SLOPE(B2:B6, A2:A6) ; =INTERCEPT(B2:B6, A2:A6)
+  - id: "m02-excel_google_sheets_templates-3"
+    title: "Mẫu Excel/Sheets: Độ co giãn log-log (cột C = LN(A), cột D = LN(B)): =SLOPE(D2:D6, C2:C6)"
+    tags: ["mẫu", "excel", "sheets", "độ", "co", "giãn", "log", "cột", "ln", "slope", "d2", "d6"]
+    text: |-
+      Độ co giãn log-log (cột C = LN(A), cột D = LN(B)): =SLOPE(D2:D6, C2:C6)
+  - id: "m02-excel_google_sheets_templates-4"
+    title: "Mẫu Excel/Sheets: Sai số chuẩn của hệ số co giãn: =INDEX(LINEST(D2:D6, C2:C6, TRUE, TRUE), 2, 1)"
+    tags: ["mẫu", "excel", "sheets", "sai", "số", "chuẩn", "của", "hệ", "co", "giãn", "index", "linest"]
+    text: |-
+      Sai số chuẩn của hệ số co giãn: =INDEX(LINEST(D2:D6, C2:C6, TRUE, TRUE), 2, 1)
+  - id: "m02-excel_google_sheets_templates-5"
+    title: "Mẫu Excel/Sheets: Giá tối ưu cầu tuyến tính (chi phí biến đổi ở F1, chặn H1, góc H2 âm): =(H1/ABS(H2)+F1)/2"
+    tags: ["mẫu", "excel", "sheets", "giá", "tối", "ưu", "cầu", "tuyến", "tính", "chi", "phí", "biến"]
+    text: |-
+      Giá tối ưu cầu tuyến tính (chi phí biến đổi ở F1, chặn H1, góc H2 âm): =(H1/ABS(H2)+F1)/2
+  - id: "m02-excel_google_sheets_templates-6"
+    title: "Mẫu Excel/Sheets: Sản lượng hòa vốn khi đổi giá (m ở F2, tỷ lệ đổi giá ở F3): =-F3/(F2+F3)"
+    tags: ["mẫu", "excel", "sheets", "sản", "lượng", "hòa", "vốn", "khi", "đổi", "giá", "f2", "tỷ"]
+    text: |-
+      Sản lượng hòa vốn khi đổi giá (m ở F2, tỷ lệ đổi giá ở F3): =-F3/(F2+F3)
+  - id: "m02-excel_google_sheets_templates-7"
+    title: "Mẫu Excel/Sheets: Sổ thử nghiệm giá, cột: Ngày | Cửa hàng | Nhóm (thử/đối chứng) | SKU | Giá niêm yết | Giá thực thu …"
+    tags: ["mẫu", "excel", "sheets", "sổ", "thử", "nghiệm", "giá", "cột", "ngày", "cửa", "hàng", "nhóm"]
+    text: |-
+      Sổ thử nghiệm giá, cột: Ngày | Cửa hàng | Nhóm (thử/đối chứng) | SKU | Giá niêm yết | Giá thực thu | Lượng | Hết hàng? | KM | Lễ/mưa | Giá đối thủ
+  - id: "m02-excel_google_sheets_templates-8"
+    title: "Mẫu Excel/Sheets: Python tối thiểu: import numpy as np, pandas as pd, statsmodels.formula.api as smf; df = pd.read_cs…"
+    tags: ["mẫu", "excel", "sheets", "python", "tối", "thiểu", "import", "numpy", "as", "np", "pandas", "pd"]
+    text: |-
+      Python tối thiểu: import numpy as np, pandas as pd, statsmodels.formula.api as smf; df = pd.read_csv('price_test.csv'); df = df[(df.stockout == 0) & (df.qty > 0)]; model = smf.ols('np.log(qty) ~ np.log(price) + promo + weekend', data=df).fit(); model.params['np.log(price)'] (độ co giãn); model.conf_int().loc['np.log(price)'] (khoảng tin cậy 95%)
+  - id: "m02-excel_google_sheets_templates-9"
+    title: "Mẫu Excel/Sheets: Báo cáo một trang cho chủ doanh nghiệp: Câu hỏi (vd tăng giá SKU X thêm 5%?) | Biên đóng góp và g* …"
+    tags: ["mẫu", "excel", "sheets", "báo", "cáo", "một", "trang", "cho", "chủ", "doanh", "nghiệp", "câu"]
+    text: |-
+      Báo cáo một trang cho chủ doanh nghiệp: Câu hỏi (vd tăng giá SKU X thêm 5%?) | Biên đóng góp và g* | Thiết kế thử nghiệm (nơi, thời gian, đối chứng) | E ước lượng và khoảng | Tác động sản phẩm bán kèm | Lợi nhuận 3 kịch bản (thấp/giữa/cao) | Quyết định và ngưỡng đảo ngược (vd lượng giảm quá 8% sau 4 tuần thì quay lại giá cũ)
+  - id: "m02-excel_google_sheets_templates-10"
+    title: "Mẫu Excel/Sheets: Bảng công thức tổng hợp: PED=%ΔQ/%ΔP; Midpoint; Điểm (dQ/dP)(P/Q); Log ln(Q2/Q1)/ln(P2/P1); PES; YE…"
+    tags: ["mẫu", "excel", "sheets", "bảng", "công", "thức", "tổng", "hợp", "ped", "δq", "δp", "midpoint"]
+    text: |-
+      Bảng công thức tổng hợp: PED=%ΔQ/%ΔP; Midpoint; Điểm (dQ/dP)(P/Q); Log ln(Q2/Q1)/ln(P2/P1); PES; YED=%ΔQ/%ΔI; XED=%ΔQx/%ΔPy; MR=P(1-1/|E|); g*=-δ/(m+δ); Lerner (P-MC)/P=1/|E|; P*=MC|E|/(|E|-1) (chỉ khi |E|>1); P*=(a/b+c)/2; gánh thuế người mua Es/(Es+|Ed|)
+  - id: "m02-nguon"
+    title: "Nguồn"
+    tags: ["nguồn"]
+    text: |-
+      source_file: 02-elasticity.md

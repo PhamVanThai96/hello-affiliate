@@ -11,7 +11,7 @@ Vì sao phải chuyển đổi: bộ gốc rất lớn (~1 MB YAML mỗi bộ) �
                               chỉ tra cứu (khoá `when` không bao giờ khớp): agent gọi công cụ `skill_search`.
 Mọi khoá/mục của bộ gốc đều thành một "section" tra cứu được (không bỏ sót). Bộ gốc vẫn là nguồn chính: sửa ở đó rồi chạy lại script này.
 
-Chạy:  python3 scripts/import_agent_skill.py <finance|marketing|strategy|accounting|investor|organization|operations|hrm> [thư_mục_bộ_skill]   (cần pyyaml; SKILL_OUT=<thư mục> để ghi nơi khác)
+Chạy:  python3 scripts/import_agent_skill.py <finance|marketing|strategy|accounting|investor|organization|operations|hrm|economics> [thư_mục_bộ_skill]   (cần pyyaml; SKILL_OUT=<thư mục> để ghi nơi khác)
 """
 import json, os, re, sys, unicodedata, glob
 import yaml
@@ -41,6 +41,9 @@ DOMAINS = {
     'hrm': dict(agent='ops_expert', extra_agents=(), prefix='hrm', label='Quản trị nhân sự', src=('7-human-resource-management', 'hrm-agent-skill'),
                 title='Ops Expert (quản trị nhân sự) — vai trò, quy tắc, định tuyến', field='quản trị nhân sự', unit='công thức/chỉ số',
                 ex_formula='m01_cph', ex_play='pb_salary_structure', ex_terms='"compa-ratio", "turnover"', ex_kw='"ví dụ OKR", "lỗi thường gặp tuyển dụng"', pack='hrm-agent-skill', short_kw='KPI, OKR, CPH'),
+    'economics': dict(agent='strategist', extra_agents=(), prefix='econ', label='Kinh tế học', src=('8-ECONOMICS', 'economics-agent-skill'),
+                      title='Strategist (kinh tế học) — vai trò, quy tắc, định tuyến', field='kinh tế học vi mô và vĩ mô', unit='công thức',
+                      ex_formula='m02_ped_midpoint', ex_play='pb_pricing_with_elasticity', ex_terms='"độ co giãn", "tỷ giá"', ex_kw='"ví dụ co giãn", "lỗi thường gặp tỷ giá"', pack='economics-agent-skill', short_kw='PED, HHI, CPI'),
     'investor': dict(agent='investor', extra_agents=(), prefix='investor', label='Đầu tư', base='.', src=('stock-analysist', 'investor-agent-skill'),
                      title='Investor — vai trò, quy tắc, định tuyến', field='đầu tư, định giá và phân tích cổ phiếu', unit='công thức',
                      ex_formula='m05_dcf', ex_play='pb_company_valuation', ex_terms='"DCF", "Value Area"', ex_kw='"ví dụ DCF", "lỗi thường gặp định giá"', pack='investor-agent-skill', short_kw='WACC, FCFF, P/E'),
@@ -184,6 +187,10 @@ core_sections = [
     section('cach-tra-cuu', 'Cách tra kiến thức (skill_search)', how, ['skill_search', 'tra', 'cứu']),
     section('pham-vi', 'Phạm vi và giới hạn', 'Trong phạm vi: ' + clip(render((profile.get('scope') or {}).get('in_scope', '')).replace('\n', ' '), 330) + '\nNgoài phạm vi: ' + clip(render((profile.get('scope') or {}).get('out_of_scope', '')).replace('\n', ' '), 330), ['phạm', 'vi', 'giới', 'hạn']),
 ]
+# Core quá dài (nhiều route): đưa "cách tra cứu" và "phạm vi" lên trước bảng định tuyến để phần bị cắt khi nạp prompt là đuôi bảng định tuyến,
+# không phải hướng dẫn skill_search; vẫn tra được toàn bộ bảng định tuyến ở mục 'rt-routes-day-du'.
+if sum(len(x['text']) for x in core_sections) + 40 > CORE_BODY_MAX + 200:
+    core_sections = [core_sections[0], core_sections[2], core_sections[3], core_sections[1]]
 # phần còn lại của hồ sơ (tra cứu được, không nạp prompt vì nằm sau mốc cắt)
 for key, label in (('report_rules', 'Quy tắc lập báo cáo'), ('scope', 'Phạm vi'), ('response_style', 'Phong cách trả lời'), ('disclaimers', 'Tuyên bố miễn trừ'), ('known_data_caveats', 'Lưu ý dữ liệu'), ('principles', 'Nguyên tắc (đầy đủ)'),
                    ('calculation_discipline', 'Kỷ luật tính toán (đầy đủ)'), ('workflow', 'Quy trình (đầy đủ)'), ('confidence_labels', 'Nhãn độ tin cậy (đầy đủ)')):

@@ -1,0 +1,651 @@
+# 02-decision-router.yaml — tình huống pháp lý/đạo đức -> module + công thức + playbook (module đầu là chính)
+routes:
+- id: r_contract_review
+  situation: Rà soát, soạn hoặc ký hợp đồng
+  triggers:
+  - hợp đồng
+  - ký hợp đồng
+  - rà soát hợp đồng
+  - hợp đồng vô hiệu
+  - điều khoản hợp đồng
+  - điều kiện có hiệu lực
+  modules:
+  - m01
+  key_formulas: []
+  playbook: pb_contract_review
+- id: r_penalty_damages
+  situation: Phạt vi phạm, bồi thường, lãi chậm trả
+  triggers:
+  - đặt cọc
+  - tiền cọc
+  - bồi thường
+  - phạt vi phạm
+  - lãi chậm trả
+  - tính tiền phạt hợp đồng
+  modules:
+  - m01
+  key_formulas:
+  - m01_phat_vi_pham
+  - m01_late_interest
+  - m01_deposit_forfeit
+  - m01_claim_total_pre2028
+  - m01_claim_total_post2028
+  playbook: pb_penalty_and_damages_claim
+- id: r_dispute
+  situation: Tranh chấp hợp đồng, bất khả kháng, trọng tài
+  triggers:
+  - hòa giải
+  - trọng tài
+  - khởi kiện
+  - tranh chấp
+  - bất khả kháng
+  - thời hiệu khởi kiện
+  - đối tác vi phạm hợp đồng
+  modules:
+  - m01
+  key_formulas:
+  - m01_deposit_forfeit
+  playbook: pb_breach_and_dispute_handling
+- id: r_e_contract
+  situation: Hợp đồng điện tử, chữ ký số, công chứng
+  triggers:
+  - chữ ký số
+  - ký online
+  - công chứng
+  - hợp đồng điện tử
+  - ký hợp đồng điện tử
+  modules:
+  - m01
+  key_formulas: []
+  playbook: pb_e_contract_signing
+- id: r_company_form
+  situation: Chọn loại hình và thành lập doanh nghiệp
+  triggers:
+  - mở công ty
+  - TNHH hay cổ phần
+  - thành lập công ty
+  - đăng ký doanh nghiệp
+  - chủ sở hữu hưởng lợi
+  - loại hình doanh nghiệp
+  modules:
+  - m02
+  key_formulas: []
+  playbook: pb_choose_company_form
+- id: r_capital
+  situation: Góp vốn, chuyển nhượng vốn/cổ phần
+  triggers:
+  - góp vốn
+  - vốn điều lệ
+  - chuyển nhượng cổ phần
+  - định giá tài sản góp vốn
+  - chuyển nhượng phần vốn góp
+  modules:
+  - m02
+  key_formulas:
+  - m02_actual_capital
+  playbook: pb_capital_contribution_check
+- id: r_cap_table_voting
+  situation: Tỷ lệ sở hữu, biểu quyết, thỏa thuận cổ đông
+  triggers:
+  - cổ đông
+  - pha loãng
+  - bầu dồn phiếu
+  - quyền phủ quyết
+  - tỷ lệ biểu quyết
+  - cổ đông thiểu số
+  - thỏa thuận cổ đông
+  modules:
+  - m02
+  - m10
+  key_formulas:
+  - m02_ownership_ratio
+  - m02_coalition_vote
+  - m02_blocking_threshold
+  - m02_dilution
+  - m02_cumulative_voting_threshold
+  playbook: pb_cap_table_and_voting
+- id: r_household_company
+  situation: Hộ kinh doanh hay công ty
+  triggers:
+  - thuế khoán
+  - hộ kinh doanh
+  - hộ kinh doanh lên doanh nghiệp
+  - chuyển hộ kinh doanh lên công ty
+  modules:
+  - m02
+  - m06
+  key_formulas:
+  - m06_hkd_method_b
+  - m06_cit_rate_select
+  playbook: pb_household_to_company_decision
+- id: r_annual_insolvency
+  situation: Tuân thủ năm, giải thể, phá sản, mất khả năng thanh toán
+  triggers:
+  - phá sản
+  - giải thể
+  - phục hồi kinh doanh
+  - mất khả năng thanh toán
+  - xuyên màn che pháp nhân
+  - tổ chức lại doanh nghiệp
+  modules:
+  - m02
+  key_formulas: []
+  playbook: pb_company_annual_compliance_and_insolvency
+- id: r_trademark
+  situation: Đăng ký và tra cứu nhãn hiệu
+  triggers:
+  - logo
+  - nhãn hiệu
+  - đăng ký nhãn hiệu
+  - tra cứu nhãn hiệu
+  - thương hiệu bị đăng ký trước
+  - người đăng ký nhãn hiệu của mình
+  modules:
+  - m03
+  key_formulas:
+  - m03_phi_nop_don_nhan_hieu
+  - m03_nam_het_han_bao_ho
+  - m03_thoi_gian_xu_ly_don_nhan_hieu
+  playbook: pb_trademark_filing
+- id: r_copyright_license
+  situation: Bản quyền, thuê thiết kế, li-xăng, nhượng quyền
+  triggers:
+  - li-xăng
+  - sáng chế
+  - bản quyền
+  - tác quyền
+  - thuê thiết kế
+  - kiểu dáng công nghiệp
+  - chuyển nhượng quyền sở hữu trí tuệ
+  modules:
+  - m03
+  key_formulas:
+  - m03_thu_lao_tac_gia_sang_che
+  playbook: pb_ip_ownership_and_licensing
+- id: r_trade_secret
+  situation: Bí mật kinh doanh và NDA
+  triggers:
+  - NDA
+  - bí quyết
+  - bí mật kinh doanh
+  - thỏa thuận bảo mật
+  - nhân viên nghỉ việc mang dữ liệu
+  modules:
+  - m03
+  - m01
+  key_formulas: []
+  playbook: pb_trade_secret_nda
+- id: r_ip_enforcement
+  situation: Hàng nhái, xâm phạm sở hữu trí tuệ
+  triggers:
+  - hàng nhái
+  - xâm phạm bản quyền
+  - gỡ vi phạm trên sàn
+  - thư cảnh báo xâm phạm
+  - bị tố xâm phạm nhãn hiệu
+  modules:
+  - m03
+  key_formulas:
+  - m03_boi_thuong_vat_chat
+  - m03_boi_thuong_tinh_than
+  playbook: pb_ip_infringement_response
+- id: r_ip_valuation
+  situation: Định giá tài sản trí tuệ và đăng ký quốc tế
+  triggers:
+  - Madrid
+  - nhãn hiệu quốc tế
+  - định giá thương hiệu
+  - AI và sở hữu trí tuệ
+  - định giá tài sản trí tuệ
+  modules:
+  - m03
+  key_formulas:
+  - m03_relief_from_royalty
+  playbook: pb_ip_valuation_and_international
+- id: r_labor_contract
+  situation: Hợp đồng lao động, thử việc, phân loại lao động
+  triggers:
+  - thử việc
+  - cộng tác viên
+  - lao động thời vụ
+  - hợp đồng lao động
+  - lương tối thiểu vùng
+  - cho thuê lại lao động
+  modules:
+  - m04
+  key_formulas:
+  - m04_conversion_cost
+  playbook: pb_employment_contract_setup
+- id: r_labor_audit
+  situation: Tự đánh giá tuân thủ lao động, BHXH, thanh tra
+  triggers:
+  - BHXH
+  - trốn đóng BHXH
+  - bảo hiểm xã hội
+  - an toàn lao động
+  - tuân thủ lao động
+  - thanh tra lao động
+  - truy đóng bảo hiểm
+  modules:
+  - m04
+  key_formulas:
+  - m04_expected_exposure
+  - m04_risk_score
+  - m04_insurance_backpay
+  - m04_bhxh_evasion_fine
+  playbook: pb_employment_compliance_audit
+- id: r_overtime
+  situation: Làm thêm giờ
+  triggers:
+  - tăng ca
+  - làm thêm giờ
+  - lương làm thêm
+  - trần giờ làm thêm
+  modules:
+  - m04
+  key_formulas:
+  - m04_ot_pay
+  - m04_ot_underpay
+  - m04_ot_annual_excess
+  playbook: pb_overtime_control
+- id: r_dismissal
+  situation: Kỷ luật, sa thải, trợ cấp thôi việc
+  triggers:
+  - sa thải
+  - kỷ luật lao động
+  - trợ cấp thôi việc
+  - sa thải trái luật
+  - đơn phương chấm dứt
+  - chấm dứt hợp đồng lao động
+  modules:
+  - m04
+  key_formulas:
+  - m04_unlawful_termination
+  - m04_severance
+  playbook: pb_dismissal_process_check
+- id: r_payroll_cost
+  situation: Chi phí nhân sự và thuế TNCN
+  triggers:
+  - thuế TNCN
+  - quỹ lương
+  - chi phí nhân sự
+  - giảm trừ gia cảnh
+  - chi phí BHXH doanh nghiệp
+  modules:
+  - m04
+  - m06
+  key_formulas:
+  - m04_employer_insurance
+  - m04_employee_insurance
+  - m06_pit_progressive
+  playbook: pb_payroll_cost_and_pit
+- id: r_competition_risk
+  situation: Thỏa thuận hạn chế cạnh tranh, thống lĩnh, cạnh tranh không lành mạnh
+  triggers:
+  - cạnh tranh
+  - họp hiệp hội
+  - thỏa thuận giá
+  - thông đồng giá
+  - thông đồng đấu thầu
+  - thống lĩnh thị trường
+  - cạnh tranh không lành mạnh
+  modules:
+  - m05
+  key_formulas:
+  - m05_hhi
+  - m05_max_fine
+  - m05_violation_payoff
+  playbook: pb_competition_risk_screen
+- id: r_merger
+  situation: Sáp nhập, mua lại, tập trung kinh tế
+  triggers:
+  - sáp nhập
+  - liên doanh
+  - mua lại công ty
+  - HHI sau sáp nhập
+  - tập trung kinh tế
+  - thông báo tập trung
+  modules:
+  - m05
+  key_formulas:
+  - m05_hhi
+  - m05_delta_hhi
+  - m05_notification_share_test
+  playbook: pb_merger_notification_check
+- id: r_competition_investigation
+  situation: Điều tra cạnh tranh, khoan hồng, chương trình tuân thủ
+  triggers:
+  - khám xét
+  - khoan hồng
+  - điều tra cạnh tranh
+  - cơ quan cạnh tranh yêu cầu
+  - chương trình tuân thủ cạnh tranh
+  modules:
+  - m05
+  key_formulas:
+  - m05_leniency_payable
+  playbook: pb_competition_investigation_response
+- id: r_tax_calendar
+  situation: Lịch thuế, VAT, hóa đơn điện tử
+  triggers:
+  - VAT
+  - GTGT
+  - kê khai thuế
+  - lịch nộp thuế
+  - hóa đơn điện tử
+  - hóa đơn đầu vào
+  - chốt thuế tháng
+  modules:
+  - m06
+  key_formulas:
+  - m06_vat_payable
+  - m06_vat_cutoff_impact
+  - m06_late_interest
+  playbook: pb_tax_calendar_and_invoice
+- id: r_cit
+  situation: Thuế TNDN, chi phí được trừ
+  triggers:
+  - thuế TNDN
+  - khấu hao xe
+  - thuế nhà thầu
+  - quyết toán thuế
+  - chi phí được trừ
+  - giao dịch liên kết
+  - chi phí không hợp lệ
+  modules:
+  - m06
+  key_formulas:
+  - m06_cit_taxable_income
+  - m06_cit_rate_select
+  - m06_welfare_cap_excess
+  - m06_car_depreciation_excess
+  playbook: pb_cit_deductible_expense_review
+- id: r_tax_audit
+  situation: Thanh tra thuế, sai tờ khai, tối ưu thuế hợp pháp
+  triggers:
+  - phạt thuế
+  - tối ưu thuế
+  - khai bổ sung
+  - truy thu thuế
+  - khai sai thuế
+  - thanh tra thuế
+  - tránh thuế và trốn thuế
+  modules:
+  - m06
+  key_formulas:
+  - m06_violation_cost
+  - m06_expected_violation_cost
+  - m06_tax_planning_net_benefit
+  playbook: pb_tax_audit_and_error_correction
+- id: r_pdpl
+  situation: Bảo vệ dữ liệu cá nhân, đồng ý, camera, marketing
+  triggers:
+  - PDPL
+  - camera
+  - cookie
+  - dữ liệu cá nhân
+  - dữ liệu nhân viên
+  - đồng ý thu thập dữ liệu
+  - nhà cung cấp xử lý dữ liệu
+  - marketing dữ liệu khách hàng
+  modules:
+  - m07
+  key_formulas:
+  - m07_fine_exposure
+  - m07_revenue_pct_fine
+  - m07_expected_loss
+  playbook: pb_pdpl_gap_assessment
+- id: r_breach
+  situation: Rò rỉ dữ liệu
+  triggers:
+  - bị hack
+  - lộ dữ liệu
+  - rò rỉ dữ liệu
+  - sự cố dữ liệu
+  - thông báo vi phạm dữ liệu
+  modules:
+  - m07
+  key_formulas:
+  - m07_breach_overdue_hours
+  playbook: pb_data_breach_response
+- id: r_dsar_cross
+  situation: Yêu cầu chủ thể dữ liệu, chuyển dữ liệu ra nước ngoài, GDPR, AI
+  triggers:
+  - GDPR
+  - xóa dữ liệu
+  - dữ liệu cho AI
+  - yêu cầu truy cập dữ liệu
+  - chuyển dữ liệu ra nước ngoài
+  - lưu dữ liệu trên cloud nước ngoài
+  modules:
+  - m07
+  key_formulas:
+  - m07_dsar_max_days
+  - m07_data_sale_fine
+  playbook: pb_dsar_and_cross_border
+- id: r_ethics
+  situation: Quyết định đạo đức kinh doanh
+  triggers:
+  - đạo đức
+  - có nên làm không
+  - xung đột lợi ích
+  - đạo đức kinh doanh
+  - quảng cáo trung thực
+  - tình huống khó đạo đức
+  modules:
+  - m08
+  key_formulas:
+  - m08_stakeholder_score
+  - m08_expected_loss
+  playbook: pb_ethics_decision
+- id: r_bribery_gift
+  situation: Hối lộ, quà tặng, hoa hồng
+  triggers:
+  - hối lộ
+  - quà tặng
+  - hoa hồng
+  - tiếp khách
+  - chi phí bôi trơn
+  - chống tham nhũng
+  modules:
+  - m08
+  key_formulas: []
+  playbook: pb_bribery_gift_policy
+- id: r_ethics_program
+  situation: Chương trình đạo đức, tố giác, quy tắc ứng xử
+  triggers:
+  - tố giác
+  - whistleblower
+  - quy tắc ứng xử
+  - gian lận nội bộ
+  - chương trình đạo đức
+  - khủng hoảng truyền thông
+  modules:
+  - m08
+  key_formulas:
+  - m08_program_net_value
+  - m08_program_roi
+  - m08_payback_months
+  playbook: pb_ethics_program_build
+- id: r_csr_esg
+  situation: CSR, ESG, báo cáo phát triển bền vững, phát thải
+  triggers:
+  - CSR
+  - ESG
+  - phát thải
+  - báo cáo bền vững
+  - trách nhiệm xã hội
+  - phát triển bền vững
+  - kiểm kê khí nhà kính
+  modules:
+  - m09
+  key_formulas:
+  - m09_ghg_emission
+  - m09_emission_intensity
+  - m09_sroi
+  - m09_benefit_cost_ratio
+  playbook: pb_csr_esg_plan
+- id: r_greenwashing
+  situation: Tuyên bố xanh, greenwashing
+  triggers:
+  - nhãn xanh
+  - greenwashing
+  - tuyên bố xanh
+  - quảng cáo xanh
+  - thân thiện môi trường
+  modules:
+  - m09
+  - m08
+  key_formulas: []
+  playbook: pb_greenwashing_check
+- id: r_eudr_cbam
+  situation: EUDR, CBAM, nhà cung cấp ESG
+  triggers:
+  - EUDR
+  - CBAM
+  - xuất khẩu EU
+  - chống phá rừng
+  - ESG nhà cung cấp
+  - truy xuất nguồn gốc
+  modules:
+  - m09
+  key_formulas:
+  - m09_year2_net_eudr
+  - m09_profit_at_risk
+  - m09_supplier_score
+  playbook: pb_eudr_cbam_supplier_esg
+- id: r_governance
+  situation: Quản trị công ty, hội đồng quản trị, kiểm soát nội bộ
+  triggers:
+  - HĐQT
+  - quản trị rủi ro
+  - quản trị công ty
+  - kiểm soát nội bộ
+  - kiểm toán nội bộ
+  - ủy ban kiểm toán
+  - hội đồng quản trị
+  - thành viên độc lập
+  modules:
+  - m10
+  - m02
+  key_formulas:
+  - m10_cgscore
+  - m10_independence_ratio
+  - m10_risk_score
+  playbook: pb_board_and_internal_control_setup
+- id: r_related_party
+  situation: Giao dịch bên liên quan
+  triggers:
+  - tunneling
+  - bên liên quan
+  - chuyển giá nội bộ
+  - giao dịch bên liên quan
+  - hợp đồng với công ty người nhà
+  modules:
+  - m10
+  - m02
+  - m06
+  key_formulas:
+  - m10_rpt_loss
+  - m10_rpt_pct_profit
+  - m10_rpt_approval_threshold
+  playbook: pb_related_party_control
+- id: r_vesting
+  situation: Vesting, ESOP, chống pha loãng, term sheet
+  triggers:
+  - ESOP
+  - vesting
+  - term sheet
+  - anti-dilution
+  - chống pha loãng
+  - gọi vốn vòng seed
+  modules:
+  - m10
+  - m02
+  key_formulas:
+  - m10_vesting
+  - m10_anti_dilution_wa
+  - m10_conversion_shares
+  - m10_investor_ownership_after
+  playbook: pb_startup_vesting_antidilution
+- id: r_exec_pay
+  situation: Lương thưởng điều hành, chi phí đại diện, doanh nghiệp gia đình
+  triggers:
+  - kế thừa
+  - lương CEO
+  - chi phí đại diện
+  - thù lao ban điều hành
+  - doanh nghiệp gia đình
+  modules:
+  - m10
+  key_formulas:
+  - m10_agency_cost
+  - m10_ceo_pay_ratio
+  - m10_pay_for_performance
+  playbook: pb_exec_pay_and_agency_cost
+- id: r_legal_status
+  situation: Kiểm tra hiệu lực, số điều, mức phạt, văn bản mới
+  triggers:
+  - số điều
+  - luật mới
+  - văn bản mới
+  - nghị định mới
+  - văn bản thay thế
+  - còn hiệu lực không
+  - mức phạt hiện hành
+  modules:
+  - m01
+  - m02
+  - m04
+  - m06
+  - m10
+  key_formulas: []
+  playbook: pb_legal_status_verification
+chaining_rules:
+- when: Thành lập công ty và gọi vốn
+  chain:
+  - m02 loại hình, góp vốn
+  - m10 vesting, chống pha loãng
+  - m03 bảo hộ thương hiệu
+  - m06 thuế
+  - 'playbook: pb_choose_company_form rồi pb_cap_table_and_voting, pb_startup_vesting_antidilution'
+- when: Thuê và sa thải nhân sự
+  chain:
+  - m04 phân loại và hợp đồng
+  - m04 sa thải
+  - m06 TNCN, BHXH
+  - m07 dữ liệu nhân viên
+  - 'playbook: pb_employment_contract_setup rồi pb_dismissal_process_check, pb_payroll_cost_and_pit'
+- when: Ra mắt thương hiệu và marketing
+  chain:
+  - m03 nhãn hiệu
+  - m08 quảng cáo trung thực
+  - m09 tuyên bố xanh
+  - m07 dữ liệu khách hàng
+  - 'playbook: pb_trademark_filing rồi pb_greenwashing_check, pb_pdpl_gap_assessment'
+- when: Sáp nhập hoặc mua lại
+  chain:
+  - m05 thông báo tập trung
+  - m02 chuyển nhượng, tổ chức lại
+  - m06 thuế giao dịch
+  - m10 giao dịch bên liên quan
+  - 'playbook: pb_merger_notification_check rồi pb_related_party_control'
+- when: Xuất khẩu vào EU
+  chain:
+  - m09 EUDR/CBAM
+  - m03 bảo hộ quốc tế
+  - m07 GDPR
+  - m01 hợp đồng quốc tế
+  - 'playbook: pb_eudr_cbam_supplier_esg rồi pb_ip_valuation_and_international, pb_dsar_and_cross_border'
+- when: Có quyết định thanh tra bất kỳ
+  chain:
+  - m04 hoặc m06 hoặc m05 tùy cơ quan
+  - m10 kiểm soát nội bộ
+  - m08 trung thực
+  - 'playbook: pb_employment_compliance_audit hoặc pb_tax_audit_and_error_correction hoặc pb_competition_investigation_response, kèm pb_legal_status_verification'
+clarifying_questions_default:
+- Loại hình doanh nghiệp (hộ kinh doanh, TNHH, cổ phần), quy mô lao động và doanh thu, ngành, địa bàn?
+- Sự việc xảy ra khi nào (thời điểm giao kết/vi phạm), vì pháp luật thay đổi theo thời điểm?
+- Đã có văn bản, hợp đồng, thông báo của cơ quan nào chưa; thời hạn còn lại?
+- 'Mục tiêu: phòng ngừa, rà soát tuân thủ hay xử lý sự việc đã xảy ra?'
+- Đã có luật sư/kế toán/chuyên gia thuế tham gia chưa?

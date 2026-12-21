@@ -1,0 +1,227 @@
+# 02-decision-router.yaml — câu hỏi/tình huống -> module + công thức + playbook (module đầu là chính)
+routes:
+  - id: r_demand_shock
+    situation: "Cầu hoặc cung đổi (sự kiện, mùa vụ, chi phí), giá và lượng cân bằng đổi thế nào"
+    triggers: [cung cầu, giá cân bằng, cầu tăng, cầu giảm, dịch chuyển cầu, mùa vụ, giá nguyên liệu tăng, giá thị trường biến động]
+    modules: [m01, m02]
+    key_formulas: [m01_equilibrium_price, m01_equilibrium_quantity, m01_demand_slope_two_points, m01_pct_change]
+    playbook: pb_demand_shock_diagnosis
+  - id: r_demand_estimation
+    situation: "Ước lượng đường cầu từ vài điểm dữ liệu để chọn giá"
+    triggers: [đường cầu, ước lượng cầu, giá bán bao nhiêu, giá tối ưu, hàm cầu]
+    modules: [m01, m02]
+    key_formulas: [m01_demand_slope_two_points, m01_demand_intercept_two_points, m01_optimal_price, m01_profit_price]
+    playbook: pb_demand_estimation_pricing
+  - id: r_surplus_policy
+    situation: "Thặng dư, giá trần/sàn, trợ cấp, thuế: ai được mất bao nhiêu"
+    triggers: [giá trần, giá sàn, trợ cấp, thặng dư, thiếu hàng, dư cung, tổn thất vô ích, can thiệp giá]
+    modules: [m01, m02]
+    key_formulas: [m01_consumer_surplus, m01_ceiling_shortage, m01_floor_surplus, m01_tax_dwl, m01_subsidy_cost]
+    playbook: pb_price_control_policy
+  - id: r_cobweb_inventory
+    situation: "Giá nông sản dao động theo vụ, nên giữ kho hay bán dần"
+    triggers: [mạng nhện, giá nông sản, trữ hàng, giữ kho, vụ mùa, được mùa mất giá]
+    modules: [m01, m06]
+    key_formulas: [m01_cobweb_next_price, m01_cobweb_stability_ratio, m01_holding_breakeven_price, m01_station_breakeven_discount]
+    playbook: pb_cobweb_stockholding
+  - id: r_pricing_elasticity
+    situation: "Tăng/giảm giá có lợi không, tối ưu giá theo co giãn"
+    triggers: [co giãn, PED, tăng giá có lợi không, giảm giá, khuyến mãi, doanh thu khi đổi giá, giá tối ưu, Lerner]
+    modules: [m02, m03]
+    key_formulas: [m02_ped_midpoint, m02_total_revenue_change, m02_marginal_revenue, m02_lerner_index, m02_optimal_price_linear, m02_breakeven_volume_change]
+    playbook: pb_pricing_with_elasticity
+  - id: r_elasticity_estimation
+    situation: "Đo co giãn từ dữ liệu POS, thử giá A/B"
+    triggers: [dữ liệu POS, thử giá, A/B giá, hồi quy log-log, đo co giãn, thí nghiệm giá]
+    modules: [m02]
+    key_formulas: [m02_ped_log, m02_did_price_effect, m02_elasticity_confidence_interval, m02_constant_elasticity_demand]
+    playbook: pb_elasticity_from_pos_data
+  - id: r_cross_income
+    situation: "Cannibalization, sản phẩm thay thế/bổ sung, co giãn thu nhập"
+    triggers: [co giãn chéo, ăn lẫn sản phẩm, hàng thay thế, hàng bổ sung, co giãn thu nhập, combo]
+    modules: [m02, m03]
+    key_formulas: [m02_cross_elasticity, m02_income_elasticity, m02_cannibalization_net_profit, m02_basket_contribution]
+    playbook: pb_pricing_with_elasticity
+  - id: r_tax_pass_through
+    situation: "Thuế, VAT, chi phí đầu vào tăng: chuyển sang giá bán bao nhiêu"
+    triggers: [VAT, thuế tiêu thụ đặc biệt, chuyển chi phí, tăng giá vốn, giảm thuế, hết giảm VAT, thuế gánh ai]
+    modules: [m02, m01, m06]
+    key_formulas: [m02_tax_incidence_buyer_share, m02_tax_buyer_price_increase, m02_vat_reversion_price_effect, m02_cost_pass_through, m01_tax_buyer_share]
+    playbook: pb_tax_pass_through
+  - id: r_market_power
+    situation: "Mức độ tập trung, quyền lực thị trường, rào cản gia nhập, sáp nhập"
+    triggers: [độc quyền, tập trung thị trường, CR4, HHI, rào cản gia nhập, sáp nhập, thống lĩnh thị trường, ngành có mấy đối thủ]
+    modules: [m03, m04]
+    key_formulas: [m03_cr4, m03_hhi, m03_delta_hhi, m03_lerner_index, m03_deadweight_loss]
+    playbook: pb_market_power_check
+  - id: r_price_discrimination
+    situation: "Phân biệt giá theo nhóm khách, yield management, giá theo thời điểm"
+    triggers: [phân biệt giá, giá theo nhóm, giá giờ thấp điểm, yield, hạng giá, đặt chỗ, giá động]
+    modules: [m03, m02]
+    key_formulas: [m03_third_degree_price, m03_littlewood_protection, m03_yield_revenue, m03_expected_high_fare_sales]
+    playbook: pb_price_discrimination_yield
+  - id: r_shutdown_breakeven
+    situation: "Cạnh tranh hoàn hảo, đóng cửa hay tiếp tục, sản lượng tối ưu"
+    triggers: [đóng cửa, lỗ có nên bán tiếp, hòa vốn sản lượng, chi phí biên, cạnh tranh hoàn hảo, MR = MC]
+    modules: [m03]
+    key_formulas: [m03_shutdown_check, m03_breakeven_quantity, m03_marginal_cost, m03_economic_profit, m03_competitive_profit]
+    playbook: pb_shutdown_breakeven
+  - id: r_competitor_game
+    situation: "Đối thủ phản ứng thế nào khi mình đổi giá, cân bằng Nash"
+    triggers: [nash, trò chơi, đối thủ, phản ứng đối thủ, chiến tranh giá, thế tù nhân, cam kết đáng tin, ma trận lợi ích]
+    modules: [m04, m03]
+    key_formulas: [m04_pure_nash_search, m04_prisoners_dilemma_check, m04_grim_trigger_threshold, m04_cournot_best_response, m04_investment_breakeven_war_prob]
+    playbook: pb_competitor_response_game
+  - id: r_collusion_risk
+    situation: "Giá giống nhau giữa đối thủ, nguy cơ thông đồng, ràng buộc pháp lý"
+    triggers: [thông đồng giá, thỏa thuận giá, hiệp hội ngành, cartel, giá đồng loạt, luật cạnh tranh, vi phạm cạnh tranh]
+    modules: [m03, m04]
+    key_formulas: [m03_min_deterrent_fine, m03_collusive_profit, m04_tft_threshold]
+    playbook: pb_market_power_check
+  - id: r_bidding_negotiation
+    situation: "Đấu thầu, đấu giá, đàm phán giá với nhà cung cấp/khách lớn"
+    triggers: [đấu thầu, đấu giá, đàm phán, thương lượng, giá thầu, nhà cung cấp ép giá, lời nguyền người thắng]
+    modules: [m04]
+    key_formulas: [m04_first_price_bid, m04_expected_bid_profit, m04_winners_curse_expected_max, m04_nash_bargaining_price, m04_rubinstein_share]
+    playbook: pb_bidding_negotiation
+  - id: r_externality_policy
+    situation: "Ngoại ứng, thuế môi trường, giấy phép phát thải, EPR, hàng hoá công"
+    triggers: [ngoại ứng, ô nhiễm, thuế môi trường, thuế Pigou, EPR, tín chỉ, hàng hoá công, người ăn không, bi kịch tài sản chung]
+    modules: [m05, m01]
+    key_formulas: [m05_pigou_tax_rule, m05_msc, m05_abatement_cost_linear, m05_permit_cost_saving, m05_epr_contribution, m05_coase_net_gain]
+    playbook: pb_externality_policy_exposure
+  - id: r_cbam
+    situation: "Xuất khẩu sang EU chịu CBAM, ước chi phí carbon theo tấn"
+    triggers: [CBAM, carbon, phát thải, thuế carbon, xuất khẩu sang EU, thép nhôm xi măng phân bón, hàm lượng phát thải]
+    modules: [m05, m10]
+    key_formulas: [m05_cbam_cost_per_tonne, m05_cbam_annual_burden_vnd, m05_cbam_measurement_value]
+    playbook: pb_carbon_cbam_exposure
+  - id: r_asymmetric_info
+    situation: "Thông tin bất đối xứng: hàng kém chất lượng, bảo hành, uy tín"
+    triggers: [thông tin bất đối xứng, hàng kém chất lượng, chanh, bảo hành, tín hiệu chất lượng, rủi ro đạo đức]
+    modules: [m05, m04]
+    key_formulas: [m05_lemons_threshold, m05_lemons_buyer_price, m05_warranty_signal, m05_deterrence_rule]
+    playbook: pb_externality_policy_exposure
+  - id: r_macro_numbers
+    situation: "Đọc GDP, CPI, thất nghiệp; dashboard vĩ mô một trang cho SME"
+    triggers: [GDP, CPI, thất nghiệp, tăng trưởng, chỉ số vĩ mô, bản tin vĩ mô, số liệu vĩ mô, đọc số liệu GSO]
+    modules: [m06, m09, m07]
+    key_formulas: [m06_gdp_expenditure, m06_real_growth, m06_cpi_inflation_rate, m06_unemployment_rate, m06_gdp_per_capita]
+    playbook: pb_macro_dashboard_for_sme
+  - id: r_inflation_pricing
+    situation: "Lạm phát tăng: chỉnh giá, hợp đồng, lương, tồn kho"
+    triggers: [lạm phát, trượt giá, tăng giá theo CPI, điều khoản điều chỉnh giá, lương thực, lạm phát riêng, lãi thực]
+    modules: [m06, m02, m07]
+    key_formulas: [m06_cpi_inflation_rate, m06_own_inflation, m06_real_wage, m06_escalation_clause, m06_fisher_real_rate, m06_price_volume_profit]
+    playbook: pb_inflation_pricing_plan
+  - id: r_wage_inventory
+    situation: "Tăng lương, tích trữ hàng khi lạm phát, tồn kho"
+    triggers: [tăng lương, lương tối thiểu, tích trữ hàng, mua dự trữ, tồn kho, lãi ảo tồn kho]
+    modules: [m06, m01, m08]
+    key_formulas: [m06_stockpile_net_benefit, m06_days_inventory, m06_illusory_inventory_profit, m06_real_wage]
+    playbook: pb_wage_inventory_decision
+  - id: r_unemployment_phillips
+    situation: "Thất nghiệp, Phillips, Okun, đánh đổi lạm phát - việc làm"
+    triggers: [thất nghiệp, đường Phillips, định luật Okun, hy sinh sản lượng, lao động khan hiếm, thị trường lao động]
+    modules: [m06, m09]
+    key_formulas: [m06_phillips_curve, m06_okun_delta_u, m06_okun_output_gap, m06_sacrifice_ratio]
+    playbook: pb_macro_dashboard_for_sme
+  - id: r_interest_rate
+    situation: "Lãi suất tăng/giảm: chi phí vay, khả năng trả lãi, stress test"
+    triggers: [lãi suất, lãi vay, vay ngân hàng, lãi thả nổi, stress test, khả năng trả lãi, Taylor, chính sách tiền tệ]
+    modules: [m07, m09, m06]
+    key_formulas: [m07_interest_shock_after_tax, m07_effective_loan_rate, m07_interest_coverage, m07_stress_test, m07_real_interest_rate, m07_taylor_rule]
+    playbook: pb_interest_rate_shock_stress
+  - id: r_fiscal_debt
+    situation: "Chi tiêu công, số nhân, nợ công, hiệu ứng chèn lấn"
+    triggers: [nợ công, kích thích tài khóa, đầu tư công, số nhân, thâm hụt, chèn lấn, ngân sách nhà nước]
+    modules: [m07, m09]
+    key_formulas: [m07_spending_multiplier, m07_tax_multiplier, m07_debt_dynamics, m07_islm_equilibrium]
+    playbook: pb_capex_under_policy
+  - id: r_capex_policy
+    situation: "Có nên đầu tư mở rộng khi lãi suất/chính sách đổi"
+    triggers: [đầu tư mở rộng, mua máy, vay đầu tư, ưu đãi thuế, NPV khi lãi tăng, vốn WACC, thời điểm đầu tư]
+    modules: [m07, m09, m06]
+    key_formulas: [m07_project_npv, m07_wacc_simple, m07_real_interest_rate, m09_npv_capex]
+    playbook: pb_capex_under_policy
+  - id: r_fx_exposure
+    situation: "Rủi ro tỷ giá, phòng ngừa cho nhà xuất/nhập khẩu"
+    triggers: [tỷ giá, USD tăng, hedging, phòng ngừa tỷ giá, kỳ hạn forward, quyền chọn, rủi ro tỷ giá, tỷ giá kỳ hạn, vị thế ngoại tệ]
+    modules: [m08, m07, m10]
+    key_formulas: [m08_profit_sensitivity, m08_breakeven_decline, m08_forward_cap, m08_cip, m07_fx_net_exposure, m08_netting_saving]
+    playbook: pb_fx_exposure_hedging
+  - id: r_fx_borrowing
+    situation: "Vay USD hay VND, so sánh chi phí vay ngoại tệ"
+    triggers: [vay USD, vay ngoại tệ, vay VND hay USD, chi phí vay ngoại tệ, UIP, lãi suất chênh lệch]
+    modules: [m08, m07]
+    key_formulas: [m08_usd_loan_cost, m08_borrow_breakeven, m08_uip, m08_cip]
+    playbook: pb_fx_borrowing_choice
+  - id: r_fx_theory
+    situation: "Sức cạnh tranh tỷ giá, PPP, REER, cán cân thanh toán"
+    triggers: [tỷ giá thực, REER, PPP, Big Mac, cán cân thanh toán, điều kiện Marshall-Lerner, biên độ tỷ giá, tỷ giá chéo]
+    modules: [m08, m10, m07]
+    key_formulas: [m08_rer, m08_reer, m08_ppp_relative, m08_cross_rate, m08_marshall_lerner, m08_pass_through]
+    playbook: pb_fx_exposure_hedging
+  - id: r_business_cycle
+    situation: "Đang ở pha nào của chu kỳ, suy thoái, chuẩn bị ứng phó"
+    triggers: [chu kỳ, suy thoái, pha chu kỳ, PMI, chỉ báo sớm, Sahm, đáy chu kỳ, kinh tế chậm lại, khủng hoảng]
+    modules: [m09, m06, m07]
+    key_formulas: [m09_pmi_composite, m09_sahm, m09_output_gap, m09_cycle_beta, m09_trigger_level]
+    playbook: pb_cycle_phase_playbook
+  - id: r_operating_leverage
+    situation: "Doanh thu giảm: đòn bẩy hoạt động, hòa vốn, tiền mặt trụ được bao lâu"
+    triggers: [đòn bẩy hoạt động, doanh thu giảm, điểm hòa vốn, trụ được bao lâu, runway, chi phí cố định, DOL]
+    modules: [m09, m02]
+    key_formulas: [m09_dol, m09_ebit_shock, m09_break_even_revenue, m09_survival_months, m09_scenario_ev]
+    playbook: pb_cycle_phase_playbook
+  - id: r_working_capital_cycle
+    situation: "Vốn lưu động, công nợ, chu kỳ tiền mặt trong suy thoái"
+    triggers: [vốn lưu động, công nợ, DSO, chu kỳ chuyển đổi tiền, thu hồi nợ, dòng tiền, hiệu ứng roi quất]
+    modules: [m09, m07]
+    key_formulas: [m09_ccc, m09_nwc, m09_dso_monthly, m09_cash_bridge, m09_holding_cost]
+    playbook: pb_working_capital_cycle_response
+  - id: r_export_readiness
+    situation: "Bắt đầu xuất khẩu: chọn thị trường, báo giá, hòa vốn"
+    triggers: [xuất khẩu, chọn thị trường xuất khẩu, báo giá xuất khẩu, Incoterms, CIF, DDP, container, lợi thế so sánh, RCA]
+    modules: [m10, m08, m05]
+    key_formulas: [m10_rca, m10_market_score, m10_cif, m10_ddp, m10_contribution_per_container, m10_export_breakeven]
+    playbook: pb_export_readiness
+  - id: r_tariff_scenario
+    situation: "Thuế đối ứng, thuế quan nước nhập khẩu, kịch bản chia gánh"
+    triggers: [thuế đối ứng, thuế quan, thuế nhập khẩu Mỹ, Mục 232, chống bán phá giá, phòng vệ thương mại, kịch bản thuế]
+    modules: [m10, m02, m08]
+    key_formulas: [m10_tax_pass_through, m10_tax_sharing_margin, m10_expected_loss, m10_tariff_welfare_small, m10_dumping_margin]
+    playbook: pb_tariff_scenario
+  - id: r_fta_origin
+    situation: "Hưởng ưu đãi FTA, xuất xứ, RVC, chọn hiệp định"
+    triggers: [FTA, xuất xứ, C/O, RVC, CPTPP, EVFTA, RCEP, ưu đãi thuế quan, quy tắc xuất xứ]
+    modules: [m10]
+    key_formulas: [m10_rvc, m10_rvc_min_fob, m10_preference_margin, m10_erp]
+    playbook: pb_fta_origin_check
+  - id: r_export_payment
+    situation: "Chọn phương thức thanh toán quốc tế, L/C, rủi ro không thanh toán"
+    triggers: [L/C, thanh toán quốc tế, TT trả trước, D/P, rủi ro khách nước ngoài, bảo lãnh thanh toán, vốn bị giam]
+    modules: [m10, m08]
+    key_formulas: [m10_payment_breakeven_prob, m10_capital_lock_cost, m10_fx_margin]
+    playbook: pb_export_payment_terms
+
+chaining_rules:
+  - when: "Định giá sản phẩm khi chi phí và đối thủ cùng thay đổi"
+    chain: ["m01 cân bằng và dịch chuyển", "m02 co giãn, giá tối ưu", "m04 phản ứng đối thủ", "playbook: pb_pricing_with_elasticity rồi pb_competitor_response_game"]
+  - when: "Chuẩn bị cho suy thoái hoặc lãi suất cao"
+    chain: ["m09 chẩn đoán pha chu kỳ", "m07 stress test lãi suất", "m09 vốn lưu động và DOL", "playbook: pb_cycle_phase_playbook rồi pb_interest_rate_shock_stress"]
+  - when: "Xuất khẩu sang Mỹ/EU gặp thuế quan, tỷ giá, carbon"
+    chain: ["m10 thuế quan và xuất xứ", "m08 tỷ giá và phòng ngừa", "m05 CBAM", "m02 chuyển chi phí", "playbook: pb_tariff_scenario rồi pb_fx_exposure_hedging, pb_carbon_cbam_exposure"]
+  - when: "Lạm phát và lãi suất cùng tăng"
+    chain: ["m06 đọc CPI, lạm phát riêng", "m07 lãi thực và chi phí vay", "m02 chuyển chi phí vào giá", "playbook: pb_inflation_pricing_plan rồi pb_interest_rate_shock_stress"]
+  - when: "Ngành có vài đối thủ lớn và giá đồng loạt"
+    chain: ["m03 tập trung thị trường", "m04 trò chơi lặp", "m03 ràng buộc pháp lý", "playbook: pb_market_power_check rồi pb_competitor_response_game"]
+  - when: "Đánh giá mở rộng đầu tư khi môi trường vĩ mô đổi"
+    chain: ["m06 dashboard vĩ mô", "m07 lãi thực, WACC", "m09 kịch bản chu kỳ", "playbook: pb_macro_dashboard_for_sme rồi pb_capex_under_policy"]
+
+clarifying_questions_default:
+  - "Doanh nghiệp ngành gì, quy mô doanh thu, bán trong nước hay xuất khẩu, mua đầu vào nội địa hay nhập khẩu?"
+  - "Quyết định cần đưa ra là gì (giá, vay, đầu tư, tồn kho, phòng ngừa, thị trường) và hạn chót?"
+  - "Số liệu hiện có: giá, sản lượng, chi phí biến đổi/cố định, công nợ, dư nợ vay và lãi suất, vị thế ngoại tệ?"
+  - "Đối thủ chính là ai, thị phần, mức độ phản ứng với giá?"
+  - "Kỳ dữ liệu vĩ mô nào đang dùng và nguồn nào (GSO, NHNN, Bộ Tài chính)?"

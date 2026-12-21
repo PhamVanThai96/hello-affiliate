@@ -915,10 +915,10 @@ g* = 6%, hệ số c = 2, kinh tế tăng 3%. $\pi^e$ = 4%, $\beta$ = 0,5, $u^*$
 Quán cơm văn phòng bán 200 suất/ngày giá 45 nghìn, biến phí 25 nghìn/suất. Nguyên liệu (chiếm toàn bộ biến phí) tăng 8%. Độ co giãn -1,0. So sánh giữ giá và tăng giá 5% theo lãi góp mỗi ngày.
 
 **Đáp án**:
-- Trước: 200 × (45 - 25) = 4,000 triệu đồng/ngày.
+- Trước: 200 × (45 - 25) = 4.000 nghìn = 4,0 triệu đồng/ngày.
 - Biến phí mới = 25 × 1,08 = 27 nghìn.
-- Giữ giá: 200 × (45 - 27) = **3,600 triệu**.
-- Tăng 5%: giá 47,25 nghìn, lượng 200 × 0,95 = 190; lãi góp = 190 × 20,25 = **3,848 triệu**.
+- Giữ giá: 200 × (45 - 27) = 3.600 nghìn = **3,6 triệu**.
+- Tăng 5%: giá 47,25 nghìn, lượng 200 × 0,95 = 190; lãi góp = 190 × 20,25 = 3.847,5 nghìn ≈ **3,848 triệu**.
 - Tăng giá tốt hơn, nhưng vẫn chưa bù đủ; cần xem thêm khẩu phần, nhà cung cấp, món biên cao.
 
 ---

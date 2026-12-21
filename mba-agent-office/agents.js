@@ -249,7 +249,7 @@ export async function makePlan(command) {
     if (ok) {
       let out = tasks.map(({ id, title, assignee, dependsOn }) => ({ id, title, assignee, dependsOn }));
       // Rào chắn: chuyên gia lĩnh vực chỉ nhận task khi yêu cầu có từ khoá thuộc lĩnh vực của họ (tránh AI giao nhầm, vd content marketing → kế toán).
-      const HOME = { accountant: ['accounting', 'stocks', 'finance'], investor: ['stocks', 'finance'], financial_expert: ['finance', 'stocks', 'accounting'], ops_expert: ['ops'], strategist: ['strategy', 'schedule'], marketing_expert: ['content'], designer: ['design', 'content', 'report'] };
+      const HOME = { accountant: ['accounting', 'stocks', 'finance'], investor: ['stocks', 'finance'], financial_expert: ['finance', 'stocks', 'accounting'], ops_expert: ['ops'], strategist: ['strategy', 'schedule', 'economics'], marketing_expert: ['content'], designer: ['design', 'content', 'report'] };
       const hit = new Set(classifyDetail(command).scored.map((x) => x.w.id));
       const bad = out.filter((t) => HOME[t.assignee] && !HOME[t.assignee].some((h) => hit.has(h)));
       if (bad.length && bad.length < out.length) {

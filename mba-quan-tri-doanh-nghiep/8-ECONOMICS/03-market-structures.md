@@ -392,7 +392,7 @@ Bain (1956) hiểu rào cản là những gì cho phép người đang ở trong
 | Nhóm | Nội dung chính | Điểm SME cần biết |
 |---|---|---|
 | Thoả thuận hạn chế cạnh tranh (Điều 11-12) | Ấn định giá, phân chia khách hàng/thị trường, hạn chế sản lượng, thông đồng đấu thầu, ngăn cản hoặc loại bỏ doanh nghiệp khác | Giữa đối thủ cùng thị trường, thoả thuận giá, chia thị trường, hạn chế sản lượng bị cấm; thông đồng thầu bị cấm |
-| Lạm dụng vị trí thống lĩnh, độc quyền (Điều 24, 27) | Bán dưới giá thành toàn bộ để loại đối thủ, áp giá bất hợp lý, phân biệt điều kiện giao dịch | Áp dụng cho DN có vị trí thống lĩnh/độc quyền |
+| Lạm dụng vị trí thống lĩnh, độc quyền (Điều 24 xác định vị trí thống lĩnh, Điều 27 cấm hành vi lạm dụng; đã đối chiếu văn bản hợp nhất 178/2026/VBHN-LQ-VPQH) | Bán dưới giá thành toàn bộ để loại đối thủ, áp giá bất hợp lý, phân biệt điều kiện giao dịch | Áp dụng cho DN có vị trí thống lĩnh/độc quyền |
 | Tập trung kinh tế (sáp nhập, mua lại, liên doanh) | Phải thông báo nếu đạt ngưỡng | Chủ yếu giao dịch lớn, nhưng thị phần kết hợp ≥ 20% ở thị trường hẹp vẫn thuộc ngưỡng |
 | Cạnh tranh không lành mạnh (Điều 45) | Xâm phạm bí mật kinh doanh, ép khách của đối thủ, thông tin sai, lôi kéo bằng so sánh không chứng minh được, bán dưới giá thành toàn bộ nhằm loại bỏ DN khác | Áp dụng cho **mọi** doanh nghiệp, kể cả rất nhỏ |
 

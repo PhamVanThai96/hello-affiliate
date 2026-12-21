@@ -1,0 +1,1270 @@
+playbooks:
+  pb_contract_review:
+    name: Rà soát hợp đồng trước khi ký
+    when: Nhận/soạn hợp đồng mua bán, dịch vụ, hợp tác và cần biết rủi ro
+    modules:
+    - m01
+    formulas: []
+    procedures:
+    - m01_proc_pre_signing
+    frameworks:
+    - m01_validity_test
+    - m01_clause_matrix
+    - m01_invalidity_matrix
+    - m01_irac
+    intake:
+    - loại hợp đồng, giá trị, đối tác, luật áp dụng
+    - bản dự thảo
+    - điều khoản phạt, bất khả kháng, giải quyết tranh chấp
+    steps:
+    - Kiểm tra điều kiện có hiệu lực (m01_validity_test) và các trường hợp vô hiệu (m01_invalidity_matrix)
+    - Rà từng nhóm điều khoản theo ma trận (m01_clause_matrix)
+    - Chạy quy trình trước ký (m01_proc_pre_signing)
+    - Viết kết luận theo IRAC (m01_irac)
+    outputs: Bản rà soát hợp đồng và danh sách điều khoản cần sửa (rpt_contract_review)
+    guardrails:
+    - Không bịa số điều; điều khoản chưa tra được ghi 'cần đối chiếu'
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_penalty_and_damages_claim:
+    name: Tính phạt vi phạm, bồi thường và lãi chậm trả
+    when: Đối tác vi phạm hoặc ta bị đòi phạt/bồi thường
+    modules:
+    - m01
+    formulas:
+    - m01_vi_pham_value
+    - m01_phat_vi_pham
+    - m01_late_interest
+    - m01_deposit_forfeit
+    - m01_claim_total_pre2028
+    - m01_claim_total_post2028
+    procedures:
+    - m01_proc_choose_scenario
+    - m01_proc_claim_calc
+    frameworks:
+    - m01_penalty_vs_damages
+    - m01_two_scenarios_2028
+    intake:
+    - giá trị phần nghĩa vụ vi phạm
+    - mức phạt trong hợp đồng
+    - số ngày chậm, lãi suất
+    - thời điểm giao kết (trước/sau mốc luật mới)
+    steps:
+    - Chọn kịch bản pháp luật theo thời điểm (m01_proc_choose_scenario, m01_two_scenarios_2028)
+    - Tính phạt và lãi (m01_phat_vi_pham, m01_late_interest)
+    - Tổng hợp yêu cầu theo kịch bản (m01_claim_total_pre2028, m01_claim_total_post2028)
+    - Phân biệt phạt và bồi thường (m01_penalty_vs_damages)
+    outputs: Bảng tính yêu cầu bồi thường theo hai kịch bản (rpt_penalty_claim)
+    guardrails:
+    - Trần phạt và hiệu lực luật mới là tham số cần đối chiếu
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_breach_and_dispute_handling:
+    name: Xử lý vi phạm và chọn cách giải quyết tranh chấp
+    when: Đã/sắp có tranh chấp hợp đồng, cần chọn đàm phán/hòa giải/trọng tài/tòa
+    modules:
+    - m01
+    formulas:
+    - m01_deposit_forfeit
+    procedures:
+    - m01_proc_breach_handling
+    - m01_proc_force_majeure_notice
+    - m01_proc_arbitration_clause
+    frameworks:
+    - m01_breach_remedies
+    - m01_fm_vs_hardship
+    - m01_dispute_resolution_map
+    - m01_dispute_choice_matrix
+    intake:
+    - diễn biến vi phạm, bằng chứng
+    - điều khoản giải quyết tranh chấp
+    - giá trị tranh chấp
+    - sự kiện bất khả kháng nếu có
+    steps:
+    - Xác định loại vi phạm và chế tài (m01_breach_remedies)
+    - Đánh giá bất khả kháng hay thay đổi hoàn cảnh (m01_fm_vs_hardship)
+    - Chọn kênh giải quyết (m01_dispute_choice_matrix)
+    - Gửi thông báo đúng hạn (m01_proc_force_majeure_notice)
+    outputs: Kế hoạch xử lý tranh chấp và thông báo (rpt_penalty_claim)
+    guardrails:
+    - 'Thời hiệu khởi kiện mâu thuẫn giữa các nguồn: chọn thận trọng và nêu cả hai'
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_e_contract_signing:
+    name: Ký hợp đồng điện tử và công chứng
+    when: Ký online, chữ ký số, hợp đồng cần công chứng/đăng ký
+    modules:
+    - m01
+    formulas: []
+    procedures:
+    - m01_proc_e_signing
+    frameworks:
+    - m01_e_contract
+    - m01_form_notarization
+    - m01_international
+    intake:
+    - loại hợp đồng và hình thức luật yêu cầu
+    - bên ký, quốc gia
+    steps:
+    - Xác định hình thức bắt buộc (m01_form_notarization)
+    - Chọn phương thức ký điện tử hợp lệ (m01_e_contract, m01_proc_e_signing)
+    - Với bên nước ngoài đối chiếu m01_international
+    outputs: Quy trình ký và lưu chứng cứ (rpt_contract_review)
+    guardrails:
+    - 'Hợp đồng chứa dữ liệu cá nhân: chuyển sang pb_pdpl_gap_assessment'
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_choose_company_form:
+    name: Chọn loại hình doanh nghiệp và thành lập
+    when: Khởi nghiệp hoặc đổi loại hình
+    modules:
+    - m02
+    formulas: []
+    procedures:
+    - m02_register_company
+    - m02_beneficial_owner_log
+    frameworks:
+    - m02_entity_selection
+    - m02_entity_comparison
+    - m02_legal_currency_check
+    - m02_sme_legal_roadmap
+    intake:
+    - số thành viên/cổ đông, vốn, ngành nghề
+    - mức chấp nhận trách nhiệm cá nhân
+    - kế hoạch gọi vốn
+    steps:
+    - So sánh loại hình (m02_entity_comparison, m02_entity_selection)
+    - Kiểm tra hiệu lực văn bản (m02_legal_currency_check)
+    - Lập lộ trình thành lập (m02_register_company, m02_sme_legal_roadmap)
+    - Ghi sổ chủ sở hữu hưởng lợi (m02_beneficial_owner_log)
+    outputs: Checklist thành lập và bảng so sánh loại hình (rpt_company_setup_checklist)
+    guardrails:
+    - 'Nghị định đăng ký doanh nghiệp có sửa đổi: dùng bản mới nhất'
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_capital_contribution_check:
+    name: Góp vốn, chuyển nhượng phần vốn
+    when: Góp vốn, định giá tài sản góp, chuyển nhượng vốn/cổ phần
+    modules:
+    - m02
+    formulas:
+    - m02_actual_capital
+    procedures:
+    - m02_capital_contribution
+    - m02_transfer_equity
+    frameworks:
+    - m02_entity_comparison
+    intake:
+    - tài sản góp và giá trị
+    - tiến độ góp
+    - điều kiện chuyển nhượng
+    steps:
+    - Tính vốn thực góp (m02_actual_capital)
+    - Thực hiện thủ tục góp (m02_capital_contribution)
+    - Thủ tục chuyển nhượng (m02_transfer_equity)
+    outputs: Hồ sơ góp vốn/chuyển nhượng (rpt_company_setup_checklist)
+    guardrails:
+    - Thời hạn góp vốn và chế tài chậm góp cần đối chiếu văn bản
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_cap_table_and_voting:
+    name: Bảng cơ cấu sở hữu và quyền biểu quyết
+    when: Chia cổ phần, kiểm soát nghị quyết, thỏa thuận cổ đông
+    modules:
+    - m02
+    - m10
+    formulas:
+    - m02_ownership_ratio
+    - m02_coalition_vote
+    - m02_blocking_threshold
+    - m02_dilution
+    - m02_cumulative_voting_threshold
+    procedures:
+    - m02_draft_sha
+    frameworks:
+    - m02_voting_thresholds
+    - m02_voting_coalition_matrix
+    - m02_shareholder_agreement_terms
+    - m10_minority_protection
+    intake:
+    - danh sách thành viên/cổ đông và tỷ lệ
+    - loại hình
+    - các nghị quyết cần thông qua
+    steps:
+    - Tính tỷ lệ sở hữu và pha loãng (m02_ownership_ratio, m02_dilution)
+    - Xác định ngưỡng thông qua/chặn (m02_voting_thresholds, m02_blocking_threshold)
+    - Mô phỏng liên minh (m02_coalition_vote, m02_voting_coalition_matrix)
+    - Soạn thỏa thuận cổ đông (m02_draft_sha)
+    outputs: Bảng cap table và ma trận biểu quyết (rpt_cap_table_voting)
+    guardrails:
+    - 'Tỷ lệ họp HĐTV TNHH chưa kiểm chứng: đối chiếu Luật Doanh nghiệp hiện hành'
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_household_to_company_decision:
+    name: Quyết định hộ kinh doanh hay thành lập công ty
+    when: Doanh thu tăng, cần chọn hộ kinh doanh hoặc công ty
+    modules:
+    - m02
+    - m06
+    formulas:
+    - m06_hkd_method_b
+    - m06_cit_rate_select
+    - m06_cit_micro_exempt
+    procedures:
+    - m02_household_to_enterprise
+    - m06_proc_hkd_transition
+    frameworks:
+    - m06_hkd_vs_company_decision
+    - m02_entity_comparison
+    intake:
+    - doanh thu, chi phí, số lao động
+    - ngành
+    - khách hàng cần hóa đơn
+    steps:
+    - Tính thuế theo hai phương án (m06_hkd_method_b, m06_cit_rate_select)
+    - So sánh bằng khung quyết định (m06_hkd_vs_company_decision)
+    - Lập kế hoạch chuyển đổi (m02_household_to_enterprise, m06_proc_hkd_transition)
+    outputs: Bảng so sánh hộ vs công ty (rpt_company_setup_checklist, rpt_tax_calendar)
+    guardrails:
+    - 'Ngưỡng doanh thu hộ kinh doanh (500 triệu/1 tỷ) và thuế suất mâu thuẫn: nêu cả hai và đối chiếu'
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_company_annual_compliance_and_insolvency:
+    name: Tuân thủ năm của công ty, cảnh báo mất khả năng thanh toán
+    when: Cuối năm hoặc dấu hiệu khó khăn tài chính
+    modules:
+    - m02
+    formulas: []
+    procedures:
+    - m02_annual_compliance
+    - m02_insolvency_early_warning
+    - m02_when_lawyer
+    - m02_reorg_dissolve
+    frameworks:
+    - m02_phuc_hoi_vs_pha_san
+    - m02_reorganization_forms
+    - m02_veil_piercing_signs
+    intake:
+    - công nợ, dòng tiền
+    - báo cáo/đăng ký còn thiếu
+    - dự định tổ chức lại/giải thể
+    steps:
+    - Rà nghĩa vụ năm (m02_annual_compliance)
+    - Cảnh báo sớm thanh toán (m02_insolvency_early_warning)
+    - Chọn phục hồi hay phá sản/giải thể (m02_phuc_hoi_vs_pha_san)
+    - Kiểm tra dấu hiệu xuyên màn che pháp nhân (m02_veil_piercing_signs)
+    outputs: Báo cáo tuân thủ và rủi ro pháp nhân (rpt_compliance_risk_matrix)
+    guardrails:
+    - 'Tiêu chí mất khả năng thanh toán luật cũ/mới khác nhau: kiểm tra trạng thái'
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_trademark_filing:
+    name: Tra cứu và đăng ký nhãn hiệu
+    when: Chuẩn bị ra mắt thương hiệu hoặc bị người khác đăng ký trước
+    modules:
+    - m03
+    formulas:
+    - m03_phi_nop_don_nhan_hieu
+    - m03_phi_cap_van_bang_nhan_hieu
+    - m03_nam_het_han_bao_ho
+    - m03_thoi_gian_xu_ly_don_nhan_hieu
+    - m03_thiet_hai_du_kien_bao_ho_som
+    - m03_xac_suat_hoa_von_bao_ho
+    procedures:
+    - m03_proc_trademark_clearance_before_launch
+    - m03_proc_trademark_registration
+    - m03_proc_respond_squatter
+    frameworks:
+    - m03_trademark_distinctiveness_check
+    - m03_trademark_safety_valves
+    - m03_protection_decision_tree
+    intake:
+    - tên/logo, nhóm hàng hóa dịch vụ
+    - đã sử dụng chưa
+    - thị trường xuất khẩu
+    steps:
+    - Kiểm tra khả năng phân biệt (m03_trademark_distinctiveness_check)
+    - Tra cứu trước khi ra mắt (m03_proc_trademark_clearance_before_launch)
+    - Tính phí và thời gian (m03_phi_nop_don_nhan_hieu, m03_thoi_gian_xu_ly_don_nhan_hieu)
+    - Nộp đơn (m03_proc_trademark_registration)
+    outputs: Bảng theo dõi nhãn hiệu (rpt_trademark_tracker)
+    guardrails:
+    - Mức phí là tham số cần đối chiếu biểu phí hiện hành
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_ip_ownership_and_licensing:
+    name: Quyền sở hữu, chuyển nhượng, li-xăng sở hữu trí tuệ
+    when: Thuê thiết kế, nhân viên sáng tạo, cấp phép thương hiệu
+    modules:
+    - m03
+    formulas:
+    - m03_thu_lao_tac_gia_sang_che
+    procedures:
+    - m03_proc_commissioned_work_contract
+    - m03_proc_employee_ip
+    - m03_proc_license_contract
+    frameworks:
+    - m03_copyright_ownership_matrix
+    - m03_assignment_vs_license
+    - m03_acquisition_basis_matrix
+    intake:
+    - loại tài sản trí tuệ
+    - quan hệ (thuê, nhân viên, đối tác)
+    - phạm vi sử dụng
+    steps:
+    - Xác định chủ sở hữu (m03_copyright_ownership_matrix)
+    - Phân biệt chuyển nhượng và li-xăng (m03_assignment_vs_license)
+    - Soạn hợp đồng (m03_proc_commissioned_work_contract, m03_proc_license_contract)
+    outputs: Sổ tài sản sở hữu trí tuệ (rpt_ip_register)
+    guardrails:
+    - 'Quyền nhân thân không chuyển nhượng được: đối chiếu luật'
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_trade_secret_nda:
+    name: Bảo vệ bí mật kinh doanh và NDA
+    when: Chia sẻ thông tin với đối tác, nhân viên nghỉ việc
+    modules:
+    - m03
+    - m01
+    formulas: []
+    procedures:
+    - m03_proc_nda_trade_secret
+    frameworks:
+    - m03_trade_secret_three_conditions
+    intake:
+    - thông tin cần bảo vệ
+    - đối tượng nhận
+    - thời hạn
+    steps:
+    - Kiểm tra ba điều kiện bí mật kinh doanh (m03_trade_secret_three_conditions)
+    - Soạn NDA (m03_proc_nda_trade_secret)
+    outputs: NDA và danh mục bí mật (rpt_ip_register)
+    guardrails:
+    - NDA không thay thế biện pháp bảo mật thực tế
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_ip_infringement_response:
+    name: Xử lý xâm phạm hoặc bị tố xâm phạm sở hữu trí tuệ
+    when: Phát hiện hàng nhái hoặc nhận thư cảnh báo
+    modules:
+    - m03
+    formulas:
+    - m03_boi_thuong_vat_chat
+    - m03_boi_thuong_tinh_than
+    procedures:
+    - m03_proc_infringement_response
+    - m03_proc_defend_accusation
+    frameworks:
+    - m03_enforcement_channels
+    - m03_platform_notice_takedown
+    intake:
+    - bằng chứng xâm phạm
+    - văn bằng bảo hộ
+    - kênh phân phối
+    steps:
+    - Thu thập chứng cứ
+    - Chọn kênh xử lý (m03_enforcement_channels)
+    - Gỡ vi phạm trên sàn (m03_platform_notice_takedown)
+    - Ước tính bồi thường (m03_boi_thuong_vat_chat)
+    outputs: Hồ sơ xử lý xâm phạm (rpt_ip_register)
+    guardrails:
+    - Không gửi cảnh báo không căn cứ; có thể bị coi là cạnh tranh không lành mạnh
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_ip_valuation_and_international:
+    name: Định giá tài sản trí tuệ và nộp đơn quốc tế
+    when: Gọi vốn, bán/cấp phép thương hiệu, xuất khẩu
+    modules:
+    - m03
+    formulas:
+    - m03_relief_from_royalty
+    - m03_premium_cdd_minh_hoa
+    procedures:
+    - m03_proc_ip_asset_valuation
+    - m03_proc_international_filing
+    - m03_proc_annual_ip_compliance
+    frameworks:
+    - m03_ip_valuation_approaches
+    - m03_international_tools
+    - m03_ai_ip_governance
+    - m03_ip_lifecycle_roadmap
+    - m03_ip_budget_priority_matrix
+    intake:
+    - tài sản cần định giá
+    - thị trường mục tiêu
+    - ngân sách
+    steps:
+    - Chọn phương pháp định giá (m03_ip_valuation_approaches)
+    - Tính relief-from-royalty (m03_relief_from_royalty)
+    - Chọn công cụ quốc tế (m03_international_tools)
+    - Xếp ưu tiên ngân sách (m03_ip_budget_priority_matrix)
+    outputs: Sổ tài sản trí tuệ và kế hoạch ngân sách (rpt_ip_register)
+    guardrails:
+    - Số định giá minh họa, cần chuyên gia thẩm định
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_employment_contract_setup:
+    name: Phân loại lao động, ký hợp đồng, thử việc
+    when: Tuyển người mới, cộng tác viên hay nhân viên
+    modules:
+    - m04
+    formulas:
+    - m04_conversion_cost
+    procedures:
+    - m04_p_classify_worker
+    - m04_p_sign_contract
+    - m04_p_probation
+    - m04_p_wage_update_2027
+    frameworks:
+    - m04_f_employment_relationship_test
+    - m04_f_four_principles
+    - m04_f_labor_dispatch_vs_outsourcing
+    intake:
+    - công việc, sự phụ thuộc, thời hạn
+    - mức lương
+    - hình thức tuyển
+    steps:
+    - Kiểm tra quan hệ lao động (m04_f_employment_relationship_test)
+    - Phân loại người lao động (m04_p_classify_worker)
+    - Ký hợp đồng và thử việc (m04_p_sign_contract, m04_p_probation)
+    - Cập nhật lương theo mức mới (m04_p_wage_update_2027)
+    outputs: Bộ hồ sơ hợp đồng lao động (rpt_labor_self_audit)
+    guardrails:
+    - Lương tối thiểu vùng và mốc áp dụng cần đối chiếu
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_employment_compliance_audit:
+    name: Tự đánh giá tuân thủ lao động
+    when: Chuẩn bị thanh tra hoặc rà soát định kỳ
+    modules:
+    - m04
+    formulas:
+    - m04_expected_exposure
+    - m04_risk_score
+    - m04_avg_risk_score
+    - m04_ot_underpay
+    - m04_insurance_backpay
+    - m04_bhxh_evasion_fine
+    - m04_late_interest
+    procedures:
+    - m04_p_self_audit_60_days
+    - m04_p_monthly_calendar
+    - m04_p_inspection
+    - m04_p_insurance_remediation
+    - m04_p_osh
+    frameworks:
+    - m04_f_risk_matrix_15
+    - m04_f_compliance_by_size
+    - m04_f_30_60_90
+    - m04_f_compliance_kpi
+    - m04_f_total_cost_of_violation
+    intake:
+    - số lao động, hợp đồng, đóng BHXH
+    - bảng chấm công/lương
+    - các vi phạm đã biết
+    steps:
+    - Chấm điểm rủi ro (m04_f_risk_matrix_15, m04_risk_score)
+    - Tính phơi nhiễm (m04_expected_exposure, m04_f_total_cost_of_violation)
+    - Truy đóng và khắc phục (m04_p_insurance_remediation, m04_insurance_backpay)
+    - Kế hoạch 30-60-90 (m04_f_30_60_90)
+    outputs: Báo cáo tự đánh giá lao động (rpt_labor_self_audit)
+    guardrails:
+    - 'Mức phạt làm thêm giờ, BHXH có nguồn mâu thuẫn: nêu cả hai'
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_overtime_control:
+    name: Kiểm soát làm thêm giờ và tính lương
+    when: Có tăng ca, mùa cao điểm
+    modules:
+    - m04
+    formulas:
+    - m04_ot_pay
+    - m04_ot_underpay
+    - m04_ot_annual_excess
+    procedures:
+    - m04_p_overtime_control
+    frameworks:
+    - m04_f_total_cost_of_violation
+    intake:
+    - giờ làm thêm theo tháng/năm
+    - hệ số lương
+    - thỏa thuận với người lao động
+    steps:
+    - Tính lương làm thêm (m04_ot_pay)
+    - Kiểm tra trần giờ tháng/năm (m04_ot_annual_excess)
+    - Tính phần trả thiếu (m04_ot_underpay)
+    - Thiết lập kiểm soát (m04_p_overtime_control)
+    outputs: Bảng làm thêm giờ (rpt_labor_self_audit)
+    guardrails:
+    - Trần giờ làm thêm là tham số cần đối chiếu
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_dismissal_process_check:
+    name: Rà soát quy trình kỷ luật và chấm dứt hợp đồng
+    when: Dự định kỷ luật, sa thải hoặc cho thôi việc
+    modules:
+    - m04
+    formulas:
+    - m04_unlawful_termination
+    - m04_severance
+    procedures:
+    - m04_p_discipline
+    - m04_p_terminate
+    - m04_p_post_termination
+    frameworks:
+    - m04_f_termination_map
+    intake:
+    - lý do, bằng chứng
+    - thâm niên, lương
+    - trình tự đã làm
+    steps:
+    - Chọn căn cứ chấm dứt (m04_f_termination_map)
+    - Đi đúng trình tự kỷ luật (m04_p_discipline)
+    - Tính trợ cấp và rủi ro sa thải trái luật (m04_severance, m04_unlawful_termination)
+    - Xử lý sau chấm dứt (m04_p_post_termination)
+    outputs: Phiếu kiểm tra sa thải (rpt_dismissal_checklist)
+    guardrails:
+    - 'Sa thải sai luật có chi phí lớn: luôn khuyến nghị luật sư trước khi ra quyết định'
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_payroll_cost_and_pit:
+    name: Chi phí nhân sự, BHXH và thuế TNCN
+    when: Lập quỹ lương, tính chi phí thuê người
+    modules:
+    - m04
+    - m06
+    formulas:
+    - m04_employer_insurance
+    - m04_employee_insurance
+    - m04_pit_taxable
+    - m04_pit_two_brackets
+    - m06_pit_taxable_income
+    - m06_pit_progressive
+    procedures: []
+    frameworks:
+    - m04_f_total_cost_of_violation
+    intake:
+    - lương, phụ cấp
+    - người phụ thuộc
+    - vùng lương
+    steps:
+    - Tính BHXH bên chủ và bên người lao động (m04_employer_insurance, m04_employee_insurance)
+    - Tính thu nhập tính thuế (m06_pit_taxable_income)
+    - Áp biểu thuế (m06_pit_progressive)
+    outputs: Bảng chi phí nhân sự (rpt_labor_self_audit)
+    guardrails:
+    - Biểu thuế và giảm trừ mới 2026 cần đối chiếu; mốc áp dụng có nguồn mâu thuẫn
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_competition_risk_screen:
+    name: Sàng lọc rủi ro luật cạnh tranh
+    when: Họp hiệp hội, trao đổi giá với đối thủ, khuyến mãi, thế mạnh thị trường
+    modules:
+    - m05
+    formulas:
+    - m05_hhi
+    - m05_cartel_profit_gain
+    - m05_violation_payoff
+    - m05_max_fine
+    - m05_individual_fine
+    procedures:
+    - m05_proc_classify_agreement
+    - m05_proc_attend_association_meeting
+    - m05_proc_substantiate_claim
+    frameworks:
+    - m05_four_conduct_map
+    - m05_art12_matrix
+    - m05_dominance_test
+    - m05_unfair_competition_screen
+    - m05_irac_competition
+    intake:
+    - hành vi cụ thể
+    - thị phần các bên
+    - bối cảnh trao đổi
+    steps:
+    - Phân loại hành vi (m05_four_conduct_map, m05_proc_classify_agreement)
+    - Đối chiếu thỏa thuận cấm (m05_art12_matrix)
+    - Kiểm tra vị trí thống lĩnh (m05_dominance_test, m05_hhi)
+    - Ước tính mức phạt tối đa (m05_max_fine)
+    outputs: Báo cáo sàng lọc cạnh tranh (rpt_competition_screen)
+    guardrails:
+    - Không hướng dẫn thông đồng giá; chỉ nhận diện và né rủi ro
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_merger_notification_check:
+    name: Kiểm tra nghĩa vụ thông báo tập trung kinh tế
+    when: Sáp nhập, mua lại, liên doanh
+    modules:
+    - m05
+    formulas:
+    - m05_hhi
+    - m05_delta_hhi
+    - m05_notification_share_test
+    - m05_share_ratio_cap
+    procedures:
+    - m05_proc_merger_notification
+    frameworks:
+    - m05_merger_screening
+    intake:
+    - thị phần, doanh thu các bên
+    - hình thức giao dịch
+    - ngưỡng thông báo
+    steps:
+    - Tính HHI trước/sau (m05_hhi, m05_delta_hhi)
+    - Kiểm tra ngưỡng thông báo (m05_notification_share_test)
+    - Thực hiện thủ tục (m05_proc_merger_notification)
+    outputs: Phiếu kiểm tra tập trung kinh tế (rpt_competition_screen)
+    guardrails:
+    - Ngưỡng thông báo là tham số cần đối chiếu; sai sót có thể bị phạt hoặc mất hiệu lực giao dịch
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_competition_investigation_response:
+    name: Ứng phó điều tra cạnh tranh và chương trình tuân thủ
+    when: Có thông báo điều tra hoặc muốn xây chương trình tuân thủ
+    modules:
+    - m05
+    formulas:
+    - m05_leniency_payable
+    procedures:
+    - m05_proc_investigation_flow
+    - m05_proc_leniency
+    - m05_proc_respond_to_authority
+    - m05_proc_evidence_at_risk
+    - m05_proc_compliance_90d
+    frameworks:
+    - m05_compliance_program
+    intake:
+    - văn bản của cơ quan
+    - tài liệu liên quan
+    - vai trò của người liên quan
+    steps:
+    - Bảo toàn chứng cứ (m05_proc_evidence_at_risk)
+    - Làm việc với cơ quan (m05_proc_respond_to_authority)
+    - Cân nhắc khoan hồng (m05_proc_leniency, m05_leniency_payable)
+    - Xây chương trình tuân thủ (m05_proc_compliance_90d)
+    outputs: Hồ sơ ứng phó điều tra (rpt_competition_screen)
+    guardrails:
+    - Không tiêu hủy hoặc che giấu tài liệu; luật sư tham gia từ đầu
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_tax_calendar_and_invoice:
+    name: Lịch thuế và kiểm soát hóa đơn
+    when: Vận hành thuế hàng tháng/quý/năm
+    modules:
+    - m06
+    formulas:
+    - m06_vat_payable
+    - m06_vat_cutoff_impact
+    - m06_late_interest
+    procedures:
+    - m06_proc_monthly_tax_close
+    - m06_proc_filing_deadlines
+    - m06_proc_incoming_invoice_control
+    - m06_proc_regulation_update_check
+    frameworks:
+    - m06_tax_lifecycle
+    - m06_direct_indirect_map
+    intake:
+    - loại thuế phải nộp
+    - phương pháp tính VAT
+    - hóa đơn đầu vào/đầu ra
+    steps:
+    - Lập lịch nộp (m06_proc_filing_deadlines)
+    - Chốt thuế tháng (m06_proc_monthly_tax_close)
+    - Kiểm soát hóa đơn đầu vào (m06_proc_incoming_invoice_control)
+    - Tính VAT và tác động mốc cắt (m06_vat_payable, m06_vat_cutoff_impact)
+    outputs: Lịch thuế và checklist hóa đơn (rpt_tax_calendar)
+    guardrails:
+    - Mức giảm VAT và thời hạn nộp là tham số cần đối chiếu
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_cit_deductible_expense_review:
+    name: Rà soát chi phí được trừ thuế TNDN
+    when: Chốt quyết toán thuế TNDN
+    modules:
+    - m06
+    formulas:
+    - m06_cit_taxable_income
+    - m06_cit_rate_select
+    - m06_welfare_cap_excess
+    - m06_car_depreciation_excess
+    - m06_interest_cap_ebitda
+    procedures:
+    - m06_proc_related_party_review
+    - m06_proc_contract_tax_clause
+    frameworks:
+    - m06_deductible_expense_test
+    - m06_accounting_to_tax_bridge
+    intake:
+    - lợi nhuận kế toán
+    - các khoản chi nghi ngờ
+    - giao dịch liên kết
+    steps:
+    - Cầu nối kế toán sang thuế (m06_accounting_to_tax_bridge)
+    - Kiểm tra chi phí được trừ (m06_deductible_expense_test)
+    - Tính phần vượt trần (m06_welfare_cap_excess, m06_car_depreciation_excess, m06_interest_cap_ebitda)
+    - Tính thu nhập chịu thuế và thuế suất (m06_cit_taxable_income, m06_cit_rate_select)
+    outputs: Bảng điều chỉnh thuế TNDN (rpt_tax_calendar)
+    guardrails:
+    - Thuế suất TNDN và ngưỡng doanh thu có nguồn mâu thuẫn
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_tax_audit_and_error_correction:
+    name: Thanh tra thuế, sửa sai tờ khai, tối ưu hợp pháp
+    when: Có quyết định kiểm tra hoặc phát hiện sai tờ khai
+    modules:
+    - m06
+    formulas:
+    - m06_violation_cost
+    - m06_expected_violation_cost
+    - m06_tax_planning_net_benefit
+    - m06_late_interest
+    procedures:
+    - m06_proc_tax_audit_response
+    - m06_proc_correct_filing_error
+    frameworks:
+    - m06_planning_vs_evasion
+    - m06_irac_tax
+    intake:
+    - loại sai sót, kỳ thuế
+    - số thuế thiếu
+    - văn bản của cơ quan thuế
+    steps:
+    - Phân biệt tối ưu hợp pháp và trốn thuế (m06_planning_vs_evasion)
+    - Tính chi phí vi phạm (m06_violation_cost, m06_late_interest)
+    - Tự khai bổ sung (m06_proc_correct_filing_error)
+    - Ứng phó thanh tra (m06_proc_tax_audit_response)
+    outputs: Hồ sơ khắc phục thuế (rpt_tax_calendar)
+    guardrails:
+    - Không hướng dẫn trốn thuế hoặc che giấu
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_pdpl_gap_assessment:
+    name: Đánh giá khoảng cách tuân thủ bảo vệ dữ liệu cá nhân
+    when: Doanh nghiệp thu thập khách hàng, nhân viên, camera, marketing
+    modules:
+    - m07
+    formulas:
+    - m07_fine_exposure
+    - m07_revenue_pct_fine
+    - m07_expected_loss
+    - m07_churn_revenue_loss
+    procedures:
+    - m07_proc_consent_marketing
+    - m07_proc_hr_data
+    - m07_proc_camera
+    - m07_proc_legacy_transition
+    - m07_proc_vendor_dpa
+    - m07_proc_annual_calendar
+    frameworks:
+    - m07_four_principles_check
+    - m07_data_classification
+    - m07_roles_controller_processor
+    - m07_consent_validity_test
+    - m07_sme_grace_decision_tree
+    - m07_sme_risk_matrix
+    - m07_compliance_roadmap
+    intake:
+    - loại dữ liệu và số lượng
+    - mục đích xử lý
+    - nhà cung cấp xử lý
+    - kênh thu thập
+    steps:
+    - Phân loại dữ liệu và vai trò (m07_data_classification, m07_roles_controller_processor)
+    - Kiểm tra bốn nguyên tắc và sự đồng ý (m07_four_principles_check, m07_consent_validity_test)
+    - Xác định ưu đãi SME (m07_sme_grace_decision_tree)
+    - Tính phơi nhiễm phạt (m07_fine_exposure)
+    - Lộ trình (m07_compliance_roadmap)
+    outputs: Báo cáo khoảng cách PDPL và phiếu đánh giá tác động rút gọn (rpt_pdpl_gap, rpt_dpia_lite)
+    guardrails:
+    - Nghị định xử phạt dữ liệu có hai số hiệu mâu thuẫn; trần phạt chưa kiểm chứng
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_data_breach_response:
+    name: Ứng phó sự cố rò rỉ dữ liệu cá nhân
+    when: Phát hiện dữ liệu bị lộ hoặc mất
+    modules:
+    - m07
+    formulas:
+    - m07_breach_overdue_hours
+    procedures:
+    - m07_proc_breach_response
+    frameworks:
+    - m07_irac_data_privacy
+    intake:
+    - thời điểm phát hiện
+    - loại và số lượng dữ liệu
+    - biện pháp đã thực hiện
+    steps:
+    - Khoanh vùng và ngăn chặn (m07_proc_breach_response)
+    - Tính thời hạn thông báo (m07_breach_overdue_hours)
+    - Thông báo cơ quan và chủ thể
+    - Ghi hồ sơ và cải thiện
+    outputs: Nhật ký ứng phó sự cố (rpt_dpia_lite)
+    guardrails:
+    - Thời hạn thông báo là tham số cần đối chiếu; không che giấu sự cố
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_dsar_and_cross_border:
+    name: Yêu cầu của chủ thể dữ liệu, chuyển dữ liệu ra nước ngoài, AI
+    when: Khách hàng yêu cầu xóa/truy cập dữ liệu hoặc dùng cloud/AI nước ngoài
+    modules:
+    - m07
+    formulas:
+    - m07_dsar_max_days
+    - m07_data_sale_fine
+    procedures:
+    - m07_proc_dsar
+    - m07_proc_cross_border
+    - m07_proc_ai_data
+    frameworks:
+    - m07_law_map
+    - m07_intl_comparison
+    intake:
+    - yêu cầu của chủ thể
+    - nơi lưu trữ dữ liệu
+    - công cụ AI sử dụng
+    steps:
+    - Xử lý yêu cầu trong hạn (m07_proc_dsar, m07_dsar_max_days)
+    - Đánh giá chuyển dữ liệu (m07_proc_cross_border)
+    - Quản trị dữ liệu cho AI (m07_proc_ai_data)
+    - Đối chiếu GDPR/luật khác (m07_intl_comparison)
+    outputs: Phiếu đánh giá tác động rút gọn (rpt_dpia_lite)
+    guardrails:
+    - Hạn xử lý yêu cầu và quy định chuyển dữ liệu cần đối chiếu
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_ethics_decision:
+    name: Ra quyết định có yếu tố đạo đức
+    when: 'Tình huống khó: lợi nhuận đối đầu với đạo đức, báo cáo, quảng cáo, nhà cung cấp'
+    modules:
+    - m08
+    formulas:
+    - m08_stakeholder_score
+    - m08_expected_loss
+    procedures:
+    - m08_decision_5min
+    - m08_potter_box_procedure
+    frameworks:
+    - m08_six_filters_rule
+    - m08_quick_tests
+    - m08_potter_box
+    - m08_stakeholder_matrix_decision
+    - m08_legal_ethics_zones
+    - m08_rest_four_component
+    intake:
+    - tình huống và bên liên quan
+    - luật có cấm không
+    - lựa chọn khả dĩ
+    steps:
+    - Xác định vùng pháp lý/đạo đức (m08_legal_ethics_zones)
+    - Chạy kiểm tra nhanh (m08_quick_tests, m08_decision_5min)
+    - Phân tích Potter Box (m08_potter_box_procedure)
+    - Chấm điểm bên liên quan (m08_stakeholder_score)
+    outputs: Phiếu quyết định đạo đức (rpt_ethics_handbook)
+    guardrails:
+    - Khi có yếu tố vi phạm pháp luật chuyển sang playbook pháp lý tương ứng
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_bribery_gift_policy:
+    name: Chính sách quà tặng, xung đột lợi ích, chống hối lộ
+    when: Nhận/tặng quà, hoa hồng, quan hệ với cơ quan nhà nước
+    modules:
+    - m08
+    formulas: []
+    procedures:
+    - m08_gift_decision
+    - m08_conflict_of_interest_procedure
+    frameworks:
+    - m08_gift_vs_bribe
+    - m08_conflict_of_interest_management
+    intake:
+    - giá trị và thời điểm quà
+    - quan hệ bên nhận
+    - có đang xin quyết định/đấu thầu
+    steps:
+    - Phân biệt quà và hối lộ (m08_gift_vs_bribe, m08_gift_decision)
+    - Khai báo và xử lý xung đột (m08_conflict_of_interest_procedure)
+    - Ban hành chính sách
+    outputs: Chính sách quà tặng và sổ đăng ký (rpt_ethics_handbook)
+    guardrails:
+    - Không hướng dẫn hối lộ hay che giấu; hối lộ là tội hình sự
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_ethics_program_build:
+    name: Xây chương trình đạo đức, kênh tố giác, quy tắc ứng xử
+    when: Doanh nghiệp muốn thiết lập hoặc kiểm tra văn hóa tuân thủ
+    modules:
+    - m08
+    formulas:
+    - m08_program_net_value
+    - m08_program_roi
+    - m08_payback_months
+    - m08_penalty_ratio
+    - m08_excess_spend
+    procedures:
+    - m08_90day_program
+    - m08_code_of_conduct_drafting
+    - m08_whistleblower_channel_flow
+    - m08_report_handling_sop
+    - m08_response_to_internal_fraud
+    - m08_crisis_plan
+    - m08_ad_precheck
+    - m08_supplier_assessment
+    frameworks:
+    - m08_ethics_program_seven_elements
+    - m08_culture_metrics
+    intake:
+    - quy mô, ngành
+    - sự cố đã xảy ra
+    - ngân sách
+    steps:
+    - Lập chương trình 90 ngày (m08_90day_program)
+    - Soạn quy tắc ứng xử (m08_code_of_conduct_drafting)
+    - Mở kênh tố giác (m08_whistleblower_channel_flow, m08_report_handling_sop)
+    - Tính hiệu quả (m08_program_roi, m08_payback_months)
+    outputs: Sổ tay đạo đức (rpt_ethics_handbook)
+    guardrails:
+    - Bảo vệ người tố giác, không trả đũa
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_csr_esg_plan:
+    name: Lập kế hoạch CSR/ESG và báo cáo phát triển bền vững
+    when: Khách hàng, ngân hàng hoặc đối tác đòi ESG
+    modules:
+    - m09
+    formulas:
+    - m09_ghg_emission
+    - m09_emission_intensity
+    - m09_sroi
+    - m09_benefit_cost_ratio
+    - m09_payback
+    - m09_scope2_cut
+    - m09_scope2_share
+    - m09_compliance_cost_share
+    procedures:
+    - m09_roadmap_3_phases
+    - m09_esg_minimum_compliance
+    - m09_csr_policy_onepage
+    - m09_sustainability_report
+    - m09_ghg_inventory
+    frameworks:
+    - m09_carroll_pyramid
+    - m09_double_materiality_matrix
+    - m09_standards_selection
+    - m09_stakeholder_salience
+    intake:
+    - ngành, khách hàng yêu cầu gì
+    - dữ liệu điện/nhiên liệu
+    - ngân sách
+    steps:
+    - Xác định mức tuân thủ tối thiểu (m09_esg_minimum_compliance)
+    - Lập ma trận trọng yếu kép (m09_double_materiality_matrix)
+    - Kiểm kê phát thải (m09_ghg_inventory, m09_ghg_emission)
+    - Lộ trình 3 giai đoạn (m09_roadmap_3_phases)
+    outputs: Kế hoạch ESG (rpt_esg_plan)
+    guardrails:
+    - Hệ số phát thải và tiêu chuẩn báo cáo cần đối chiếu nguồn
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_greenwashing_check:
+    name: Kiểm tra tuyên bố xanh
+    when: Chuẩn bị quảng cáo hoặc báo cáo có tuyên bố môi trường
+    modules:
+    - m09
+    - m08
+    formulas: []
+    procedures:
+    - m09_green_claim_check
+    frameworks:
+    - m09_greenwashing_seven_sins
+    - m09_five_question_test
+    - m09_irac_greenwashing
+    intake:
+    - nội dung tuyên bố
+    - bằng chứng
+    - phạm vi sản phẩm
+    steps:
+    - Qua bài kiểm tra năm câu hỏi (m09_five_question_test)
+    - Đối chiếu bảy tội greenwashing (m09_greenwashing_seven_sins)
+    - Kết luận IRAC (m09_irac_greenwashing)
+    outputs: Phiếu kiểm tra tuyên bố xanh (rpt_esg_plan)
+    guardrails:
+    - Không dùng tuyên bố không có bằng chứng; sửa trước khi đăng
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_eudr_cbam_supplier_esg:
+    name: Ứng phó EUDR/CBAM và đánh giá ESG nhà cung cấp
+    when: Xuất khẩu vào EU hoặc khách hàng lớn đòi truy xuất
+    modules:
+    - m09
+    formulas:
+    - m09_year2_net_eudr
+    - m09_profit_at_risk
+    - m09_supplier_score
+    - m09_double_materiality_flag
+    procedures:
+    - m09_eudr_response
+    - m09_supplier_assessment_proc
+    - m09_annual_report_listed
+    frameworks:
+    - m09_supplier_esg_assessment
+    intake:
+    - sản phẩm và thị trường EU
+    - dữ liệu truy xuất vùng trồng
+    - nhà cung cấp
+    steps:
+    - Xác định phạm vi bị ảnh hưởng (m09_eudr_response)
+    - Tính lợi nhuận rủi ro (m09_profit_at_risk, m09_year2_net_eudr)
+    - Chấm điểm nhà cung cấp (m09_supplier_score, m09_supplier_assessment_proc)
+    outputs: Báo cáo ứng phó EUDR/CBAM (rpt_esg_plan)
+    guardrails:
+    - 'Lộ trình EUDR/CBAM thay đổi: kiểm tra trạng thái trước khi kết luận'
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_board_and_internal_control_setup:
+    name: Thiết lập HĐQT, kiểm soát nội bộ và quản trị rủi ro
+    when: Công ty tăng trưởng, gọi vốn hoặc chuẩn bị niêm yết
+    modules:
+    - m10
+    - m02
+    formulas:
+    - m10_cgscore
+    - m10_independence_ratio
+    - m10_risk_score
+    procedures:
+    - m10_governance_diagnosis
+    - m10_cgscore_assessment
+    - m10_risk_assessment
+    - m10_board_evaluation
+    - m10_annual_compliance_calendar
+    frameworks:
+    - m10_four_pillars
+    - m10_organ_roles
+    - m10_board_committees
+    - m10_board_skills_matrix
+    - m10_coso_ic
+    - m10_three_lines
+    - m10_erm_iso31000
+    - m10_governance_stages
+    intake:
+    - giai đoạn công ty
+    - cơ cấu sở hữu
+    - hội đồng hiện có
+    steps:
+    - Chẩn đoán quản trị (m10_governance_diagnosis)
+    - Chấm điểm CG (m10_cgscore_assessment, m10_cgscore)
+    - Thiết kế HĐQT và ủy ban (m10_board_committees, m10_board_skills_matrix)
+    - Kiểm soát nội bộ ba tuyến (m10_three_lines, m10_coso_ic)
+    outputs: Báo cáo chẩn đoán quản trị (rpt_governance_diagnosis)
+    guardrails:
+    - 'Tỷ lệ thành viên độc lập tối thiểu chưa kiểm chứng: đối chiếu'
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_related_party_control:
+    name: Kiểm soát giao dịch với bên liên quan
+    when: Giao dịch với cổ đông lớn, người quản lý, công ty liên kết
+    modules:
+    - m10
+    - m02
+    - m06
+    formulas:
+    - m10_rpt_loss
+    - m10_rpt_pct_profit
+    - m10_rpt_shareholder_share
+    - m10_rpt_value_impact
+    - m10_rpt_approval_threshold
+    procedures:
+    - m10_rpt_control
+    - m10_rpt_policy_rollout
+    - m02_related_party_approval
+    - m06_proc_related_party_review
+    frameworks:
+    - m10_rpt_control_flow
+    - m02_related_party_matrix
+    - m10_minority_protection
+    intake:
+    - danh sách bên liên quan
+    - giá trị giao dịch
+    - giá thị trường tham chiếu
+    steps:
+    - Xác định bên liên quan (m02_related_party_matrix)
+    - Tính tác động (m10_rpt_loss, m10_rpt_value_impact)
+    - Kiểm tra ngưỡng phê duyệt (m10_rpt_approval_threshold)
+    - Thực hiện luồng kiểm soát (m10_rpt_control_flow)
+    outputs: Báo cáo giao dịch bên liên quan (rpt_governance_diagnosis)
+    guardrails:
+    - 'Ngưỡng 35% chưa kiểm chứng: đối chiếu luật hiện hành'
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_startup_vesting_antidilution:
+    name: Vesting, chống pha loãng, chuyển đổi cổ phần
+    when: Gọi vốn, ESOP, vòng đầu tư
+    modules:
+    - m10
+    - m02
+    formulas:
+    - m10_vesting
+    - m10_anti_dilution_wa
+    - m10_conversion_shares
+    - m10_investor_ownership_after
+    - m02_dilution
+    procedures:
+    - m10_startup_vesting_antidilution
+    frameworks:
+    - m10_startup_governance
+    - m02_shareholder_agreement_terms
+    intake:
+    - cap table
+    - điều khoản term sheet
+    - lịch vesting
+    steps:
+    - Tính vesting (m10_vesting)
+    - Tính chống pha loãng (m10_anti_dilution_wa)
+    - Tính tỷ lệ sau đầu tư (m10_investor_ownership_after)
+    outputs: Bảng cap table và điều khoản (rpt_cap_table_voting)
+    guardrails:
+    - Điều khoản đầu tư cần luật sư soạn/rà soát
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_exec_pay_and_agency_cost:
+    name: Lương thưởng điều hành và chi phí đại diện
+    when: Thiết kế thù lao, đo chi phí đại diện
+    modules:
+    - m10
+    formulas:
+    - m10_agency_cost
+    - m10_net_monitoring_benefit
+    - m10_monitoring_breakeven_reduction
+    - m10_ceo_pay_ratio
+    - m10_pay_for_performance
+    procedures: []
+    frameworks:
+    - m10_agency_theory
+    - m10_agency_vs_stewardship
+    - m10_pay_structure
+    - m10_family_governance
+    intake:
+    - cơ cấu thù lao
+    - hiệu quả kinh doanh
+    - quan hệ sở hữu - quản lý
+    steps:
+    - Đo chi phí đại diện (m10_agency_cost)
+    - Chọn mức giám sát (m10_net_monitoring_benefit)
+    - Gắn thưởng với hiệu quả (m10_pay_for_performance)
+    outputs: Báo cáo chẩn đoán quản trị (rpt_governance_diagnosis)
+    guardrails:
+    - Công bố thù lao là nghĩa vụ riêng với công ty đại chúng
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế
+  pb_legal_status_verification:
+    name: Xác minh trạng thái văn bản pháp luật
+    when: Mọi lúc trích dẫn luật, mức phạt, thuế suất, thời hạn
+    modules:
+    - m04
+    - m06
+    - m10
+    - m02
+    - m01
+    formulas: []
+    procedures:
+    - m04_p_legal_lookup
+    - m06_proc_regulation_update_check
+    - m10_legal_verification
+    frameworks:
+    - m04_f_source_verification
+    - m04_f_legal_change_calendar
+    - m02_legal_currency_check
+    - m01_law_sources_map
+    intake:
+    - văn bản cần kiểm
+    - ngày tra
+    - nguồn sử dụng
+    steps:
+    - Tra văn bản gốc (m04_p_legal_lookup)
+    - Kiểm tra hiệu lực và văn bản thay thế (m02_legal_currency_check)
+    - Ghi nguồn và độ tin cậy (m04_f_source_verification)
+    - Cập nhật lịch thay đổi pháp luật (m04_f_legal_change_calendar)
+    outputs: Nhật ký trạng thái pháp lý (rpt_legal_status_log)
+    guardrails:
+    - Mâu thuẫn giữa nguồn thì nêu cả hai, không chọn một
+    - 'Trước khi kết luận: tra văn bản gốc (vbpl.vn, thuvienphapluat, chinhphu.vn), ghi TRẠNG THÁI (hiện hành / sắp có hiệu lực (ngày) / đã bị
+      thay thế / chưa kiểm chứng) và ngày tra'
+    - Kết luận chỉ là rà soát tuân thủ tham khảo; với quyết định có hậu quả (kiện, sa thải, phạt, thuế truy thu, thông báo cơ quan) khuyến nghị
+      gặp luật sư hoặc chuyên gia thuế

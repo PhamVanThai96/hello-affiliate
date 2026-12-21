@@ -1,0 +1,1344 @@
+# 06-formulas-index.yaml — SINH TỰ ĐỘNG bởi tools/build_and_validate.py từ modules/*.yaml. Không sửa tay.
+total: 109
+formulas:
+- id: m01_vi_pham_value
+  module: m01
+  name_vi: Giá trị phần nghĩa vụ bị vi phạm
+  name_en: Value of Breached Obligation Portion
+  expression_latex: V_{vp} = V_{hd} \times s
+  expression_python: V_hd * s
+  excel: =V_hd*s
+  variables:
+  - V_hd
+  - s
+  when_to_use: 'Bước đầu tiên trước khi tính phạt vi phạm: xác định cơ sở tính phạt khi chỉ vi phạm một phần hợp đồng (giao
+    chậm một đợt).'
+- id: m01_phat_vi_pham
+  module: m01
+  name_vi: Phạt vi phạm (có trần theo Luật Thương mại trước 2028)
+  name_en: Contractual Penalty with Statutory Cap
+  expression_latex: P = \min(r,\ c) \times V_{vp}
+  expression_python: min(r, cap) * V_vp
+  excel: =MIN(r,cap)*V_vp
+  variables:
+  - r
+  - cap
+  - V_vp
+  when_to_use: Tính tiền phạt có thể đòi khi hợp đồng có điều khoản phạt và bên kia vi phạm (giao chậm, giao thiếu).
+- id: m01_late_interest
+  module: m01
+  name_vi: Lãi chậm trả mặc định
+  name_en: Default Late-Payment Interest
+  expression_latex: L = S \times \dfrac{i}{365} \times n
+  expression_python: S * i / 365 * n
+  excel: =S*i/365*n
+  variables:
+  - S
+  - i
+  - n
+  when_to_use: Hợp đồng không thỏa thuận lãi chậm trả và cần tính lãi trên khoản nợ quá hạn.
+- id: m01_deposit_forfeit
+  module: m01
+  name_vi: Hậu quả tài chính khi bên nhận cọc từ chối giao kết/thực hiện
+  name_en: Deposit Refund with Equivalent Penalty
+  expression_latex: T = D + D = 2D
+  expression_python: D + D
+  excel: =2*D
+  variables:
+  - D
+  when_to_use: Xác định bên nhận cọc phải trả bao nhiêu khi từ chối giao kết hoặc thực hiện hợp đồng và không có thỏa thuận
+    khác (Điều 328 BLDS).
+- id: m01_claim_total_pre2028
+  module: m01
+  name_vi: Tổng số tiền có thể đòi - kịch bản trước 01/01/2028 (Luật Thương mại)
+  name_en: Total Claim under Commercial Law (pre-2028)
+  expression_latex: C_{LTM} = \min(r,\ 0{,}08) \times V_{vp} + T
+  expression_python: min(r, 0.08) * V_vp + T
+  excel: =MIN(r,0.08)*V_vp+T
+  variables:
+  - r
+  - V_vp
+  - T
+  when_to_use: 'Hợp đồng thương mại giao kết trước 01/01/2028, có thỏa thuận phạt: được đòi cả phạt và bồi thường (Điều 307
+    LTM).'
+- id: m01_claim_total_post2028
+  module: m01
+  name_vi: Tổng số tiền có thể đòi - kịch bản từ 01/01/2028 (BLDS Điều 418)
+  name_en: Total Claim under Civil Code (from 2028)
+  expression_latex: C_{BLDS} = r \times V_{vp} + a \cdot T,\quad a \in \{0,1\}
+  expression_python: r * V_vp + (T if a else 0)
+  excel: =r*V_vp+IF(a=1,T,0)
+  variables:
+  - r
+  - V_vp
+  - T
+  - a
+  when_to_use: Hợp đồng giao kết từ 01/01/2028 chịu BLDS Điều 418 (sau khi Chương VII Luật Thương mại bị bãi bỏ).
+- id: m02_ownership_ratio
+  module: m02
+  name_vi: Tỷ lệ sở hữu theo vốn góp
+  name_en: Ownership Ratio by Capital Contribution
+  expression_latex: r_i = \frac{c_i}{C} \times 100\%
+  expression_python: contrib / total_capital * 100
+  excel: =C2/SUM($C$2:$C$4)
+  variables:
+  - contrib
+  - total_capital
+  when_to_use: Khi lập bảng cơ cấu sở hữu, kiểm tra quyền biểu quyết, chia cổ tức/lợi nhuận theo tỷ lệ vốn góp, và mỗi lần
+    tăng/giảm vốn.
+- id: m02_coalition_vote
+  module: m02
+  name_vi: Tỷ lệ biểu quyết của liên minh
+  name_en: Coalition Voting Share
+  expression_latex: R_S = \frac{\sum_{i \in S} c_i}{C} \times 100\%, \quad \text{thông qua nếu } R_S \ge \theta
+  expression_python: sum_contrib / total_capital * 100
+  excel: =SUM(C2:C3)/SUM($C$2:$C$4)
+  variables:
+  - sum_contrib
+  - total_capital
+  when_to_use: 'Trước khi chốt tỷ lệ góp vốn, trước mỗi lần tăng vốn hoặc nhận thành viên mới: lập bảng mọi liên minh và so
+    với ngưỡng thông qua (thông thường theta khoảng 65%, đặc biệt khoảng 75% cho TNHH 2+ TV; đối chiếu Điều 58 và điều lệ).'
+- id: m02_blocking_threshold
+  module: m02
+  name_vi: Tỷ lệ chặn quyết định
+  name_en: Blocking Minority Threshold
+  expression_latex: B = 100\% - \theta, \quad \text{chặn được một mình nếu } r_i > B
+  expression_python: 100 - threshold_pct
+  excel: =100-B1
+  variables:
+  - threshold_pct
+  when_to_use: Khi đánh giá ai có quyền phủ quyết thực tế, khi thương lượng tỷ lệ góp vốn, khi thiết kế danh mục vấn đề cần
+    đồng thuận (reserved matters).
+- id: m02_actual_capital
+  module: m02
+  name_vi: Vốn thực góp khi góp thiếu
+  name_en: Actual Paid-in Capital After Shortfall
+  expression_latex: C_{thuc} = C_{cam\ ket} - \sum_i (c_i^{cam\ ket} - c_i^{thuc\ gop})
+  expression_python: charter_capital - shortfall
+  excel: =C5-SUM(D2:D4)
+  variables:
+  - charter_capital
+  - shortfall
+  when_to_use: Khi hết thời hạn góp vốn (90 ngày kể từ ngày cấp Giấy chứng nhận ĐKDN, không tính thời gian vận chuyển, nhập
+    khẩu tài sản hoặc thủ tục chuyển quyền sở hữu) mà có thành viên chưa góp đủ.
+- id: m02_dilution
+  module: m02
+  name_vi: Pha loãng khi tăng vốn do một bên góp
+  name_en: Ownership After Capital Increase (Dilution)
+  expression_latex: r_i^{moi} = \frac{c_i + \Delta c_i}{C + \Delta C} \times 100\%
+  expression_python: (old_contrib + new_contrib) / (total_old + new_money) * 100
+  excel: =(C2+D2)/(SUM($C$2:$C$4)+SUM($D$2:$D$4))
+  variables:
+  - old_contrib
+  - new_contrib
+  - total_old
+  - new_money
+  when_to_use: Mỗi lần tăng vốn điều lệ, nhận thành viên/cổ đông mới, phát hành cổ phần mới; chạy lại bảng liên minh sau đó.
+- id: m02_bond_headroom
+  module: m02
+  name_vi: Dư địa phát hành trái phiếu riêng lẻ (trần nợ/vốn chủ 5 lần)
+  name_en: Private Bond Issuance Headroom (5x Equity Cap)
+  expression_latex: H = k \times E - D
+  expression_python: multiple * equity - existing_debt
+  excel: =B1*B2-B3
+  variables:
+  - multiple
+  - equity
+  - existing_debt
+  when_to_use: 'Công ty cổ phần KHÔNG phải công ty đại chúng dự kiến phát hành trái phiếu riêng lẻ: kiểm tra nhanh điều kiện
+    nợ phải trả (gồm cả trái phiếu dự kiến phát hành) không vượt 5 lần vốn chủ (Điều 128 Luật DN, đã sửa bởi Luật 76/2025;
+    nguồn thứ cấp).'
+- id: m02_cumulative_voting_threshold
+  module: m02
+  name_vi: Số phiếu tối thiểu chắc chắn có ghế khi bầu dồn phiếu
+  name_en: Minimum Votes to Guarantee a Board Seat under Cumulative Voting
+  expression_latex: V_{min} = \frac{N \times s}{s + 1}, \quad r_{min} = \frac{1}{s+1}
+  expression_python: total_shares * seats / (seats + 1)
+  excel: =B1*B2/(B2+1)
+  variables:
+  - total_shares
+  - seats
+  when_to_use: 'Cổ đông thiểu số tính cần gom bao nhiêu phiếu để chắc chắn đưa một người vào HĐQT/Ban kiểm soát theo cơ chế
+    bầu dồn phiếu. Lưu ý: đây là phép bổ sung toán học của người soạn module từ ví dụ của nguồn (20% bầu 5 ghế), nguồn không
+    nêu công thức.'
+- id: m03_phi_nop_don_nhan_hieu
+  module: m03
+  name_vi: Phí nhà nước khi nộp đơn đăng ký nhãn hiệu
+  name_en: State Fees on Trademark Application
+  expression_latex: F_{nop} = 150000 + 120000 + n \times (180000 + 100000 + 550000) + e \times (30000 + 20000 + 120000)
+  expression_python: 150000 + 120000 + so_nhom * (180000 + 100000 + 550000) + sp_vuot * (30000 + 20000 + 120000)
+  excel: =150000+120000+so_nhom*(180000+100000+550000)+sp_vuot*(30000+20000+120000)
+  variables:
+  - so_nhom
+  - sp_vuot
+  when_to_use: 'Lập ngân sách đăng ký nhãn hiệu trong nước: dự toán phí nhà nước phải nộp lúc nộp đơn (chưa gồm phí dịch vụ
+    đại diện và tra cứu của hãng luật).'
+- id: m03_phi_cap_van_bang_nhan_hieu
+  module: m03
+  name_vi: Phí nhà nước khi cấp văn bằng nhãn hiệu
+  name_en: State Fees on Trademark Grant
+  expression_latex: F_{cap} = 120000 + 100000 \times (n - 1) + 120000 + 120000
+  expression_python: 120000 + 100000 * (so_nhom - 1) + 120000 + 120000
+  excel: =120000+100000*(so_nhom-1)+120000+120000
+  variables:
+  - so_nhom
+  when_to_use: 'Dự toán khoản phải nộp khi được thông báo cấp văn bằng: lệ phí cấp 120.000 + 100.000 cho mỗi nhóm từ nhóm
+    thứ 2, phí công bố văn bằng 120.000, phí đăng bạ 120.000.'
+- id: m03_relief_from_royalty
+  module: m03
+  name_vi: Định giá thương hiệu theo tiết kiệm tiền bản quyền (5 năm + giá trị cuối kỳ)
+  name_en: Relief-from-Royalty Brand Valuation
+  expression_latex: V = \sum_{t=1}^{5}\frac{R_1(1+g_R)^{t-1}\, r\,(1-\tau)}{(1+k)^t} + \frac{R_5\, r\,(1-\tau)(1+g)}{(k-g)(1+k)^5}
+  expression_python: doanh_thu1 * roy * (1 - thue) / (1 + k) * (1 - ((1 + tang_dt) / (1 + k)) ** 5) / (1 - (1 + tang_dt) /
+    (1 + k)) + doanh_thu1 * (1 + tang_dt) ** 4 * roy * (1 - thue) * (1 + g) / (k - g) / (1 + k) ** 5
+  excel: null
+  variables:
+  - doanh_thu1
+  - tang_dt
+  - roy
+  - thue
+  - k
+  - g
+  when_to_use: Định giá nhãn hiệu/thương hiệu đang hoạt động để góp vốn, chuyển nhượng, li-xăng, gọi vốn, M&A, tham chiếu
+    bồi thường.
+- id: m03_thiet_hai_du_kien_bao_ho_som
+  module: m03
+  name_vi: Tổng thiệt hại kịch bản mất thương hiệu
+  name_en: Brand-Loss Scenario Damage
+  expression_latex: L = a \cdot I + R \cdot d \cdot \frac{m}{12} \cdot GM + C_{ph}
+  expression_python: ty_le_mat * dau_tu_thuong_hieu + doanh_thu_nam * ty_le_giam * thang_chuyen_doi / 12 * bien_gop + chi_phi_phap_ly
+  excel: null
+  variables:
+  - ty_le_mat
+  - dau_tu_thuong_hieu
+  - doanh_thu_nam
+  - ty_le_giam
+  - thang_chuyen_doi
+  - bien_gop
+  - chi_phi_phap_ly
+  when_to_use: So sánh chi phí bảo hộ sớm với thiệt hại nếu thương hiệu bị chặn và phải đổi tên; biện minh ngân sách đăng
+    ký nhãn hiệu.
+- id: m03_xac_suat_hoa_von_bao_ho
+  module: m03
+  name_vi: Xác suất hòa vốn và thiệt hại kỳ vọng của bảo hộ sớm
+  name_en: Break-even Probability of Early Protection
+  expression_latex: p^{*} = \dfrac{C_{bh}}{L}, \qquad E[L] = p \times L
+  expression_python: chi_phi_bao_ho / tong_thiet_hai
+  excel: null
+  variables:
+  - chi_phi_bao_ho
+  - tong_thiet_hai
+  when_to_use: Trả lời câu 'đăng ký nhãn hiệu có đáng tiền không' bằng ngưỡng xác suất hòa vốn.
+- id: m03_boi_thuong_vat_chat
+  module: m03
+  name_vi: Bồi thường thiệt hại vật chất (căn cứ a, Điều 205.1.a)
+  name_en: Material Damages (Article 205.1.a)
+  expression_latex: D_{vc} = T + P_{bd}
+  expression_python: thiet_hai_vat_chat + loi_nhuan_bi_don
+  excel: null
+  variables:
+  - thiet_hai_vat_chat
+  - loi_nhuan_bi_don
+  when_to_use: 'Tính mức bồi thường vật chất yêu cầu theo căn cứ (a); các căn cứ khác: (b) giá chuyển giao quyền sử dụng giả
+    định (royalty hợp lý), (c) cách tính khác phù hợp pháp luật, (d) nếu không xác định được theo (a)(b)(c) thì Tòa quyết
+    định không quá 1 tỷ đồng.'
+- id: m03_boi_thuong_tinh_than
+  module: m03
+  name_vi: Khung bồi thường thiệt hại tinh thần (Điều 205.2)
+  name_en: Moral Damages Range (Article 205.2)
+  expression_latex: '[D_{min},\ D_{max}] = [10 \times L_{cs},\ 100 \times L_{cs}]'
+  expression_python: (10 * luong_co_so, 100 * luong_co_so)
+  excel: null
+  variables:
+  - luong_co_so
+  when_to_use: Ước lượng khung bồi thường thiệt hại tinh thần khi chủ thể quyền khởi kiện (áp dụng từ 01/4/2026).
+- id: m03_thu_lao_tac_gia_sang_che
+  module: m03
+  name_vi: Thù lao mặc định cho tác giả sáng chế (Điều 135.1)
+  name_en: Default Inventor Remuneration
+  expression_latex: TL = 10\% \times LN_{truoc\ thue} + 15\% \times S_{chuyen\ giao}
+  expression_python: 0.10 * ln_truoc_thue_lien_quan + 0.15 * tien_chuyen_giao
+  excel: null
+  variables:
+  - ln_truoc_thue_lien_quan
+  - tien_chuyen_giao
+  when_to_use: Chỉ khi KHÔNG có thỏa thuận về thù lao; so sánh với mức thỏa thuận trong hợp đồng lao động/phụ lục để quyết
+    định thương lượng.
+- id: m03_nam_het_han_bao_ho
+  module: m03
+  name_vi: Năm hết hạn bảo hộ
+  name_en: Protection Expiry Year
+  expression_latex: N_{het} = N_{moc} + T
+  expression_python: nam_moc + so_nam_bao_ho
+  excel: null
+  variables:
+  - nam_moc
+  - so_nam_bao_ho
+  when_to_use: Lập lịch gia hạn nhãn hiệu/kiểu dáng; xác định khi nào tác phẩm/sáng chế về phạm vi công cộng.
+- id: m03_thoi_gian_xu_ly_don_nhan_hieu
+  module: m03
+  name_vi: Thời gian xử lý đơn nhãn hiệu tối thiểu
+  name_en: Minimum Trademark Processing Time
+  expression_latex: T_{min} = T_{hinh\ thuc} + T_{cong\ bo} + T_{noi\ dung}
+  expression_python: hinh_thuc + cong_bo + noi_dung
+  excel: null
+  variables:
+  - hinh_thuc
+  - cong_bo
+  - noi_dung
+  when_to_use: Dự báo lịch ra mắt thương hiệu, lịch phản đối (3 tháng từ công bố) và thời điểm có văn bằng.
+- id: m03_premium_cdd_minh_hoa
+  module: m03
+  name_vi: Doanh thu tăng thêm nhờ giá cao hơn (premium) từ chỉ dẫn địa lý - minh họa
+  name_en: Illustrative GI Price Premium Revenue
+  expression_latex: DT_{them} = Q \times P \times \delta
+  expression_python: san_luong * gia * premium / 1000000
+  excel: null
+  variables:
+  - san_luong
+  - gia
+  - premium
+  when_to_use: Minh họa cơ chế vì sao thương hiệu vùng/CDĐL giúp định giá cao hơn; KHÔNG phải dữ liệu thật của Phú Quốc.
+- id: m04_expected_exposure
+  module: m04
+  name_vi: Thiệt hại kỳ vọng khi vi phạm tuân thủ
+  name_en: Expected Compliance Exposure
+  expression_latex: E_i = p_i \times \left( F_i + A_i + R_i + O_i \right)
+  expression_python: p * (f + a + r + o)
+  excel: =p*(f+a+r+o)
+  variables:
+  - p
+  - f
+  - a
+  - r
+  - o
+  when_to_use: So sánh phương án 'chờ xem' với 'tự khắc phục chủ động'; xếp thứ tự ngân sách tuân thủ.
+- id: m04_risk_score
+  module: m04
+  name_vi: Điểm ma trận rủi ro
+  name_en: Risk Score (Likelihood x Impact)
+  expression_latex: S_i = L_i \times I_i
+  expression_python: l * i
+  excel: =l*i
+  variables:
+  - l
+  - i
+  when_to_use: Xếp thứ tự ưu tiên 15 rủi ro tuân thủ lao động; theo dõi chỉ số tuân thủ theo thời gian.
+- id: m04_avg_risk_score
+  module: m04
+  name_vi: Điểm rủi ro trung bình tổ chức
+  name_en: Average Risk Score (KPI)
+  expression_latex: \bar{S} = \frac{1}{n}\sum_{i=1}^{n} S_i
+  expression_python: sum(s_list) / len(s_list)
+  excel: =AVERAGE(s_range)
+  variables:
+  - s_list
+  when_to_use: Chỉ số tuân thủ đơn giản theo dõi giảm dần theo quý (KPI mục 4.5 của nguồn).
+- id: m04_ot_pay
+  module: m04
+  name_vi: Tiền làm thêm giờ
+  name_en: Overtime Pay
+  expression_latex: T_{OT} = \frac{L}{h} \times \left( 1{,}5\,g_{thuong} + 2\,g_{nghi\_tuan} + 3\,g_{le} \right)
+  expression_python: (l / h) * (gio_thuong * 1.5 + gio_nghi_tuan * 2 + gio_le * 3)
+  excel: =(l/h)*(gio_thuong*1.5+gio_nghi_tuan*2+gio_le*3)
+  variables:
+  - l
+  - h
+  - gio_thuong
+  - gio_nghi_tuan
+  - gio_le
+  when_to_use: Tính lương OT hằng tháng và kiểm tra trả đủ (công thức đầy đủ và ca đêm xem 05-labor-relations, mục 2.2).
+- id: m04_ot_underpay
+  module: m04
+  name_vi: Truy lĩnh tiền làm thêm giờ trả thiếu
+  name_en: Overtime Underpayment Back-pay
+  expression_latex: T_{thieu} = \frac{L}{h} \times (k_{dung} - k_{da\ tra}) \times g \times m
+  expression_python: (l / h) * (he_so_dung - he_so_da_tra) * gio * so_nguoi
+  excel: =(l/h)*(he_so_dung-he_so_da_tra)*gio*so_nguoi
+  variables:
+  - l
+  - h
+  - he_so_dung
+  - he_so_da_tra
+  - gio
+  - so_nguoi
+  when_to_use: Ước tính khoản truy lĩnh khi tự rà soát (case Minh An, nhóm C).
+- id: m04_ot_annual_excess
+  module: m04
+  name_vi: Giờ làm thêm vượt trần năm
+  name_en: Annual Overtime Excess
+  expression_latex: G_{vuot} = \max\left(0,\; g_{thang} \times 12 - G_{tran}\right)
+  expression_python: max(0, gio_thang * so_thang - tran_nam)
+  excel: =MAX(0,gio_thang*so_thang-tran_nam)
+  variables:
+  - gio_thang
+  - so_thang
+  - tran_nam
+  when_to_use: Cảnh báo trần OT năm (80% trần = 160 giờ) và quyết định có phải báo cơ quan lao động.
+- id: m04_insurance_backpay
+  module: m04
+  name_vi: Truy thu bảo hiểm do đóng thiếu căn cứ lương
+  name_en: Insurance Back-contribution
+  expression_latex: N_{truy} = \sum_{k=1}^{m} \left( L_{thuc,k} - L_{dong,k} \right) \times r \times n_k
+  expression_python: (l_thuc - l_dong) * r * n * so_nguoi
+  excel: =(l_thuc-l_dong)*r*n*so_nguoi
+  variables:
+  - l_thuc
+  - l_dong
+  - r
+  - n
+  - so_nguoi
+  when_to_use: Ước lượng rủi ro khi khai lương đóng thấp hơn lương thực trả, hoặc khi nhóm 'cộng tác viên' bị xác định là
+    lao động.
+- id: m04_late_interest
+  module: m04
+  name_vi: Lãi chậm đóng bảo hiểm (ước tính)
+  name_en: Late Contribution Interest
+  expression_latex: L_{lai} = \sum_{t} A_t \times 0{,}03\% \times d_t
+  expression_python: a * 0.0003 * d
+  excel: =a*0.0003*d
+  variables:
+  - a
+  - d
+  when_to_use: Ước tính lãi khi lập phương án tự khắc phục; cách tính chính thức do cơ quan BHXH thực hiện.
+- id: m04_bhxh_evasion_fine
+  module: m04
+  name_vi: Phạt trốn đóng BHXH (có trần)
+  name_en: Fine for Evading Social Insurance Contributions
+  expression_latex: F = \min\left( \rho \times N_{tron},\; 75{.}000{.}000 \right)
+  expression_python: min(ty_le * so_tien_tron, 75000000)
+  excel: =MIN(ty_le*so_tien_tron,75000000)
+  variables:
+  - ty_le
+  - so_tien_tron
+  when_to_use: Ước lượng phạt hành chính trốn đóng; chậm đóng dùng tỷ lệ 12-15%.
+- id: m04_unlawful_termination
+  module: m04
+  name_vi: Chi phí chấm dứt HĐLĐ trái pháp luật
+  name_en: Unlawful Termination Cost
+  expression_latex: T_{trai\ luat} = L \times n_{treo} + B_{NSDLD} + 2L + TC_{tv} + K
+  expression_python: l * n_treo + b_nsdld + 2 * l + tc_tv + k
+  excel: =l*n_treo+b_nsdld+2*l+tc_tv+k
+  variables:
+  - l
+  - n_treo
+  - b_nsdld
+  - tc_tv
+  - k
+  when_to_use: Ước tính thiệt hại khi vụ chấm dứt có nguy cơ bị tuyên trái luật; ra quyết định thương lượng sớm.
+- id: m04_severance
+  module: m04
+  name_vi: Trợ cấp thôi việc (dùng trong case)
+  name_en: Severance Allowance
+  expression_latex: TC_{tv} = \frac{1}{2} \times (N_{lam} - N_{BHTN}) \times L
+  expression_python: 0.5 * max(0, nam_lam - nam_bhtn) * l
+  excel: =0.5*MAX(0,nam_lam-nam_bhtn)*l
+  variables:
+  - nam_lam
+  - nam_bhtn
+  - l
+  when_to_use: Chỉ để hoàn thiện công thức chấm dứt trái luật; chi tiết quy định thuộc 05-labor-relations (mục 1.6 và 2.1.4-2.1.5).
+- id: m04_employer_insurance
+  module: m04
+  name_vi: Bảo hiểm NSDLĐ phải đóng hằng tháng (có trần)
+  name_en: Employer Insurance Contribution with Ceilings
+  expression_latex: B_{NSDLD} = \min(L, C_{BHXH}) \times 20{,}5\% + \min(L, C_{BHTN}) \times 1\%
+  expression_python: min(l, tran_bhxh) * 0.205 + min(l, tran_bhtn) * 0.01
+  excel: =MIN(l,tran_bhxh)*0.205+MIN(l,tran_bhtn)*0.01
+  variables:
+  - l
+  - tran_bhxh
+  - tran_bhtn
+  when_to_use: Tính chi phí bảo hiểm của NSDLĐ cho NLĐ lương cao (vượt trần BHXH, BHYT).
+- id: m04_employee_insurance
+  module: m04
+  name_vi: Bảo hiểm NLĐ phải đóng hằng tháng (có trần)
+  name_en: Employee Insurance Contribution with Ceilings
+  expression_latex: B_{NLD} = \min(L, C_{BHXH}) \times 9{,}5\% + \min(L, C_{BHTN}) \times 1\%
+  expression_python: min(l, tran_bhxh) * 0.095 + min(l, tran_bhtn) * 0.01
+  excel: =MIN(l,tran_bhxh)*0.095+MIN(l,tran_bhtn)*0.01
+  variables:
+  - l
+  - tran_bhxh
+  - tran_bhtn
+  when_to_use: Tính phần NLĐ phải đóng (hưu trí 8% + BHYT 1,5% = 9,5%; BHTN 1%) để khấu trừ vào lương.
+- id: m04_conversion_cost
+  module: m04
+  name_vi: Chi phí tăng thêm khi chuyển 'cộng tác viên' sang HĐLĐ
+  name_en: Cost of Converting Contractors to Employees
+  expression_latex: C_{tang} = L \times 21{,}5\% \times m
+  expression_python: l * 0.215 * so_nguoi
+  excel: =l*0.215*so_nguoi
+  variables:
+  - l
+  - so_nguoi
+  when_to_use: Ước tính chi phí NSDLĐ tăng khi hợp pháp hóa quan hệ lao động.
+- id: m04_pit_taxable
+  module: m04
+  name_vi: Thu nhập tính thuế TNCN sau giảm trừ gia cảnh
+  name_en: Taxable Income after Family Deductions
+  expression_latex: TN_{tinh\ thue} = \max\left(0,\; TN_{chiu\ thue} - 15{,}5 - 6{,}2 \times n_{npt}\right)
+  expression_python: max(0, thu_nhap - 15.5 - 6.2 * so_npt)
+  excel: =MAX(0,thu_nhap-15.5-6.2*so_npt)
+  variables:
+  - thu_nhap
+  - so_npt
+  when_to_use: 'NSDLĐ khấu trừ TNCN: minh họa cách trừ giảm trừ gia cảnh mới (Nghị quyết 110/2025/UBTVQH15, áp dụng từ kỳ
+    tính thuế 2026).'
+- id: m04_pit_two_brackets
+  module: m04
+  name_vi: Thuế TNCN 2 bậc đầu (minh họa, ngưỡng chưa kiểm chứng)
+  name_en: PIT First Two Brackets (Illustrative)
+  expression_latex: T = 5\% \times \min(TN, 10) + 10\% \times \max\left(0,\; \min(TN, 30) - 10\right)
+  expression_python: 0.05 * min(tn_tinh_thue, 10) + 0.10 * max(0, min(tn_tinh_thue, 30) - 10)
+  excel: =0.05*MIN(tn,10)+0.1*MAX(0,MIN(tn,30)-10)
+  variables:
+  - tn_tinh_thue
+  when_to_use: Minh họa tính thuế lũy tiến từng phần cho thu nhập tính thuế tới 30 triệu; KHÔNG dùng cho thu nhập cao hơn.
+- id: m05_max_fine
+  module: m05
+  name_vi: Mức phạt tối đa theo tỷ lệ doanh thu thị trường liên quan
+  name_en: Maximum Administrative Fine (percentage of relevant-market revenue)
+  expression_latex: F_{max} = p \times DT_{TTLQ,\ n-1}
+  expression_python: ty_le * doanh_thu_ttlq
+  excel: =ty_le*doanh_thu_ttlq
+  variables:
+  - ty_le
+  - doanh_thu_ttlq
+  when_to_use: Ước lượng rủi ro tài chính tối đa của thỏa thuận hạn chế cạnh tranh, lạm dụng thống lĩnh, tập trung kinh tế
+    vi phạm theo Điều 111 (HH); chỉ là TRẦN, mức cụ thể do cơ quan quyết định theo NĐ 75/2019 với tình tiết tăng nặng, giảm
+    nhẹ.
+- id: m05_individual_fine
+  module: m05
+  name_vi: Mức phạt tối đa đối với cá nhân
+  name_en: Maximum Fine for Individuals
+  expression_latex: F_{ca\ nhan} = \tfrac{1}{2} \times F_{to\ chuc}
+  expression_python: 0.5 * muc_phat_to_chuc
+  excel: =0.5*muc_phat_to_chuc
+  variables:
+  - muc_phat_to_chuc
+  when_to_use: Xác định mức phạt tối đa của giám đốc, chủ cơ sở là cá nhân (Điều 111 khoản 5 theo nguồn).
+- id: m05_hhi
+  module: m05
+  name_vi: Chỉ số Herfindahl-Hirschman (HHI)
+  name_en: Herfindahl-Hirschman Index
+  expression_latex: HHI = \sum_{i=1}^{n} s_i^2
+  expression_python: sum(s * s for s in thi_phan)
+  excel: =SUMSQ(thi_phan)
+  variables:
+  - thi_phan
+  when_to_use: Đo mức tập trung thị trường; sàng lọc sáp nhập theo NĐ 35 Điều 14 khoản 2 (ngưỡng 1.800).
+- id: m05_delta_hhi
+  module: m05
+  name_vi: Mức tăng HHI khi hai DN sáp nhập
+  name_en: HHI Increase from a Merger
+  expression_latex: \Delta HHI = 2 \, s_i \, s_j
+  expression_python: 2 * s_i * s_j
+  excel: =2*s_i*s_j
+  variables:
+  - s_i
+  - s_j
+  when_to_use: Kiểm tra điều kiện «mức tăng HHI dưới 100» trong sàng lọc thẩm định sơ bộ; tính nhanh không cần dựng lại cả
+    bảng HHI.
+- id: m05_notification_share_test
+  module: m05
+  name_vi: Kiểm tra ngưỡng thông báo (thị phần kết hợp và tiêu chí tài chính)
+  name_en: Merger Notification Threshold Test
+  expression_latex: TB = (TS \ge N_{TS}) \lor (DT \ge N_{DT}) \lor (GTGD \ge N_{GD}) \lor (s_A + s_B \ge 20\%)
+  expression_python: (tai_san >= nguong_ts) or (doanh_thu >= nguong_dt) or (gia_tri_gd >= nguong_gd) or (s_a + s_b >= nguong_thi_phan)
+  excel: =OR(tai_san>=nguong_ts, doanh_thu>=nguong_dt, gia_tri_gd>=nguong_gd, s_a+s_b>=nguong_thi_phan)
+  variables:
+  - tai_san
+  - doanh_thu
+  - gia_tri_gd
+  - s_a
+  - s_b
+  - nguong_ts
+  - nguong_dt
+  - nguong_gd
+  - nguong_thi_phan
+  when_to_use: Trước khi ký hợp đồng mua lại, sáp nhập, liên doanh để biết có phải nộp hồ sơ thông báo trước khi thực hiện
+    (Điều 33 khoản 1, 2). Chỉ cần đạt MỘT tiêu chí.
+- id: m05_leniency_payable
+  module: m05
+  name_vi: Tiền phạt phải nộp sau khoan hồng
+  name_en: Fine Payable after Leniency
+  expression_latex: F_{nop} = (1 - r) \times F
+  expression_python: (1 - r) * muc_phat
+  excel: =(1-r)*muc_phat
+  variables:
+  - r
+  - muc_phat
+  when_to_use: So sánh lợi ích khai báo sớm của từng thành viên thỏa thuận (Điều 112).
+- id: m05_cartel_profit_gain
+  module: m05
+  name_vi: Lãi góp tăng thêm nhờ cùng tăng giá (có sụt sản lượng)
+  name_en: Incremental Contribution Profit from a Price-fixing Increase
+  expression_latex: \Delta\pi = \left[ DT \cdot (1+g)(1-q) - BP \cdot (1-q) \right] - (DT - BP)
+  expression_python: (doanh_thu * (1 + g) * (1 - q) - bien_phi * (1 - q)) - (doanh_thu - bien_phi)
+  excel: =(doanh_thu*(1+g)*(1-q)-bien_phi*(1-q))-(doanh_thu-bien_phi)
+  variables:
+  - doanh_thu
+  - bien_phi
+  - g
+  - q
+  when_to_use: Định lượng động cơ kinh tế của thỏa thuận giá để hiểu vì sao phải có chế tài ngoài tiền phạt; đánh giá thiệt
+    hại hoặc lợi nhuận bất chính (buộc nộp lại [2027]).
+- id: m05_violation_payoff
+  module: m05
+  name_vi: Điều kiện vi phạm «có lãi» (lợi ích so với kỳ vọng phạt)
+  name_en: Violation Payoff Condition (Becker-style expected sanction)
+  expression_latex: \Delta\pi \times T > p \times F
+  expression_python: delta_pi * thoi_gian > xac_suat * muc_phat
+  excel: =delta_pi*thoi_gian>xac_suat*muc_phat
+  variables:
+  - delta_pi
+  - thoi_gian
+  - xac_suat
+  - muc_phat
+  when_to_use: Giải thích vì sao luật dùng thêm hình sự, nộp lại lợi nhuận bất chính, bồi thường để đảo ngược bất đẳng thức;
+    đánh giá sức răn đe của khung phạt.
+- id: m05_share_ratio_cap
+  module: m05
+  name_vi: Tỷ lệ mức phạt thực tế so với trần
+  name_en: Fine-to-cap Ratio
+  expression_latex: k = \dfrac{F_{thuc\ te}}{F_{tran}}
+  expression_python: muc_phat_thuc_te / tran_phat
+  excel: =muc_phat_thuc_te/tran_phat
+  variables:
+  - muc_phat_thuc_te
+  - tran_phat
+  when_to_use: Đọc mức phạt báo chí đưa so với khung luật (ví dụ vụ quảng cáo «số 1»).
+- id: m06_vat_payable
+  module: m06
+  name_vi: Thuế GTGT phải nộp (phương pháp khấu trừ)
+  name_en: VAT Payable (Credit Method)
+  expression_latex: VAT_{phai\ nop} = VAT_{dau\ ra} - VAT_{dau\ vao\ duoc\ khau\ tru}
+  expression_python: vat_dau_ra - vat_dau_vao
+  excel: =vat_dau_ra-vat_dau_vao
+  variables:
+  - vat_dau_ra
+  - vat_dau_vao
+  when_to_use: Tính số GTGT phải nộp của từng khâu; kiểm tra chuỗi cung ứng; giải thích vì sao tổng thuế qua các khâu bằng
+    thuế suất nhân giá bán cuối.
+- id: m06_vat_cutoff_impact
+  module: m06
+  name_vi: Tác động khi hết giảm GTGT 2% (8% quay về 10%)
+  name_en: VAT Rate Reversion Impact
+  expression_latex: \Delta VAT = DT \times (t_{10\%} - t_{8\%})
+  expression_python: doanh_thu * (thue_suat_moi - thue_suat_cu)
+  excel: =doanh_thu*(thue_suat_moi-thue_suat_cu)
+  variables:
+  - doanh_thu
+  - thue_suat_moi
+  - thue_suat_cu
+  when_to_use: Ước lượng VAT đầu ra tăng thêm từ 01/01/2027 nếu không có văn bản gia hạn giảm 2% (NQ 204/2025/QH15, hết 31/12/2026).
+- id: m06_cit_rate_select
+  module: m06
+  name_vi: Chọn thuế suất TNDN theo doanh thu năm liền trước
+  name_en: CIT Rate Selection by Prior-year Revenue
+  expression_latex: t = \begin{cases} 15\% & DT \le 3 \\ 17\% & 3 < DT \le 50 \\ 20\% & DT > 50 \end{cases}\ (\text{ty dong})
+  expression_python: 0.15 if doanh_thu_ky_truoc <= 3000 else (0.17 if doanh_thu_ky_truoc <= 50000 else 0.20)
+  excel: =IF(doanh_thu_ky_truoc<=3000,0.15,IF(doanh_thu_ky_truoc<=50000,0.17,0.2))
+  variables:
+  - doanh_thu_ky_truoc
+  when_to_use: 'Xác định thuế suất TNDN cho SME theo Luật 67/2025/QH15. Ngưỡng 17% là 50 tỷ theo đối chiếu nguồn luật gốc;
+    một nguồn tư vấn ghi sai (trên 3 đến 5 tỷ): nguồn MÂU THUẪN nên giữ confidence low.'
+- id: m06_cit_taxable_income
+  module: m06
+  name_vi: Thu nhập chịu thuế và thuế TNDN phải nộp
+  name_en: CIT Taxable Income and CIT Payable
+  expression_latex: TNCT = LN_{ke\ toan} + DC_{tang} - DC_{giam};\quad Thue = TNCT \times t
+  expression_python: (loi_nhuan_ke_toan + dieu_chinh_tang - dieu_chinh_giam) * thue_suat
+  excel: =(loi_nhuan_ke_toan+dieu_chinh_tang-dieu_chinh_giam)*thue_suat
+  variables:
+  - loi_nhuan_ke_toan
+  - dieu_chinh_tang
+  - dieu_chinh_giam
+  - thue_suat
+  when_to_use: Lập bảng điều chỉnh từ lợi nhuận kế toán sang thu nhập tính thuế khi quyết toán TNDN hoặc rà soát giữa năm.
+- id: m06_welfare_cap_excess
+  module: m06
+  name_vi: Phần chi phúc lợi vượt trần 1 tháng lương bình quân
+  name_en: Excess Welfare Spending over One Month Average Salary
+  expression_latex: DC_{phuc\ loi} = \max\left(0,\ PL - \frac{QL}{12}\right)
+  expression_python: max(0, chi_phuc_loi - quy_luong / 12)
+  excel: =MAX(0,chi_phuc_loi-quy_luong/12)
+  variables:
+  - chi_phuc_loi
+  - quy_luong
+  when_to_use: Rà soát chi phúc lợi (tiệc, du lịch, quà...) khi lập bảng điều chỉnh TNDN. Nhóm này theo bảng chi phí của nguồn
+    MISA, mức chắc chắn khá chắc nhưng cần đối chiếu Điều 9 Luật 67/2025 và NĐ 320/2025.
+- id: m06_car_depreciation_excess
+  module: m06
+  name_vi: Phần khấu hao ô tô vượt trần nguyên giá 1,6 tỷ
+  name_en: Excess Depreciation of Passenger Car over 1.6 Billion VND Cap
+  expression_latex: DC_{xe} = KH_{kt} - \frac{\min(NG,\ 1600)}{N}
+  expression_python: khau_hao_ke_toan - min(nguyen_gia, 1600) / so_nam
+  excel: =khau_hao_ke_toan-MIN(nguyen_gia,1600)/so_nam
+  variables:
+  - khau_hao_ke_toan
+  - nguyen_gia
+  - so_nam
+  when_to_use: 'Xe 9 chỗ trở xuống không dùng kinh doanh vận tải hành khách, du lịch, khách sạn, dạy lái: phần nguyên giá
+    trên 1,6 tỷ không được trích khấu hao vào chi phí (mức chắc chắn khá chắc, cần đối chiếu).'
+- id: m06_interest_cap_ebitda
+  module: m06
+  name_vi: Trần chi phí lãi vay 30% EBITDA (giao dịch liên kết)
+  name_en: Interest Deduction Cap 30% of EBITDA
+  expression_latex: LV_{duoc\ tru} = \min(LV,\ 0{,}3 \times EBITDA)
+  expression_python: min(lai_vay, 0.3 * ebitda)
+  excel: =MIN(lai_vay,0.3*ebitda)
+  variables:
+  - lai_vay
+  - ebitda
+  when_to_use: 'Doanh nghiệp có giao dịch liên kết (kể cả vay bên liên kết, vay cổ đông cá nhân điều hành). Cơ chế từ NĐ 132/2020
+    (ĐÃ BỊ THAY bởi NĐ 255/2026 từ 01/07/2026); các nguồn tra được không thấy đổi khi có NĐ 20/2025; CHƯA XÁC NHẬN trong NĐ
+    255/2026: giữ confidence low.'
+- id: m06_pit_taxable_income
+  module: m06
+  name_vi: Thu nhập tính thuế TNCN từ tiền lương (tháng)
+  name_en: Monthly PIT Taxable Income from Salary
+  expression_latex: TNTT = TN - BH - 15{,}5 - 6{,}2 \times NPT - Mien
+  expression_python: max(0, thu_nhap_gop - bao_hiem_bat_buoc - 15.5 - 6.2 * so_nguoi_phu_thuoc - khoan_mien_thue)
+  excel: =MAX(0,thu_nhap_gop-bao_hiem_bat_buoc-15.5-6.2*so_nguoi_phu_thuoc-khoan_mien_thue)
+  variables:
+  - thu_nhap_gop
+  - bao_hiem_bat_buoc
+  - so_nguoi_phu_thuoc
+  - khoan_mien_thue
+  when_to_use: 'Khấu trừ TNCN hằng tháng, giải thích bảng lương, so sánh luật mới (NQ 110/2025/UBTVQH15: 15,5 và 6,2 triệu/tháng)
+    với cũ (11 và 4,4 triệu). Giảm trừ cụ thể xem NQ 110/2025; hiệu lực luật nguồn ghi 01/07/2026, riêng lương và kinh doanh
+    từ kỳ tính thuế 2026; confidence medium.'
+- id: m06_pit_progressive
+  module: m06
+  name_vi: Thuế TNCN theo biểu lũy tiến 5 bậc (tháng) - theo bảng EY
+  name_en: PIT Progressive Schedule, 5 Brackets (Monthly)
+  expression_latex: T = 5\%\min(x,10) + 10\%\max(0,\min(x,30)-10) + 20\%\max(0,\min(x,60)-30) + 30\%\max(0,\min(x,100)-60)
+    + 35\%\max(0,x-100)
+  expression_python: 0.05*min(x,10) + 0.10*max(0,min(x,30)-10) + 0.20*max(0,min(x,60)-30) + 0.30*max(0,min(x,100)-60) + 0.35*max(0,x-100)
+  excel: =0.05*MIN(x,10)+0.1*MAX(0,MIN(x,30)-10)+0.2*MAX(0,MIN(x,60)-30)+0.3*MAX(0,MIN(x,100)-60)+0.35*MAX(0,x-100)
+  variables:
+  - x
+  when_to_use: 'Tính thuế TNCN tháng theo Luật 109/2025/QH15. Biểu thuế mâu thuẫn giữa nguồn: bảng EY (5%, 10%, 20%, 30%,
+    35% tại mốc 10, 30, 60, 100 triệu) và một nguồn khác ghi (5%, 15%, 25%...). Chọn bảng EY vì nhất quán với các nguồn lặp
+    lại; vẫn cần đối chiếu Điều 9 Luật. Confidence low.'
+- id: m06_pit_progressive_old
+  module: m06
+  name_vi: Thuế TNCN theo biểu 7 bậc cũ (đã bị thay thế, chỉ để so sánh)
+  name_en: Legacy 7-bracket PIT Schedule (Superseded, for comparison only)
+  expression_latex: T = \sum_k t_k \times (\text{phan\ thu\ nhap\ trong\ bac}\ k)
+  expression_python: 0.05*min(x,5) + 0.10*max(0,min(x,10)-5) + 0.15*max(0,min(x,18)-10) + 0.20*max(0,min(x,32)-18) + 0.25*max(0,min(x,52)-32)
+    + 0.30*max(0,min(x,80)-52) + 0.35*max(0,x-80)
+  excel: =0.05*MIN(x,5)+0.1*MAX(0,MIN(x,10)-5)+0.15*MAX(0,MIN(x,18)-10)+0.2*MAX(0,MIN(x,32)-18)+0.25*MAX(0,MIN(x,52)-32)+0.3*MAX(0,MIN(x,80)-52)+0.35*MAX(0,x-80)
+  variables:
+  - x
+  when_to_use: Chỉ dùng cho bài tập so sánh luật mới với biểu cũ (Luật TNCN 04/2007 và các luật sửa đổi, ĐÃ BỊ THAY THẾ bởi
+    Luật 109/2025).
+- id: m06_hkd_method_b
+  module: m06
+  name_vi: Thuế TNCN hộ kinh doanh - phương pháp thu nhập (doanh thu trừ chi phí)
+  name_en: Household Business PIT - Income Method
+  expression_latex: T = (DT - CP) \times t
+  expression_python: (doanh_thu - chi_phi) * thue_suat
+  excel: =(doanh_thu-chi_phi)*thue_suat
+  variables:
+  - doanh_thu
+  - chi_phi
+  - thue_suat
+  when_to_use: 'Hộ kinh doanh doanh thu trên ngưỡng: chọn phương pháp (a) tỷ lệ theo ngành trên doanh thu hoặc (b) thu nhập
+    tính thuế x thuế suất (dưới 3 tỷ chọn được; trên 3 tỷ chỉ (b)). Giữ phương pháp thu nhập tối thiểu 2 năm liên tục. Ngưỡng
+    trừ ở phương pháp (a) (500 triệu hay 1 tỷ) và thuế suất nhóm (b) chưa đối chiếu: confidence low.'
+- id: m06_cit_micro_exempt
+  module: m06
+  name_vi: Miễn thuế TNDN doanh nghiệp rất nhỏ và hiệu ứng ngưỡng (cliff)
+  name_en: CIT Exemption for Micro Enterprises and the Cliff Effect
+  expression_latex: Thue = \begin{cases} 0 & DT_{n-1} \le 1000 \\ LN \times t & DT_{n-1} > 1000 \end{cases}
+  expression_python: 0 if doanh_thu_nam_truoc <= 1000 else loi_nhuan * thue_suat
+  excel: =IF(doanh_thu_nam_truoc<=1000,0,loi_nhuan*thue_suat)
+  variables:
+  - doanh_thu_nam_truoc
+  - loi_nhuan
+  - thue_suat
+  when_to_use: Mô phỏng ngưỡng miễn TNDN 1 tỷ đồng/năm (NĐ 141/2026/NĐ-CP sửa NĐ 320/2025, hiệu lực 01/01/2026). Cách áp dụng
+    cho kỳ dưới 12 tháng và điều kiện liên kết cần đối chiếu nghị định gốc; confidence medium.
+- id: m06_late_interest
+  module: m06
+  name_vi: Tiền chậm nộp thuế
+  name_en: Late Payment Interest on Tax
+  expression_latex: TCN = S \times 0{,}03\% \times n
+  expression_python: so_thue * 0.0003 * so_ngay
+  excel: =so_thue*0.0003*so_ngay
+  variables:
+  - so_thue
+  - so_ngay
+  when_to_use: Ước tính chi phí chậm nộp (Điều 16 Luật QLT 108/2025 theo nguồn thứ cấp; khoản 6 Điều 16 cho phép điều chỉnh
+    mức theo tình hình kinh tế, xã hội; không tính trong thời gian khoanh nợ hoặc sự cố kỹ thuật của hệ thống thuế). Confidence
+    medium.
+- id: m06_violation_cost
+  module: m06
+  name_vi: Tổng chi phí khi khai sai thiếu thuế (thuế thiếu + phạt khai sai + tiền chậm nộp)
+  name_en: Total Cost of Under-reporting Tax
+  expression_latex: C = S + 20\% \times S + S \times 0{,}03\% \times n
+  expression_python: so_thue_thieu * (1 + ty_le_phat + 0.0003 * so_ngay)
+  excel: =so_thue_thieu*(1+ty_le_phat+0.0003*so_ngay)
+  variables:
+  - so_thue_thieu
+  - ty_le_phat
+  - so_ngay
+  when_to_use: Đo hậu quả của việc nộp theo lợi nhuận kế toán mà không điều chỉnh khi bị phát hiện; so sánh chi phí sai và
+    chi phí kiểm soát. Trốn thuế, gian lận bị phạt từ 1 đến 3 lần số thuế trốn (nguyên tắc, cần đối chiếu) và có thể hình
+    sự.
+- id: m06_expected_violation_cost
+  module: m06
+  name_vi: Chi phí kỳ vọng của vi phạm thuế
+  name_en: Expected Cost of a Tax Violation
+  expression_latex: E[C] = p \times (S + P + L) + C_{uy\ tin} + C_{co\ hoi}
+  expression_python: xac_suat * (thue_truy_thu + tien_phat + tien_cham_nop) + chi_phi_uy_tin + chi_phi_co_hoi
+  excel: =xac_suat*(thue_truy_thu+tien_phat+tien_cham_nop)+chi_phi_uy_tin+chi_phi_co_hoi
+  variables:
+  - xac_suat
+  - thue_truy_thu
+  - tien_phat
+  - tien_cham_nop
+  - chi_phi_uy_tin
+  - chi_phi_co_hoi
+  when_to_use: Khi cân nhắc vi phạm hoặc vùng xám để thấy cái giá của sự sai thường vượt xa khoản thuế tiết kiệm; mô tả định
+    tính của nguồn (mục 1.6) viết thành công thức.
+- id: m06_tax_planning_net_benefit
+  module: m06
+  name_vi: Lợi ích ròng của biện pháp lập kế hoạch thuế
+  name_en: Net Benefit of a Tax Planning Measure
+  expression_latex: LI = TK - CP - p \times (S + P + L)
+  expression_python: thue_tiet_kiem - chi_phi_thuc_hien - xac_suat_bac_bo * (thue_truy_thu + phat + cham_nop)
+  excel: =thue_tiet_kiem-chi_phi_thuc_hien-xac_suat_bac_bo*(thue_truy_thu+phat+cham_nop)
+  variables:
+  - thue_tiet_kiem
+  - chi_phi_thuc_hien
+  - xac_suat_bac_bo
+  - thue_truy_thu
+  - phat
+  - cham_nop
+  when_to_use: Đánh giá biện pháp hợp pháp (chọn loại hình, tận dụng ưu đãi, thời điểm khấu hao) trước khi triển khai; mục
+    tiêu không phải đóng ít nhất mà tối đa giá trị sau thuế với rủi ro chấp nhận được.
+- id: m07_revenue_pct_fine
+  module: m07
+  name_vi: Phạt tính theo tỷ lệ phần trăm doanh thu năm liền trước (chuyển dữ liệu, lộ dữ liệu quy mô lớn)
+  name_en: Fine as Percentage of Prior-year Revenue
+  expression_latex: F = p \times DT_{n-1}
+  expression_python: ty_le * doanh_thu_nam_truoc
+  excel: =ty_le*doanh_thu_nam_truoc
+  variables:
+  - ty_le
+  - doanh_thu_nam_truoc
+  when_to_use: Ước lượng biên độ phạt khi chuyển dữ liệu ra nước ngoài trái quy định hoặc khi gây lộ/mất dữ liệu của từ 10.000
+    công dân trở lên (Nghị định 330/2026, theo Allen & Gledhill, cần đối chiếu).
+- id: m07_data_sale_fine
+  module: m07
+  name_vi: Mức phạt tối đa khi mua bán dữ liệu cá nhân trái phép
+  name_en: Maximum Fine for Unlawful Sale of Personal Data
+  expression_latex: F_{max} = \max(10 \times T,\ F_{san})
+  expression_python: max(he_so * khoan_thu, muc_san)
+  excel: =MAX(he_so*khoan_thu,muc_san)
+  variables:
+  - he_so
+  - khoan_thu
+  - muc_san
+  when_to_use: Ước lượng trần phạt cho hành vi bán/chuyển nhượng danh sách khách hàng không có đồng ý (Nghị định 330/2026,
+    theo Allen & Gledhill, Tilleke; cần đối chiếu). Luật cấm mua bán dữ liệu cá nhân (Điều 7, nằm trong 07 hành vi bị nghiêm
+    cấm, theo nguồn thứ cấp).
+- id: m07_fine_exposure
+  module: m07
+  name_vi: Phơi nhiễm phạt cộng dồn và tỷ trọng so với lợi nhuận ròng
+  name_en: Aggregated Fine Exposure vs Net Profit
+  expression_latex: R = \dfrac{\sum_{i=1}^{4} F_i}{LN}
+  expression_python: (muc_1 + muc_2 + muc_3 + muc_4) / loi_nhuan
+  excel: =(muc_1+muc_2+muc_3+muc_4)/loi_nhuan
+  variables:
+  - muc_1
+  - muc_2
+  - muc_3
+  - muc_4
+  - loi_nhuan
+  when_to_use: 'Đưa rủi ro pháp lý về thang tài chính: cộng các nhóm vi phạm riêng biệt rồi so với lợi nhuận một năm để chủ
+    DN thấy mức độ nghiêm trọng.'
+- id: m07_churn_revenue_loss
+  module: m07
+  name_vi: Thiệt hại doanh thu do khách bỏ đi sau sự cố lộ dữ liệu
+  name_en: Revenue Loss from Customer Churn after a Breach
+  expression_latex: L = r \times N \times CLV
+  expression_python: ty_le_bo * so_ban_ghi_lo * doanh_thu_tron_doi
+  excel: =ty_le_bo*so_ban_ghi_lo*doanh_thu_tron_doi
+  variables:
+  - ty_le_bo
+  - so_ban_ghi_lo
+  - doanh_thu_tron_doi
+  when_to_use: 'Cho thấy phạt chỉ là phần nổi: so sánh thiệt hại mất niềm tin với mức phạt và với chi phí phòng ngừa.'
+- id: m07_expected_loss
+  module: m07
+  name_vi: Thiệt hại kỳ vọng hằng năm do sự cố dữ liệu
+  name_en: Annual Expected Loss from a Data Incident
+  expression_latex: E = p \times (F + L)
+  expression_python: xac_suat * (muc_phat + thiet_hai_doanh_thu)
+  excel: =xac_suat*(muc_phat+thiet_hai_doanh_thu)
+  variables:
+  - xac_suat
+  - muc_phat
+  - thiet_hai_doanh_thu
+  when_to_use: Khung tư duy cân nhắc chi phí-lợi ích đầu tư tuân thủ (mục 4.4 của nguồn).
+- id: m07_breach_overdue_hours
+  module: m07
+  name_vi: Số giờ quá hạn thông báo vi phạm (hạn 72 giờ từ khi phát hiện)
+  name_en: Hours Overdue against the 72-hour Breach Notification Deadline
+  expression_latex: H_{tre} = \max(0,\ h_{bao\ cao} - 72)
+  expression_python: max(0, gio_bao_cao - 72)
+  excel: =MAX(0,gio_bao_cao-72)
+  variables:
+  - gio_bao_cao
+  when_to_use: 'Kiểm tra DN đã vượt hạn 72 giờ hay chưa, để xác định nhóm phạt (báo quá 72 giờ khi gây hại nghiêm trọng: 40-60
+    triệu đồng, theo Allen & Gledhill).'
+- id: m07_dsar_max_days
+  module: m07
+  name_vi: Tổng số ngày tối đa thực hiện yêu cầu của chủ thể (gồm gia hạn một lần)
+  name_en: Maximum Days to Fulfil a Data Subject Request (including one extension)
+  expression_latex: D_{max} = D_{thuc\ hien} + D_{gia\ han}
+  expression_python: so_ngay_thuc_hien + so_ngay_gia_han
+  excel: =so_ngay_thuc_hien+so_ngay_gia_han
+  variables:
+  - so_ngay_thuc_hien
+  - so_ngay_gia_han
+  when_to_use: Lập hạn xử lý trong sổ yêu cầu khi nhận yêu cầu xóa, xem, sửa, rút đồng ý... theo Điều 5 Nghị định 356/2025
+    (theo EY, Luatvietnam; cần đối chiếu). Phản hồi đầu tiên luôn trong 2 ngày làm việc.
+- id: m08_expected_loss
+  module: m08
+  name_vi: Chi phí kỳ vọng của vi phạm đạo đức
+  name_en: Expected Cost of Ethical Misconduct
+  expression_latex: E[L] = p \times (D + I + R)
+  expression_python: p * (d + i + r)
+  excel: =p*(d+i+r)
+  variables:
+  - p
+  - d
+  - i
+  - r
+  when_to_use: Biện minh ngân sách cho chương trình đạo đức; so sánh với chi phí chương trình; thuyết phục chủ DN rằng đạo
+    đức không chỉ là chi phí.
+- id: m08_program_net_value
+  module: m08
+  name_vi: Giá trị ròng của chương trình đạo đức
+  name_en: Net Value of Ethics Program
+  expression_latex: V = \Delta E[L] + B - C
+  expression_python: delta_el + b - c
+  excel: =delta_el+b-c
+  variables:
+  - delta_el
+  - b
+  - c
+  when_to_use: Đánh giá một chương trình đạo đức có đáng làm không khi vừa có rủi ro bê bối vừa có thất thoát nội bộ.
+- id: m08_program_roi
+  module: m08
+  name_vi: ROI chương trình đạo đức (chỉ tính chặn thất thoát)
+  name_en: Ethics Program ROI
+  expression_latex: ROI = \dfrac{B - C}{C}
+  expression_python: (b - c) / c
+  excel: =(b-c)/c
+  variables:
+  - b
+  - c
+  when_to_use: Báo cáo hiệu quả đầu tư của chương trình đạo đức cho chủ DN khi lợi ích chính là chặn thất thoát.
+- id: m08_excess_spend
+  module: m08
+  name_vi: Chi dư do mua giá cao hơn báo giá cạnh tranh
+  name_en: Excess Purchasing Cost from Above-Market Pricing
+  expression_latex: B = M \times \left(1 - \dfrac{1}{1 + g}\right)
+  expression_python: m * (1 - 1 / (1 + g))
+  excel: =m*(1-1/(1+g))
+  variables:
+  - m
+  - g
+  when_to_use: Định lượng thiệt hại khi nghi xung đột lợi ích hoặc hoa hồng ở bộ phận mua hàng.
+- id: m08_payback_months
+  module: m08
+  name_vi: Thời gian hoàn vốn chương trình đạo đức
+  name_en: Ethics Program Payback Period
+  expression_latex: T = \dfrac{C}{B} \times 12
+  expression_python: c / b * 12
+  excel: =c/b*12
+  variables:
+  - c
+  - b
+  when_to_use: Cho chủ DN biết sau bao lâu chương trình tự hoàn vốn.
+- id: m08_penalty_ratio
+  module: m08
+  name_vi: Tỷ lệ phạt hành chính trên chi phí tuân thủ bị tránh né
+  name_en: Penalty-to-Avoided-Cost Ratio
+  expression_latex: k = \dfrac{F}{A}
+  expression_python: f / a
+  excel: =f/a
+  variables:
+  - f
+  - a
+  when_to_use: Phân tích vì sao hành vi vi phạm 'có vẻ có lãi' nếu chỉ nhìn phạt (case Vedan) và nhấn mạnh phải tính toàn
+    bộ chi phí vi phạm.
+- id: m08_stakeholder_score
+  module: m08
+  name_vi: Tổng điểm ma trận bên liên quan
+  name_en: Stakeholder Impact Score
+  expression_latex: S = \sum_{k} s_k
+  expression_python: sum(diem)
+  excel: =SUM(range)
+  variables:
+  - diem
+  when_to_use: So sánh nhanh các phương án xử lý một tình huống khó (ví dụ lô thịt quá hạn 2 ngày) trên nhiều bên.
+- id: m09_ghg_emission
+  module: m09
+  name_vi: Phát thải theo nguồn (dữ liệu hoạt động nhân hệ số phát thải)
+  name_en: Emission per source (Activity Data x Emission Factor)
+  expression_latex: E_i = A_i \times EF_i, \quad E_{total} = E_{S1} + E_{S2} + E_{S3}
+  expression_python: hoat_dong * he_so / 1000
+  excel: =hoat_dong*he_so/1000
+  variables:
+  - hoat_dong
+  - he_so
+  when_to_use: Kiểm kê khí nhà kính Scope 1, 2 (và Scope 3 khi có dữ liệu) để biết phát thải đến từ đâu, ưu tiên giảm ở đâu,
+    và cung cấp dữ liệu cho khách hàng xuất khẩu.
+- id: m09_scope2_share
+  module: m09
+  name_vi: Tỷ trọng Scope 2 trong tổng phát thải
+  name_en: Scope 2 share of total emissions
+  expression_latex: \text{Tỷ trọng S2} = \dfrac{E_{S2}}{E_{S1}+E_{S2}} \times 100\%
+  expression_python: scope2 / (scope1 + scope2) * 100
+  excel: =scope2/(scope1+scope2)*100
+  variables:
+  - scope1
+  - scope2
+  when_to_use: Xác định đòn bẩy giảm phát thải đầu tiên (điện hay nhiên liệu) khi chưa có Scope 3.
+- id: m09_emission_intensity
+  module: m09
+  name_vi: Cường độ phát thải
+  name_en: Emission Intensity
+  expression_latex: I = \dfrac{E_{total}}{Q}
+  expression_python: tong_phat_thai / san_luong
+  excel: =tong_phat_thai/san_luong
+  variables:
+  - tong_phat_thai
+  - san_luong
+  when_to_use: So sánh phát thải theo thời gian khi quy mô thay đổi, và so với đối thủ hoặc yêu cầu khách hàng.
+- id: m09_sroi
+  module: m09
+  name_vi: Tỷ suất hoàn vốn xã hội (SROI)
+  name_en: Social Return on Investment
+  expression_latex: SROI = \dfrac{\sum_{t=1}^{n} V_t/(1+r)^t}{I}, \quad V_t = G_1 (1-dw)(1-at)(1-do)^{t-1}
+  expression_python: sum(gia_tri_gop * (1 - deadweight) * (1 - attribution) * (1 - drop_off) ** (t - 1) / (1 + r) ** t for
+    t in range(1, n + 1)) / von
+  excel: =NPV(r, V1:Vn)/von
+  variables:
+  - gia_tri_gop
+  - deadweight
+  - attribution
+  - drop_off
+  - r
+  - n
+  - von
+  when_to_use: Đánh giá chương trình xã hội (tập huấn nông hộ, đào tạo nghề) bằng đồng tiền để so sánh với vốn bỏ ra; thuyết
+    phục nhà tài trợ, ngân hàng, khách hàng.
+- id: m09_supplier_score
+  module: m09
+  name_vi: Điểm tổng hợp nhà cung cấp (trọng số)
+  name_en: Weighted Supplier ESG Score
+  expression_latex: S = \sum_{k=1}^{m} w_k s_k, \quad \sum w_k = 1
+  expression_python: sum(w * s for w, s in zip(trong_so, diem))
+  excel: =SUMPRODUCT(trong_so, diem)
+  variables:
+  - trong_so
+  - diem
+  when_to_use: Chọn và phân loại nhà cung cấp theo rủi ro và hiệu quả ESG kèm giá và chất lượng.
+- id: m09_profit_at_risk
+  module: m09
+  name_vi: Lợi nhuận đóng góp bị đe doạ
+  name_en: Contribution Margin at Risk
+  expression_latex: \text{Lợi nhuận bị đe doạ} = \text{Doanh thu rủi ro} \times \text{biên đóng góp}
+  expression_python: doanh_thu_rui_ro * bien_dong_gop
+  excel: =doanh_thu_rui_ro*bien_dong_gop
+  variables:
+  - doanh_thu_rui_ro
+  - bien_dong_gop
+  when_to_use: 'Sáng kiến giữ khách hàng (tuân thủ EUDR, kiểm kê phát thải theo hợp đồng): đo cái mất nếu không làm.'
+- id: m09_benefit_cost_ratio
+  module: m09
+  name_vi: Tỷ số lợi ích tránh mất trên chi phí tuân thủ
+  name_en: Avoided-loss to compliance-cost ratio
+  expression_latex: \dfrac{\text{Lợi nhuận bị đe doạ}}{\text{Chi phí tuân thủ năm đầu}}
+  expression_python: loi_nhuan_bi_de_doa / chi_phi_tuan_thu
+  excel: =loi_nhuan_bi_de_doa/chi_phi_tuan_thu
+  variables:
+  - loi_nhuan_bi_de_doa
+  - chi_phi_tuan_thu
+  when_to_use: Quyết định có đáp ứng yêu cầu của khách hàng nước ngoài hay không (case EUDR).
+- id: m09_compliance_cost_share
+  module: m09
+  name_vi: Chi phí tuân thủ so với doanh thu liên quan
+  name_en: Compliance cost as share of related revenue
+  expression_latex: \dfrac{\text{Chi phí tuân thủ}}{\text{Doanh thu liên quan}} \times 100\%
+  expression_python: chi_phi_tuan_thu / doanh_thu * 100
+  excel: =chi_phi_tuan_thu/doanh_thu*100
+  variables:
+  - chi_phi_tuan_thu
+  - doanh_thu
+  when_to_use: Cho khách hàng và ban lãnh đạo thấy chi phí tuân thủ chiếm bao nhiêu phần doanh thu mà nó bảo vệ.
+- id: m09_year2_net_eudr
+  module: m09
+  name_vi: Chênh lệch ròng từ năm 2 (giá cộng thêm trừ chi phí duy trì)
+  name_en: Year-2+ net of price premium and maintenance cost
+  expression_latex: \text{Doanh thu EU} \times p - C_{duy\ tri}
+  expression_python: doanh_thu_eu * phu_phi - chi_phi_duy_tri
+  excel: =doanh_thu_eu*phu_phi-chi_phi_duy_tri
+  variables:
+  - doanh_thu_eu
+  - phu_phi
+  - chi_phi_duy_tri
+  when_to_use: Xem hệ thống truy xuất có tự bù chi phí từ năm 2 không.
+- id: m09_payback
+  module: m09
+  name_vi: Thời gian hoàn vốn sáng kiến tiết kiệm chi phí
+  name_en: Payback Period
+  expression_latex: \text{Payback} = \dfrac{\text{Vốn đầu tư}}{\text{Tiết kiệm ròng mỗi năm}}
+  expression_python: von_dau_tu / tiet_kiem_rong
+  excel: =von_dau_tu/tiet_kiem_rong
+  variables:
+  - von_dau_tu
+  - tiet_kiem_rong
+  when_to_use: Sáng kiến tiết kiệm năng lượng, nước, phế liệu (điện mặt trời mái xưởng, LED). Với sáng kiến giữ khách hàng
+    dùng lợi nhuận bị đe doạ thay vì payback.
+- id: m09_scope2_cut
+  module: m09
+  name_vi: Mức giảm Scope 2 nhờ điện tự sản xuất
+  name_en: Scope 2 reduction from self-generated electricity
+  expression_latex: \dfrac{kWh_{tiet\ kiem} \times EF / 1000}{E_{S2}} \times 100\%
+  expression_python: kwh_tiet_kiem * he_so / 1000 / scope2_hien_tai * 100
+  excel: =kwh_tiet_kiem*he_so/1000/scope2_hien_tai*100
+  variables:
+  - kwh_tiet_kiem
+  - he_so
+  - scope2_hien_tai
+  when_to_use: Gắn kết quả giảm phát thải với sáng kiến điện mặt trời, LED để báo cáo cho khách hàng.
+- id: m09_double_materiality_flag
+  module: m09
+  name_vi: Quy tắc chọn chủ đề trọng yếu kép
+  name_en: Double Materiality selection rule
+  expression_latex: \max(T, A) \geq 4
+  expression_python: max(tac_dong, anh_huong) >= 4
+  excel: =MAX(tac_dong,anh_huong)>=4
+  variables:
+  - tac_dong
+  - anh_huong
+  when_to_use: Chọn 3-5 chủ đề đưa vào báo cáo bền vững hoặc chương trình hành động.
+- id: m10_agency_cost
+  module: m10
+  name_vi: Chi phí đại diện
+  name_en: Agency Costs (Jensen and Meckling, 1976)
+  expression_latex: AC = C_{giam\ sat} + C_{cam\ ket} + L_{con\ lai}
+  expression_python: c_giam_sat + c_cam_ket + l_con_lai
+  excel: =c_giam_sat+c_cam_ket+l_con_lai
+  variables:
+  - c_giam_sat
+  - c_cam_ket
+  - l_con_lai
+  when_to_use: Khung tư duy để quyết định có nên thêm biện pháp giám sát (thành viên độc lập, kiểm toán nội bộ, quy chế RPT)
+    hay không, bằng cách so tổng chi phí đại diện trước và sau.
+- id: m10_net_monitoring_benefit
+  module: m10
+  name_vi: Lợi ích ròng của biện pháp giám sát
+  name_en: Net Benefit of Monitoring
+  expression_latex: \Delta L_{giam} - \Delta C_{giam\ sat}
+  expression_python: delta_l - delta_c
+  excel: =delta_l-delta_c
+  variables:
+  - delta_l
+  - delta_c
+  when_to_use: Quyết định có chi thêm cho thành viên độc lập, kiểm toán nội bộ, hệ thống kiểm soát hay không (Case 4 An Phát,
+    Bài 3).
+- id: m10_monitoring_breakeven_reduction
+  module: m10
+  name_vi: Tỷ lệ giảm tổn thất tối thiểu để hòa vốn giám sát
+  name_en: Break-even Loss Reduction of Monitoring
+  expression_latex: r_{min} = \dfrac{C_{giam\ sat}}{L_{hien\ tai}}
+  expression_python: chi_phi_giam_sat / ton_that_hien_tai
+  excel: =chi_phi_giam_sat/ton_that_hien_tai
+  variables:
+  - chi_phi_giam_sat
+  - ton_that_hien_tai
+  when_to_use: 'Kiểm tra độ nhạy: biện pháp giám sát phải giảm ít nhất bao nhiêu phần trăm tổn thất để không lỗ.'
+- id: m10_independence_ratio
+  module: m10
+  name_vi: Tỷ lệ thành viên độc lập
+  name_en: Board Independence Ratio
+  expression_latex: \text{Ty le doc lap} = \dfrac{N_{doc\ lap}}{N_{HDQT}} \times 100\%
+  expression_python: n_doc_lap / n_hdqt * 100
+  excel: =n_doc_lap/n_hdqt*100
+  variables:
+  - n_doc_lap
+  - n_hdqt
+  when_to_use: Đo mức độc lập của HĐQT, so với yêu cầu tối thiểu (nếu công ty đại chúng/niêm yết) hoặc với thông lệ.
+- id: m10_min_independent_listed
+  module: m10
+  name_vi: Số thành viên độc lập tối thiểu của công ty niêm yết (theo quy tắc 1/2/3, nguồn thứ cấp)
+  name_en: Minimum Independent Directors, Listed Company (secondary-source rule)
+  expression_latex: N^{min}_{doc\ lap} = \begin{cases} 1 & 3 \le N \le 5 \\ 2 & 6 \le N \le 8 \\ 3 & 9 \le N \le 11 \end{cases}
+  expression_python: 1 if n_hdqt <= 5 else (2 if n_hdqt <= 8 else 3)
+  excel: =IF(n_hdqt<=5,1,IF(n_hdqt<=8,2,3))
+  variables:
+  - n_hdqt
+  when_to_use: Chỉ để minh họa/tra nhanh khi quy tắc 1/2/3 được xác nhận; KHÔNG dùng nộp hồ sơ hay đưa vào điều lệ.
+- id: m10_cgscore
+  module: m10
+  name_vi: Điểm quản trị nội bộ (CGScore) theo trọng số
+  name_en: Internal Corporate Governance Score
+  expression_latex: CGScore = \sum_{i=1}^{n} w_i \times s_i, \qquad \sum_{i} w_i = 1
+  expression_python: sum(w * s for w, s in zip(weights, scores))
+  excel: =SUMPRODUCT(weights,scores)
+  variables:
+  - weights
+  - scores
+  when_to_use: Tự chấm thẻ điểm quản trị nội bộ theo năm để xác định điểm yếu cần ưu tiên nguồn lực, theo mô hình giản lược
+    lấy cảm hứng từ ASEAN Corporate Governance Scorecard (ACGS).
+- id: m10_ceo_pay_ratio
+  module: m10
+  name_vi: Hệ số thù lao CEO so với nhân viên trung vị
+  name_en: CEO Pay Ratio
+  expression_latex: \text{He so thu lao} = \dfrac{\text{Thu lao CEO}}{\text{Thu lao trung vi nhan vien}}
+  expression_python: thu_lao_ceo / thu_lao_trung_vi
+  excel: =thu_lao_ceo/thu_lao_trung_vi
+  variables:
+  - thu_lao_ceo
+  - thu_lao_trung_vi
+  when_to_use: So sánh nội bộ qua các năm và với ngành để phát hiện thù lao điều hành lệch xa mặt bằng.
+- id: m10_pay_for_performance
+  module: m10
+  name_vi: Chỉ số Pay-for-Performance
+  name_en: Pay-for-Performance Sensitivity
+  expression_latex: PfP = \dfrac{\Delta\%\ \text{Thu lao}}{\Delta\%\ \text{TSR hoac loi nhuan}}
+  expression_python: d_pct_thu_lao / d_pct_hieu_qua
+  excel: =d_pct_thu_lao/d_pct_hieu_qua
+  variables:
+  - d_pct_thu_lao
+  - d_pct_hieu_qua
+  when_to_use: Kiểm tra thù lao có theo hiệu quả hay không; cảnh báo quản trị yếu khi thù lao tăng ngược chiều hiệu quả.
+- id: m10_risk_score
+  module: m10
+  name_vi: Mức rủi ro (khả năng x tác động)
+  name_en: Risk Score (Likelihood x Impact)
+  expression_latex: \text{Muc rui ro} = \text{Kha nang (1-5)} \times \text{Tac dong (1-5)}
+  expression_python: kha_nang * tac_dong
+  excel: =kha_nang*tac_dong
+  variables:
+  - kha_nang
+  - tac_dong
+  when_to_use: Xếp hạng rủi ro trong ma trận rủi ro hàng quý, quyết định rủi ro nào báo cáo HĐQT.
+- id: m10_vesting
+  module: m10
+  name_vi: Cổ phần đã vested (có cliff)
+  name_en: Vested Shares with Cliff
+  expression_latex: \text{Vested} = \text{Tong co phan} \times \dfrac{\min(t, 48)}{48} \quad (t \ge 12);\ 0 \text{ khi } t
+    < 12
+  expression_python: 0 if t_thang < 12 else tong_co_phan * min(t_thang, 48) / 48
+  excel: =IF(t_thang<12,0,tong_co_phan*MIN(t_thang,48)/48)
+  variables:
+  - tong_co_phan
+  - t_thang
+  when_to_use: Tính phần cổ phần nhà sáng lập/nhân sự chủ chốt giữ lại khi rời công ty; thiết kế điều khoản vesting 4 năm,
+    cliff 12 tháng.
+- id: m10_anti_dilution_wa
+  module: m10
+  name_vi: Giá chuyển đổi mới - bình quân gia quyền rộng
+  name_en: Broad-based Weighted Average Anti-dilution (NCP)
+  expression_latex: NCP = OCP \times \dfrac{A + B}{A + C}, \qquad B = \dfrac{\text{Von moi}}{OCP}
+  expression_python: ocp * (a + von_moi / ocp) / (a + c)
+  excel: =ocp*(a+von_moi/ocp)/(a+c)
+  variables:
+  - ocp
+  - a
+  - von_moi
+  - c
+  when_to_use: Tính mức điều chỉnh giá chuyển đổi cho nhà đầu tư vòng trước khi vòng sau định giá thấp hơn; thương lượng mức
+    bảo vệ trong SHA.
+- id: m10_conversion_shares
+  module: m10
+  name_vi: Số cổ phần quy đổi của nhà đầu tư sau điều chỉnh
+  name_en: Converted Shares after Anti-dilution
+  expression_latex: N_{quy\ doi} = \dfrac{\text{Von dau tu}}{\text{Gia chuyen doi}}
+  expression_python: von_dau_tu / gia_chuyen_doi
+  excel: =von_dau_tu/gia_chuyen_doi
+  variables:
+  - von_dau_tu
+  - gia_chuyen_doi
+  when_to_use: So sánh mức pha loãng cho sáng lập giữa các cơ chế chống pha loãng.
+- id: m10_investor_ownership_after
+  module: m10
+  name_vi: Tỷ lệ sở hữu của nhà đầu tư sau down round
+  name_en: Investor Ownership after Down Round
+  expression_latex: \text{Ty le} = \dfrac{N_{nd}}{A + C + (N_{nd} - N_{goc})} \times 100\%
+  expression_python: co_phan_nd / (a + c + (co_phan_nd - co_phan_goc)) * 100
+  excel: =co_phan_nd/(a+c+(co_phan_nd-co_phan_goc))*100
+  variables:
+  - co_phan_nd
+  - co_phan_goc
+  - a
+  - c
+  when_to_use: Cho nhà sáng lập thấy hậu quả của từng cơ chế bảo vệ lên tỷ lệ sở hữu.
+- id: m10_rpt_loss
+  module: m10
+  name_vi: Tổn thất hằng năm do RPT giá cao hơn thị trường
+  name_en: Annual Loss from Above-market RPT Pricing
+  expression_latex: L = V_{rpt} \times p
+  expression_python: v_rpt * ty_le_chenh
+  excel: =v_rpt*ty_le_chenh
+  variables:
+  - v_rpt
+  - ty_le_chenh
+  when_to_use: Ước lượng thô thiệt hại do chuyển giá nội bộ để so với chi phí giám sát (Case 4 An Phát).
+- id: m10_rpt_pct_profit
+  module: m10
+  name_vi: Tổn thất RPT theo phần trăm lợi nhuận
+  name_en: RPT Loss as Percentage of Profit
+  expression_latex: \dfrac{L}{LNST} \times 100\%
+  expression_python: ton_that / loi_nhuan * 100
+  excel: =ton_that/loi_nhuan*100
+  variables:
+  - ton_that
+  - loi_nhuan
+  when_to_use: Đo mức độ nghiêm trọng của RPT so với lợi nhuận.
+- id: m10_rpt_shareholder_share
+  module: m10
+  name_vi: Phân bổ thiệt hại RPT theo tỷ lệ sở hữu
+  name_en: Allocation of RPT Loss to Shareholders
+  expression_latex: L_{cd} = L \times s_{cd}
+  expression_python: ton_that * ty_le_so_huu
+  excel: =ton_that*ty_le_so_huu
+  variables:
+  - ton_that
+  - ty_le_so_huu
+  when_to_use: Xem cổ đông nào chịu thiệt bao nhiêu; chứng minh xung đột loại II.
+- id: m10_rpt_value_impact
+  module: m10
+  name_vi: Tác động của RPT lên giá trị công ty (P/E)
+  name_en: Valuation Impact of RPT via P/E
+  expression_latex: \Delta V = L \times PE
+  expression_python: ton_that * pe
+  excel: =ton_that*pe
+  variables:
+  - ton_that
+  - pe
+  when_to_use: Chuyển tổn thất thường niên sang giá trị vốn hóa để thuyết phục cổ đông kiểm soát.
+- id: m10_rpt_approval_threshold
+  module: m10
+  name_vi: Ngưỡng giá trị chấp thuận RPT theo tỷ lệ tổng tài sản
+  name_en: RPT Approval Threshold (percentage of total assets)
+  expression_latex: T = \theta \times TA, \qquad \theta = 35\% \text{ (theo nguon thu cap)}
+  expression_python: ty_le_nguong * tong_tai_san
+  excel: =ty_le_nguong*tong_tai_san
+  variables:
+  - ty_le_nguong
+  - tong_tai_san
+  when_to_use: 'Xác định cơ quan có thẩm quyền chấp thuận RPT của CTCP: dưới ngưỡng HĐQT, từ ngưỡng ĐHĐCĐ (người có liên quan
+    không biểu quyết).'

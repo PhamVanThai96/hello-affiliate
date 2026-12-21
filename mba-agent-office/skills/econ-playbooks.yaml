@@ -1,0 +1,1048 @@
+id: econ-playbooks
+title: "Kinh tế học — playbook (quy trình giải quyết từng loại vấn đề)"
+summary: "Các playbook pb_* theo bộ định tuyến."
+agents: ["strategist"]
+order: 60
+when: ["__chi_tra_cuu_bang_skill_search__"]
+sections:
+  - id: "pb-pb_demand_shock_diagnosis"
+    title: "Playbook pb_demand_shock_diagnosis — Chẩn đoán cú sốc cầu/cung và dự báo giá, lượng"
+    tags: ["pb_demand_shock_diagnosis", "chẩn", "đoán", "cú", "sốc", "cầu", "cung", "và", "dự", "báo", "giá", "lượng"]
+    text: |-
+      name: Chẩn đoán cú sốc cầu/cung và dự báo giá, lượng
+      when: Giá hoặc lượng bán đổi bất thường sau sự kiện (mùa vụ, đối thủ, chi phí, chính sách)
+      modules:
+      - m01
+      - m02
+      formulas:
+      - m01_equilibrium_price
+      - m01_equilibrium_quantity
+      - m01_pct_change
+      - m01_demand_slope_two_points
+      procedures:
+      - m01_proc_event_response
+      - m01_proc_event_template
+      frameworks:
+      - m01_comparative_statics
+      - m01_movement_vs_shift
+      intake:
+      - sự kiện và thời điểm
+      - giá và lượng trước/sau
+      - sản phẩm thay thế và bổ sung
+      - 'đường cung: năng lực, chi phí'
+      steps:
+      - Phân biệt di chuyển dọc đường và dịch chuyển đường (m01_movement_vs_shift)
+      - Xác định sự kiện tác động cung hay cầu, hướng dịch chuyển (m01_comparative_statics)
+      - Tính cân bằng mới và % thay đổi giá, lượng (m01_equilibrium_price, m01_equilibrium_quantity, m01_pct_change)
+      - Đối chiếu dữ liệu thực, giải thích phần lệch và đặt hành động (m01_proc_event_response)
+      outputs: Bảng trước/sau, kết luận hướng giá và lượng, hành động đề xuất (rpt_demand_price)
+      guardrails:
+      - Nêu giả định ceteris paribus
+      - Số cung cầu ước lượng gắn nhãn GIẢ ĐỊNH
+  - id: "pb-pb_demand_estimation_pricing"
+    title: "Playbook pb_demand_estimation_pricing — Ước lượng đường cầu và chọn giá"
+    tags: ["pb_demand_estimation_pricing", "ước", "lượng", "đường", "cầu", "và", "chọn", "giá", "playbook"]
+    text: |-
+      name: Ước lượng đường cầu và chọn giá
+      when: Chỉ có vài điểm (giá, lượng) và cần giá tối ưu
+      modules:
+      - m01
+      - m02
+      formulas:
+      - m01_demand_slope_two_points
+      - m01_demand_intercept_two_points
+      - m01_optimal_price
+      - m01_profit_price
+      - m01_variable_cost_per_kg
+      procedures:
+      - m01_proc_estimate_demand
+      - m01_proc_pricing_after_cost_drop
+      frameworks:
+      - m01_demand_estimation_methods
+      - m01_pricing_position_rules
+      intake:
+      - các cặp giá-lượng và kỳ
+      - chi phí biến đổi đơn vị
+      - năng lực tối đa
+      - biến nhiễu (khuyến mãi, mùa)
+      steps:
+      - Dựng đường cầu tuyến tính qua hai điểm (m01_demand_slope_two_points, m01_demand_intercept_two_points)
+      - Tính giá tối ưu và lợi nhuận (m01_optimal_price, m01_profit_price)
+      - Kiểm tra giá trong khoảng dữ liệu quan sát, không ngoại suy xa
+      - Chạy độ nhạy độ dốc cầu +-20%
+      outputs: Hàm cầu, giá đề xuất, độ nhạy (rpt_demand_price)
+      guardrails:
+      - 'Hai điểm không đủ kết luận thống kê: nói rõ'
+      - Không ngoại suy ngoài khoảng giá đã quan sát
+  - id: "pb-pb_price_control_policy"
+    title: "Playbook pb_price_control_policy — Phân tích giá trần, giá sàn, thuế, trợ cấp"
+    tags: ["pb_price_control_policy", "phân", "tích", "giá", "trần", "sàn", "thuế", "trợ", "cấp", "playbook"]
+    text: |-
+      name: Phân tích giá trần, giá sàn, thuế, trợ cấp
+      when: Có chính sách hạn chế giá hoặc thuế/trợ cấp tác động ngành
+      modules:
+      - m01
+      - m02
+      formulas:
+      - m01_consumer_surplus
+      - m01_producer_surplus
+      - m01_ceiling_shortage
+      - m01_ceiling_dwl
+      - m01_floor_surplus
+      - m01_tax_dwl
+      - m01_subsidy_cost
+      - m01_subsidy_dwl
+      procedures:
+      - m01_proc_policy_analysis
+      frameworks:
+      - m01_price_control_analysis
+      - m01_policy_analysis_template
+      intake:
+      - mức giá trần/sàn hoặc thuế/trợ cấp
+      - hàm cung, cầu ước lượng
+      - đối tượng chịu tác động
+      steps:
+      - Dựng cân bằng ban đầu và mức can thiệp (m01_price_control_analysis)
+      - Tính thiếu hụt/dư thừa và tổn thất vô ích (m01_ceiling_shortage, m01_floor_surplus, m01_tax_dwl)
+      - Tính thay đổi thặng dư người mua và bán (m01_consumer_surplus, m01_producer_surplus)
+      - Tổng hợp tác động lên doanh nghiệp theo mẫu (m01_policy_analysis_template)
+      outputs: Bảng được/mất theo bên, tác động lên doanh nghiệp (rpt_demand_price)
+      guardrails:
+      - Đây là mô hình cạnh tranh hoàn hảo đơn giản
+      - Số chính sách cần đối chiếu văn bản hiện hành
+  - id: "pb-pb_cobweb_stockholding"
+    title: "Playbook pb_cobweb_stockholding — Dao động giá nông sản và quyết định giữ kho"
+    tags: ["pb_cobweb_stockholding", "dao", "động", "giá", "nông", "sản", "và", "quyết", "định", "giữ", "kho", "playbook"]
+    text: |-
+      name: Dao động giá nông sản và quyết định giữ kho
+      when: Giá theo vụ biến động, cân nhắc giữ hàng hoặc bán dần
+      modules:
+      - m01
+      - m06
+      formulas:
+      - m01_cobweb_next_price
+      - m01_cobweb_stability_ratio
+      - m01_holding_breakeven_price
+      - m01_station_breakeven_discount
+      - m01_annuity_payment
+      procedures:
+      - m01_proc_stock_vs_buy_gradually
+      - m01_proc_loan_for_peak_demand
+      frameworks:
+      - m01_cobweb_framework
+      - m01_inventory_signals
+      intake:
+      - giá các vụ gần nhất
+      - chi phí kho, lãi vay
+      - độ phản ứng cung với giá kỳ trước
+      steps:
+      - Kiểm tra mô hình mạng nhện hội tụ hay phân kỳ (m01_cobweb_stability_ratio)
+      - Dự báo giá kỳ sau (m01_cobweb_next_price)
+      - Tính giá hòa vốn khi giữ kho (m01_holding_breakeven_price)
+      - So sánh giữ kho với mua dần (m01_proc_stock_vs_buy_gradually)
+      outputs: Quyết định giữ hay bán, giá hòa vốn, kịch bản (rpt_demand_price)
+      guardrails:
+      - Dự báo mạng nhện là minh họa, không phải tiên tri giá
+      - Tính đủ chi phí vốn và hao hụt
+  - id: "pb-pb_pricing_with_elasticity"
+    title: "Playbook pb_pricing_with_elasticity — Định giá theo co giãn của cầu"
+    tags: ["pb_pricing_with_elasticity", "định", "giá", "theo", "co", "giãn", "của", "cầu", "playbook"]
+    text: |-
+      name: Định giá theo co giãn của cầu
+      when: Cân nhắc tăng/giảm giá, khuyến mãi, combo
+      modules:
+      - m02
+      - m03
+      formulas:
+      - m02_ped_midpoint
+      - m02_total_revenue_change
+      - m02_marginal_revenue
+      - m02_lerner_index
+      - m02_optimal_price_linear
+      - m02_breakeven_volume_change
+      - m02_required_elasticity
+      - m02_cannibalization_net_profit
+      procedures:
+      - m02_p_price_decision_7_steps
+      frameworks:
+      - m02_ped_classification
+      - m02_elasticity_determinants
+      - m02_decision_by_elasticity_zone
+      - m02_breakeven_price_analysis
+      intake:
+      - giá, lượng, chi phí biến đổi
+      - đối thủ và sản phẩm thay thế
+      - thời gian đánh giá
+      - ước lượng co giãn nếu có
+      steps:
+      - Phân loại co giãn theo yếu tố quyết định (m02_elasticity_determinants, m02_ped_classification)
+      - Tính PED trung điểm từ dữ liệu (m02_ped_midpoint)
+      - Tác động đổi giá lên doanh thu và lợi nhuận (m02_total_revenue_change, m02_breakeven_volume_change)
+      - Tìm giá tối ưu (m02_optimal_price_linear, m02_lerner_index)
+      - Trừ phần ăn lẫn sản phẩm (m02_cannibalization_net_profit)
+      - Ra quyết định theo vùng co giãn (m02_decision_by_elasticity_zone)
+      outputs: Phiếu co giãn và giá, 2-3 phương án giá, ngưỡng khối lượng hòa vốn (rpt_elasticity_price)
+      guardrails:
+      - Co giãn đổi theo kỳ và mức giá
+      - 'Co giãn ước từ ít dữ liệu: gắn nhãn GIẢ ĐỊNH, thử giá nhỏ trước'
+      - Cân nhắc phản ứng đối thủ (pb_competitor_response_game)
+  - id: "pb-pb_elasticity_from_pos_data"
+    title: "Playbook pb_elasticity_from_pos_data — Đo co giãn từ dữ liệu bán hàng và thử giá"
+    tags: ["pb_elasticity_from_pos_data", "đo", "co", "giãn", "từ", "dữ", "liệu", "bán", "hàng", "và", "thử", "giá"]
+    text: |-
+      name: Đo co giãn từ dữ liệu bán hàng và thử giá
+      when: Có dữ liệu POS nhiều tháng hoặc có thể chạy thử giá A/B
+      modules:
+      - m02
+      formulas:
+      - m02_ped_log
+      - m02_constant_elasticity_demand
+      - m02_did_price_effect
+      - m02_elasticity_confidence_interval
+      procedures:
+      - m02_p_estimate_elasticity_from_pos
+      - m02_p_loglog_regression
+      - m02_p_price_test_design
+      frameworks:
+      - m02_estimation_methods
+      - m02_price_experiment_rules
+      intake:
+      - chuỗi giá-lượng theo ngày/tuần
+      - các biến nhiễu (mùa, khuyến mãi)
+      - nhóm thử và đối chứng
+      steps:
+      - Làm sạch dữ liệu, loại tuần bất thường (m02_p_estimate_elasticity_from_pos)
+      - Hồi quy log-log lấy co giãn (m02_p_loglog_regression, m02_ped_log)
+      - 'Với thử nghiệm: dùng khác biệt trong khác biệt (m02_did_price_effect)'
+      - Tính khoảng tin cậy (m02_elasticity_confidence_interval)
+      outputs: Hệ số co giãn kèm khoảng tin cậy, thiết kế thử giá (rpt_elasticity_price)
+      guardrails:
+      - 'Tương quan không phải nhân quả: cần đối chứng'
+      - 'Mẫu nhỏ: không suy rộng'
+  - id: "pb-pb_tax_pass_through"
+    title: "Playbook pb_tax_pass_through — Thuế/VAT/chi phí đầu vào: chuyển sang giá bán"
+    tags: ["pb_tax_pass_through", "thuế", "vat", "chi", "phí", "đầu", "vào", "chuyển", "sang", "giá", "bán", "playbook"]
+    text: |-
+      name: 'Thuế/VAT/chi phí đầu vào: chuyển sang giá bán'
+      when: Thuế đổi (kể cả hết giảm VAT) hoặc giá đầu vào tăng
+      modules:
+      - m02
+      - m01
+      - m06
+      formulas:
+      - m02_tax_incidence_buyer_share
+      - m02_tax_buyer_price_increase
+      - m02_vat_reversion_price_effect
+      - m02_excise_net_price
+      - m02_cost_pass_through
+      - m01_tax_consumer_price
+      - m01_tax_dwl
+      procedures:
+      - m02_p_tax_pass_through_scenarios
+      - m02_p_tax_incidence_analysis
+      frameworks:
+      - m02_tax_incidence_framework
+      - m01_tax_incidence
+      intake:
+      - thuế suất hiện hành và đề xuất (cần đối chiếu)
+      - giá, lượng, biên
+      - co giãn cầu và cung
+      - tỷ trọng chi phí chịu thuế
+      steps:
+      - Xác định phần gánh của người mua theo độ co giãn (m02_tax_incidence_buyer_share)
+      - Tính mức tăng giá người mua (m02_tax_buyer_price_increase, m02_vat_reversion_price_effect)
+      - 'Dựng 3 kịch bản chuyển giá: toàn bộ, một phần, tự gánh (m02_p_tax_pass_through_scenarios)'
+      - Đo tác động lượng và lợi nhuận (m02_total_revenue_change)
+      outputs: Bảng 3 kịch bản chuyển giá và tác động lợi nhuận (rpt_elasticity_price)
+      guardrails:
+      - 'Thuế suất: cần đối chiếu văn bản hiện hành'
+      - Giảm VAT sau 31/12/2026 chưa kiểm chứng gia hạn
+  - id: "pb-pb_market_power_check"
+    title: "Playbook pb_market_power_check — Kiểm tra quyền lực thị trường và ràng buộc cạnh tranh"
+    tags: ["pb_market_power_check", "kiểm", "tra", "quyền", "lực", "thị", "trường", "và", "ràng", "buộc", "cạnh", "tranh"]
+    text: |-
+      name: Kiểm tra quyền lực thị trường và ràng buộc cạnh tranh
+      when: Đánh giá ngành, cân nhắc sáp nhập, thấy giá đối thủ đồng loạt
+      modules:
+      - m03
+      - m04
+      formulas:
+      - m03_cr4
+      - m03_hhi
+      - m03_delta_hhi
+      - m03_lerner_index
+      - m03_deadweight_loss
+      - m03_min_deterrent_fine
+      procedures:
+      - m03_proc_market_diagnosis
+      - m03_proc_merger_screen
+      - m03_proc_legal_screen
+      frameworks:
+      - m03_market_structure_matrix
+      - m03_concentration_and_merger_screen
+      - m03_barriers_and_contestability
+      - m03_vn_competition_law
+      intake:
+      - thị phần các doanh nghiệp
+      - rào cản gia nhập
+      - mức giá và biên lợi nhuận
+      - kế hoạch hợp tác/sáp nhập nếu có
+      steps:
+      - Phân loại cấu trúc thị trường (m03_market_structure_matrix)
+      - Tính CR4 và HHI, thay đổi HHI nếu sáp nhập (m03_cr4, m03_hhi, m03_delta_hhi)
+      - Đánh giá rào cản và khả năng gia nhập (m03_barriers_and_contestability)
+      - Rà ràng buộc pháp lý cạnh tranh (m03_proc_legal_screen)
+      outputs: Phiếu chẩn đoán thị trường và cảnh báo pháp lý (rpt_market_power)
+      guardrails:
+      - Không hỗ trợ thông đồng giá, chia thị trường
+      - Điều khoản Luật Cạnh tranh cần đối chiếu; khuyến nghị luật sư
+      - Ngưỡng HHI là tham chiếu, không phải kết luận pháp lý
+  - id: "pb-pb_price_discrimination_yield"
+    title: "Playbook pb_price_discrimination_yield — Phân biệt giá và quản trị doanh thu"
+    tags: ["pb_price_discrimination_yield", "phân", "biệt", "giá", "và", "quản", "trị", "doanh", "thu", "playbook"]
+    text: |-
+      name: Phân biệt giá và quản trị doanh thu
+      when: Công suất cố định (phòng, ghế, giờ), khách có mức sẵn sàng trả khác nhau
+      modules:
+      - m03
+      - m02
+      formulas:
+      - m03_third_degree_price
+      - m03_littlewood_protection
+      - m03_expected_high_fare_sales
+      - m03_yield_revenue
+      procedures:
+      - m03_proc_third_degree_pricing
+      - m03_proc_yield_management
+      frameworks:
+      - m03_price_discrimination_framework
+      - m02_price_discrimination_by_elasticity
+      intake:
+      - nhóm khách và co giãn từng nhóm
+      - công suất và chi phí biên
+      - khả năng ngăn bán lại
+      steps:
+      - Chia nhóm theo co giãn (m02_price_discrimination_by_elasticity)
+      - Tính giá từng nhóm (m03_third_degree_price)
+      - Chốt hạn mức bảo vệ hạng giá cao (m03_littlewood_protection, m03_expected_high_fare_sales)
+      - So doanh thu (m03_yield_revenue)
+      outputs: Bảng giá theo nhóm và hạn mức hạng giá (rpt_elasticity_price)
+      guardrails:
+      - Tránh phân biệt đối xử trái luật hoặc gây phản ứng khách
+      - Cần hàng rào chống bán lại
+  - id: "pb-pb_shutdown_breakeven"
+    title: "Playbook pb_shutdown_breakeven — Hòa vốn, đóng cửa và sản lượng tối ưu"
+    tags: ["pb_shutdown_breakeven", "hòa", "vốn", "đóng", "cửa", "và", "sản", "lượng", "tối", "ưu", "playbook"]
+    text: |-
+      name: Hòa vốn, đóng cửa và sản lượng tối ưu
+      when: Thua lỗ, cân nhắc tiếp tục sản xuất hay đóng cửa
+      modules:
+      - m03
+      formulas:
+      - m03_economic_profit
+      - m03_total_cost
+      - m03_marginal_cost
+      - m03_average_cost
+      - m03_breakeven_quantity
+      - m03_shutdown_check
+      - m03_competitive_profit
+      procedures:
+      - m03_proc_shutdown_check
+      frameworks:
+      - m03_mr_mc_rule
+      - m03_perfect_competition
+      intake:
+      - chi phí cố định, biến đổi
+      - giá thị trường
+      - chi phí chìm và khả năng thu hồi
+      steps:
+      - Tính chi phí biên, bình quân (m03_marginal_cost, m03_average_cost)
+      - Áp dụng MR = MC (m03_mr_mc_rule)
+      - 'Kiểm tra đóng cửa ngắn hạn: giá so với chi phí biến đổi bình quân (m03_shutdown_check)'
+      - Tính lợi nhuận kinh tế và sản lượng hòa vốn (m03_economic_profit, m03_breakeven_quantity)
+      outputs: Quyết định tiếp tục/đóng cửa kèm điều kiện (rpt_market_power)
+      guardrails:
+      - Chi phí chìm không dùng để ra quyết định
+      - Tính cả chi phí cơ hội
+  - id: "pb-pb_competitor_response_game"
+    title: "Playbook pb_competitor_response_game — Dự đoán phản ứng đối thủ bằng lý thuyết trò chơi"
+    tags: ["pb_competitor_response_game", "dự", "đoán", "phản", "ứng", "đối", "thủ", "bằng", "lý", "thuyết", "trò", "chơi"]
+    text: |-
+      name: Dự đoán phản ứng đối thủ bằng lý thuyết trò chơi
+      when: Định giảm giá, mở chi nhánh, đối thủ có thể phản ứng
+      modules:
+      - m04
+      - m03
+      formulas:
+      - m04_payoff
+      - m04_pure_nash_search
+      - m04_prisoners_dilemma_check
+      - m04_grim_trigger_threshold
+      - m04_tft_threshold
+      - m04_mixed_prob_opponent
+      - m04_investment_breakeven_war_prob
+      - m04_cournot_best_response
+      procedures:
+      - m04_proc_six_steps
+      - m04_proc_build_payoff
+      - m04_proc_find_equilibrium
+      - m04_proc_price_war_precheck
+      - m04_proc_differentiation
+      frameworks:
+      - m04_fw_game_elements
+      - m04_fw_payoff_matrix
+      - m04_fw_nash_equilibrium
+      - m04_fw_repeated_games
+      - m04_fw_credible_commitment
+      - m04_fw_sme_six_steps
+      intake:
+      - người chơi và chiến lược
+      - ước lượng lợi ích mỗi ô (giả định)
+      - chơi một lần hay lặp lại
+      - dữ liệu giá đối thủ
+      steps:
+      - Xác định người chơi, chiến lược, thông tin (m04_fw_game_elements)
+      - Dựng ma trận lợi ích (m04_proc_build_payoff, m04_payoff)
+      - Tìm cân bằng Nash, thế tù nhân (m04_pure_nash_search, m04_prisoners_dilemma_check)
+      - 'Nếu lặp lại: tính ngưỡng duy trì hợp tác ngầm (m04_grim_trigger_threshold)'
+      - Kiểm tra trước khi gây chiến tranh giá (m04_proc_price_war_precheck, m04_investment_breakeven_war_prob)
+      - Chọn khác biệt hóa thay vì đua giá (m04_proc_differentiation)
+      outputs: Ma trận trò chơi, cân bằng, chiến lược khuyến nghị (rpt_game_matrix)
+      guardrails:
+      - Lợi ích ước lượng là GIẢ ĐỊNH
+      - 'Không phối hợp giá với đối thủ: vi phạm cạnh tranh'
+      - 'Đối thủ có thể phi lý: kiểm tra độ nhạy'
+  - id: "pb-pb_bidding_negotiation"
+    title: "Playbook pb_bidding_negotiation — Đấu thầu và đàm phán giá"
+    tags: ["pb_bidding_negotiation", "đấu", "thầu", "và", "đàm", "phán", "giá", "playbook"]
+    text: |-
+      name: Đấu thầu và đàm phán giá
+      when: Chuẩn bị đấu thầu, đàm phán giá với nhà cung cấp hoặc khách lớn
+      modules:
+      - m04
+      formulas:
+      - m04_first_price_bid
+      - m04_reverse_bid
+      - m04_expected_bid_profit
+      - m04_winners_curse_expected_max
+      - m04_nash_bargaining_price
+      - m04_rubinstein_share
+      procedures:
+      - m04_proc_bidding
+      - m04_proc_negotiation
+      - m04_proc_antitrust
+      frameworks:
+      - m04_fw_auction_theory
+      - m04_fw_negotiation
+      intake:
+      - chi phí/giá trị của mình
+      - số đối thủ và phân phối giá trị ước tính
+      - phương án thay thế (BATNA)
+      steps:
+      - Chọn loại đấu giá và chiến lược shading (m04_fw_auction_theory)
+      - Tính giá thầu và lợi nhuận kỳ vọng (m04_first_price_bid, m04_expected_bid_profit)
+      - Điều chỉnh lời nguyền người thắng (m04_winners_curse_expected_max)
+      - 'Đàm phán: giá Nash và sức mạnh kiên nhẫn (m04_nash_bargaining_price, m04_rubinstein_share)'
+      - Rà chống thông đồng thầu (m04_proc_antitrust)
+      outputs: Giá thầu đề xuất, vùng đàm phán (rpt_game_matrix)
+      guardrails:
+      - Không thông thầu, không bàn trước giá với đối thủ
+      - Điều luật cần đối chiếu
+  - id: "pb-pb_externality_policy_exposure"
+    title: "Playbook pb_externality_policy_exposure — Rà ngoại ứng, thuế/quy định môi trường và thông tin bất đối xứng"
+    tags: ["pb_externality_policy_exposure", "rà", "ngoại", "ứng", "thuế", "quy", "định", "môi", "trường", "và", "thông", "tin"]
+    text: |-
+      name: Rà ngoại ứng, thuế/quy định môi trường và thông tin bất đối xứng
+      when: Hoạt động gây ô nhiễm/lợi ích lan tỏa, chuẩn bị thuế môi trường, EPR, hoặc niềm tin chất lượng thấp
+      modules:
+      - m05
+      - m01
+      formulas:
+      - m05_msc
+      - m05_msb
+      - m05_dwl_triangle
+      - m05_pigou_tax_rule
+      - m05_pigou_tax_welfare
+      - m05_abatement_cost_linear
+      - m05_permit_cost_saving
+      - m05_epr_contribution
+      - m05_lemons_threshold
+      - m05_warranty_signal
+      procedures:
+      - m05_externality_audit
+      - m05_solve_linear_externality
+      - m05_pass_through_cost
+      - m05_info_asymmetry_management
+      - m05_board_memo
+      frameworks:
+      - m05_market_failure_taxonomy
+      - m05_externality_policy_toolkit
+      - m05_coase_framework
+      - m05_asymmetric_information_toolkit
+      - m05_mac_curve
+      intake:
+      - nguồn ngoại ứng và lượng
+      - chi phí giảm thải
+      - chính sách đang áp dụng (cần đối chiếu)
+      - mức niềm tin chất lượng của khách
+      steps:
+      - Phân loại thất bại thị trường (m05_market_failure_taxonomy)
+      - Đo chi phí xã hội biên và tổn thất (m05_msc, m05_dwl_triangle)
+      - 'So công cụ: thuế Pigou, giấy phép, EPR, thương lượng Coase (m05_externality_policy_toolkit)'
+      - Tính chi phí tuân thủ và khả năng chuyển vào giá (m05_abatement_cost_linear, m05_pass_through_cost)
+      - Lập bản ghi nhớ cho ban lãnh đạo (m05_board_memo)
+      outputs: Bản ghi nhớ ngoại ứng và phương án (rpt_externality_cbam)
+      guardrails:
+      - Thuế/phí môi trường và EPR cần đối chiếu văn bản
+      - Thuế bảo vệ môi trường từ 2027 chưa kiểm chứng
+  - id: "pb-pb_carbon_cbam_exposure"
+    title: "Playbook pb_carbon_cbam_exposure — Ước tính mức chịu CBAM và kế hoạch ứng phó"
+    tags: ["pb_carbon_cbam_exposure", "ước", "tính", "mức", "chịu", "cbam", "và", "kế", "hoạch", "ứng", "phó", "playbook"]
+    text: |-
+      name: Ước tính mức chịu CBAM và kế hoạch ứng phó
+      when: Xuất khẩu sắt thép, nhôm, xi măng, phân bón, điện, hydro sang EU hoặc trong chuỗi cung ứng của họ
+      modules:
+      - m05
+      - m10
+      - m08
+      formulas:
+      - m05_cbam_cost_per_tonne
+      - m05_cbam_annual_burden_vnd
+      - m05_cbam_measurement_value
+      - m05_annuity_npv
+      - m05_abatement_cost_linear
+      procedures:
+      - m05_cbam_response_plan
+      - m05_board_memo
+      frameworks:
+      - m05_cbam_mechanism
+      - m05_mac_curve
+      intake:
+      - sản phẩm và mã HS thuộc phạm vi
+      - tấn xuất khẩu, hàm lượng phát thải thực/mặc định
+      - giá carbon EU tham chiếu và phần được miễn
+      - tỷ giá
+      steps:
+      - Xác nhận sản phẩm thuộc phạm vi CBAM (m05_cbam_mechanism)
+      - Tính chi phí CBAM mỗi tấn (m05_cbam_cost_per_tonne)
+      - Quy ra gánh nặng năm bằng VNĐ (m05_cbam_annual_burden_vnd)
+      - So giá trị của việc đo đạc thực với giá trị mặc định (m05_cbam_measurement_value)
+      - Đánh giá đầu tư giảm phát thải theo MAC và NPV (m05_mac_curve, m05_annuity_npv)
+      - Lập kế hoạch ứng phó (m05_cbam_response_plan)
+      outputs: Bảng gánh nặng CBAM, kịch bản chuyển giá, kế hoạch ứng phó (rpt_externality_cbam)
+      guardrails:
+      - 'Lộ trình và giá CBAM chưa kiểm chứng: cần đối chiếu quy định EU mới nhất'
+      - Không bịa hàm lượng phát thải
+  - id: "pb-pb_macro_dashboard_for_sme"
+    title: "Playbook pb_macro_dashboard_for_sme — Bảng điều khiển vĩ mô một trang cho SME"
+    tags: ["pb_macro_dashboard_for_sme", "bảng", "điều", "khiển", "vĩ", "mô", "một", "trang", "cho", "sme", "playbook"]
+    text: |-
+      name: Bảng điều khiển vĩ mô một trang cho SME
+      when: Hàng tháng/quý cần đọc bối cảnh vĩ mô và rút ra việc cần làm
+      modules:
+      - m06
+      - m07
+      - m09
+      formulas:
+      - m06_gdp_expenditure
+      - m06_real_growth
+      - m06_cpi_inflation_rate
+      - m06_unemployment_rate
+      - m06_gdp_per_capita
+      - m06_phillips_curve
+      - m06_okun_output_gap
+      - m09_pmi_composite
+      - m09_trigger_level
+      procedures:
+      - m06_read_macro_number
+      - m06_one_page_dashboard
+      - m07_proc_monthly_signal_monitor
+      - m07_proc_macro_news_to_decision
+      - m09_trigger_scoreboard
+      frameworks:
+      - m06_cpi_reading_framework
+      - m06_business_cycle_positioning
+      - m07_why_sme_care_map
+      - m09_indicators
+      intake:
+      - các chỉ số vĩ mô mới nhất kèm kỳ và nguồn
+      - ngành và loại chi phí chính
+      - các quyết định sắp tới
+      steps:
+      - Tra số liệu và ghi kỳ, nguồn (m06_read_macro_number)
+      - Đọc CPI theo nhóm hàng liên quan (m06_cpi_reading_framework, m06_cpi_inflation_rate)
+      - Đặt vào pha chu kỳ (m06_business_cycle_positioning, m09_pmi_composite)
+      - Gắn tín hiệu với quyết định và đặt ngưỡng kích hoạt (m07_proc_macro_news_to_decision, m09_trigger_scoreboard)
+      - Lập dashboard một trang (m06_one_page_dashboard)
+      outputs: Bản tin vĩ mô tháng cho SME (rpt_macro_bulletin)
+      guardrails:
+      - Mỗi số ghi KỲ DỮ LIỆU và nguồn
+      - Số vĩ mô Việt Nam cuối 2026 qua báo chí chưa đối chiếu GSO
+      - Không dự báo như khuyến nghị đầu tư
+  - id: "pb-pb_inflation_pricing_plan"
+    title: "Playbook pb_inflation_pricing_plan — Kế hoạch giá và hợp đồng khi lạm phát"
+    tags: ["pb_inflation_pricing_plan", "kế", "hoạch", "giá", "và", "hợp", "đồng", "khi", "lạm", "phát", "playbook"]
+    text: |-
+      name: Kế hoạch giá và hợp đồng khi lạm phát
+      when: Chi phí tăng, khách hỏi giá, cần điều khoản trượt giá
+      modules:
+      - m06
+      - m02
+      - m07
+      formulas:
+      - m06_cpi_inflation_rate
+      - m06_own_inflation
+      - m06_group_contribution
+      - m06_real_wage
+      - m06_escalation_clause
+      - m06_fisher_real_rate
+      - m06_price_volume_profit
+      - m02_cost_pass_through
+      procedures:
+      - m06_price_decision
+      - m06_scenario_planning
+      frameworks:
+      - m06_inflation_causes
+      - m06_price_decision_5_steps
+      intake:
+      - rổ chi phí và tỷ trọng
+      - giá hợp đồng cố định/trượt giá
+      - co giãn khách hàng
+      - lãi suất vay
+      steps:
+      - Tính lạm phát riêng của doanh nghiệp (m06_own_inflation)
+      - 'Tìm nguyên nhân: chi phí đẩy hay cầu kéo (m06_inflation_causes)'
+      - Quyết định giá theo 5 bước và đánh đổi giá-lượng (m06_price_decision_5_steps, m06_price_volume_profit)
+      - Soạn điều khoản trượt giá (m06_escalation_clause)
+      - Kiểm tra lãi thực và lương thực (m06_fisher_real_rate, m06_real_wage)
+      outputs: Phương án giá 3 kịch bản và điều khoản trượt giá (rpt_inflation_pricing)
+      guardrails:
+      - CPI quốc gia khác chi phí riêng của doanh nghiệp
+      - Điều khoản hợp đồng nên có luật sư rà
+  - id: "pb-pb_wage_inventory_decision"
+    title: "Playbook pb_wage_inventory_decision — Quyết định lương và tồn kho trong môi trường lạm phát"
+    tags: ["pb_wage_inventory_decision", "quyết", "định", "lương", "và", "tồn", "kho", "trong", "môi", "trường", "lạm", "phát"]
+    text: |-
+      name: Quyết định lương và tồn kho trong môi trường lạm phát
+      when: Cân nhắc tăng lương, tích trữ nguyên liệu
+      modules:
+      - m06
+      - m01
+      - m08
+      formulas:
+      - m06_real_wage
+      - m06_stockpile_net_benefit
+      - m06_days_inventory
+      - m06_illusory_inventory_profit
+      - m01_wage_cost_increase
+      - m08_stockpile_cost
+      procedures:
+      - m06_wage_decision
+      - m06_inventory_decision
+      frameworks:
+      - m06_cpi_reading_framework
+      intake:
+      - quỹ lương, tỷ lệ tăng đề xuất
+      - tồn kho, chi phí vốn và kho
+      - kỳ vọng giá nguyên liệu (giả định)
+      steps:
+      - Tính tác động lương thực và chi phí (m06_real_wage, m01_wage_cost_increase)
+      - Tính lợi ích ròng của tích trữ (m06_stockpile_net_benefit)
+      - Phát hiện lãi ảo tồn kho (m06_illusory_inventory_profit)
+      - Chốt số ngày tồn kho mục tiêu (m06_days_inventory)
+      outputs: Quyết định lương/tồn kho kèm độ nhạy (rpt_inflation_pricing)
+      guardrails:
+      - Kỳ vọng giá là GIẢ ĐỊNH
+      - Tăng lương cần đối chiếu quy định lương tối thiểu vùng hiện hành
+  - id: "pb-pb_interest_rate_shock_stress"
+    title: "Playbook pb_interest_rate_shock_stress — Stress test lãi suất và cấu trúc vay"
+    tags: ["pb_interest_rate_shock_stress", "stress", "test", "lãi", "suất", "và", "cấu", "trúc", "vay", "playbook"]
+    text: |-
+      name: Stress test lãi suất và cấu trúc vay
+      when: Lãi suất thả nổi tăng, tái cấp vốn, lo khả năng trả lãi
+      modules:
+      - m07
+      - m09
+      - m06
+      formulas:
+      - m07_interest_shock_after_tax
+      - m07_effective_loan_rate
+      - m07_interest_coverage
+      - m07_stress_test
+      - m07_real_interest_rate
+      procedures:
+      - m07_proc_interest_rate_stress_test
+      - m07_proc_loan_cost_and_structure
+      - m09_borrowing_through_cycle
+      frameworks:
+      - m07_transmission_channels
+      - m07_policy_mix_matrix
+      - m07_three_scenarios_2027
+      intake:
+      - dư nợ, loại lãi (cố định/thả nổi), kỳ hạn
+      - EBIT và dòng tiền
+      - mức tăng lãi giả định 1-3 điểm %
+      - thuế suất
+      steps:
+      - Tính chi phí lãi sau thuế khi lãi tăng (m07_interest_shock_after_tax)
+      - Kiểm tra hệ số trả lãi (m07_interest_coverage)
+      - Chạy stress test các kịch bản (m07_stress_test)
+      - Đánh giá lãi vay hiệu dụng và cơ cấu vay (m07_effective_loan_rate, m07_proc_loan_cost_and_structure)
+      - 'Đề xuất: cố định lãi, trả nợ sớm, giảm vay'
+      outputs: Bảng stress test lãi suất và khuyến nghị cơ cấu nợ (rpt_interest_stress)
+      guardrails:
+      - Không dự báo hướng lãi suất
+      - Điều khoản hợp đồng tín dụng cần đối chiếu ngân hàng
+  - id: "pb-pb_capex_under_policy"
+    title: "Playbook pb_capex_under_policy — Thẩm định đầu tư mở rộng dưới môi trường chính sách"
+    tags: ["pb_capex_under_policy", "thẩm", "định", "đầu", "tư", "mở", "rộng", "dưới", "môi", "trường", "chính", "sách"]
+    text: |-
+      name: Thẩm định đầu tư mở rộng dưới môi trường chính sách
+      when: Quyết định mua máy, mở chi nhánh khi lãi suất, thuế, tài khóa đổi
+      modules:
+      - m07
+      - m09
+      - m06
+      formulas:
+      - m07_project_npv
+      - m07_wacc_simple
+      - m07_real_interest_rate
+      - m07_spending_multiplier
+      - m09_npv_capex
+      - m09_scenario_ev
+      procedures:
+      - m07_proc_capex_under_policy
+      - m07_proc_tax_incentive_check
+      - m09_scenario_quant
+      frameworks:
+      - m07_phase_decision_table
+      - m07_crowding_out
+      - m09_countercyclical_framework
+      intake:
+      - vốn đầu tư, dòng tiền kỳ vọng
+      - chi phí vốn
+      - ưu đãi thuế áp dụng (cần đối chiếu)
+      - kịch bản vĩ mô
+      steps:
+      - Tính chi phí vốn đơn giản (m07_wacc_simple)
+      - NPV dự án theo 3 kịch bản vĩ mô (m07_project_npv, m09_npv_capex)
+      - Kiểm tra ưu đãi thuế (m07_proc_tax_incentive_check)
+      - Giá trị kỳ vọng và quyết định theo pha (m09_scenario_ev, m07_phase_decision_table)
+      outputs: Phiếu thẩm định NPV theo kịch bản (rpt_interest_stress)
+      guardrails:
+      - Xác suất kịch bản là GIẢ ĐỊNH
+      - Ưu đãi thuế cần đối chiếu văn bản
+  - id: "pb-pb_fx_exposure_hedging"
+    title: "Playbook pb_fx_exposure_hedging — Đo rủi ro tỷ giá và kế hoạch phòng ngừa"
+    tags: ["pb_fx_exposure_hedging", "đo", "rủi", "ro", "tỷ", "giá", "và", "kế", "hoạch", "phòng", "ngừa", "playbook"]
+    text: |-
+      name: Đo rủi ro tỷ giá và kế hoạch phòng ngừa
+      when: Có doanh thu/chi phí/nợ bằng ngoại tệ
+      modules:
+      - m08
+      - m07
+      - m10
+      formulas:
+      - m07_fx_net_exposure
+      - m08_transaction_gain
+      - m08_translation
+      - m08_profit_sensitivity
+      - m08_breakeven_decline
+      - m08_forward_cap
+      - m08_cip
+      - m08_netting_saving
+      - m08_put_hedge
+      - m08_call_effective
+      - m08_hedge_gap
+      - m08_budget_rate
+      procedures:
+      - m08_p_six_step_fx_risk
+      - m08_choose_hedge
+      - m08_p_exporter_hedge_decision
+      - m08_p_importer_price_lock
+      - m07_proc_fx_hedge_net_position
+      frameworks:
+      - m08_three_exposures
+      - m08_hedge_toolbox
+      - m08_direct_quote_reading
+      intake:
+      - dòng thu/chi/nợ theo ngoại tệ và kỳ hạn
+      - tỷ giá hiện tại (chiều yết giá)
+      - biên lợi nhuận
+      - công cụ ngân hàng sẵn có
+      steps:
+      - Chốt chiều yết giá (m08_direct_quote_reading)
+      - Đo vị thế ròng theo kỳ (m07_fx_net_exposure) và bù trừ nội bộ (m08_netting_saving)
+      - Đo độ nhạy lợi nhuận và mức tỷ giá hòa vốn (m08_profit_sensitivity, m08_breakeven_decline)
+      - Tính tỷ giá kỳ hạn tham chiếu (m08_cip, m08_forward_cap)
+      - 'Chọn công cụ: tự nhiên, forward, quyền chọn (m08_choose_hedge, m08_hedge_toolbox)'
+      - Đặt tỷ giá ngân sách và tỷ lệ phòng ngừa (m08_budget_rate, m08_hedge_gap)
+      outputs: Kế hoạch phòng ngừa tỷ giá (rpt_fx_hedge_plan)
+      guardrails:
+      - Không dự báo tỷ giá để đầu cơ
+      - 'Quy định ngoại hối, tín dụng ngoại tệ chưa kiểm chứng: cần đối chiếu'
+      - Phí phòng ngừa và hạn mức ngân hàng là dữ liệu cần xác nhận
+  - id: "pb-pb_fx_borrowing_choice"
+    title: "Playbook pb_fx_borrowing_choice — Chọn đồng tiền vay (VND hay USD)"
+    tags: ["pb_fx_borrowing_choice", "chọn", "đồng", "tiền", "vay", "vnd", "hay", "usd", "playbook"]
+    text: |-
+      name: Chọn đồng tiền vay (VND hay USD)
+      when: Có lựa chọn vay ngoại tệ lãi thấp hơn
+      modules:
+      - m08
+      - m07
+      formulas:
+      - m08_usd_loan_cost
+      - m08_borrow_breakeven
+      - m08_uip
+      - m08_cip
+      - m07_effective_loan_rate
+      procedures:
+      - m08_p_borrow_currency
+      frameworks:
+      - m08_interest_parity_framework
+      intake:
+      - lãi vay VND và USD
+      - nguồn thu bằng đồng nào
+      - kỳ hạn
+      - kỳ vọng mất giá VND (giả định)
+      steps:
+      - Quy lãi vay USD ra VND theo mất giá giả định (m08_usd_loan_cost)
+      - Tìm mức mất giá hòa vốn (m08_borrow_breakeven)
+      - Đối chiếu với UIP/CIP (m08_uip, m08_cip)
+      - Kết luận kèm phương án phòng ngừa
+      outputs: Bảng so sánh chi phí vay theo tỷ giá (rpt_fx_hedge_plan)
+      guardrails:
+      - Không có doanh thu ngoại tệ thì rủi ro cao
+      - Mất giá kỳ vọng là GIẢ ĐỊNH
+  - id: "pb-pb_cycle_phase_playbook"
+    title: "Playbook pb_cycle_phase_playbook — Chẩn đoán pha chu kỳ và phản ứng"
+    tags: ["pb_cycle_phase_playbook", "chẩn", "đoán", "pha", "chu", "kỳ", "và", "phản", "ứng", "playbook"]
+    text: |-
+      name: Chẩn đoán pha chu kỳ và phản ứng
+      when: Nghi ngờ suy thoái/phục hồi, cần chuẩn bị ngân sách và chi phí cố định
+      modules:
+      - m09
+      - m06
+      - m07
+      formulas:
+      - m09_output_gap
+      - m09_pmi_composite
+      - m09_sahm
+      - m09_cycle_beta
+      - m09_dol
+      - m09_ebit_shock
+      - m09_break_even_revenue
+      - m09_survival_months
+      - m09_trigger_level
+      procedures:
+      - m09_diagnose_cyclicality
+      - m09_read_cycle_position
+      - m09_trigger_scoreboard
+      - m09_countercyclical_test
+      - m09_cyclical_review_vn
+      frameworks:
+      - m09_four_phases
+      - m09_indicators
+      - m09_dol_framework
+      - m09_countercyclical_framework
+      - m09_policy_lags
+      intake:
+      - doanh thu theo kỳ và độ nhạy chu kỳ
+      - chi phí cố định/biến đổi
+      - tiền mặt và dư nợ
+      - chỉ báo vĩ mô hiện có
+      steps:
+      - Đo độ nhạy chu kỳ của doanh thu (m09_cycle_beta, m09_diagnose_cyclicality)
+      - Xác định pha (m09_read_cycle_position, m09_pmi_composite)
+      - Đo đòn bẩy hoạt động và cú sốc EBIT (m09_dol, m09_ebit_shock)
+      - Tính doanh thu hòa vốn và số tháng trụ được (m09_break_even_revenue, m09_survival_months)
+      - Đặt ngưỡng kích hoạt hành động (m09_trigger_scoreboard, m09_trigger_level)
+      outputs: Kế hoạch theo pha và bảng ngưỡng kích hoạt (rpt_cycle_plan)
+      guardrails:
+      - Dự báo pha chu kỳ là điều kiện, không chắc chắn
+      - Chỉ báo trễ có độ trễ chính sách (m09_policy_lags)
+  - id: "pb-pb_working_capital_cycle_response"
+    title: "Playbook pb_working_capital_cycle_response — Quản trị vốn lưu động và dòng tiền theo chu kỳ"
+    tags: ["pb_working_capital_cycle_response", "quản", "trị", "vốn", "lưu", "động", "và", "dòng", "tiền", "theo", "chu", "kỳ"]
+    text: |-
+      name: Quản trị vốn lưu động và dòng tiền theo chu kỳ
+      when: Khách trả chậm, tồn kho tăng, dòng tiền căng
+      modules:
+      - m09
+      - m07
+      formulas:
+      - m09_ccc
+      - m09_nwc
+      - m09_dso_monthly
+      - m09_cash_bridge
+      - m09_holding_cost
+      - m09_survival_months
+      procedures:
+      - m09_working_capital_response
+      - m09_borrowing_through_cycle
+      frameworks:
+      - m09_bullwhip
+      - m09_countercyclical_framework
+      intake:
+      - công nợ phải thu, phải trả, tồn kho
+      - doanh thu theo tháng
+      - hạn mức tín dụng
+      steps:
+      - Tính CCC và vốn lưu động ròng (m09_ccc, m09_nwc)
+      - Đo DSO theo tháng (m09_dso_monthly)
+      - Dựng cầu nối tiền mặt (m09_cash_bridge)
+      - 'Chọn đòn bẩy: giảm tồn kho, thu nợ, đàm phán kỳ hạn (m09_working_capital_response)'
+      outputs: Kế hoạch vốn lưu động và cầu nối tiền mặt (rpt_cycle_plan)
+      guardrails:
+      - 'Siết tín dụng bán hàng có thể mất khách: nêu đánh đổi'
+  - id: "pb-pb_export_readiness"
+    title: "Playbook pb_export_readiness — Sẵn sàng xuất khẩu: thị trường, báo giá, hòa vốn"
+    tags: ["pb_export_readiness", "sẵn", "sàng", "xuất", "khẩu", "thị", "trường", "báo", "giá", "hòa", "vốn", "playbook"]
+    text: |-
+      name: 'Sẵn sàng xuất khẩu: thị trường, báo giá, hòa vốn'
+      when: Lần đầu xuất khẩu hoặc mở thị trường mới
+      modules:
+      - m10
+      - m08
+      - m05
+      formulas:
+      - m10_rca
+      - m10_market_score
+      - m10_cif
+      - m10_ddp
+      - m10_contribution_per_container
+      - m10_export_breakeven
+      - m10_fx_margin
+      - m10_gravity
+      procedures:
+      - m10_export_roadmap_6_steps
+      - m10_market_selection
+      - m10_export_quote
+      frameworks:
+      - m10_comparative_advantage
+      - m10_incoterms_2020
+      - m10_export_modes
+      - m10_non_tariff_barriers
+      intake:
+      - sản phẩm, năng lực, giá thành
+      - thị trường mục tiêu và đối thủ
+      - Incoterms mong muốn
+      - chi phí vận chuyển, bảo hiểm
+      steps:
+      - Đánh giá lợi thế (m10_rca, m10_comparative_advantage)
+      - Chấm điểm thị trường (m10_market_score, m10_market_selection)
+      - Chọn Incoterms và dựng báo giá (m10_incoterms_2020, m10_cif, m10_ddp, m10_export_quote)
+      - Tính lợi nhuận mỗi container và hòa vốn (m10_contribution_per_container, m10_export_breakeven)
+      - Phòng ngừa tỷ giá (pb_fx_exposure_hedging)
+      outputs: Hồ sơ sẵn sàng xuất khẩu và báo giá (rpt_export_tariff)
+      guardrails:
+      - Quy định xuất nhập khẩu, thuế cần đối chiếu
+      - Số chi phí logistics là GIẢ ĐỊNH nếu chưa có báo giá
+  - id: "pb-pb_tariff_scenario"
+    title: "Playbook pb_tariff_scenario — Kịch bản thuế quan nước nhập khẩu"
+    tags: ["pb_tariff_scenario", "kịch", "bản", "thuế", "quan", "nước", "nhập", "khẩu", "playbook"]
+    text: |-
+      name: Kịch bản thuế quan nước nhập khẩu
+      when: Thuế đối ứng, thuế mới hoặc nguy cơ chống bán phá giá
+      modules:
+      - m10
+      - m02
+      - m08
+      formulas:
+      - m10_tax_pass_through
+      - m10_tax_sharing_margin
+      - m10_expected_loss
+      - m10_tariff_welfare_small
+      - m10_tariff_welfare_large
+      - m10_dumping_margin
+      - m02_ped_midpoint
+      - m02_cost_pass_through
+      procedures:
+      - m10_tariff_scenario_planning
+      - m10_monthly_policy_tracking
+      - m10_fx_hedge
+      frameworks:
+      - m10_tariff_analysis
+      - m10_us_tariff_scenarios
+      - m10_trade_remedies
+      intake:
+      - thuế hiện hành và kịch bản (cần đối chiếu)
+      - giá FOB, biên lợi nhuận
+      - co giãn cầu khách nhập khẩu
+      - đối thủ cạnh tranh bị thuế khác
+      steps:
+      - Dựng các kịch bản thuế (m10_us_tariff_scenarios)
+      - 'Xác định ai gánh thuế: người nhập, doanh nghiệp, chia sẻ (m10_tax_pass_through, m10_tax_sharing_margin)'
+      - Đo tác động lên cầu và lợi nhuận (m02_ped_midpoint)
+      - Tính tổn thất kỳ vọng theo xác suất kịch bản (m10_expected_loss)
+      - Đặt theo dõi chính sách hàng tháng (m10_monthly_policy_tracking)
+      outputs: Kịch bản thuế quan và tác động lợi nhuận (rpt_export_tariff)
+      guardrails:
+      - 'Thuế Mỹ, Mục 232/301 biến động: mọi số là kịch bản minh họa'
+      - Xác suất kịch bản là GIẢ ĐỊNH
+  - id: "pb-pb_fta_origin_check"
+    title: "Playbook pb_fta_origin_check — Hưởng ưu đãi FTA và kiểm tra xuất xứ"
+    tags: ["pb_fta_origin_check", "hưởng", "ưu", "đãi", "fta", "và", "kiểm", "tra", "xuất", "xứ", "playbook"]
+    text: |-
+      name: Hưởng ưu đãi FTA và kiểm tra xuất xứ
+      when: Muốn hưởng thuế suất ưu đãi, kiểm tra C/O
+      modules:
+      - m10
+      formulas:
+      - m10_rvc
+      - m10_rvc_min_fob
+      - m10_preference_margin
+      - m10_erp
+      procedures:
+      - m10_origin_check
+      frameworks:
+      - m10_fta_selection
+      - m10_rules_of_origin
+      intake:
+      - mã HS, giá FOB, giá nguyên liệu không xuất xứ
+      - FTA có thể áp dụng
+      - mức thuế MFN và ưu đãi
+      steps:
+      - Chọn FTA phù hợp (m10_fta_selection)
+      - Tính RVC và FOB tối thiểu (m10_rvc, m10_rvc_min_fob)
+      - Tính biên ưu đãi (m10_preference_margin)
+      - Kiểm tra theo quy tắc xuất xứ (m10_origin_check)
+      outputs: Phiếu kiểm tra xuất xứ và lợi ích FTA (rpt_export_tariff)
+      guardrails:
+      - 'Quy tắc xuất xứ cụ thể theo từng FTA và mã HS: cần đối chiếu'
+      - Số lượng FTA 17 hay 18 cần đối chiếu
+  - id: "pb-pb_export_payment_terms"
+    title: "Playbook pb_export_payment_terms — Chọn phương thức thanh toán quốc tế"
+    tags: ["pb_export_payment_terms", "chọn", "phương", "thức", "thanh", "toán", "quốc", "tế", "playbook"]
+    text: |-
+      name: Chọn phương thức thanh toán quốc tế
+      when: Khách nước ngoài yêu cầu trả chậm hoặc cần L/C
+      modules:
+      - m10
+      - m08
+      formulas:
+      - m10_payment_breakeven_prob
+      - m10_capital_lock_cost
+      - m10_fx_margin
+      - m10_expected_loss
+      procedures:
+      - m10_payment_choice
+      - m10_lc_document_check
+      frameworks:
+      - m10_payment_ladder
+      - m10_letter_of_credit
+      intake:
+      - độ tin cậy khách
+      - giá trị đơn và kỳ hạn
+      - chi phí tín dụng
+      - tỷ giá
+      steps:
+      - Xếp bậc thang an toàn thanh toán (m10_payment_ladder)
+      - Tính chi phí vốn bị giam (m10_capital_lock_cost)
+      - Xác suất hòa vốn khi bán chịu (m10_payment_breakeven_prob)
+      - Chọn phương thức, kiểm tra bộ chứng từ L/C (m10_lc_document_check)
+      outputs: Khuyến nghị phương thức thanh toán (rpt_export_tariff)
+      guardrails:
+      - Xác suất vỡ nợ là GIẢ ĐỊNH
+      - Điều khoản L/C cần ngân hàng xác nhận
