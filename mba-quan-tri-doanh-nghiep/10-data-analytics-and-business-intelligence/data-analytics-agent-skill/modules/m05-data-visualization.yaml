@@ -1,0 +1,1325 @@
+id: m05
+name_vi: Trực quan hóa dữ liệu
+name_en: Data Visualization
+source_file: 05-data-visualization.md
+purpose: Chuyển dữ liệu kinh doanh thành hình ảnh để người xem so sánh nhanh và chính xác, đồng thời tránh biểu đồ gây hiểu lầm. Module hướng dẫn chọn loại biểu đồ theo câu hỏi, thiết kế (data-ink, màu an toàn mù màu, nhãn, trục, tiêu đề kết luận), đo mức méo bằng Lie Factor, kể chuyện bằng dữ liệu, chọn công cụ (Excel, Power BI, Tableau, Looker Studio, Metabase) theo quy mô và ngân sách, và dựng báo cáo bán hàng từ CSV cho SME Việt Nam.
+when_to_use:
+- Cần chọn loại biểu đồ cho một câu hỏi kinh doanh (so sánh, xu hướng, phân phối, quan hệ, thành phần, địa lý, xếp hạng, mức đạt mục tiêu)
+- Rà soát một biểu đồ/báo cáo có nghi vấn gây hiểu lầm (trục cắt, 3D, tròn bánh nhiều lát, trục kép, chọn kỳ có lợi) và tính Lie Factor
+- 'Viết lại báo cáo để kể chuyện: tiêu đề là kết luận, một thông điệp một biểu đồ, một điểm nhấn'
+- Chọn bảng màu an toàn mù màu, độ tương phản, quy ước màu (kể cả quy ước đỏ/xanh của bảng điện chứng khoán VN)
+- Chọn công cụ BI/biểu đồ theo quy mô, ngân sách, hệ sinh thái (Excel, Power BI, Tableau, Looker Studio, Metabase) và ước tính chi phí giấy phép
+- Dựng báo cáo bán hàng một trang từ CSV bằng Excel, Power BI (DAX), Tableau hoặc matplotlib
+- 'Thiết kế quy trình xây báo cáo: câu hỏi, dữ liệu, mô hình sao (star schema), phép đo, wireframe, kiểm thử đối chiếu tổng, phân quyền, làm mới'
+- Tối ưu hiệu năng báo cáo chậm; phân quyền/bảo mật cấp dòng (RLS), ẩn dữ liệu cá nhân khách hàng
+- Giải thích vì sao phải vẽ đồ thị trước khi tin chỉ số tóm tắt (bộ bốn Anscombe) và vì sao hai chuỗi trục kép đi cùng chiều chưa chứng minh nhân quả
+prerequisites:
+- 'm01: Phân tích mô tả - tính các chỉ số trước khi hiển thị'
+related_modules:
+- 'm01: Phân tích mô tả - tính chỉ số mô tả; module này chỉ lo cách hiển thị'
+- 'm02: Phân tích chẩn đoán - tìm nguyên nhân; scatter không chứng minh nhân quả'
+- 'm03: Phân tích dự đoán - dự báo (tham chiếu thêm 6-operations-management/07-forecasting.md)'
+- 'm06: Phân tích thống kê - kiểm định, hồi quy, mẫu số và suy diễn; scatter có đường hồi quy'
+- 'm08: A/B Testing - thiết kế thí nghiệm để kiểm tra tương quan giả giữa quảng cáo và doanh thu'
+- 'm09: Thiết kế dashboard KPI - chọn KPI, bố cục, cảnh báo; module này chỉ nêu nguyên lý thị giác và quy trình dựng báo cáo'
+- 9-business-law-and-ethics/07-data-privacy.md - quy định bảo vệ dữ liệu cá nhân khi phân tích dữ liệu khách hàng
+concepts:
+- term_vi: Trực quan hóa dữ liệu
+  term_en: Data Visualization
+  definition: Chuyển con số thành hình ảnh để mắt làm hộ phần việc so sánh; gồm hai bước mã hóa (dữ liệu -> thuộc tính thị giác như vị trí, độ dài, màu) và giải mã (người xem so sánh cột, góc, diện tích).
+  why_it_matters: 'Hệ thị giác xử lý song song và rất nhanh (nhìn cột cao gấp đôi trong chưa đến một giây) nhưng cũng ''tin'' hình ảnh nhanh nên biểu đồ làm sai (trục cắt, tỉ lệ méo, màu gây nhầm) dẫn người xem đến kết luận sai mà không nhận ra. Ví dụ: 6.000 dòng đơn hàng hay 36 con số 12 tháng x 3 chi nhánh khó thấy ''hình dạng'' (tháng đột biến, chi nhánh tụt hậu).'
+- term_vi: Ba mục đích trực quan hóa
+  term_en: Exploratory vs Explanatory vs Monitoring
+  definition: Khám phá (nhà phân tích tự xem, vẽ nhanh nhiều biểu đồ tìm mẫu hình); Giải thích (sếp/đối tác/khách, một biểu đồ có tiêu đề kết luận); Giám sát (người vận hành, dashboard KPI hỏi 'hôm nay có gì bất thường?').
+  why_it_matters: 'Sai lầm phổ biến: mang biểu đồ khám phá (nhiều màu, nhiều chi tiết) đi trình bày, hoặc dùng dashboard giám sát để thuyết phục người chưa biết bối cảnh.'
+- term_vi: Mô hình mã hóa - giải mã
+  term_en: Encoding and decoding model
+  definition: Dữ liệu (bảng, số) -> mã hóa thị giác (vị trí, độ dài, màu...) -> người xem (mắt đọc, não so sánh; chịu chi phối của tiền chú ý, Gestalt, trí nhớ ngắn hạn) -> quyết định.
+  why_it_matters: 'Hai câu hỏi chi phối mọi lựa chọn: (1) biến dữ liệu nào ánh xạ vào thuộc tính thị giác nào (số tiền -> độ dài cột, nhóm hàng -> màu)? (2) người xem phải làm phép so sánh gì (hai cột, hai góc, hai diện tích) và phép đó chính xác đến đâu?'
+- term_vi: Nguồn gốc lý thuyết
+  term_en: Theory timeline
+  definition: 1923 Wertheimer (Gestalt); 1967 Bertin (Sémiologie graphique, các biến thị giác); 1973 Anscombe (4 tập dữ liệu cùng chỉ số tóm tắt); 1980 Treisman & Gelade (tiền chú ý, lý thuyết tích hợp đặc trưng); 1983 Tufte (data-ink ratio, Lie Factor, chartjunk); 1984 Cleveland & McGill (xếp hạng độ chính xác các phép đọc đồ thị); 2015 Knaflic (Storytelling with Data).
+  why_it_matters: 'Mỗi mốc trả lời một vấn đề: Gestalt giải thích vì sao mắt tự nhóm phần tử; Bertin đưa khung chọn cách mã hóa; Anscombe chứng minh chỉ số tóm tắt không thay được việc nhìn đồ thị; Treisman giải thích vì sao một chấm đỏ giữa chấm xám ''nhảy'' ra tức thì; Tufte đặt nền đạo đức/thẩm mỹ; Cleveland-McGill cho cơ sở thực nghiệm chọn loại biểu đồ; Knaflic đưa lý thuyết vào báo cáo doanh nghiệp.'
+- term_vi: Thuộc tính tiền chú ý
+  term_en: Pre-attentive attributes
+  definition: Các đặc trưng đơn lẻ (màu, độ đậm nhạt, kích thước, hướng, vị trí, chuyển động) được não xử lý song song trong vài trăm mili giây trước khi chú ý có ý thức (Treisman & Gelade, 1980).
+  why_it_matters: Một phần tử khác biệt ở đúng MỘT thuộc tính sẽ nổi ra bất kể số phần tử nhiễu; nếu khác biệt ở TỔ HỢP thuộc tính (đỏ VÀ tròn giữa đỏ-vuông và xanh-tròn) mắt phải tìm tuần tự và chậm. Dùng một tín hiệu tiền chú ý cho một điều muốn người xem thấy (cột tháng 11 cam, còn lại xám); tô 5 cột cam thì mất hiệu quả nhấn mạnh.
+- term_vi: Các luật Gestalt
+  term_en: Gestalt principles
+  definition: Gần nhau (proximity), Giống nhau (similarity), Khép kín (closure), Liên tục (continuity), Kết nối (connection), Hình-nền (figure/ground), Vùng chung (common region).
+  why_it_matters: 'Mắt không nhìn từng điểm riêng lẻ mà tự gom nhóm; nếu bố cục gom sai, người xem hiểu sai quan hệ. Ứng dụng: nhãn sát cột của nó, cùng nhóm hàng luôn cùng màu trên mọi biểu đồ, không cần khung viền quanh biểu đồ (khoảng trắng đủ phân nhóm), nền nhạt dữ liệu đậm, một ô nền xám nhạt gom nhóm các KPI.'
+- term_vi: Thang mã hóa Cleveland-McGill
+  term_en: Cleveland-McGill elementary perceptual task ranking
+  definition: 'Thứ tự từ chính xác đến kém chính xác (theo bài báo gốc 1984, có tổng hợp): vị trí trên cùng thang chung > vị trí trên các thang không thẳng hàng > độ dài, hướng, góc > diện tích > thể tích, độ cong > độ đậm nhạt/độ bão hòa màu.'
+  why_it_matters: 'Muốn so sánh chính xác thì dùng vị trí/độ dài cùng gốc (cột, dot plot). Tròn bánh bắt mắt đọc góc/cung (hạng 3) nên chỉ hợp khi ít lát và chỉ cần thấy ''phần lớn/phần nhỏ''. Màu đậm nhạt chỉ làm lớp thứ cấp (heatmap thấy hình mẫu, không đọc giá trị chính xác). Lưu ý: xếp hạng nói về độ chính xác đọc giá trị, không ''cấm'' tròn bánh; nghiên cứu sau này cho khác biệt tròn bánh-cột nhỏ hơn dự đoán khi chỉ có 2-3 lát.'
+- term_vi: Biến thị giác theo mức đo (Bertin)
+  term_en: Bertin visual variables by level of measurement
+  definition: Hue (màu) cho danh mục không có thứ tự; độ sáng và kích thước cho dữ liệu có thứ tự/số; vị trí cho số và thứ tự; hướng và hình dạng cho danh mục (dễ rối nếu quá nhiều).
+  why_it_matters: Dùng gam cầu vồng (rainbow/jet) cho số liên tục là lỗi cổ điển vì hue không có thứ tự tự nhiên và không có độ sáng đều.
+- term_vi: Tỉ lệ mực-dữ liệu và chartjunk
+  term_en: Data-ink ratio and chartjunk (Tufte, 1983)
+  definition: Data-ink ratio = mực dùng hiển thị dữ liệu / tổng mực dùng trong biểu đồ. Mực dữ liệu là phần nếu bỏ đi thì mất thông tin (cột, đường, nhãn giá trị). Chartjunk là trang trí không chở thông tin (3D, hình nền, biểu tượng che dữ liệu).
+  why_it_matters: 'Biểu đồ Excel mặc định có lưới đậm, viền, nền, bóng làm mắt phải lọc nhiễu để tìm dữ liệu. Tufte đề xuất tối đa hóa tỉ lệ này TRONG GIỚI HẠN HỢP LÝ bằng cách xóa mực không-dữ-liệu và mực lặp. Cân nhắc: các nghiên cứu về hình ảnh gắn nội dung cho kết quả không đồng nhất; quy tắc thực dụng là xóa những gì không giúp đọc đúng, giữ những gì giúp nhóm hoặc nhấn mạnh.'
+- term_vi: Hệ số nói dối
+  term_en: Lie Factor (Tufte)
+  definition: Lie Factor = kích thước hiệu ứng thể hiện trên hình / kích thước hiệu ứng trong dữ liệu; gần 1 là trung thực, Tufte coi lệch ngoài khoảng 0,95-1,05 là đáng ngờ.
+  why_it_matters: 'Có thể nói dối bằng biểu đồ mà không nói sai số nào. Ví dụ dữ liệu giả lập của SME: tăng thực tháng 10->11 là 24,4% nhưng cột cắt trục tại 300 hiển thị 261,9% => LF = 10,7 (mức tăng bị phóng đại hơn 10 lần).'
+- term_vi: Trục cột bắt đầu từ 0
+  term_en: Zero baseline for bar charts
+  definition: Cột/thanh mã hóa bằng ĐỘ DÀI nên phải bắt đầu từ 0; đường (line) mã hóa bằng ĐỘ DỐC nên có thể không bắt đầu từ 0 nhưng phải nêu rõ.
+  why_it_matters: Cắt trục cột làm méo tỉ lệ độ dài mà mắt đang đọc. Nếu cần nhấn mạnh chênh lệch nhỏ thì dùng đường hoặc biểu đồ chênh lệch (delta), không cắt trục cột.
+- term_vi: Tương quan giả của hai chuỗi có xu hướng
+  term_en: Spurious correlation of trending series (dual-axis risk)
+  definition: 'Hai chuỗi thời gian có xu hướng tăng/giảm tích lũy (bước đi ngẫu nhiên) có thể cho tương quan cao dù hoàn toàn độc lập. Mô phỏng 2.000 cặp bước đi ngẫu nhiên 24 điểm: 38,95% cặp có |r| > 0,5 (seed 11).'
+  why_it_matters: Vì vậy biểu đồ trục kép 'chi phí quảng cáo' và 'doanh thu' đi cùng chiều không đủ làm bằng chứng quảng cáo kéo doanh thu; cần thiết kế kiểm tra (module m06, m08). Trục kép với hai tỉ lệ tùy chỉnh còn làm hai chuỗi 'trông' tương quan.
+- term_vi: Bộ bốn của Anscombe
+  term_en: Anscombe's quartet (1973)
+  definition: Bốn tập dữ liệu (11 điểm mỗi tập) cùng trung bình x = 9,0; trung bình y = 7,5; phương sai y xấp xỉ 4,12-4,13; hệ số tương quan 0,816-0,817; hồi quy y xấp xỉ 3,0 + 0,5x, nhưng hình dạng khác hẳn (đường thẳng, đường cong, điểm ngoại lai kéo lệch đường, điểm đòn bẩy).
+  why_it_matters: Nhiều báo cáo chỉ in trung bình, độ lệch, tương quan; chỉ nhìn bảng chỉ số thì không phân biệt được bốn tập, chỉ cần vẽ scatter là thấy ngay. Đây là lý do kinh doanh của việc vẽ trước khi mô hình hóa.
+- term_vi: Biểu đồ nhỏ lặp lại và Sparkline
+  term_en: Small multiples and Sparkline
+  definition: 'Small multiples: thay vì chồng 12 đường lên một hình, vẽ 12 biểu đồ nhỏ cùng thang đo, mỗi biểu đồ một chi nhánh/sản phẩm. Sparkline: đường nhỏ không trục đặt cạnh thẻ KPI cho thấy xu hướng.'
+  why_it_matters: Mắt so sánh hình dạng rất nhanh và thang chung giữ độ chính xác (hạng 1-2 trong thang Cleveland-McGill).
+- term_vi: Kể chuyện với dữ liệu
+  term_en: Data storytelling (Knaflic, 2015)
+  definition: 'Cấu trúc ba hồi: Bối cảnh (hiện trạng, vì sao cần quan tâm) -> Xung đột/phát hiện -> Giải pháp/hành động (điều cần quyết định). Kỹ thuật: biết khán giả, giảm nhiễu, hướng mắt bằng tiền chú ý, tiêu đề là kết luận, so sánh có ý nghĩa, thứ tự kể (kết luận trước hoặc dẫn dắt từng bước).'
+  why_it_matters: 'Báo cáo có đủ số liệu nhưng người nghe vẫn hỏi ''vậy thì sao?''. Dữ liệu không tự nói, người trình bày phải dẫn dắt. Ranh giới đạo đức: nhấn mạnh không phải che giấu; nếu có dữ liệu mâu thuẫn quan trọng thì nêu ra (xem case Challenger).'
+- term_vi: Phép đo (measure) và bối cảnh lọc
+  term_en: Measure and filter context (DAX / LOD)
+  definition: BI hiện đại tính phép đo theo ngữ cảnh lọc (tháng nào, chi nhánh nào) chứ không phải 'ô công thức'. Power BI dùng DAX (measure, CALCULATE, ALL), Tableau dùng calculated field, LOD expression, table calc.
+  why_it_matters: Cùng một công thức cho giá trị khác nhau tùy bộ lọc; tỉ trọng chi nhánh trong tổng cần BỎ bộ lọc chi nhánh ở mẫu số - công thức ô Excel không làm gọn được, đó là lý do DAX và LOD tồn tại.
+- term_vi: Mô hình sao
+  term_en: Star schema
+  definition: Bảng sự kiện (đơn hàng) nối với các bảng chiều (ngày, chi nhánh, sản phẩm) theo quan hệ 1-nhiều.
+  why_it_matters: Là nền tảng của mô hình dữ liệu trong Power BI (VertiPaq) và giúp phép đo, bộ lọc chéo (cross-filter) chạy đúng và nhanh.
+- term_vi: Một nguồn sự thật và quản trị dữ liệu
+  term_en: Single source of truth and data governance
+  definition: Một bộ phép đo chuẩn có định nghĩa (doanh thu có VAT không? tính theo ngày xuất hay ngày thu?); phân loại dữ liệu công khai/nội bộ/mật; phân quyền theo vai; bảo mật cấp dòng (RLS); che dữ liệu cá nhân; nhật ký và vòng đời.
+  why_it_matters: 'Dashboard chia sẻ rộng có thể làm lộ dữ liệu khách hàng, lương, giá vốn. Mỗi người một file Excel, mỗi file một định nghĩa ''doanh thu'' phá hủy lòng tin. Bối cảnh VN: Luật 91/2025/QH15 và Nghị định 356/2025 thay Nghị định 13/2023 (theo thông tin trong tài liệu nội bộ; CẦN ĐỐI CHIẾU VĂN BẢN HIỆN HÀNH).'
+formulas:
+- id: m05_data_ink_ratio
+  name_vi: Tỉ lệ mực-dữ liệu (Tufte)
+  name_en: Data-ink ratio
+  expression_latex: \text{Data-ink ratio} = \dfrac{\text{Muc dung de hien thi du lieu}}{\text{Tong luong muc dung trong bieu do}}
+  expression_python: data_ink / total_ink
+  excel: =data_ink/total_ink
+  variables:
+  - symbol: data_ink
+    meaning: 'Lượng ''mực'' dùng hiển thị dữ liệu (nếu bỏ đi thì mất thông tin: cột, đường, nhãn giá trị)'
+    unit: đơn vị tương đối (ví dụ % diện tích/điểm ảnh)
+  - symbol: total_ink
+    meaning: Tổng lượng mực dùng trong biểu đồ (gồm viền, lưới, nền, trang trí)
+    unit: cùng đơn vị với data_ink
+  when_to_use: Khi rà soát biểu đồ mặc định của Excel có lưới đậm, viền, nền, bóng, 3D và cần quyết định xóa gì.
+  why_it_works: Biểu đồ có nhiều mực không-dữ-liệu bắt mắt phải lọc nhiễu để tìm dữ liệu. Tufte (1983) đề xuất tối đa hóa tỉ lệ này bằng cách xóa mực không-dữ-liệu và mực lặp (trùng thông tin), nhờ đó dữ liệu nổi bật.
+  assumptions:
+  - Có thể ước lượng mực dữ liệu/tổng mực (thường chỉ định tính, hiếm khi đo chính xác)
+  - Xóa trong 'giới hạn hợp lý', không phải xóa tất cả
+  pitfalls:
+  - Xóa sạch trang trí cũng có thể làm biểu đồ khó nhớ hơn (nghiên cứu không đồng nhất)
+  - Coi tỉ lệ này là con số đo chính xác thay vì nguyên tắc định hướng
+  interpretation: 'Càng cao càng ít nhiễu (trong giới hạn hợp lý). Việc nên làm: bỏ viền khung và lưới dọc; lưới ngang nhạt hoặc bỏ nếu đã có nhãn số; gộp chú giải vào nhãn trực tiếp; dùng một gam màu có chủ đích. Số trong ví dụ là GIẢ ĐỊNH MINH HỌA, nguồn không đưa số.'
+  example:
+    inputs:
+      data_ink: 40.0
+      total_ink: 100.0
+    steps:
+    - 'Giả định minh họa: một biểu đồ cột mặc định có 100 đơn vị mực, trong đó 40 đơn vị là cột và nhãn giá trị'
+    - Tỉ lệ = 40/100 = 0,40 (40%)
+    - 'Sau khi bỏ viền, lưới dọc, nền: còn 55 đơn vị mực tổng, 40 đơn vị dữ liệu => 40/55 = 0,727'
+    result: Data-ink ratio = 0.40 (minh họa)
+- id: m05_real_growth
+  name_vi: Tăng trưởng thực giữa hai kỳ
+  name_en: Real growth (period-over-period)
+  expression_latex: g = \dfrac{b}{a} - 1
+  expression_python: b / a - 1
+  excel: =b/a-1
+  variables:
+  - symbol: a
+    meaning: Giá trị kỳ trước (ví dụ doanh thu tháng 10)
+    unit: triệu VND
+  - symbol: b
+    meaning: Giá trị kỳ sau (ví dụ doanh thu tháng 11)
+    unit: triệu VND
+  when_to_use: So sánh hai kỳ để có mức tăng thực làm mẫu số cho Lie Factor và tiêu đề kể chuyện.
+  why_it_works: Mức tăng tương đối = chênh lệch chia cho giá trị gốc; không phụ thuộc cách vẽ trục.
+  assumptions:
+  - a khác 0
+  - Hai kỳ cùng định nghĩa và cùng đơn vị
+  pitfalls:
+  - Nhầm tăng thực với tỉ lệ chiều cao cột (411,6/330,8 = 1,24 lần chứ không phải 3,62 lần trên biểu đồ cắt trục)
+  interpretation: g = 0,244 nghĩa là tháng sau cao hơn tháng trước 24,4%.
+  example:
+    inputs:
+      a: 330.8
+      b: 411.6
+    steps:
+    - g = 411,6/330,8 - 1 = 1,2443 - 1 = 0,2443 (24,4%)
+    result: 24.4% (tăng thực tháng 11 so với tháng 10)
+- id: m05_displayed_effect_truncated
+  name_vi: Hiệu ứng hiển thị khi trục cột cắt tại a0
+  name_en: Displayed effect with truncated axis
+  expression_latex: g_{shown} = \dfrac{b-a_0}{a-a_0} - 1
+  expression_python: (b - a0) / (a - a0) - 1
+  excel: =(b-a0)/(a-a0)-1
+  variables:
+  - symbol: a
+    meaning: Giá trị kỳ trước
+    unit: triệu VND
+  - symbol: b
+    meaning: Giá trị kỳ sau
+    unit: triệu VND
+  - symbol: a0
+    meaning: Giá trị tại đó trục Y bắt đầu (0 nếu không cắt)
+    unit: triệu VND
+  when_to_use: Tính mức tăng mà mắt người xem THẤY trên biểu đồ cột khi trục Y bắt đầu ở a0 > 0.
+  why_it_works: Mắt đọc chiều cao cột = giá trị - a0. Cắt trục làm mẫu số (a - a0) nhỏ đi nhiều nên tỉ lệ tăng bị phóng đại; a0 = 0 thì bằng tăng thực.
+  assumptions:
+  - Biểu đồ cột mã hóa bằng độ dài; a > a0
+  pitfalls:
+  - a0 gần a làm mẫu số tiến về 0, hiệu ứng nổ tung (cắt tại 320 -> 746%)
+  interpretation: Phóng đại khi a0 > 0; so sánh với tăng thực để ra Lie Factor.
+  example:
+    inputs:
+      a: 330.8
+      b: 411.6
+      a0: 300.0
+    steps:
+    - 'Chiều cao cột: 330,8 - 300 = 30,8 và 411,6 - 300 = 111,6'
+    - g_shown = 111,6/30,8 - 1 = 2,6234 (≈262%; 261,9% khi dùng dữ liệu chưa làm tròn của file nguồn)
+    result: ≈262% (261.9% với dữ liệu chưa làm tròn)
+- id: m05_lie_factor
+  name_vi: Hệ số nói dối (Lie Factor)
+  name_en: Lie Factor (Tufte)
+  expression_latex: LF = \dfrac{\text{Hieu ung the hien tren hinh}}{\text{Hieu ung trong du lieu}}
+  expression_python: shown_effect / data_effect
+  excel: =shown_effect/data_effect
+  variables:
+  - symbol: shown_effect
+    meaning: Kích thước hiệu ứng thể hiện trên hình (ví dụ mức tăng chiều cao cột)
+    unit: tỉ lệ hoặc %
+  - symbol: data_effect
+    meaning: Kích thước hiệu ứng trong dữ liệu (mức tăng thực)
+    unit: cùng đơn vị
+  when_to_use: Đo mức phóng đại/thu nhỏ của biểu đồ so với dữ liệu thật; kiểm tra biểu đồ trục cắt, 3D, diện tích.
+  why_it_works: 'Tufte đặt tên thước đo mức nói dối bằng tỉ số hiệu ứng trên hình chia hiệu ứng trong dữ liệu: nếu hình thể hiện đúng dữ liệu thì tỉ số bằng 1.'
+  assumptions:
+  - data_effect khác 0
+  - Hai hiệu ứng cùng đơn vị
+  pitfalls:
+  - Chỉ tính cho hiệu ứng được vẽ bằng độ dài/diện tích; bỏ qua lỗi không đo được bằng LF như chọn kỳ có lợi, trục kép
+  interpretation: Gần 1 là trung thực; Tufte coi ngoài khoảng 0,95 đến 1,05 là đáng ngờ. LF = 10,7 nghĩa là mức tăng bị phóng đại hơn 10 lần.
+  example:
+    inputs:
+      shown_effect: 261.935
+      data_effect: 24.4032
+    steps:
+    - Hiệu ứng hiển thị = 261,9% (trục cắt tại 300); hiệu ứng thực = 24,4%
+    - LF = 261,9/24,4 = 10,7
+    result: LF ≈ 10.7
+- id: m05_lie_factor_truncated_axis
+  name_vi: Lie Factor của cột cắt trục (gộp)
+  name_en: Lie Factor for truncated bar axis
+  expression_latex: LF = \dfrac{\dfrac{b-a_0}{a-a_0}-1}{\dfrac{b}{a}-1}
+  expression_python: ((b - a0) / (a - a0) - 1) / (b / a - 1)
+  excel: =((b-a0)/(a-a0)-1)/(b/a-1)
+  variables:
+  - symbol: a
+    meaning: Giá trị kỳ trước
+    unit: triệu VND
+  - symbol: b
+    meaning: Giá trị kỳ sau
+    unit: triệu VND
+  - symbol: a0
+    meaning: Điểm bắt đầu của trục Y
+    unit: triệu VND
+  when_to_use: Tính nhanh Lie Factor cho biểu đồ cột có trục Y bắt đầu tại a0 (đáp án Bài 1 và Bước 1 của case SME).
+  why_it_works: Gộp hai công thức m05_displayed_effect_truncated và m05_real_growth; kết quả tăng rất nhanh khi a0 tiến gần a.
+  assumptions:
+  - a > a0 >= 0; a khác b
+  pitfalls:
+  - Quên rằng a0 = 0 cho LF = 1,0 (trung thực)
+  interpretation: 'Cắt tại 250: LF ≈ 4,09; cắt tại 300: ≈ 10,7; cắt tại 320: ≈ 30,6 (30,57 theo dữ liệu chưa làm tròn); gốc 0: 1,0.'
+  example:
+    inputs:
+      a: 330.8
+      b: 411.6
+      a0: 300.0
+    steps:
+    - Hiển thị = (411,6-300)/(330,8-300) - 1 = 2,6234
+    - Thực = 411,6/330,8 - 1 = 0,2443
+    - LF = 2,6234/0,2443 = 10,74 (≈10,7)
+    result: LF ≈ 10.7 (a0=300); 4.09 (a0=250); 1.0 (a0=0); a0=320 cho ≈30.6 với đầu vào làm tròn (30,57 với dữ liệu chưa làm tròn)
+- id: m05_area_ratio
+  name_vi: Tỉ lệ diện tích khi nhân bán kính
+  name_en: Area ratio when scaling radius
+  expression_latex: \dfrac{A_2}{A_1} = \left(\dfrac{r_2}{r_1}\right)^2
+  expression_python: (r2 / r1) ** 2
+  excel: =(r2/r1)^2
+  variables:
+  - symbol: r1
+    meaning: Bán kính ban đầu
+    unit: đơn vị tùy ý
+  - symbol: r2
+    meaning: Bán kính sau
+    unit: cùng đơn vị
+  when_to_use: Kiểm tra lỗi mã hóa bằng diện tích/kích thước thay vì độ dài (bong bóng, biểu tượng phóng to).
+  why_it_works: Diện tích tỉ lệ với bình phương bán kính; nhân đôi bán kính thì diện tích gấp 4, người xem thấy 'to gấp 4' dù dữ liệu chỉ gấp 2.
+  assumptions:
+  - Hình tròn/vuông đồng dạng
+  pitfalls:
+  - Mã hóa giá trị bằng bán kính thay vì diện tích
+  interpretation: 'Nếu dùng bong bóng thì diện tích phải tỉ lệ với giá trị; tốt hơn: mã hóa bằng độ dài.'
+  example:
+    inputs:
+      r1: 1.0
+      r2: 2.0
+    steps:
+    - (2/1)^2 = 4
+    result: Diện tích gấp 4.0
+- id: m05_share
+  name_vi: Tỉ trọng (cơ cấu)
+  name_en: Share of total
+  expression_latex: p_i = \dfrac{x_i}{\sum x}
+  expression_python: x_i / total
+  excel: =x_i/SUM(x)
+  variables:
+  - symbol: x_i
+    meaning: Giá trị của thành phần i (ví dụ doanh thu nhóm Khóa học)
+    unit: triệu VND
+  - symbol: total
+    meaning: Tổng các thành phần
+    unit: triệu VND
+  when_to_use: Tính cơ cấu doanh thu theo chi nhánh/kênh/nhóm hàng; so % số đơn với % doanh thu.
+  why_it_works: Phần của tổng = giá trị thành phần chia tổng; trong DAX tương ứng DIVIDE([Total Revenue], CALCULATE([Total Revenue], ALL(Sales[branch]))).
+  assumptions:
+  - total > 0 và là tổng của đúng các thành phần đang so sánh
+  pitfalls:
+  - Chọn sai thước đo (đếm đơn thay vì tiền) làm đảo ngược kết luận
+  interpretation: 'Khóa học: 10,4% số đơn nhưng 28,4% doanh thu.'
+  example:
+    inputs:
+      x_i: 1149.459
+      total: 4046.211
+    steps:
+    - Tỉ trọng doanh thu Khóa học = 1.149,459 / 4.046,211 = 0,2841 (28,4%)
+    result: 28.4%
+- id: m05_pie_angle
+  name_vi: Góc lát tròn bánh
+  name_en: Pie slice angle
+  expression_latex: \theta_i = 360^\circ \times p_i
+  expression_python: 360 * share
+  excel: =360*share
+  variables:
+  - symbol: share
+    meaning: Tỉ trọng của lát (0-1)
+    unit: tỉ lệ
+  when_to_use: 'Phản biện biểu đồ tròn bánh: hai lát chênh nhau vài độ rất khó phân biệt bằng mắt.'
+  why_it_works: Tròn bánh mã hóa bằng góc/cung (hạng 3 trong thang Cleveland-McGill), kém vị trí/độ dài.
+  assumptions:
+  - Tổng các lát = 360 độ
+  pitfalls:
+  - Dùng tròn bánh khi nhiều hơn 4 lát hoặc các lát gần bằng nhau
+  interpretation: 'Khóa học 28,4% => ~102,3 độ; cà phê hạt 30,1% => ~108,3 độ: chênh chỉ ~6 độ nên dùng cột ngang sắp xếp.'
+  example:
+    inputs:
+      share: 0.2841
+    steps:
+    - 360 x 0,2841 = 102,3 độ
+    result: 102.3 độ
+- id: m05_aov
+  name_vi: Giá trị đơn trung bình (AOV)
+  name_en: Average Order Value
+  expression_latex: AOV = \dfrac{\text{Doanh thu}}{\text{So don}}
+  expression_python: revenue / orders
+  excel: =DIVIDE(revenue,orders) (DAX) / =revenue/orders
+  variables:
+  - symbol: revenue
+    meaning: Tổng doanh thu của nhóm
+    unit: VND
+  - symbol: orders
+    meaning: Số đơn của nhóm
+    unit: đơn
+  when_to_use: 'So sánh nhóm hàng theo giá trị đơn: khóa học có AOV cao gấp ~4,9 lần cà phê hạt.'
+  why_it_works: Doanh thu = số đơn x giá trị đơn nên AOV tách hai yếu tố; giải thích vì sao đếm đơn và tính tiền cho hai câu chuyện khác nhau.
+  assumptions:
+  - Doanh thu cùng định nghĩa (trước/sau VAT) với nguồn
+  pitfalls:
+  - Nhầm AOV toàn bộ (674.368 VND) với AOV từng nhóm
+  interpretation: AOV Khóa học 1.848.005 VND so với Cà phê hạt 374.321 VND (gấp ~4,9 lần).
+  example:
+    inputs:
+      revenue: 1149459000.0
+      orders: 622
+    steps:
+    - AOV = 1.149.459.000 / 622 = 1.848.005 VND
+    result: AOV Khóa học ≈ 1,848,005 VND
+- id: m05_cumulative_share
+  name_vi: Tỉ trọng cộng dồn của k thành phần lớn nhất (Pareto)
+  name_en: Cumulative share of top-k components
+  expression_latex: S_k = \dfrac{\sum_{i=1}^{k} x_{(i)}}{\sum_{i} x_i}, \quad x_{(1)} \ge x_{(2)} \ge \dots
+  expression_python: sum(sorted(values, reverse=True)[:k]) / sum(values)
+  excel: =SUM(LARGE(range,{1..k}))/SUM(range)
+  variables:
+  - symbol: values
+    meaning: Danh sách giá trị các thành phần (12 tổ hợp chi nhánh x nhóm hàng)
+    unit: triệu VND
+  - symbol: k
+    meaning: Số thành phần lớn nhất lấy cộng dồn
+    unit: số nguyên
+  when_to_use: Kiểm tra mức tập trung (80/20) và dựng biểu đồ Pareto (cột giảm dần + đường % cộng dồn).
+  why_it_works: Sắp xếp giảm dần rồi cộng dồn cho thấy cần bao nhiêu thành phần để đạt 80% tổng.
+  assumptions:
+  - Mọi giá trị không âm
+  pitfalls:
+  - Mặc định doanh thu luôn tập trung kiểu 80/20; dữ liệu này khá dàn trải (cần 9/12 tổ hợp để đạt 80%)
+  interpretation: 5 tổ hợp đầu 53,6%; 8 đầu 77,1%; 9 đầu 83,4% => cần 9 trên 12 tổ hợp để đạt 80%.
+  example:
+    inputs:
+      values:
+      - 551.1
+      - 476.0
+      - 408.8
+      - 372.6
+      - 358.9
+      - 343.4
+      - 307.3
+      - 300.9
+      - 257.6
+      - 231.7
+      - 227.0
+      - 211.1
+      k: 9
+    steps:
+    - Tổng 12 tổ hợp = 4.046,4 (làm tròn 1 chữ số)
+    - Tổng 9 giá trị lớn nhất = 3.376,6
+    - S_9 = 3.376,6/4.046,4 = 0,8345 (83,4%)
+    result: 83.4% (k=9)
+- id: m05_license_cost
+  name_vi: Chi phí giấy phép hàng tháng cho nhóm dựng + xem
+  name_en: Monthly license cost for creators and viewers
+  expression_latex: C = n_c \cdot p_c + n_v \cdot p_v
+  expression_python: n_creators * price_creator + n_viewers * price_viewer
+  excel: =n_c*p_c+n_v*p_v
+  variables:
+  - symbol: n_creators
+    meaning: Số người dựng/sửa báo cáo (giấy phép Creator/Pro)
+    unit: người
+  - symbol: price_creator
+    meaning: Giá giấy phép dựng mỗi người mỗi tháng
+    unit: USD/người/tháng
+  - symbol: n_viewers
+    meaning: Số người chỉ xem
+    unit: người
+  - symbol: price_viewer
+    meaning: Giá giấy phép xem mỗi người mỗi tháng (0 nếu cùng gói Pro)
+    unit: USD/người/tháng
+  when_to_use: 'Ước tính chi phí khi chọn công cụ: Tableau Standard (1 Creator 75 + 5 Viewer x 15) so với Power BI Pro (6 x 14).'
+  why_it_works: Giá BI tính theo người dùng mỗi tháng, nên chi phí = số người theo từng loại giấy phép x đơn giá.
+  assumptions:
+  - Giá niêm yết USD trả hằng năm (trang chính thức tra 22/12/2026); chưa gồm thuế, hợp đồng, chênh lệch khu vực, VAT/đối tác phân phối tại VN
+  pitfalls:
+  - Quên rằng người xem Power BI cũng cần Pro để xem nội dung chia sẻ ngoài capacity đủ điều kiện
+  - Mua giấy phép đắt trước khi làm rõ câu hỏi cần trả lời
+  interpretation: Tableau Standard 1 Creator + 5 Viewer = 150 USD/tháng; Power BI Pro cho 6 người = 84 USD/tháng; Looker Studio bản thường = 0.
+  example:
+    inputs:
+      n_creators: 1
+      price_creator: 75.0
+      n_viewers: 5
+      price_viewer: 15.0
+    steps:
+    - 'Tableau Standard: 1 x 75 + 5 x 15 = 75 + 75 = 150 USD/tháng'
+    - 'Power BI Pro (cả 6 người đều cần Pro): 6 x 14 = 84 USD/tháng (tính riêng với n_creators=6, price_creator=14, n_viewers=0)'
+    result: 150.0 USD/tháng (Tableau); 84 USD/tháng (Power BI Pro, 6 người)
+- id: m05_mom_pct
+  name_vi: Tăng giảm so với tháng trước (MoM %)
+  name_en: Month-over-month percent
+  expression_latex: MoM = \dfrac{R_t - R_{t-1}}{R_{t-1}}
+  expression_python: (current - previous) / previous
+  excel: '=(cur-prev)/prev; DAX: DIVIDE([Total Revenue]-[Revenue PM],[Revenue PM])'
+  variables:
+  - symbol: current
+    meaning: Giá trị tháng hiện tại
+    unit: triệu VND
+  - symbol: previous
+    meaning: Giá trị tháng trước
+    unit: triệu VND
+  when_to_use: Thẻ KPI so với kỳ trước trên báo cáo bán hàng một trang.
+  why_it_works: Tương đương tăng trưởng thực; mọi con số đơn lẻ không có nghĩa nếu không có so sánh với kỳ trước/kế hoạch.
+  assumptions:
+  - previous khác 0
+  pitfalls:
+  - Tháng đầu không có kỳ trước (DIVIDE trả rỗng)
+  interpretation: MoM tháng 11 = +24,4%.
+  example:
+    inputs:
+      current: 411.6
+      previous: 330.8
+    steps:
+    - (411,6 - 330,8)/330,8 = 0,2443
+    result: 24.4%
+- id: m05_period_avg_growth
+  name_vi: Tăng so với trung bình giai đoạn nền (mùa cuối năm)
+  name_en: Average-period uplift
+  expression_latex: u = \dfrac{\overline{R}_{11-12}}{\overline{R}_{1-10}} - 1
+  expression_python: mean_peak / mean_base - 1
+  excel: =AVERAGE(peak)/AVERAGE(base)-1
+  variables:
+  - symbol: mean_peak
+    meaning: Doanh thu trung bình tháng cao điểm (tháng 11-12)
+    unit: triệu VND
+  - symbol: mean_base
+    meaning: Doanh thu trung bình tháng nền (tháng 1-10)
+    unit: triệu VND
+  when_to_use: Viết tiêu đề kể chuyện cho hiệu ứng mùa vụ (Bài 6 và Bước 2 case SME).
+  why_it_works: So trung bình hai giai đoạn thay vì hai tháng đơn lẻ để giảm nhiễu.
+  assumptions:
+  - Hai giai đoạn cùng đơn vị
+  pitfalls:
+  - Dùng số làm tròn 396,4/325,4 cho 21,8% (số chính xác là 21,82%)
+  interpretation: Cuối năm kéo doanh thu bình quân tháng lên 396 triệu, cao hơn 22% so với 10 tháng đầu.
+  example:
+    inputs:
+      mean_peak: 396.3505
+      mean_base: 325.351
+    steps:
+    - 396,35/325,35 - 1 = 0,2182 (21,8%)
+    result: 21.8%
+frameworks:
+- id: m05_three_purposes
+  name_vi: Ba mục đích trực quan hóa
+  name_en: Exploratory / Explanatory / Monitoring
+  origin: Phân biệt phổ biến trong thực hành BI; file nguồn nêu để tránh nhầm giữa biểu đồ khám phá, trình bày và giám sát.
+  components:
+  - 'Khám phá: người xem là nhà phân tích; hỏi ''dữ liệu có gì lạ không?''; vẽ nhanh ~20 biểu đồ tìm mẫu hình'
+  - 'Giải thích: sếp, đối tác, khách; hỏi ''tôi muốn bạn hiểu và hành động điều gì?''; 1 biểu đồ có tiêu đề kết luận'
+  - 'Giám sát: người vận hành; hỏi ''hôm nay có gì bất thường?''; dashboard KPI (module m09)'
+  when_to_use: Trước khi vẽ, xác định biểu đồ phục vụ mục đích nào và ai xem.
+  how_to_apply:
+  - Xác định người xem và quyết định họ cần đưa ra
+  - Chọn mục đích (khám phá/giải thích/giám sát)
+  - 'Với giải thích: giảm nhiễu, một thông điệp, tiêu đề kết luận'
+  how_to_read_results: Biểu đồ khám phá nhiều màu nhiều chi tiết không dùng để trình bày; dashboard giám sát không dùng để thuyết phục người chưa biết bối cảnh.
+  pitfalls:
+  - Mang biểu đồ khám phá đi trình bày
+  - Dùng dashboard giám sát để thuyết phục
+  example: Vẽ nhanh 20 biểu đồ để tìm mẫu hình (khám phá) rồi chọn 1 biểu đồ có tiêu đề 'Khóa học 10% số đơn nhưng 28% doanh thu' để trình bày cho chủ.
+- id: m05_preattentive
+  name_vi: Thuộc tính tiền chú ý
+  name_en: Pre-attentive attributes
+  origin: 'Treisman & Gelade (1980), lý thuyết tích hợp đặc trưng: một số đặc trưng đơn lẻ được xử lý song song trong vài trăm mili giây trước chú ý có ý thức.'
+  components:
+  - 'Vị trí: số, thứ tự; mã hóa giá trị chính; chính xác nhất'
+  - 'Độ dài: số; cột, thanh; cần gốc 0'
+  - 'Màu sắc (hue): danh mục; phân nhóm, nhấn mạnh; tối đa 5-7 màu; lo mù màu'
+  - 'Độ đậm nhạt (lightness): thứ tự, số; thang liên tục; hợp bản đồ nhiệt'
+  - 'Kích thước/diện tích: số (ước chừng); bong bóng; đọc kém chính xác'
+  - 'Hướng, hình dạng: danh mục; ký hiệu; dễ rối nếu quá nhiều'
+  when_to_use: Muốn mắt người xem lao thẳng vào điều quan trọng mà không phải tìm.
+  how_to_apply:
+  - Chọn MỘT điều muốn người xem thấy
+  - Dùng MỘT tín hiệu tiền chú ý (màu nhấn, đậm, mũi tên)
+  - Các phần tử còn lại để xám/nhạt
+  how_to_read_results: Phần tử khác biệt ở một thuộc tính nổi ra tức thì; khác biệt ở tổ hợp nhiều thuộc tính thì phải tìm tuần tự và chậm.
+  pitfalls:
+  - Tô 5 cột cam cùng lúc làm mất hiệu quả nhấn mạnh
+  - Tín hiệu khác biệt theo tổ hợp thuộc tính
+  example: Cột tháng 11 màu cam (#D55E00), 11 cột còn lại xám (#BBBBBB).
+- id: m05_gestalt
+  name_vi: Các luật Gestalt cho bố cục báo cáo
+  name_en: Gestalt principles
+  origin: 'Max Wertheimer (1923), tâm lý học Gestalt: các luật tri giác nhóm.'
+  components:
+  - 'Gần nhau (proximity): nhãn sát cột mình; nhóm thẻ KPI cùng chủ đề'
+  - 'Giống nhau (similarity): cùng nhóm hàng luôn cùng màu trên mọi biểu đồ'
+  - 'Khép kín (closure): không cần khung bao quanh, khoảng trắng đã đủ phân nhóm'
+  - 'Liên tục (continuity): đường xu hướng; hạn chế đường gãy khúc không cần thiết'
+  - 'Kết nối (connection): đường nối các điểm theo thời gian'
+  - 'Hình - nền (figure/ground): nền nhạt, dữ liệu đậm'
+  - 'Vùng chung (common region): một ô nền xám nhạt gom nhóm các KPI'
+  when_to_use: Khi sắp xếp bố cục báo cáo/dashboard để người xem hiểu đúng quan hệ nhóm.
+  how_to_apply:
+  - Đặt các phần tử liên quan gần nhau
+  - Dùng cùng màu cho cùng loại
+  - Dùng khoảng trắng hoặc ô nền nhạt thay viền đậm
+  how_to_read_results: Nếu bố cục gom sai nhóm, người xem hiểu sai quan hệ.
+  pitfalls:
+  - Nhãn đặt xa cột của nó
+  - Cùng nhóm hàng đổi màu giữa các biểu đồ
+  example: Một ô nền xám nhạt gom 4 thẻ KPI (Doanh thu, Số đơn, AOV, % vs kỳ trước) ở đầu báo cáo.
+- id: m05_cleveland_mcgill
+  name_vi: Thang mã hóa Cleveland-McGill và Bertin
+  name_en: Cleveland-McGill ranking and Bertin visual variables
+  origin: 'Cleveland & McGill (1984, Journal of the American Statistical Association): thí nghiệm cho người tham gia ước lượng tỉ lệ giữa hai giá trị hiển thị theo các cách khác nhau rồi đo sai số. Bertin (1967): hệ biến thị giác phân theo mức đo của dữ liệu.'
+  components:
+  - 1. Vị trí trên cùng một thang chung (cột có chung gốc, điểm trên cùng trục) - chính xác nhất
+  - 2. Vị trí trên các thang không thẳng hàng (các biểu đồ nhỏ lặp lại, mỗi cái một trục)
+  - 3. Độ dài, hướng, góc (thanh riêng lẻ, góc lát bánh, độ dốc)
+  - 4. Diện tích (bong bóng, treemap)
+  - 5. Thể tích, độ cong (3D, cột khối)
+  - 6. Độ đậm nhạt, độ bão hòa màu (bản đồ nhiệt, tô màu vùng) - kém chính xác nhất
+  when_to_use: Khi chọn mã hóa thị giác để người xem so sánh chính xác.
+  how_to_apply:
+  - Xác định phép so sánh người xem cần làm
+  - Chọn mã hóa có hạng cao nhất khả dụng (vị trí/độ dài cùng gốc)
+  - Dùng màu đậm nhạt/diện tích chỉ làm lớp thứ cấp
+  how_to_read_results: Xếp hạng nói về độ chính xác đọc giá trị, không cấm dùng tròn bánh; khác biệt tròn bánh-cột có thể nhỏ khi chỉ 2-3 lát.
+  pitfalls:
+  - Dùng hue cho số liên tục (gam cầu vồng)
+  - Dùng tròn bánh nhiều lát cho so sánh chính xác
+  example: 'Chi nhánh x kênh 9 lát: dùng cột ngang sắp xếp (hạng 1-3) thay vì tròn bánh (hạng 3 nhưng khó so các lát nhỏ gần nhau).'
+- id: m05_chart_selection
+  name_vi: Chọn biểu đồ theo câu hỏi
+  name_en: Chart selection by question
+  origin: 'Quy tắc thực dụng: bắt đầu từ câu hỏi người xem cần trả lời, sau đó chọn biểu đồ có phép so sánh phù hợp (không chọn theo ''cái nào trông đẹp'').'
+  components:
+  - 'So sánh giữa các nhóm: cột đứng/ngang đã sắp xếp, dot plot, bullet chart; tránh tròn bánh nhiều lát, 3D; VD doanh thu 3 chi nhánh'
+  - 'Xu hướng theo thời gian: đường, cột theo tháng (ít kỳ), vùng (area) 1-2 chuỗi; tránh cột 3D, nhiều chuỗi; VD doanh thu 12 tháng'
+  - 'Phân phối: histogram, box plot, violin, density; tránh chỉ vẽ trung bình; VD giá trị đơn hàng'
+  - 'Quan hệ giữa hai biến số: scatter, bong bóng (thêm biến thứ 3), scatter có đường hồi quy; tránh hai trục khác thang chồng nhau; VD chi phí quảng cáo và số đơn'
+  - 'Thành phần (phần của tổng): cột xếp chồng 100%, treemap, tròn bánh khi <=4 lát, waterfall; tránh nhiều lát, 3D; VD cơ cấu doanh thu theo kênh'
+  - 'Dòng chảy/biến đổi: waterfall, Sankey, funnel; tránh bảng số; VD phễu bán hàng, bridge lợi nhuận'
+  - 'Địa lý: bản đồ tô vùng (choropleth), bản đồ điểm, bản đồ bong bóng; tránh khi vị trí không phải biến chính; VD doanh thu theo tỉnh'
+  - 'Xếp hạng: cột ngang sắp xếp, lollipop; tránh cột không sắp xếp; VD top 10 sản phẩm'
+  - 'Mức đạt mục tiêu: bullet chart, thanh tiến độ, chỉ số + mũi tên; tránh đồng hồ kim (gauge) tốn chỗ; VD doanh thu so kế hoạch'
+  when_to_use: Mọi lần chọn biểu đồ cho một câu hỏi kinh doanh.
+  how_to_apply:
+  - Viết ra câu hỏi
+  - Chọn nhóm câu hỏi trong bảng
+  - Chọn biểu đồ gợi ý, tránh biểu đồ khuyến cáo tránh
+  - 'Cây quyết định: giá trị chính xác của vài mục -> bảng nhỏ/nhãn số; so sánh nhóm -> cột ngang giảm dần; thay đổi theo thời gian -> đường (nhiều kỳ)/cột (ít kỳ); cơ cấu -> <=4 phần tròn bánh/donut, nhiều hơn cột ngang hoặc treemap; hai biến liên quan -> scatter (+ hồi quy, m06); phân tán -> histogram/box plot; cầu nối A đến B -> waterfall; vị trí địa lý -> bản đồ (chỉ khi vị trí là chủ đề)'
+  how_to_read_results: Biểu đồ đúng khi phép so sánh của nó khớp câu hỏi.
+  pitfalls:
+  - 'Histogram không phải cột thường: histogram chia một biến LIÊN TỤC thành khoảng, cột sát nhau; cột thường so sánh nhóm RỜI RẠC, có khoảng trống'
+  - 'Box plot (Tukey, 1970s): hộp Q1-Q3, vạch giữa là trung vị, râu tới 1,5 lần IQR, chấm ngoài là ngoại lai'
+  - Scatter không chứng minh nhân quả (m02, m06)
+  - Waterfall dùng cho 'từ doanh thu đến lợi nhuận sau thuế qua các khoản nào'
+  example: 'Bài 4: (a) so sánh 3 chi nhánh -> cột ngang sắp xếp; (b) xu hướng 12 tháng -> cột hoặc đường; (c) phân bố AOV -> histogram/box plot; (d) cơ cấu 4 nhóm hàng -> cột ngang hoặc cột xếp chồng 100%; (e) quảng cáo-số đơn -> scatter rồi kiểm định.'
+- id: m05_data_ink
+  name_vi: Tối ưu tỉ lệ mực-dữ liệu
+  name_en: Data-ink maximisation and decluttering
+  origin: Edward Tufte, The Visual Display of Quantitative Information (1983).
+  components:
+  - Bỏ viền khung và lưới dọc
+  - Lưới ngang nhạt hoặc bỏ hẳn nếu đã có nhãn số
+  - Gộp chú giải vào nhãn trực tiếp (direct labeling)
+  - Dùng một gam màu có chủ đích
+  when_to_use: Khi biểu đồ mặc định của Excel/BI có nhiều trang trí.
+  how_to_apply:
+  - Liệt kê phần tử không chở thông tin (viền, lưới, nền, bóng, 3D)
+  - Xóa từng phần tử và kiểm tra còn đọc đúng không
+  - Giữ phần tử giúp nhóm/nhấn mạnh
+  how_to_read_results: Xóa những gì không giúp đọc đúng, giữ những gì giúp nhóm hoặc nhấn mạnh.
+  pitfalls:
+  - Xóa tất cả trang trí làm giảm khả năng nhớ/hiểu
+  example: Biểu đồ cột gốc 0, bỏ spines trên/phải, bỏ chú giải, nhãn trực tiếp '412' trên cột tháng 11.
+- id: m05_color_palettes
+  name_vi: Ba loại bảng màu và an toàn mù màu
+  name_en: Palette types and colour-vision accessibility
+  origin: 'Okabe & Ito (2008, Color Universal Design): bảng màu thiết kế để phân biệt được với đa số kiểu mù màu. WCAG 2.1 về độ tương phản.'
+  components:
+  - 'Định tính (Categorical): nhóm không thứ tự (chi nhánh, nhóm hàng); tối đa 5-7 màu khác hue; Okabe-Ito'
+  - 'Tuần tự (Sequential): giá trị số từ thấp đến cao; một hue, nhạt đến đậm'
+  - 'Phân kỳ (Diverging): số có điểm giữa ý nghĩa (0, mục tiêu, trung bình); xanh - trắng - cam, trung tâm tại điểm giữa'
+  - 'Okabe-Ito: #E69F00, #56B4E9, #009E73, #F0E442, #0072B2, #D55E00, #CC79A7, đen #000000'
+  when_to_use: Khi chọn màu cho biểu đồ, thẻ KPI, trạng thái đạt/không đạt.
+  how_to_apply:
+  - Chọn loại bảng màu theo loại dữ liệu
+  - Dùng Okabe-Ito cho danh mục
+  - 'Không mã hóa chỉ bằng màu: thêm nhãn, hình dạng hoặc mũi tăng/giảm'
+  - 'Kiểm tra tương phản chữ/nền theo WCAG 2.1: 4,5:1 chữ thường, 3:1 thành phần đồ họa (cần đối chiếu bản hiện hành)'
+  - Chọn một quy ước màu tốt/xấu và ghi chú rõ
+  - Tránh gam cầu vồng/jet cho số liên tục
+  how_to_read_results: Chỉ dùng cặp đỏ-xanh lá để phân biệt tốt/xấu là rủi ro với người mù màu; ước tính phổ biến ~8% nam giới gốc Bắc Âu và ~0,5% nữ giới thiếu hụt thị lực màu đỏ-xanh lá (chưa tra lại nguồn; tỉ lệ ở VN có thể khác).
+  pitfalls:
+  - 'Quy ước văn hóa: nhiều nước đỏ xấu xanh tốt, nhưng thị trường chứng khoán VN đỏ = giảm, xanh lá = tăng, tím = trần, xanh dương = sàn - dễ gây hiểu nhầm nếu đảo ngược trong báo cáo cho người quen bảng điện'
+  example: 'Bài 8: thay cặp đỏ-xanh lá bằng xanh dương #0072B2 / cam #D55E00 + ký hiệu ✓/✗ hoặc mũi tên + nhãn chữ; kiểm tra độ tương phản.'
+- id: m05_misleading_charts
+  name_vi: Danh mục biểu đồ gây hiểu lầm
+  name_en: Catalogue of misleading charts
+  origin: Tufte đặt tên thước đo mức nói dối (Lie Factor); danh mục tổng hợp trong file nguồn mục 2.4.
+  components:
+  - 'Trục cắt (truncated axis): cột bắt đầu > 0 làm chênh lệch nhỏ trông to -> cột luôn gốc 0; nếu cần nhấn mạnh dùng đường hoặc biểu đồ chênh lệch (delta)'
+  - '3D: phối cảnh làm cột/lát phía trước to hơn, khó đọc -> dùng 2D'
+  - 'Tròn bánh quá nhiều lát: mắt không so được góc nhỏ gần nhau -> cột ngang sắp xếp, gộp lát nhỏ thành ''Khác'''
+  - 'Trục kép (dual-axis): hai trục tùy chỉnh tỉ lệ làm hai chuỗi ''trông'' tương quan -> tách hai biểu đồ xếp dọc chung trục thời gian, hoặc chỉ số hóa về 100'
+  - 'Chọn kỳ có lợi (cherry-picking): cắt khung thời gian ra xu hướng mong muốn -> hiện đủ chu kỳ (ít nhất một năm để thấy mùa vụ)'
+  - 'Diện tích/kích thước thay vì độ dài: nhân đôi bán kính thì diện tích gấp 4 -> mã hóa bằng độ dài; bong bóng thì diện tích tỉ lệ giá trị'
+  - 'Thang không đều: trục thời gian không đều khoảng cách -> dùng trục thời gian thật'
+  - 'Không nêu mẫu/đơn vị: phần trăm không có mẫu số -> ghi n, mẫu số'
+  when_to_use: Mọi lần rà soát/kiểm duyệt biểu đồ trước khi gửi.
+  how_to_apply:
+  - Với mỗi biểu đồ cột kiểm tra gốc trục = 0
+  - Tính Lie Factor nếu nghi trục cắt
+  - Kiểm tra đủ chu kỳ thời gian
+  - Kiểm tra mẫu số, đơn vị
+  - Thay biểu đồ lỗi bằng phương án sửa
+  how_to_read_results: Lie Factor ngoài 0,95-1,05 là đáng ngờ.
+  pitfalls:
+  - Cho rằng không nói sai số nào nghĩa là không nói dối
+  example: Biểu đồ cột tháng cắt trục tại 300 (LF = 10,7) được sửa bằng cột gốc 0, nhấn cam tháng 11.
+- id: m05_storytelling
+  name_vi: Kể chuyện với dữ liệu (ba hồi)
+  name_en: Data storytelling three-act structure
+  origin: Cole Nussbaumer Knaflic, Storytelling with Data (2015); truyền thống kể chuyện nói chung. Hans Rosling (Gapminder) là ví dụ nổi tiếng về dẫn dắt bằng chuyển động.
+  components:
+  - 'Bối cảnh: hiện trạng, vì sao cần quan tâm (VD ''Doanh thu 7 tháng đầu giảm dần, từ 340 xuống 309 triệu/tháng'')'
+  - 'Xung đột/phát hiện: điều bất ngờ hoặc vấn đề (VD ''Nhóm khóa học chiếm 10% số đơn nhưng 28% doanh thu'')'
+  - 'Giải pháp/hành động: điều cần quyết định (VD ''Đẩy khóa học vào mùa cao điểm quý IV'')'
+  when_to_use: Khi trình bày báo cáo cho lãnh đạo/đối tác.
+  how_to_apply:
+  - Biết khán giả và điều họ cần quyết định; một biểu đồ trả lời một câu hỏi
+  - Giảm nhiễu (xóa lưới, viền, chú giải thừa)
+  - Hướng mắt bằng tiền chú ý (màu nhấn, đậm, mũi tên, chú thích trên biểu đồ)
+  - Tiêu đề là kết luận, phụ đề nêu bối cảnh
+  - So sánh có ý nghĩa (kỳ trước, kế hoạch, đối chuẩn)
+  - 'Thứ tự kể: kết luận trước (kim tự tháp), bằng chứng sau; hoặc diễn tiến từng bước'
+  how_to_read_results: Người xem biết ngay phải nhìn gì và quyết định gì.
+  pitfalls:
+  - Che giấu dữ liệu mâu thuẫn quan trọng (xem Challenger)
+  - Tiêu đề mô tả chung chung như 'Doanh thu theo tháng'
+  example: 'Tiêu đề: ''Tháng 11 đạt 412 triệu, +24% so với tháng 10'' thay vì ''Doanh thu theo tháng''.'
+- id: m05_tool_comparison
+  name_vi: So sánh công cụ Excel, Power BI, Tableau, Looker Studio, Metabase
+  name_en: BI tool comparison
+  origin: 'Tra cứu ngày 22/12/2026 từ trang giá chính thức và tài liệu Microsoft/Google/Metabase; giá USD niêm yết, có thể khác theo khu vực, thuế, hợp đồng; cần đối chiếu trước khi mua. Chưa tra: giá Microsoft 365/Excel; giá tại thị trường VN (phân phối qua đối tác, có VAT).'
+  components:
+  - 'Excel (Microsoft 365): vị thế phổ biến nhất, phân tích ad-hoc; học rất dễ; PivotTable, Data Model/Power Pivot; công thức + DAX trong Power Pivot; slicer, timeline; chia sẻ qua file, OneDrive/SharePoint; giá nằm trong gói Microsoft 365 (không tra); giới hạn ~1.048.576 dòng/trang tính, dữ liệu lớn dùng Data Model'
+  - 'Power BI: BI doanh nghiệp, hệ Microsoft; học trung bình; mô hình quan hệ star schema, VertiPaq (Import) hoặc DirectQuery; DAX và Power Query M; tương tác rất tốt (cross-filter, drill); cloud service/ứng dụng/nhúng; Desktop miễn phí, Pro 14 USD, Premium Per User 24 USD/người/tháng trả hằng năm từ 1/4/2025; Pro mô hình tối đa 1 GB, làm mới ~8 lần/ngày (theo diễn đàn Microsoft, cần đối chiếu); chia sẻ cần giấy phép Pro hoặc capacity'
+  - 'Tableau: trực quan hóa/khám phá mạnh; học trung bình; relationships + Hyper extract hoặc live; calculated field, LOD, table calc; tương tác rất tốt (khám phá); Tableau Cloud/Server/Public; Cloud Standard: Creator 75, Explorer 42, Viewer 15; Enterprise: 115 / 70 / 35 USD/người/tháng trả hằng năm; người xem cần giấy phép'
+  - 'Looker Studio (Google): báo cáo web miễn phí, hợp hệ Google; học dễ; nối bảng (blend) hạn chế, hợp bảng đơn; công thức trường tính toán đơn giản; có bộ lọc hạn chế sâu; link/nhúng Google; bản thường miễn phí, bản Pro ~9 USD/người/dự án/tháng (nguồn thứ cấp, có thể đã đổi tên và giá); truy vấn chậm nếu nguồn lớn'
+  - 'Metabase: BI mã nguồn mở, truy vấn SQL/GUI; dễ với người biết SQL; questions và model trên CSDL; SQL, biểu thức tùy chỉnh; bộ lọc, drill cơ bản; tự host hoặc cloud; mã nguồn mở miễn phí (tự host); bản cloud trả phí giá nguồn thứ cấp không thống nhất; SSO, phân quyền hàng ở gói cao'
+  when_to_use: Khi chọn công cụ theo quy mô, ngân sách, hệ sinh thái.
+  how_to_apply:
+  - Làm rõ câu hỏi cần trả lời trước khi mua giấy phép
+  - Xác định ai dựng, ai xem, nguồn dữ liệu, hệ sinh thái (Microsoft/Google)
+  - Tính chi phí bằng m05_license_cost
+  - Đối chiếu trang nhà cung cấp và đối tác VN (VAT)
+  how_to_read_results: 'Khởi đầu: Excel/Sheets + PivotTable; báo cáo chia sẻ Google: Looker Studio; BI chuẩn: Power BI Desktop + Pro; khám phá sâu: Tableau Creator + Viewer; tự chủ hạ tầng có SQL: Metabase.'
+  pitfalls:
+  - Số liệu giá Metabase/Looker Studio Pro mâu thuẫn hoặc thứ cấp - độ tin cậy thấp
+  - Công cụ và tên tính năng đổi theo phiên bản
+  - Mua giấy phép đắt trước khi làm rõ câu hỏi
+  example: '1 người dựng + 5 người xem: Power BI Pro 6 x 14 = 84 USD/tháng; Tableau Standard 75 + 5 x 15 = 150 USD/tháng; Looker Studio bản thường 0.'
+- id: m05_dax_vs_tableau
+  name_vi: 'DAX và calculated field: hai cách nghĩ'
+  name_en: DAX vs Tableau calculated fields / LOD
+  origin: BI hiện đại tính phép đo theo ngữ cảnh lọc thay vì ô công thức Excel.
+  components:
+  - 'Cột tính toán theo dòng: Power BI calculated column | Tableau calculated field cấp dòng'
+  - 'Phép đo tổng hợp theo ngữ cảnh: Measure `Total Revenue = SUM(Sales[revenue])` | calculated field tổng hợp `SUM([revenue])`'
+  - 'Thay đổi ngữ cảnh lọc: `CALCULATE(..., bộ lọc)` | LOD `{ FIXED [branch] : SUM([revenue]) }`'
+  - 'So sánh kỳ trước: `DATEADD`, `SAMEPERIODLASTYEAR` (cần bảng ngày) | table calc `LOOKUP(SUM([revenue]), -1)`'
+  - 'Mô hình: star schema quan hệ 1-nhiều | quan hệ linh hoạt, extract'
+  when_to_use: Khi chuyển từ Excel sang BI, cần tính tỉ trọng, so sánh kỳ trước, thay ngữ cảnh lọc.
+  how_to_apply:
+  - Viết measure cơ bản
+  - 'Với tỉ trọng: bỏ bộ lọc chiều ở mẫu số (DAX: ALL(Sales[branch]); Tableau: TOTAL(SUM([revenue])))'
+  - Tạo bảng ngày cho so sánh kỳ
+  how_to_read_results: Cùng công thức cho giá trị khác nhau tùy bộ lọc đang chọn.
+  pitfalls:
+  - Mã DAX/Tableau trong file nguồn chưa chạy thử, cần kiểm tra khi dùng
+  example: 'DAX: `DIVIDE([Total Revenue], CALCULATE([Total Revenue], ALL(Sales[branch])))` (chưa chạy thử). Tableau: `SUM([revenue]) / TOTAL(SUM([revenue]))` (chưa chạy thử).'
+- id: m05_report_workflow
+  name_vi: Quy trình xây báo cáo 8 bước
+  name_en: Report-building workflow
+  origin: Quy trình trong file nguồn mục 2.7.
+  components:
+  - '1. Câu hỏi: ai dùng, quyết định gì, tần suất -> 3-5 câu hỏi kinh doanh'
+  - '2. Dữ liệu: nguồn (POS, hóa đơn điện tử, kế toán, quảng cáo), làm sạch, trùng lặp -> bộ dữ liệu sạch + từ điển dữ liệu'
+  - '3. Mô hình: bảng sự kiện + bảng chiều (ngày, chi nhánh, sản phẩm) -> star schema'
+  - '4. Phép đo: định nghĩa (doanh thu có VAT không? ngày xuất hay ngày thu?) -> danh mục phép đo có định nghĩa'
+  - '5. Phác thảo: vẽ tay layout trước khi chạm công cụ -> wireframe'
+  - '6. Dựng: biểu đồ đúng loại, theo nguyên tắc thiết kế -> bản nháp'
+  - '7. Kiểm thử: đối chiếu số tổng với hệ thống gốc; thử với người dùng thật -> biên bản đối chiếu'
+  - '8. Xuất bản: phân quyền, lịch làm mới -> báo cáo chạy ổn định; vận hành: theo dõi sử dụng, cập nhật'
+  when_to_use: Khi dựng một báo cáo/dashboard mới.
+  how_to_apply:
+  - Đi lần lượt từ 1 đến 8; quay lại bước trước khi kiểm thử phát hiện lỗi
+  how_to_read_results: 'Quy tắc vàng: đối chiếu tổng với nguồn gốc trước khi chia sẻ.'
+  pitfalls:
+  - Báo cáo đẹp mà sai một lần sẽ mất lòng tin lâu dài
+  - Dashboard 15 biểu đồ không có câu hỏi trung tâm
+  example: Tổng doanh thu trên báo cáo phải khớp báo cáo kế toán/POS (4.046.211.000 VND trong dữ liệu mẫu).
+- id: m05_performance
+  name_vi: Tối ưu hiệu năng báo cáo
+  name_en: Report performance tuning
+  origin: Bảng trong file nguồn mục 2.8; tên công cụ đo và tính năng đổi theo phiên bản, cần đối chiếu tài liệu hiện hành.
+  components:
+  - 'Quá nhiều cột/dòng thừa: chỉ nạp cột cần dùng (Power BI: xóa cột ở Power Query, star schema; Tableau: ẩn trường; Looker: chọn trường tối thiểu)'
+  - 'Cardinality cao: tách/bỏ mã định danh, tách ngày-giờ (Power BI tách cột ngày-giờ; Tableau giảm độ chi tiết; Looker tránh blend nặng)'
+  - 'Nhiều biểu đồ một trang: giới hạn 6-8 hình/trang (Power BI Performance Analyzer, DAX Studio ngoài; Tableau Performance Recorder; Looker giảm biểu đồ động)'
+  - 'Truy vấn trực tiếp chậm: tổng hợp trước (Power BI aggregations, incremental refresh; Tableau extract; Looker Extract Data)'
+  - 'Bộ lọc tự động quá nhiều: giảm bộ lọc cấp trang (slicer chọn lọc; giảm quick filter; bộ lọc kiểm soát)'
+  when_to_use: Báo cáo mở chậm (ví dụ 30 giây là người dùng bỏ).
+  how_to_apply:
+  - Xác định nguyên nhân bằng công cụ đo
+  - Áp biện pháp tương ứng
+  how_to_read_results: Mở nhanh hơn, ít truy vấn nặng.
+  pitfalls:
+  - Tên tính năng đổi theo phiên bản
+  example: Giảm báo cáo từ 15 hình xuống 6-8 hình/trang, nạp chỉ cột cần dùng.
+- id: m05_governance
+  name_vi: Quản trị dữ liệu và phân quyền
+  name_en: Data governance and access control
+  origin: 'Bảng trong file nguồn mục 2.9; bối cảnh VN: Luật 91/2025/QH15 và NĐ 356/2025 (thay NĐ 13/2023), cần đối chiếu văn bản hiện hành.'
+  components:
+  - 'Phân loại dữ liệu: công khai / nội bộ / mật (lương, giá vốn, dữ liệu cá nhân)'
+  - 'Phân quyền theo vai: xem / sửa / quản trị; nhóm theo vai trò thay vì cá nhân'
+  - 'Bảo mật cấp dòng (RLS): quản lý chi nhánh chỉ thấy chi nhánh mình (Power BI RLS; Tableau user filter; Metabase sandboxing ở gói cao)'
+  - 'Che/ẩn dữ liệu cá nhân: ẩn số điện thoại, email; chỉ giữ mã khách đã băm khi phân tích tổng hợp'
+  - 'Một nguồn sự thật: một bộ phép đo chuẩn'
+  - 'Nhật ký và vòng đời: ai sửa gì, ngày làm mới, thu hồi quyền khi nhân viên nghỉ'
+  when_to_use: Trước khi chia sẻ dashboard rộng rãi.
+  how_to_apply:
+  - Phân loại dữ liệu
+  - Phân quyền tối thiểu theo vai
+  - Cấu hình RLS khi cần
+  - Ẩn dữ liệu cá nhân
+  - Đối chiếu quy định BVDLCN hiện hành
+  how_to_read_results: 'Nguyên tắc thực dụng: chỉ thu thập đúng mục đích, tổng hợp thay vì hiển thị cá nhân, phân quyền tối thiểu.'
+  pitfalls:
+  - Chia sẻ file có dữ liệu cá nhân khách hàng hoặc giá vốn cho người không cần biết
+  example: Vai Q1_Manager với bộ lọc [branch] = "Q1" (Power BI RLS, chưa chạy thử).
+- id: m05_small_multiples
+  name_vi: Biểu đồ nhỏ lặp lại và Sparkline
+  name_en: Small multiples and sparkline
+  origin: Tufte; được nêu trong file nguồn mục 2.10 cùng bộ bốn Anscombe.
+  components:
+  - 'Small multiples: 12 biểu đồ nhỏ cùng thang đo, mỗi biểu đồ một chi nhánh/sản phẩm'
+  - 'Sparkline: đường nhỏ không trục đặt cạnh thẻ KPI'
+  when_to_use: Khi cần so sánh hình dạng xu hướng của nhiều chuỗi thay vì chồng 12 đường lên một hình.
+  how_to_apply:
+  - Dùng cùng thang đo cho mọi biểu đồ nhỏ
+  - Đặt sparkline cạnh thẻ KPI
+  how_to_read_results: Mắt so sánh hình dạng rất nhanh; thang chung giữ độ chính xác (hạng 1-2).
+  pitfalls:
+  - Mỗi biểu đồ nhỏ một thang khác nhau gây hiểu nhầm khi so biên độ
+  example: 12 đường doanh thu chi nhánh x nhóm hàng tách thành 12 biểu đồ nhỏ cùng trục Y.
+- id: m05_onepage_layout
+  name_vi: Layout báo cáo bán hàng một trang
+  name_en: One-page sales report layout
+  origin: Template trong file nguồn mục 5.1.
+  components:
+  - 'Hàng 1: tiêu đề kết luận (VD ''Tháng 11 +24%, khóa học 28% doanh thu'')'
+  - 'Hàng 2: bốn thẻ KPI (Doanh thu, Số đơn, AOV, % vs kỳ trước) + bộ lọc (tháng, chi nhánh, kênh)'
+  - 'Hàng 3: xu hướng doanh thu theo tháng (cột/đường, nhấn 1 điểm) | doanh thu theo chi nhánh (cột ngang)'
+  - 'Hàng 4: cơ cấu nhóm hàng % đơn vs % doanh thu (hai cột song song) | Top 10 sản phẩm (cột ngang)'
+  - 'Chân trang: nguồn POS xuất ngày dd/mm; định nghĩa doanh thu trước VAT'
+  when_to_use: Khi dựng báo cáo bán hàng SME.
+  how_to_apply:
+  - Thẻ KPI ở trên cùng, phần giải thích phía dưới
+  - Tối đa 6-8 hình
+  - Cùng nhóm hàng cùng màu trên mọi biểu đồ
+  - Ghi nguồn, định nghĩa, ngày cập nhật
+  how_to_read_results: 'Đọc từ trên xuống: kết luận -> KPI -> xu hướng/cơ cấu -> chi tiết.'
+  pitfalls:
+  - Quá 6-8 hình, thiếu nguồn và định nghĩa
+  example: Báo cáo 'Hạt Sài Gòn Xanh' ở case SME.
+- id: m05_anscombe_check
+  name_vi: 'Kiểm tra Anscombe: vẽ trước khi tin chỉ số'
+  name_en: Anscombe check
+  origin: Francis Anscombe (1973), 'Graphs in Statistical Analysis', The American Statistician.
+  components:
+  - 'Tập I: gần tuyến tính'
+  - 'Tập II: đường cong'
+  - 'Tập III: một điểm ngoại lai kéo lệch đường'
+  - 'Tập IV: một điểm đòn bẩy'
+  when_to_use: Trước khi tin hệ số tương quan/hồi quy để ra quyết định.
+  how_to_apply:
+  - Vẽ scatter trước
+  - Chỉ sau đó mới tính chỉ số tóm tắt/hồi quy (m06)
+  how_to_read_results: Cùng chỉ số tóm tắt không có nghĩa cùng hình dạng.
+  pitfalls:
+  - Chỉ báo cáo trung bình, độ lệch, hệ số tương quan
+  example: 'Cả 4 tập: trung bình x = 9,0; y = 7,5; var y ~4,12-4,13; r ~0,816-0,817; y ~ 3,0 + 0,5x.'
+procedures:
+- id: m05_choose_chart
+  name: Chọn loại biểu đồ theo câu hỏi
+  steps:
+  - Viết ra câu hỏi kinh doanh và quyết định mà biểu đồ phục vụ
+  - Chọn thước đo đúng (số đơn, doanh thu, biên lợi nhuận) và định nghĩa rõ
+  - 'Phân loại câu hỏi: so sánh / xu hướng / phân phối / quan hệ / thành phần / dòng chảy / địa lý / xếp hạng / mức đạt mục tiêu'
+  - Chọn biểu đồ gợi ý trong framework m05_chart_selection, tránh biểu đồ khuyến cáo tránh
+  - 'Nếu cần giá trị chính xác của vài mục: bảng nhỏ hoặc nhãn số trên cột'
+  - 'Cơ cấu <=4 phần: tròn bánh/donut; nhiều hơn: cột ngang hoặc treemap'
+  - 'Hai biến liên quan: scatter (+ hồi quy, m06); không kết luận nhân quả'
+  outputs: Một loại biểu đồ khớp câu hỏi, kèm thước đo đã định nghĩa
+- id: m05_audit_misleading
+  name: Rà soát và sửa biểu đồ gây hiểu lầm
+  steps:
+  - Kiểm tra cột có gốc 0; nếu trục cắt tại a0 tính hiệu ứng hiển thị (m05_displayed_effect_truncated), tăng thực (m05_real_growth) và Lie Factor
+  - Kiểm tra 3D, tròn bánh >4 lát, trục kép, chọn kỳ (đủ ít nhất một năm), diện tích thay độ dài, thang thời gian không đều, thiếu mẫu số/đơn vị
+  - 'Với trục kép: tách thành hai biểu đồ xếp dọc chung trục thời gian, hoặc chỉ số hóa về 100; nhớ tương quan giả của chuỗi có xu hướng'
+  - 'Viết lại: cột gốc 0, nhấn một điểm bằng màu, tiêu đề kết luận, ghi nguồn/đơn vị'
+  - Ghi lại Lie Factor trước/sau
+  outputs: Biểu đồ trung thực (LF gần 1) + ghi chú các lỗi đã sửa
+- id: m05_design_declutter
+  name: Giảm nhiễu và thiết kế biểu đồ
+  steps:
+  - Bỏ viền khung và lưới dọc; lưới ngang nhạt hoặc bỏ nếu có nhãn số
+  - Gộp chú giải vào nhãn trực tiếp
+  - 'Sắp xếp cột theo giá trị giảm dần (trừ thứ tự tự nhiên: thời gian, nhóm tuổi)'
+  - Ghi đơn vị (triệu VND, %), làm tròn hợp lý (412 thay vì 411.634.000), dùng dấu phân cách VN nhất quán
+  - Dùng bảng màu an toàn (Okabe-Ito), không mã hóa chỉ bằng màu, kiểm tra độ tương phản WCAG 2.1
+  - Một điểm nhấn bằng một tín hiệu tiền chú ý
+  - Viết tiêu đề kết luận; thêm chú thích nguồn, kỳ, người cập nhật
+  outputs: Biểu đồ giải thích sạch, đọc đúng trong vài giây
+- id: m05_storytelling_flow
+  name: Quy trình kể chuyện với dữ liệu
+  steps:
+  - Biết khán giả và quyết định họ cần đưa ra
+  - 'Bối cảnh: hiện trạng và vì sao cần quan tâm'
+  - 'Phát hiện/xung đột: điều bất ngờ hoặc vấn đề (kèm so sánh với kỳ trước/kế hoạch)'
+  - 'Hành động: điều cần quyết định'
+  - Mỗi biểu đồ một câu hỏi, một thông điệp, một điểm nhấn
+  - 'Thứ tự: kết luận trước, bằng chứng sau (hoặc dẫn dắt từng bước)'
+  - Nêu cả dữ liệu mâu thuẫn quan trọng - nhấn mạnh không phải che giấu
+  outputs: Bài trình bày/báo cáo có luận điểm và hành động đề xuất
+- id: m05_build_report
+  name: Quy trình xây báo cáo 8 bước (câu hỏi -> vận hành)
+  steps:
+  - 1. Câu hỏi và người dùng -> 3-5 câu hỏi kinh doanh
+  - 2. Dữ liệu và chất lượng (POS, hóa đơn điện tử, kế toán, quảng cáo, sàn TMĐT) -> bộ dữ liệu sạch, từ điển dữ liệu
+  - '3. Mô hình hóa: bảng sự kiện + bảng chiều -> star schema'
+  - 4. Phép đo có định nghĩa (doanh thu trước/sau VAT, ngày xuất hay ngày thu)
+  - 5. Phác thảo giấy/wireframe trước khi chạm công cụ
+  - 6. Dựng biểu đồ đúng loại theo nguyên tắc thiết kế
+  - '7. Kiểm thử: đối chiếu tổng với hệ thống gốc (kế toán/POS); thử với người dùng thật'
+  - 8. Xuất bản, phân quyền, lịch làm mới; theo dõi sử dụng, cập nhật
+  outputs: Báo cáo chạy ổn định, số khớp nguồn
+- id: m05_generate_csv
+  name: Tái lập dữ liệu CSV giả lập 6.000 đơn (không chép mã dài)
+  steps:
+  - Dùng numpy.random.default_rng(20261222); n = 6000; ngày = 2026-01-01 + số nguyên ngẫu nhiên 0-364 ngày
+  - branch ~ choice [Q1, Q7, Thu Duc] p = [0,45; 0,30; 0,25]; channel ~ [Tai quan, Mang di, Online] p = [0,50; 0,20; 0,30]; category ~ [Ca phe hat, Phu kien, Qua tang, Khoa hoc] p = [0,55; 0,20; 0,15; 0,10]
+  - 'Giá nền: Cà phê hạt 180.000; Phụ kiện 320.000; Quà tặng 450.000; Khóa học 900.000; qty ~ integers(1,4); price = nền x normal(1; 0,08)'
+  - 'Mùa vụ: season = 1 + 0,25 x (tháng 11-12) + 0,10 x (tháng 2); revenue = round(price x qty x season / 1000) x 1000'
+  - 'Cột: order_date, branch, channel, category, qty, revenue (tên không dấu); sắp xếp theo order_date; lưu vào thư mục tạm của hệ điều hành, không vào kho mã'
+  - 'Kết quả tái lập: (6000, 6), tổng 4.046,2 triệu VND, AOV 674.368 VND. Nguồn: file 05-data-visualization.md mục 5.2 (tên file CSV: sales_2026.csv)'
+  outputs: sales_2026.csv, tổng 4.046,2 triệu VND (dữ liệu giả lập)
+- id: m05_summarize_csv
+  name: Tổng hợp từ CSV và tính Lie Factor (mục 5.3)
+  steps:
+  - Đọc CSV, thêm cột tháng, groupby tháng cộng revenue / 1e6 -> doanh thu 12 tháng
+  - Cơ cấu theo branch/channel/category = tổng nhóm / tổng
+  - AOV = doanh thu trung bình mỗi đơn
+  - 'Lie Factor tháng 10 -> 11 với trục cắt 300: thực = b/a - 1; hiển thị = (b - 300)/(a - 300) - 1; LF = hiển thị / thực'
+  - 'Theo nhóm hàng: số đơn, doanh thu, AOV, % đơn, % doanh thu; Jan->Jul = m(7)/m(1) - 1; NovDec vs JanOct = mean(11-12)/mean(1-10) - 1'
+  - 'Kết quả đã chạy: 339,6; 331,6; 320,9; 323,7; 315,7; 301,7; 308,7; 319,9; 360,8; 330,8; 411,6; 381,1 triệu; thực 24,4% | hiển thị 261,9% | LF 10,7; Jan->Jul -9,1%; NovDec vs JanOct +21,8%'
+  outputs: Bảng doanh thu tháng, cơ cấu, LF
+- id: m05_spurious_sim
+  name: Mô phỏng tương quan giả của hai chuỗi bước đi ngẫu nhiên (mục 5.4)
+  steps:
+  - rng = numpy.random.default_rng(11); lặp 2.000 lần
+  - 'Mỗi lần: x = cumsum(normal(0,1,24)); y = cumsum(normal(0,1,24)) độc lập'
+  - Đếm số lần |corrcoef(x,y)| > 0,5
+  - 'Kết quả đã chạy: 0,3895 (38,95%). Ý nghĩa: tương quan giữa hai chuỗi có xu hướng không đủ làm bằng chứng'
+  outputs: Tỉ lệ cặp chuỗi độc lập có |r| > 0,5 = 38,95% (mô phỏng minh họa)
+- id: m05_anscombe_run
+  name: Tái lập bộ bốn Anscombe (mục 2.10)
+  steps:
+  - Dùng 4 tập dữ liệu công bố trong bài báo gốc (x123 = 10, 8, 13, 9, 11, 14, 6, 4, 12, 7, 5; tập IV x = 8 x7, 19, 8 x3)
+  - Tính trung bình x, trung bình y, phương sai y (ddof=1), tương quan, hệ số hồi quy bằng numpy.polyfit
+  - 'Kết quả đã chạy: x = 9,0; y = 7,5; var y 4,12-4,13; r 0,816-0,817; y = 3,0 + 0,5x cho cả bốn'
+  - Vẽ scatter bốn tập để thấy khác biệt
+  outputs: Chứng minh chỉ số tóm tắt không thay được đồ thị
+- id: m05_snow_nearest_pump
+  name: Minh họa phương pháp 'gán ca bệnh về bơm gần nhất' (dữ liệu giả, seed 54)
+  steps:
+  - rng = default_rng(54); bơm A (0;0), B (3;1), C (-2;3) (tọa độ giả định, đơn vị tùy ý)
+  - 'Sinh 200 ca: 70% quanh A, 15% quanh B, 15% quanh C với nhiễu chuẩn độ lệch 0,8'
+  - Gán mỗi ca về bơm gần nhất (khoảng cách Euclid nhỏ nhất)
+  - 'Kết quả đã chạy: A 139 ca (69,5%), B 32 (16,0%), C 29 (14,5%) - khớp thiết kế mô phỏng; đây là dữ liệu giả, không phải dữ liệu của Snow'
+  outputs: Minh họa cách bản đồ + điểm gần nhất biến danh sách địa chỉ thành bằng chứng nhìn thấy
+- id: m05_excel_build
+  name: Dựng báo cáo bằng Excel (CHƯA CHẠY THỬ trong phiên soạn)
+  steps:
+  - 'Nhập dữ liệu: Data > From Text/CSV (Power Query); kiểm tra order_date là Date, revenue là số nguyên; Close & Load'
+  - 'Tạo Table: Insert > Table, đặt tên Sales'
+  - 'Thêm cột tháng: =TEXT([@[order_date]],"yyyy-mm") hoặc dùng Month trong PivotTable'
+  - 'PivotTable từ Sales: Rows = tháng, Values = Sum of revenue; Number Format #,##0.0,, để hiển thị triệu'
+  - 'Biểu đồ cột: Insert > Clustered Column; Format Axis > Minimum = 0; bỏ lưới; tô cột tháng 11 cam, còn lại xám; tiêu đề kết luận'
+  - 'Hai PivotTable còn lại: doanh thu theo chi nhánh x kênh (sắp xếp giảm dần, cột ngang); số đơn và doanh thu theo nhóm hàng (hai cột song song, quy ra %)'
+  - Slicer cho chi nhánh, kênh; Report Connections để một slicer điều khiển nhiều PivotTable
+  - 'Kiểm tra: Grand Total = =SUM(Sales[revenue]) và khớp báo cáo gốc'
+  outputs: Báo cáo Excel với PivotTable, biểu đồ, slicer
+- id: m05_powerbi_build
+  name: Dựng báo cáo bằng Power BI Desktop (DAX CHƯA CHẠY THỬ, cần kiểm tra khi dùng)
+  steps:
+  - 'Get Data > Text/CSV > Transform Data (Power Query): kiểm tra kiểu cột, loại dòng lỗi'
+  - 'Bảng ngày: tạo bảng Date (CALENDAR/CALENDARAUTO), Mark as Date Table, nối Date[Date] 1-nhiều tới Sales[order_date]'
+  - 'Phép đo DAX (chưa chạy thử): xem excel_google_sheets_templates'
+  - 'Hình: thẻ (Card) cho Total Revenue, Orders, AOV; cột theo Date[Month]; cột ngang theo chi nhánh; matrix nhóm hàng; bỏ lưới, Minimum = 0, đặt màu từng điểm'
+  - 'Slicer: chi nhánh, kênh, tháng'
+  - 'RLS: Modeling > Manage roles, vai Q1_Manager với bộ lọc [branch] = "Q1"; View as để kiểm tra; gán người dùng ở dịch vụ Power BI'
+  - Xuất bản lên workspace (cần giấy phép Pro hoặc tương đương để chia sẻ); đặt lịch làm mới
+  - 'Kiểm tra: Total Revenue với bộ lọc rỗng = 4.046.211.000 VND (dữ liệu mẫu)'
+  outputs: Báo cáo Power BI, RLS theo chi nhánh
+- id: m05_tableau_build
+  name: Dựng báo cáo bằng Tableau (công thức CHƯA CHẠY THỬ)
+  steps:
+  - Connect > Text file chọn CSV; kiểm tra kiểu dữ liệu
+  - 'Sheet 1 - xu hướng: order_date (Month) vào Columns, SUM(revenue) vào Rows; Mark = Bar; Edit Axis > Include zero; màu cam cho tháng 11 bằng Color > công thức'
+  - 'Calculated fields (chưa chạy thử): xem excel_google_sheets_templates'
+  - 'Sheet 2 - chi nhánh x kênh: Rows = branch, channel; Columns = SUM(revenue); sort giảm dần'
+  - 'Dashboard: kéo các sheet vào, bộ lọc Apply to Worksheets'
+  - Xuất bản Tableau Cloud/Server (giấy phép Creator/Explorer/Viewer tùy vai) hoặc Tableau Public (dữ liệu công khai, không dùng dữ liệu nội bộ)
+  - 'Kiểm tra: tổng SUM(revenue) = 4.046.211.000'
+  outputs: Dashboard Tableau
+- id: m05_matplotlib_charts
+  name: Vẽ biểu đồ sai/đúng bằng matplotlib (mục 5.5, đã chạy được)
+  steps:
+  - '(a) SAI: bar tháng với set_ylim(300, 420), tiêu đề ''SAI: trục Y cắt tại 300'' -> a_truncated.png'
+  - '(b) Trung thực: ylim 0-450; cột tháng 11 màu #D55E00, các cột khác #BBBBBB; bỏ spines top/right; tiêu đề ''Tháng 11 đạt 412 triệu, +24% so với tháng 10'' (loc=left); annotate 412 -> b_honest.png'
+  - '(c) Cột ngang sắp xếp doanh thu chi nhánh x kênh (sort_values) màu #0072B2 -> c_sorted_bar.png'
+  - Lưu ảnh vào thư mục tạm của hệ điều hành, không vào kho mã
+  outputs: Ba ảnh PNG minh họa
+- id: m05_performance_tune
+  name: Tối ưu hiệu năng báo cáo chậm
+  steps:
+  - 'Đo: Power BI Performance Analyzer (DAX Studio ngoài); Tableau Performance Recorder'
+  - Chỉ nạp cột cần dùng; xóa cột ở Power Query; star schema
+  - 'Giảm cardinality: tách ngày-giờ, bỏ mã định danh không cần'
+  - Giới hạn 6-8 hình/trang; giảm bộ lọc cấp trang
+  - 'Truy vấn trực tiếp chậm: aggregations/incremental refresh (Power BI), extract (Tableau/Looker Studio)'
+  - Đối chiếu tài liệu hiện hành vì tên tính năng đổi theo phiên bản
+  outputs: Báo cáo mở nhanh
+- id: m05_governance_setup
+  name: Thiết lập quản trị và phân quyền dashboard
+  steps:
+  - Phân loại dữ liệu công khai/nội bộ/mật
+  - Phân quyền theo vai (xem/sửa/quản trị), nhóm theo vai trò
+  - RLS cho quản lý chi nhánh; ẩn số điện thoại/email; mã khách đã băm khi tổng hợp
+  - Một bộ phép đo chuẩn; nhật ký ai sửa gì; thu hồi quyền khi nhân viên nghỉ
+  - Đối chiếu quy định BVDLCN hiện hành (Luật 91/2025/QH15, NĐ 356/2025 thay NĐ 13/2023 - cần đối chiếu văn bản hiện hành)
+  outputs: Dashboard có phân quyền tối thiểu, dữ liệu cá nhân được che
+- id: m05_tool_selection_by_stage
+  name: Chọn công cụ theo giai đoạn SME
+  steps:
+  - 'Khởi đầu (1-3 người, <1.000 đơn/tháng): Excel/Google Sheets + PivotTable; chi phí gần 0 nếu đã có gói văn phòng; học nguyên tắc biểu đồ trước công cụ'
+  - 'Báo cáo chia sẻ (3-10 người xem, dữ liệu từ Google Ads/Analytics/Sheets): Looker Studio bản thường, 0; hợp báo cáo marketing'
+  - 'BI chuẩn (có người phụ trách dữ liệu, nguồn POS + kế toán): Power BI Desktop + Pro cho người sửa/chia sẻ, Pro 14 USD/người/tháng (trả năm); hợp hệ Microsoft'
+  - 'Khám phá sâu (nhà phân tích chuyên trách): Tableau Creator + Viewer, 75 + 15 USD/người/tháng; chi phí cao với SME nhỏ'
+  - 'Tự chủ hạ tầng (có người biết SQL, kho dữ liệu riêng): Metabase mã nguồn mở, 0 phần mềm + chi phí máy chủ/nhân sự'
+  - Tính chi phí bằng m05_license_cost; đối chiếu giá nhà cung cấp và đối tác VN (VAT)
+  outputs: Công cụ đề xuất + ước tính chi phí
+decision_rules:
+- Nếu cần so sánh chính xác giữa các nhóm thì dùng cột ngang đã sắp xếp (vị trí/độ dài cùng gốc), không dùng tròn bánh nhiều lát hay 3D
+- Nếu biểu đồ là cột/thanh thì trục Y phải bắt đầu từ 0; nếu cần nhấn chênh lệch nhỏ thì dùng đường hoặc biểu đồ delta
+- Nếu nghi biểu đồ cột cắt trục thì tính Lie Factor; ngoài khoảng 0,95-1,05 là đáng ngờ và phải sửa
+- Nếu cơ cấu có không quá 4 phần thì tròn bánh/donut chấp nhận được; nhiều hơn thì cột ngang hoặc treemap, gộp lát nhỏ thành 'Khác'
+- 'Nếu hai chuỗi thời gian trục kép đi cùng chiều thì chưa kết luận nhân quả/tương quan thật: tách hai biểu đồ xếp dọc, hoặc chỉ số hóa về 100, và dùng thiết kế kiểm tra (m06, m08)'
+- Nếu chỉ có một điều muốn nhấn thì dùng đúng một tín hiệu tiền chú ý (một màu nhấn)
+- Nếu dùng màu phân biệt thì dùng Okabe-Ito và thêm nhãn/hình dạng/mũi tên; không dùng chỉ cặp đỏ-xanh lá
+- Nếu dữ liệu số liên tục thì dùng thang tuần tự một hue, không dùng gam cầu vồng/jet
+- Nếu so sánh số đơn với tiền cho kết luận khác nhau thì hiển thị cả hai (hai cột song song) hoặc chọn thước đo theo quyết định kinh doanh
+- Nếu vị trí không phải biến chính thì không dùng bản đồ
+- Nếu người xem là sếp/đối tác thì dùng biểu đồ giải thích (tiêu đề kết luận); nếu là người vận hành thì dashboard giám sát; nếu là nhà phân tích thì khám phá
+- Nếu báo cáo chưa đối chiếu tổng với nguồn gốc (POS/kế toán) thì KHÔNG chia sẻ
+- Nếu dữ liệu có thông tin cá nhân khách hàng thì ẩn/tổng hợp trước khi chia sẻ và đối chiếu quy định bảo vệ dữ liệu cá nhân hiện hành
+- Nếu ngân sách hạn chế và quy mô nhỏ thì bắt đầu bằng Excel/Google Sheets hoặc Looker Studio bản thường; chỉ mua Power BI/Tableau khi đã rõ câu hỏi và người dùng
+- Nếu cần so tỉ trọng trong tổng trong BI thì bỏ bộ lọc chiều ở mẫu số (DAX ALL, Tableau TOTAL)
+- Nếu báo cáo mở chậm thì giảm số hình (6-8/trang), chỉ nạp cột cần, tổng hợp trước; đối chiếu tài liệu hiện hành
+- Nếu chỉ có chỉ số tóm tắt (trung bình, tương quan) thì vẽ scatter trước khi kết luận (Anscombe)
+- Nếu cần nhấn mạnh có dữ liệu mâu thuẫn quan trọng thì phải nêu ra, không che (bài học Challenger)
+benchmarks:
+- metric: Power BI Pro - giá
+  value: 14 USD/người/tháng (trả hằng năm; hiệu lực từ 1/4/2025)
+  context: 'as_of 12/2026; nguồn: Microsoft - Power BI pricing, tra 22/12/2026; trạng thái: tra từ trang chính thức; một trang tổng hợp bên thứ ba còn ghi giá cũ 10/20 USD là lạc hậu; chưa gồm thuế, khu vực, VAT/đối tác VN'
+  confidence: medium
+- metric: Power BI Premium Per User (PPU) - giá
+  value: 24 USD/người/tháng (trả hằng năm; từ 1/4/2025)
+  context: 'as_of 12/2026; nguồn: Microsoft - Power BI pricing, tra 22/12/2026; trạng thái: tra từ trang chính thức'
+  confidence: medium
+- metric: Power BI Desktop - giá
+  value: Miễn phí
+  context: 'as_of 12/2026; nguồn: Microsoft - Power BI pricing; trạng thái: tra từ trang chính thức; chia sẻ cần giấy phép Pro hoặc capacity (người dùng miễn phí không chia sẻ nội dung ngoài capacity đủ điều kiện như Fabric F64 trở lên, theo Microsoft Learn license)'
+  confidence: medium
+- metric: Tableau Cloud Standard - giá
+  value: Creator 75 / Explorer 42 / Viewer 15 USD/người/tháng (trả hằng năm)
+  context: 'as_of 12/2026; nguồn: Tableau pricing (tableau.com/pricing/cloud), tra 22/12/2026; trạng thái: tra từ trang chính thức'
+  confidence: medium
+- metric: Tableau Cloud Enterprise - giá
+  value: Creator 115 / Explorer 70 / Viewer 35 USD/người/tháng (trả hằng năm)
+  context: 'as_of 12/2026; nguồn: Tableau pricing, tra 22/12/2026; trạng thái: tra từ trang chính thức'
+  confidence: medium
+- metric: Power BI Pro - giới hạn kích thước mô hình
+  value: Tối đa 1 GB (PPU tối đa 100 GB)
+  context: 'as_of 12/2026; nguồn: Microsoft Learn - Power BI Premium, tra 22/12/2026; trạng thái: tra từ tài liệu chính thức; cần đối chiếu tài liệu hiện hành'
+  confidence: medium
+- metric: Power BI Pro - số lần làm mới/ngày
+  value: ~8 lần/ngày
+  context: 'as_of 12/2026; nguồn: theo diễn đàn Microsoft (thứ cấp); trạng thái: nguồn thứ cấp, cần đối chiếu'
+  confidence: low
+- metric: Power BI PPU - số lần làm mới/ngày
+  value: 48 lần/ngày theo một phiên bản trang FAQ; bản khác ghi không giới hạn
+  context: 'as_of 12/2026; nguồn: Microsoft Learn FAQ; trạng thái: MÂU THUẪN giữa các phiên bản, cần đối chiếu'
+  confidence: low
+- metric: Looker Studio Pro - giá
+  value: ~9 USD/người/dự án/tháng; bản thường miễn phí
+  context: 'as_of 12/2026; nguồn: Google Looker Studio Pro (docs) cho gói; giá 9 USD lấy từ nguồn thứ cấp; trạng thái: nguồn thứ cấp/mâu thuẫn - một nguồn nói đã đổi tên Data Studio Pro tháng 4/2026, chưa xác minh'
+  confidence: low
+- metric: Metabase Cloud - giá
+  value: Starter ~85-100 USD/tháng cho 5 người; Pro ~500 USD/tháng cho 10 người (vài chục đến vài trăm USD/tháng cho gói nhỏ); bản tự host mã nguồn mở miễn phí
+  context: 'as_of 12/2026; nguồn: Metabase pricing (trang chính thức không hiển thị giá khi tra); G2 và trang thứ cấp mâu thuẫn nhau; trạng thái: mâu thuẫn'
+  confidence: low
+- metric: Excel - giới hạn dòng/trang tính
+  value: ~1.048.576 dòng
+  context: 'as_of 12/2026; nguồn: file nguồn nêu không kèm trích dẫn cụ thể (kiến thức phổ biến); trạng thái: chưa kiểm chứng riêng trong phiên soạn; dữ liệu lớn dùng Data Model'
+  confidence: medium
+- metric: Microsoft 365/Excel - giá
+  value: Không có số liệu
+  context: 'as_of 12/2026; nguồn: file nguồn ghi ''chưa tra''; trạng thái: chưa kiểm chứng'
+  confidence: low
+- metric: Giá công cụ tại thị trường VN
+  value: Không có số liệu
+  context: 'as_of 12/2026; nguồn: file nguồn ghi ''chưa tra''; phân phối qua đối tác, có VAT; trạng thái: chưa kiểm chứng'
+  confidence: low
+- metric: Tỉ lệ khiếm khuyết thị lực màu đỏ-xanh lá
+  value: ~8% nam giới gốc Bắc Âu; ~0,5% nữ giới
+  context: 'as_of 12/2026; nguồn: số liệu phổ biến, file nguồn ghi chưa tra lại nguồn; tỉ lệ ở dân số VN có thể khác; trạng thái: chưa kiểm chứng'
+  confidence: low
+- metric: Lie Factor - ngưỡng trung thực
+  value: 0,95 đến 1,05 (ngoài là đáng ngờ)
+  context: 'as_of 12/2026; nguồn: Tufte (1983) theo file nguồn; trạng thái: nguồn học thuật, không tra lại bản gốc trong phiên'
+  confidence: medium
+- metric: Độ tương phản WCAG 2.1
+  value: Chữ thường >= 4,5:1; thành phần đồ họa >= 3:1
+  context: 'as_of 12/2026; nguồn: WCAG 2.1 theo file nguồn; trạng thái: cần đối chiếu bản WCAG hiện hành'
+  confidence: medium
+- metric: Bảng màu Okabe-Ito
+  value: '#E69F00, #56B4E9, #009E73, #F0E442, #0072B2, #D55E00, #CC79A7, #000000'
+  context: 'as_of 12/2026; nguồn: Okabe & Ito (2008) theo file nguồn; trạng thái: nguồn học thuật không tra lại trực tiếp'
+  confidence: medium
+- metric: Số màu danh mục tối đa
+  value: 5-7 màu
+  context: 'as_of 12/2026; nguồn: quy tắc thực dụng trong file nguồn; trạng thái: heuristic, không có nguồn định lượng'
+  confidence: low
+- metric: Số hình tối đa mỗi trang báo cáo
+  value: 6-8 hình
+  context: 'as_of 12/2026; nguồn: quy tắc thực dụng trong file nguồn; trạng thái: heuristic'
+  confidence: low
+- metric: Số lát tối đa của tròn bánh
+  value: <= 4 lát
+  context: 'as_of 12/2026; nguồn: quy tắc thực dụng trong file nguồn dựa trên Cleveland-McGill; trạng thái: heuristic'
+  confidence: low
+- metric: 'Mô phỏng tương quan giả: tỉ lệ cặp |r| > 0,5'
+  value: 38,95% (0,3895) trên 2.000 cặp bước đi ngẫu nhiên 24 điểm
+  context: 'as_of 12/2026; nguồn: mô phỏng trong file nguồn mục 5.4, seed 11, đã chạy lại và khớp; trạng thái: tính toán tái lập được, minh họa'
+  confidence: high
+- metric: 'Anscombe: chỉ số tóm tắt của bốn tập'
+  value: Trung bình x = 9,0; y = 7,5; var y 4,12-4,13; r 0,816-0,817; y = 3,0 + 0,5x
+  context: 'as_of 12/2026; nguồn: Anscombe (1973) dữ liệu công bố; file nguồn đã chạy numpy, kiểm tra lại tập I và IV khớp; trạng thái: tính toán tái lập được'
+  confidence: high
+- metric: Quy tắc màu chứng khoán Việt Nam
+  value: Đỏ = giảm, xanh lá = tăng, tím = trần, xanh dương = sàn
+  context: 'as_of 12/2026; nguồn: file nguồn mục 2.3.2 (không dẫn nguồn cụ thể); trạng thái: chưa kiểm chứng'
+  confidence: low
+- metric: Quy định bảo vệ dữ liệu cá nhân VN
+  value: Luật 91/2025/QH15 và Nghị định 356/2025 thay Nghị định 13/2023
+  context: 'as_of 12/2026; nguồn: theo thông tin trong tài liệu nội bộ của file nguồn; trạng thái: CẦN ĐỐI CHIẾU VĂN BẢN HIỆN HÀNH; không phải tư vấn pháp lý'
+  confidence: low
+pitfalls:
+- Chọn biểu đồ theo 'cái nào trông đẹp' thay vì theo câu hỏi người xem cần trả lời
+- Mang biểu đồ khám phá đi trình bày; dùng dashboard giám sát để thuyết phục người chưa biết bối cảnh
+- Dashboard 15 biểu đồ trên một trang, không có câu hỏi trung tâm
+- Mỗi người một file Excel, mỗi file một định nghĩa 'doanh thu'
+- Dùng 3D và màu mặc định vì 'trông chuyên nghiệp'
+- Không có tiêu đề kết luận, không ghi nguồn và ngày cập nhật
+- Chia sẻ file có dữ liệu cá nhân khách hàng hoặc giá vốn cho người không cần biết
+- Mua giấy phép đắt trước khi làm rõ câu hỏi cần trả lời
+- Cột cắt trục (Lie Factor 10,7 trong ví dụ), trục kép, tròn bánh nhiều lát, chọn kỳ có lợi
+- Tô nhiều cột cùng màu nhấn làm mất hiệu quả nhấn mạnh
+- Dùng gam cầu vồng cho dữ liệu số liên tục; dùng cặp đỏ-xanh lá để phân biệt tốt/xấu; mã hóa chỉ bằng màu
+- Không đối chiếu tổng với hệ thống gốc trước khi chia sẻ (một lần sai mất lòng tin lâu dài)
+- Chọn sai thước đo (đếm đơn thay vì tiền) làm đảo kết luận (khóa học 10,4% số đơn nhưng 28,4% doanh thu)
+- Bỏ dữ liệu 'không có vấn đề' (mẫu số) và đặt sai biến lên trục (Challenger)
+- Xem scatter hay tương quan là bằng chứng nhân quả; tin chỉ số tóm tắt mà không vẽ đồ thị (Anscombe)
+- Dùng Tableau Public cho dữ liệu nội bộ (dữ liệu công khai)
+- Tin các số giá thứ cấp (Metabase, Looker Studio Pro) như số chính thức
+- Quên mã DAX/Tableau/Excel trong tài liệu chưa chạy thử, áp dụng thẳng không kiểm tra
+sme_vn_guidance:
+- 'Giai đoạn khởi đầu (1-3 người, <1.000 đơn/tháng): Excel/Google Sheets + PivotTable, chi phí gần 0; học nguyên tắc biểu đồ trước khi học công cụ'
+- 'Báo cáo chia sẻ cho 3-10 người xem từ Google Ads/Analytics/Sheets: Looker Studio bản thường (miễn phí), hợp báo cáo marketing'
+- 'BI chuẩn khi có người phụ trách dữ liệu, nguồn POS + kế toán: Power BI Desktop + Pro 14 USD/người/tháng (trả năm), hợp hệ Microsoft - giá đối chiếu trang nhà cung cấp; giá tại VN qua đối tác, có VAT (chưa tra)'
+- Tableau (Creator 75 + Viewer 15 USD/người/tháng ở gói Standard) chi phí cao với SME nhỏ; chỉ khi có nhà phân tích chuyên trách
+- 'Metabase mã nguồn mở khi có người biết SQL và kho dữ liệu riêng: 0 phần mềm + chi phí máy chủ, nhân sự vận hành'
+- 'Ví dụ chi phí: 1 người dựng + 5 người xem: Power BI 6 x 14 = 84 USD/tháng; Tableau Standard 75 + 5 x 15 = 150 USD/tháng; Looker Studio bản thường 0 (ước tính từ giá niêm yết, chưa gồm thuế, hợp đồng, khu vực)'
+- 'Nguồn dữ liệu SME: POS (KiotViet, Sapo, iPOS) xuất CSV/Excel hoặc API, chuẩn hóa mã sản phẩm; hóa đơn điện tử (đối chiếu tổng với sổ kế toán); kế toán (MISA, Fast) thống nhất kỳ ghi nhận; quảng cáo Meta/Google liên kết đơn bằng mã chiến dịch; sàn TMĐT khác định nghĩa ''doanh thu'' trước/sau phí'
+- Dữ liệu khách hàng (tên, số điện thoại, lịch sử mua) cần ẩn trước khi chia sẻ báo cáo; tuân thủ Luật 91/2025/QH15 và NĐ 356/2025 (thay NĐ 13/2023) - CẦN ĐỐI CHIẾU VĂN BẢN HIỆN HÀNH; xem 9-business-law-and-ethics/07-data-privacy.md
+- 'Quy tắc tối thiểu cho mọi báo cáo SME: tiêu đề kết luận, cột gốc 0, 1 điểm nhấn, đối chiếu tổng với POS/kế toán, ghi nguồn + ngày cập nhật + định nghĩa doanh thu (trước VAT)'
+case_lessons:
+- name: Bản đồ dịch tả Broad Street của John Snow (1854)
+  type: success
+  setup: Tháng 8-9/1854, dịch tả bùng phát ở Soho, London; quan điểm chủ đạo là 'chướng khí' (miasma). Snow đánh dấu mỗi ca tử vong bằng một vạch tại địa chỉ nhà trên bản đồ phố và đánh dấu các máy bơm nước; các vạch dày đặc quanh bơm ở phố Broad. Snow kiểm tra các ngoại lệ (người ở xa vẫn mắc vì lấy nước bơm này; nơi gần mà ít ca), trình bày với chính quyền, tay bơm được cho là bị tháo ngày 8/9/1854.
+  key_calculations:
+  - Mã hóa vị trí bằng VỊ TRÍ trên bản đồ (thang chính xác nhất theo Cleveland-McGill)
+  - 'Minh họa phương pháp bằng dữ liệu GIẢ (seed 54, 200 ca, 70/15/15% quanh A/B/C): gán ca về bơm gần nhất cho A 139 ca (69,5%), B 32 (16,0%), C 29 (14,5%) - khớp thiết kế mô phỏng, không phải dữ liệu của Snow'
+  lesson: 'Dùng bản đồ khi vị trí là biến chính; thêm lớp tham chiếu (cửa hàng, đối thủ) lên bản đồ; biểu đồ mạnh nhất khi trả lời một câu hỏi cụ thể và dẫn đến hành động cụ thể. Thận trọng: dịch đã có dấu hiệu giảm vào thời điểm tháo tay bơm, Snow còn dùng so sánh theo nhà cung cấp nước; bản đồ giúp thuyết phục và khoanh vùng, không thay kiểm chứng thống kê.'
+  data_reliability: unverified
+- name: Biểu đồ O-ring trước vụ Challenger (1986)
+  type: failure
+  setup: Ngày 28/1/1986 tàu con thoi Challenger phát nổ do hỏng vòng đệm O-ring khi phóng ở nhiệt độ rất lạnh (khoảng 36°F, gần 2°C). Đêm trước, kỹ sư nhà thầu lo ngại và trình bày qua điện đàm. Theo phân tích của Tufte (Visual Explanations, 1997) và báo cáo Ủy ban Rogers; các tác giả khác (như Diane Vaughan) nhấn mạnh yếu tố tổ chức - 'bình thường hóa sai lệch', nên đây là một trong nhiều nguyên nhân.
+  key_calculations:
+  - Biểu đồ sắp xếp các lần phóng theo THỜI GIAN thay vì theo NHIỆT ĐỘ (sai trục tổ chức)
+  - Chỉ liệt kê lần phóng CÓ hư hại, loại lần không hư hại => mất mẫu số, không thấy quan hệ nhiệt độ - hư hại
+  - 'Đúng: scatter x = nhiệt độ, y = mức hư hại, GỒM cả lần không hư hại; lần phóng dự kiến lạnh hơn mọi lần trước nằm ngoài vùng dữ liệu'
+  lesson: Rủi ro lớn nhất của biểu đồ kém là không trả lời đúng câu hỏi quyết định. Trước khi vẽ hỏi 'quyết định phụ thuộc quan hệ nào?' rồi đặt đúng biến lên trục; đưa cả trường hợp 'không xảy ra' vào dữ liệu (tỉ lệ cần cả mẫu số); viết tiêu đề là kết luận có thể bị bác bỏ. Một biểu đồ đúng chưa chắc bảo đảm quyết định đúng nhưng biểu đồ sai làm yếu tiếng nói của người cảnh báo.
+  data_reliability: unverified
+- name: 'Hạt Sài Gòn Xanh: cứu một báo cáo Excel nói dối (SME VN, giả định minh họa)'
+  type: sme
+  setup: 'Cửa hàng cà phê hạt, phụ kiện, quà tặng và khóa học pha chế, 3 chi nhánh (Q1, Q7, Thủ Đức), bán tại quán/mang đi/online. Báo cáo Excel kế toán: cột doanh thu tháng cắt trục tại 300, tròn bánh 9 lát (chi nhánh x kênh), trục kép (doanh thu và số đơn). Dữ liệu giả lập: 6.000 đơn năm 2026, doanh thu 4.046,2 triệu VND, AOV 674.368 VND (seed 20261222).'
+  key_calculations:
+  - 'Tháng 10 = 330,8; tháng 11 = 411,6 triệu. Tăng thực = 411,6/330,8 - 1 = 24,4%; hiển thị cột cắt 300: 111,6/30,8 - 1 = 261,9%; Lie Factor = 10,7; chiều cao cột gấp 111,6/30,8 = 3,62 lần trong khi thực tế gấp 1,24 lần'
+  - Doanh thu giảm từ tháng 1 (339,6) xuống tháng 7 (308,7) = -9,1%; trung bình tháng 11-12 = 396,4 so với 325,4 tháng 1-10 => +21,8%
+  - 'Chi nhánh: Q1 1.779,3 (44,0%), Q7 1.216,1 (30,1%), Thủ Đức 1.050,9 (26,0%); Q1/Thủ Đức = 1,69 lần; cơ cấu kênh ba chi nhánh gần giống (tại quán 48,8-52,8%, online 28,1-32,4%, mang đi 18,8-19,9%) => chênh lệch chủ yếu do số đơn'
+  - 'Chi nhánh x kênh: Q1 tại quán 897,6 (22,2%), Q1 online 526,8 (13,0%); ba lát nhỏ nhất: Thủ Đức mang đi 4,9%, Q7 mang đi 5,6%, Thủ Đức online 7,3%'
+  - 'Nhóm hàng: Cà phê hạt 3.252 đơn (54,2%), 1.217,3 triệu (30,1%), AOV 374,3k; Phụ kiện 1.202 (20,0%), 781,4 (19,3%), 650,1k; Quà tặng 924 (15,4%), 898,0 (22,2%), 971,9k; Khóa học 622 (10,4%), 1.149,5 (28,4%), 1.848,0k => Khóa học chỉ 10,4% số đơn nhưng 28,4% doanh thu; AOV Khóa học gấp 4,9 lần Cà phê hạt'
+  - Trục kép doanh thu - số đơn không có thông tin mới (doanh thu = số đơn x AOV) => thay bằng cột doanh thu theo tháng + đường AOV, xếp dọc chung trục thời gian
+  lesson: '(1) Tháng 11 chỉ tăng 24% (không phải 3,6 lần) => tăng tồn kho cuối năm khoảng một phần tư, không gấp ba; (2) Q1 lớn nhờ lượng đơn => nhân bản mô hình bán hàng của Q1 sang Thủ Đức thay vì đổi kênh; (3) khóa học là ''động cơ giá trị'' (622 đơn tạo 28% doanh thu) => xem công suất lớp và biên lợi nhuận. Bài học chung: chọn thước đo (đơn, tiền, biên lợi nhuận) trước khi chọn biểu đồ; thay cột cắt trục/tròn nhiều lát/trục kép bằng cột gốc 0, cột ngang sắp xếp, hai biểu đồ xếp dọc; kiểm tra mọi con số với nguồn; ẩn dữ liệu cá nhân trước khi chia sẻ.'
+  data_reliability: illustrative
+worked_examples:
+- name: Lie Factor của biểu đồ cột tháng 10 -> tháng 11 với trục cắt 300 (case Hạt Sài Gòn Xanh)
+  inputs:
+    a: 330.8
+    b: 411.6
+    a0: 300.0
+  steps:
+  - Tăng thực = 411,6/330,8 - 1 = 0,2440 (24,4%)
+  - 'Chiều cao cột hiển thị: 330,8 - 300 = 30,8 và 411,6 - 300 = 111,6'
+  - Tăng hiển thị = 111,6/30,8 - 1 = 2,6194 (261,9%)
+  - Lie Factor = 261,9/24,4 = 10,7
+  - 'Cắt tại 250: hiển thị (411,6-250)/(330,8-250) - 1 = 161,6/80,8 - 1 = 100%; LF = 100/24,4 = 4,09; cắt tại 320: LF = 30,57; gốc 0: LF = 1,0'
+  result: 'LF = 10.7 (a0 = 300): mức tăng bị phóng đại hơn 10 lần; người xem dễ hiểu nhầm ''tháng 11 gấp 3,6 lần'' trong khi thực chỉ gấp 1,24 lần'
+- name: 'Bài 1: Lie Factor khi trục cắt tại 250'
+  inputs:
+    a: 330.8
+    b: 411.6
+    a0: 250.0
+  steps:
+  - Hiển thị = (411,6-250)/(330,8-250) - 1 = 161,6/80,8 - 1 = 100%
+  - Thực = 24,4%
+  - LF = 100/24,4 ≈ 4,09
+  - 'Gốc 0: hiển thị = thực, LF = 1,0'
+  result: LF ≈ 4.09 (cắt tại 250); LF = 1.0 (gốc 0)
+- name: Phản biện tròn bánh nhóm hàng (Bài 2)
+  inputs:
+    share_ca_phe: 0.301
+    share_khoa_hoc: 0.284
+  steps:
+  - Góc cà phê hạt 0,301 x 360 = 108,4 độ (nguồn ghi 108,3); khóa học 0,284 x 360 = 102,2-102,3 độ
+  - Chênh giữa hai nhóm đầu chỉ ~6 độ (30,1% so với 28,4% doanh thu), khó phân biệt bằng mắt
+  - Thay bằng cột ngang sắp xếp có nhãn số; so thêm % số đơn (54,2% với 10,4%) để thấy khóa học có giá trị đơn cao
+  result: Không đủ cơ sở nói 'cà phê hạt là trụ cột doanh thu' vì chỉ hơn khóa học 1,7 điểm %; dùng cột ngang + hai cột song song %đơn/%doanh thu
+- name: Pareto 12 tổ hợp chi nhánh x nhóm hàng (Bài 3)
+  inputs:
+    values_trieu:
+    - 551.1
+    - 476.0
+    - 408.8
+    - 372.6
+    - 358.9
+    - 343.4
+    - 307.3
+    - 300.9
+    - 257.6
+    - 231.7
+    - 227.0
+    - 211.1
+  steps:
+  - Tổng = 4.046,4 triệu
+  - 'Cộng dồn: 5 đầu 53,6%; 8 đầu 77,1%; 9 đầu 83,4%; 10 đầu 89,2%'
+  - Cần 9 trên 12 tổ hợp để đạt 80% (không tập trung kiểu 80/20)
+  result: Cần 9/12 tổ hợp để đạt 80% doanh thu; dùng biểu đồ Pareto (cột giảm dần + đường % cộng dồn)
+- name: Khóa học 10,4% số đơn nhưng 28,4% doanh thu (Bài 5)
+  inputs:
+    orders_khoa_hoc: 622
+    revenue_khoa_hoc_vnd: 1149459000
+    orders_ca_phe: 3252
+    revenue_ca_phe_vnd: 1217291000
+  steps:
+  - AOV khóa học = 1.149.459.000/622 = 1.848.005 VND
+  - AOV cà phê hạt = 1.217.291.000/3.252 = 374.321 VND
+  - Tỉ số = 1.848.005/374.321 ≈ 4,9
+  - 'Đề xuất: hai cột song song (% đơn, % doanh thu) mỗi nhóm, hoặc bubble chart (x = số đơn, y = AOV, kích cỡ = doanh thu)'
+  result: AOV khóa học gấp ~4,9 lần cà phê hạt; biểu đồ đếm đơn cho kết luận ngược 'cà phê hạt là trụ cột'
+- name: Mùa cuối năm tăng bao nhiêu (Bài 6)
+  inputs:
+    mean_peak: 396.4
+    mean_base: 325.4
+  steps:
+  - 396,4/325,4 - 1 = 0,2182 (21,8%)
+  - 'Tiêu đề: ''Cuối năm kéo doanh thu bình quân tháng lên 396 triệu, cao hơn 22% so với 10 tháng đầu'''
+  result: +21.8%
+- name: 'Chi phí giấy phép: 1 người dựng + 5 người xem'
+  inputs:
+    n_creators: 1
+    n_viewers: 5
+  steps:
+  - 'Tableau Standard: 75 + 5 x 15 = 150 USD/tháng'
+  - 'Power BI Pro: 6 x 14 = 84 USD/tháng'
+  - 'Looker Studio bản thường: 0'
+  - Ước tính từ giá niêm yết, chưa gồm thuế/hợp đồng/khu vực
+  result: Tableau 150 USD/tháng; Power BI 84 USD/tháng; Looker Studio thường 0
+- name: Tương quan giả trục kép (Bài 7)
+  inputs:
+    simulated_pairs: 2000
+    length: 24
+    seed: 11
+    threshold_abs_r: 0.5
+  steps:
+  - Sinh 2.000 cặp bước đi ngẫu nhiên độc lập, mỗi chuỗi 24 điểm
+  - 'Đếm cặp có |r| > 0,5: tỉ lệ 0,3895 (38,95%)'
+  - Vì vậy hai chuỗi quảng cáo - doanh thu đi cùng chiều với r = 0,6 chưa đủ kết luận quảng cáo hiệu quả
+  result: Không kết luận được; cần thiết kế thí nghiệm hoặc kiểm soát biến nhiễu (m06, m08)
+practice_questions:
+- q: Bài 1. Cột doanh thu tháng 10 (330,8) và tháng 11 (411,6) vẽ với trục Y cắt tại 250. Tính hệ số nói dối. Cắt tại 0 thì sao?
+  a: 'Hiển thị (411,6-250)/(330,8-250)-1 = 161,6/80,8 - 1 = 100%; thực 24,4%; LF = 100/24,4 ≈ 4,09. Gốc 0: hiển thị bằng thực, LF = 1,0.'
+- q: 'Bài 2. Biểu đồ tròn nhóm hàng có bốn góc: cà phê hạt 108,3°, khóa học 102,3°, quà tặng 79,9°, phụ kiện 69,5°. Một người nói ''cà phê hạt là trụ cột doanh thu''. Hãy phản biện và đề xuất biểu đồ thay thế.'
+  a: Chênh giữa hai nhóm đầu chỉ 6° (30,1% so với 28,4% doanh thu), khó phân biệt bằng mắt; dùng cột ngang sắp xếp có nhãn số, so thêm % số đơn (54,2% với 10,4%) để thấy khóa học có giá trị đơn cao.
+- q: 'Bài 3. Với 12 tổ hợp chi nhánh x nhóm hàng, cộng dồn doanh thu từ lớn xuống nhỏ: 5 tổ hợp đầu chiếm 53,6%, 8 đầu 77,1%, 9 đầu 83,4%. Cần mấy tổ hợp để đạt 80% doanh thu? Biểu đồ nào phù hợp?'
+  a: 9 trên 12 tổ hợp (không tập trung kiểu 80/20; doanh thu khá dàn trải). Dùng biểu đồ Pareto (cột giảm dần + đường % cộng dồn).
+- q: 'Bài 4. Chọn loại biểu đồ cho năm câu hỏi: (a) so sánh doanh thu 3 chi nhánh; (b) xu hướng doanh thu 12 tháng; (c) AOV phân bố thế nào; (d) cơ cấu 4 nhóm hàng; (e) chi phí quảng cáo có liên quan số đơn không.'
+  a: (a) cột/cột ngang đã sắp xếp; (b) cột hoặc đường; (c) histogram hoặc box plot theo nhóm hàng; (d) cột ngang (hoặc cột xếp chồng 100%); (e) scatter, rồi kiểm định ở m06.
+- q: Bài 5. Giải thích vì sao 'khóa học 10,4% số đơn nhưng 28,4% doanh thu' và biểu đồ đếm đơn gây hiểu lầm. Đề xuất hai biểu đồ.
+  a: AOV khóa học 1.848.005 VND gấp khoảng 4,9 lần cà phê hạt (374.321). Hai cột song song (% đơn, % doanh thu) mỗi nhóm; hoặc bubble chart (x = số đơn, y = AOV, kích cỡ = doanh thu).
+- q: Bài 6. Doanh thu trung bình tháng 1-10 là 325,4 triệu; tháng 11-12 là 396,4 triệu. Mùa cuối năm tăng bao nhiêu? Viết tiêu đề kể chuyện.
+  a: '396,4/325,4 - 1 = 21,8%. Tiêu đề: ''Cuối năm kéo doanh thu bình quân tháng lên 396 triệu, cao hơn 22% so với 10 tháng đầu''.'
+- q: Bài 7. Một biểu đồ trục kép cho thấy 'ngân sách quảng cáo' và 'doanh thu' cùng tăng, tương quan 0,6. Có kết luận được quảng cáo hiệu quả không? Dùng kết quả mô phỏng.
+  a: Không đủ. Trong mô phỏng, 38,95% cặp chuỗi ngẫu nhiên độc lập có |r| > 0,5. Cần thiết kế thí nghiệm hoặc kiểm soát biến nhiễu (m08).
+- q: Bài 8. Thiết kế lại biểu đồ có hai màu đỏ - xanh lá cho 'đạt/không đạt' sao cho an toàn mù màu.
+  a: 'Dùng cặp xanh dương #0072B2 / cam #D55E00 (Okabe-Ito), thêm ký hiệu (dấu ✓/✗ hoặc mũi tên) và nhãn chữ; kiểm tra độ tương phản.'
+- q: Vì sao biểu đồ cột phải bắt đầu từ 0 còn biểu đồ đường thì không bắt buộc?
+  a: Cột mã hóa bằng ĐỘ DÀI nên cắt trục làm méo tỉ lệ; đường mã hóa bằng ĐỘ DỐC nên có thể không từ 0 nhưng phải nêu rõ.
+- q: Bộ bốn Anscombe cho bài học gì cho báo cáo kinh doanh?
+  a: Bốn tập có cùng trung bình, phương sai, tương quan 0,816-0,817 và hồi quy y = 3,0 + 0,5x nhưng hình dạng khác hẳn; phải vẽ scatter trước khi tin chỉ số tóm tắt.
+checklist:
+- 'Trước khi vẽ: đã viết ra câu hỏi và quyết định mà biểu đồ phục vụ'
+- 'Trước khi vẽ: đã chọn thước đo đúng (số đơn, doanh thu, biên lợi nhuận) và định nghĩa rõ'
+- 'Trước khi vẽ: đã đối chiếu tổng với hệ thống gốc'
+- Loại biểu đồ khớp câu hỏi (so sánh, xu hướng, phân phối, quan hệ, thành phần, địa lý)
+- Cột bắt đầu từ 0; không dùng 3D; không tròn bánh quá 4 lát
+- 'Màu: <= 5-7 màu, bảng an toàn mù màu, không chỉ phân biệt bằng màu'
+- Xóa viền, lưới thừa; nhãn trực tiếp; sắp xếp có chủ đích
+- Tiêu đề là kết luận; ghi đơn vị, nguồn, ngày cập nhật
+- 'Kể chuyện: một biểu đồ một thông điệp; một điểm nhấn'
+- 'Kể chuyện: có so sánh (kỳ trước, kế hoạch)'
+- 'Kể chuyện: có hành động đề xuất'
+- 'Công cụ: chọn theo quy mô, ngân sách và giấy phép cần cho người xem'
+- 'Vận hành: phép đo có định nghĩa chuẩn, một nguồn sự thật'
+- 'Vận hành: kiểm tra hiệu năng; làm mới theo lịch'
+- 'Vận hành: phân quyền tối thiểu; RLS khi cần; ẩn dữ liệu cá nhân; đối chiếu quy định hiện hành'
+excel_google_sheets_templates:
+- 'Layout báo cáo bán hàng SME một trang (ASCII): hàng 1 tiêu đề kết luận (''Tháng 11 +24%, khóa học 28% doanh thu''); hàng 2 bốn thẻ KPI (Doanh thu, Số đơn, AOV, % vs kỳ trước) + bộ lọc (tháng, chi nhánh, kênh); hàng 3 xu hướng doanh thu theo tháng (cột/đường, nhấn 1 điểm) | doanh thu theo chi nhánh (cột ngang); hàng 4 cơ cấu nhóm hàng % đơn vs % doanh thu (hai cột song song) | Top 10 sản phẩm (cột ngang); chân trang nguồn POS xuất ngày dd/mm, định nghĩa doanh thu trước VAT. Quy tắc: thẻ KPI trên cùng, tối đa 6-8 hình, cùng nhóm hàng cùng màu.'
+- 'CSV giả lập sales_2026.csv: cột order_date, branch, channel, category, qty, revenue (không dấu); tái lập bằng quy trình m05_generate_csv (seed 20261222; 6.000 dòng; 4.046,2 triệu VND); nguồn mã: 05-data-visualization.md mục 5.2 (mã đã chạy, không chép nguyên văn).'
+- 'Python tổng hợp (đã chạy): groupby tháng sum(revenue)/1e6; cơ cấu theo branch/channel/category; AOV = mean(revenue); Lie Factor: real = b/a-1; shown = (b-axis_min)/(a-axis_min)-1; LF = shown/real (nguồn mục 5.3).'
+- 'Excel (CHƯA CHẠY THỬ): Data > From Text/CSV; Table ''Sales''; =TEXT([@[order_date]],"yyyy-mm"); PivotTable Rows=tháng, Values=Sum of revenue, Number Format #,##0.0,,; Format Axis > Minimum = 0; slicer chi nhánh, kênh + Report Connections; kiểm tra Grand Total = =SUM(Sales[revenue]).'
+- 'DAX Power BI (CHƯA CHẠY THỬ, cần kiểm tra khi dùng): Total Revenue = SUM(Sales[revenue]); Orders = COUNTROWS(Sales); AOV = DIVIDE([Total Revenue], [Orders]); Revenue PM = CALCULATE([Total Revenue], DATEADD(''Date''[Date], -1, MONTH)); MoM % = DIVIDE([Total Revenue] - [Revenue PM], [Revenue PM]); Share of Total = DIVIDE([Total Revenue], CALCULATE([Total Revenue], ALL(Sales[branch]))). Cần bảng Date đánh dấu Mark as Date Table, quan hệ Date[Date] 1-nhiều tới Sales[order_date]. RLS: vai Q1_Manager với [branch] = "Q1" (chưa chạy thử).'
+- 'Tableau (CHƯA CHẠY THỬ): IF DATEPART(''month'',[order_date]) = 11 THEN "Nhấn mạnh" ELSE "Khác" END; tỉ trọng: SUM([revenue]) / TOTAL(SUM([revenue])); LOD: { FIXED [branch] : SUM([revenue]) }; kiểm tra tổng SUM(revenue) = 4.046.211.000.'
+- 'matplotlib (đã chạy): (a) bar + set_ylim(300,420) ''SAI''; (b) ylim 0-450, tháng 11 #D55E00 còn lại #BBBBBB, tiêu đề kết luận; (c) barh sắp xếp chi nhánh x kênh, màu #0072B2; ảnh lưu vào thư mục tạm, không vào kho mã.'
+- 'Bảng công thức/nguyên tắc tổng hợp: Data-ink = mực dữ liệu/tổng mực; Lie Factor = hiệu ứng trên hình/hiệu ứng trong dữ liệu; Hiệu ứng hiển thị (cột cắt tại a0) = (b-a0)/(a-a0)-1; Tăng thực = b/a-1; Cleveland-McGill: vị trí chung > vị trí không thẳng hàng > độ dài/góc > diện tích > thể tích > đậm nhạt màu; Tỉ trọng = x_i/sum x; WCAG 4,5:1 chữ thường, 3:1 thành phần đồ họa.'
+- 'Bảng so sánh công cụ (giá niêm yết USD tra 22/12/2026, cần đối chiếu): Excel (trong M365, giá không tra) | Power BI (Desktop miễn phí; Pro 14; PPU 24) | Tableau Cloud (Standard 75/42/15; Enterprise 115/70/35) | Looker Studio (thường miễn phí; Pro ~9 thứ cấp) | Metabase (mã nguồn mở miễn phí; cloud giá mâu thuẫn).'
+- 'Bảng chọn công cụ theo giai đoạn: Khởi đầu -> Excel/Sheets + PivotTable; Báo cáo chia sẻ -> Looker Studio thường; BI chuẩn -> Power BI Desktop + Pro; Khám phá sâu -> Tableau Creator + Viewer; Tự chủ hạ tầng -> Metabase mã nguồn mở.'
+- 'Công cụ hỗ trợ khác: Okabe-Ito; bộ mô phỏng mù màu của hệ điều hành/trình duyệt (cần tự kiểm tra tiện ích mới nhất); thư viện Python matplotlib/seaborn/plotly (trong dự án chỉ matplotlib đã chạy); sách Tufte (1983), Knaflic (2015), Few (Show Me the Numbers).'

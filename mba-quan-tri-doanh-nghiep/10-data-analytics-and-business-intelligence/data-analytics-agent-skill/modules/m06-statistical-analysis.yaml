@@ -1,0 +1,2170 @@
+id: m06
+name_vi: Phân tích thống kê
+name_en: Statistical Analysis
+source_file: 06-statistical-analysis.md
+purpose: 'Giúp phân biệt tín hiệu với nhiễu khi ra quyết định kinh doanh từ mẫu dữ liệu: định lượng bất định (sai số chuẩn, khoảng tin cậy), kiểm định giả thuyết có kiểm soát rủi ro (p-value, sai lầm loại I/II, power, effect size), chọn đúng phép kiểm theo loại dữ liệu, xử lý so sánh nhiều lần, dựng và đọc hồi quy tuyến tính (OLS, biến giả, tương tác, VIF, chẩn đoán phần dư), hiểu hồi quy logistic ở mức khái niệm, dùng bootstrap và tránh các sai lầm điển hình (diễn giải p-value, p-hacking, tương quan khác nhân quả, mẫu nhỏ).'
+when_to_use:
+- 'Chủ quán thấy chi nhánh B cao hơn chi nhánh A 21 nghìn đồng/đơn: đây là khác biệt thật hay may rủi, khác biệt bao nhiêu và có đáng đổi cách làm không'
+- Cần báo cáo một con số trung bình/tỷ lệ kèm khoảng tin cậy thay vì một con số điểm (giá trị đơn, tỷ lệ quay lại, thời gian giao hàng)
+- So hai nhóm độc lập (Welch), cùng đối tượng đo hai lần (ghép cặp), hai tỷ lệ (z/chi-bình phương), từ 3 nhóm trở lên (ANOVA), dữ liệu lệch/thứ bậc (Mann-Whitney, bootstrap)
+- Muốn biết cần bao nhiêu dữ liệu để kết luận (power, cỡ mẫu) hoặc vì sao một thí điểm 'không có ý nghĩa' có thể chỉ là power thấp
+- 'Dashboard có nhiều chỉ số/nhiều phân khúc cùng được kiểm: cần hiệu chỉnh (Bonferroni, Holm, Benjamini-Hochberg) và chọn trước một chỉ số chính'
+- Tách đóng góp của quảng cáo, cuối tuần, khuyến mãi, giá lên doanh thu bằng hồi quy bội; phát hiện thiên lệch do bỏ sót biến, đa cộng tuyến (VIF), phương sai không đổi bị vi phạm
+- Đọc hệ số logistic qua odds ratio; hiểu giới hạn của kết quả quan sát khi chủ SME hỏi 'thẻ thành viên có làm đơn lớn hơn không'
+- Cần kiểm tra một kết quả thí điểm đẹp có thổi phồng (lời nguyền người thắng, p-hacking, tương quan giả) trước khi nhân rộng
+prerequisites:
+- m01
+related_modules:
+- 'm01: Phân tích mô tả - thống kê mô tả (trung bình, SD, phân phối) là đầu vào của mọi suy diễn trong module này'
+- 'm02: Phân tích chẩn đoán - dùng kiểm định và hồi quy để chẩn đoán nguyên nhân; biến gây nhiễu (confounder) và tương quan đánh lừa'
+- 'm03: Phân tích dự đoán - cài đặt chi tiết hồi quy logistic, AUC, hiệu chuẩn, ngưỡng theo chi phí, đánh giá ngoài mẫu (module này chỉ nêu khái niệm, không lặp)'
+- 'm04: Phân tích đề xuất - dùng hiệu ứng ước lượng (kèm CI) để ra quyết định tối ưu/mô phỏng'
+- 'm05: Trực quan hóa - vẽ CI, phần dư, Q-Q để kiểm tra giả định'
+- 'm07: Machine learning cơ bản - hồi quy/regularization nối tiếp OLS, đánh giá ngoài mẫu'
+- 'm08: A/B testing - cùng logic kiểm định nhưng tập trung thiết kế thí nghiệm (chia ngẫu nhiên, cỡ mẫu, dừng sớm, SRM); đường duy nhất để chứng minh nhân quả'
+- 'm09: Dashboard KPI - hiển thị khoảng bất định, báo cáo 1 trang cho chủ doanh nghiệp'
+- Vận hành 6-operations-management/07-forecasting.md - dự báo nhu cầu; Kinh tế 8-ECONOMICS/02-elasticity.md - ước lượng co giãn; Luật 9-business-law-and-ethics/07-data-privacy.md - dữ liệu cá nhân
+concepts:
+- term_vi: Thống kê suy diễn
+  term_en: Inferential statistics
+  definition: 'Bộ phương pháp suy ra điều về tổng thể (cả quá trình tạo ra đơn hàng, kể cả tương lai) từ một mẫu quan sát: định lượng bất định của một con số mẫu (sai số chuẩn, khoảng tin cậy), quyết định có kiểm soát rủi ro khi bằng chứng chưa chắc chắn (kiểm định giả thuyết), và tách đóng góp của nhiều yếu tố cùng lúc (hồi quy).'
+  why_it_matters: Đếm và so trung bình (thống kê mô tả) không trả lời được 'khác biệt thật hay may rủi, bao nhiêu, đủ lớn để đổi cách làm không', vì ta không bao giờ thấy toàn bộ khách hàng của quá khứ lẫn tương lai, chỉ thấy một mẫu; cùng quy trình kinh doanh mỗi tuần cho một mẫu khác nhau. Ngay cả khi có 100% đơn tháng trước, tổng thể thực chất là quá trình tạo ra đơn hàng nên vẫn cần suy diễn.
+- term_vi: Tổng thể, mẫu, tham số, thống kê, sai số chuẩn
+  term_en: Population, sample, parameter, statistic, standard error
+  definition: Tham số tổng thể (mu, sigma, p, beta) là con số cố định nhưng không biết; thống kê mẫu (x bar, s, p hat, beta hat) tính được nhưng thay đổi theo mẫu; phân phối mẫu (sampling distribution) là phân phối của thống kê qua nhiều mẫu giả định; sai số chuẩn (SE) là độ lệch chuẩn của thống kê, không phải của dữ liệu.
+  why_it_matters: 'Nhầm SD của dữ liệu với SE của trung bình là lỗi phổ biến: SE = s/sqrt(n) nhỏ hơn SD nhiều khi n lớn. Phân phối mẫu là nền tảng của mọi suy diễn.'
+- term_vi: Nguồn gốc các công cụ thống kê
+  term_en: Origins of statistical tools
+  definition: Phân phối chuẩn và định lý giới hạn trung tâm (de Moivre 1733, Laplace 1810, Gauss); bình phương tối thiểu (Legendre 1805, Gauss, thiên văn); 'hồi quy' (Francis Galton, thập niên 1880, chiều cao con cái hồi quy về mức trung bình); chi-bình phương (Karl Pearson, 1900); kiểm định t (W. S. Gosset bút danh 'Student', 1908, nhà máy bia Guinness); p-value và ANOVA (R. A. Fisher, thập niên 1920, nông nghiệp Rothamsted); sai lầm loại I/II và power (J. Neyman và E. Pearson, 1933); Mann-Whitney/Wilcoxon (1945-1947); hiệu chỉnh nhiều phép kiểm (Bonferroni 1936, Holm 1979, Benjamini-Hochberg 1995, bộ gen học); bootstrap (Bradley Efron, 1979).
+  why_it_matters: Mỗi công cụ ra đời để trả lời một câu hỏi thực tế mà công cụ trước chưa xử lý được; hiểu câu hỏi gốc giúp nhớ vì sao công thức có hình dạng như vậy thay vì học thuộc.
+- term_vi: Quy trình suy diễn 7 bước
+  term_en: 7-step inference workflow
+  definition: '1) Câu hỏi kinh doanh; 2) Biến kết quả và so sánh gì (trung bình, tỷ lệ, quan hệ); 3) Chọn phương pháp theo bảng chọn phép kiểm; 4) Kiểm tra giả định; 5) Tính (mã đã chạy); 6) Diễn giải: độ lớn + CI + ý nghĩa kinh doanh; 7) Quyết định và theo dõi.'
+  why_it_matters: 'Hai nguyên tắc dẫn đường: báo cáo độ lớn và khoảng tin cậy, không chỉ p-value; quyết định kinh doanh dựa trên chi phí-lợi ích của hành động, không dựa vào việc p < 0,05 hay không.'
+- term_vi: Xác suất cơ bản và định lý Bayes
+  term_en: Basic probability and Bayes theorem
+  definition: 0 <= P(A) <= 1; phần bù 1-P(A); hợp P(A hoặc B) = P(A)+P(B)-P(A và B); độc lập P(A và B) = P(A)P(B) (chỉ khi thật sự độc lập); có điều kiện P(A|B) = P(A và B)/P(B); Bayes P(A|B) = P(B|A)P(A)/P(B).
+  why_it_matters: 'Con người hay nhầm P(A|B) với P(B|A). Ví dụ hệ thống chống gian lận bắt đúng 90% nhưng báo nhầm 5% và gian lận chỉ 2% đơn: chỉ 26,9% đơn bị báo là gian lận thật vì nhóm sạch rất đông. Cùng logic giải thích p-value không phải xác suất giả thuyết đúng.'
+- term_vi: Ba phân phối thường gặp và phân phối t
+  term_en: Binomial, Poisson, Normal and Student t
+  definition: 'Nhị thức: đếm số thành công trong n lần thử độc lập cùng p (trung bình np, phương sai np(1-p)); Poisson: đếm sự kiện rải ngẫu nhiên với tốc độ lambda (trung bình = phương sai = lambda); Chuẩn: đại lượng liên tục là tổng của nhiều yếu tố nhỏ độc lập; quy tắc 68-95-99,7 (68,27%, 95,45%, 99,73%), 1,96 cho 95%. Phân phối t giống chuẩn nhưng đuôi dày hơn, dùng khi ước lượng sigma bằng s từ mẫu nhỏ, bậc tự do (df) càng lớn t càng gần chuẩn.'
+  why_it_matters: 'Muốn nói ''7 đơn chốt trong 40 là bình thường hay bất thường'' phải có mô hình xác suất cho số đơn chốt; mỗi loại dữ liệu kinh doanh có mô hình tự nhiên của nó (kết quả L1: 8 đơn chốt trở lên trong ngày xảy ra khoảng 10% số ngày; 10 khách trở lên trong một giờ xảy ra 8,4% số giờ).'
+- term_vi: Định lý giới hạn trung tâm
+  term_en: Central Limit Theorem (CLT)
+  definition: Trung bình của n quan sát độc lập từ phân phối có trung bình mu và độ lệch chuẩn sigma hữu hạn xấp xỉ chuẩn N(mu, sigma^2/n) khi n đủ lớn, bất kể dữ liệu gốc hình dạng gì; SE = sigma/sqrt(n) (thực tế s/sqrt(n)).
+  why_it_matters: 'Giá trị đơn hàng lệch phải mạnh, không chuẩn, nhưng CLT cho phép dùng công thức chuẩn/t cho trung bình. Hệ quả: muốn giảm một nửa sai số phải gấp 4 lần cỡ mẫu; ''đủ lớn'' tùy mức lệch (mô phỏng: tổng thể skew 4,68, trung bình mẫu n=5 skew 2,89, n=30 skew 0,78, n=200 skew 0,32 và tỷ lệ trong +/-1,96 SE gần 95%).'
+- term_vi: Khoảng tin cậy
+  term_en: Confidence interval
+  definition: 'Khoảng giá trị tham số tương thích với dữ liệu, dựng theo quy trình để khoảng 95% các khoảng như vậy qua nhiều lần lấy mẫu chứa tham số thật; trung bình: x bar +/- t* s/sqrt(n); tỷ lệ: Wald hoặc Wilson (E. B. Wilson, 1927).'
+  why_it_matters: 'Báo ''giá trị đơn trung bình 110,7 nghìn'' cho cảm giác chính xác giả tạo; khoảng trung thực hơn. Ba điều cần nhớ: khoảng rộng nghĩa là chưa biết chắc bất kể p-value; khoảng cho cả độ lớn lẫn hướng nên giàu thông tin hơn p-value; với tổng thể lệch và n nhỏ độ phủ thực tế thấp hơn danh nghĩa (n=10 phủ 87,4%, n=60 phủ 91,9%) nên kết hợp bootstrap. Đây là tính chất của quy trình, không phải ''tham số có 95% xác suất nằm trong khoảng đã tính''.'
+- term_vi: Giả thuyết không, p-value, mức ý nghĩa
+  term_en: Null hypothesis, p-value, significance level
+  definition: H0 = 'không khác biệt/không ảnh hưởng'; H1 = điều nghi ngờ (hai phía hoặc một phía); thống kê kiểm định đo dữ liệu lệch khỏi H0 bao nhiêu SE; p-value = P(dữ liệu cực đoan như quan sát hoặc hơn | H0 đúng); alpha là ngưỡng chấp nhận sai lầm loại I, đặt TRƯỚC khi xem dữ liệu (thường 0,05).
+  why_it_matters: 'Không thể chứng minh trực tiếp ''khuyến mãi có hiệu quả'' vì mọi con số đều dao động, nên ta làm ngược theo phản chứng có xác suất: giả sử không có hiệu quả rồi hỏi dữ liệu mạnh thế này xảy ra với khả năng bao nhiêu (R. A. Fisher). Ngưỡng 0,05 là quy ước, bằng chứng là liên tục.'
+- term_vi: Sai lầm loại I, loại II và power
+  term_en: Type I/II errors and power (Neyman-Pearson)
+  definition: 'Loại I (alpha): bác bỏ H0 khi H0 đúng (dương tính giả). Loại II (beta): không bác bỏ khi H1 đúng (âm tính giả, bỏ lỡ cơ hội). Power = 1 - beta phụ thuộc độ lớn hiệu ứng thật, cỡ mẫu, độ nhiễu và alpha; quy ước tối thiểu 80%. Hạ alpha thì beta tăng nếu giữ mẫu.'
+  why_it_matters: '''Không bác bỏ H0'' không có nghĩa ''không có hiệu quả'': với d = 0,3 và 48 người/nhóm power chỉ 30,7% nên 7 lần trong 10 ta bỏ lỡ hiệu ứng thật. Với thí điểm SME phần lớn là mẫu nhỏ nên power thấp là chuyện thường.'
+- term_vi: Độ lớn hiệu ứng và ý nghĩa kinh doanh
+  term_en: Effect size vs practical significance
+  definition: Chênh lệch tuyệt đối + CI (đơn vị kinh doanh); Cohen d (0,2/0,5/0,8), Cohen h (so hai tỷ lệ), eta bình phương (0,01/0,06/0,14), Cramér V, R², xác suất vượt trội P(Y>X) cho phép kiểm hạng.
+  why_it_matters: 'Với mẫu đủ lớn mọi chênh lệch nhỏ đều có p nhỏ, nên phải kèm độ lớn; ngưỡng Cohen chỉ là điểm tham chiếu khi chưa có gì khác. Ở kinh doanh hãy quy ra tiền: chênh 21,3 nghìn/đơn x số đơn/tháng = bao nhiêu triệu, có đáng so với chi phí không.'
+- term_vi: Quan hệ giữa CI và kiểm định
+  term_en: Duality of CI and tests
+  definition: 'Kiểm định hai phía mức 5% bác bỏ H0: theta = theta0 khi và chỉ khi theta0 nằm ngoài CI 95%.'
+  why_it_matters: CI chứa mọi thông tin của p-value cộng thêm độ lớn và độ chính xác; ưu tiên báo 'chênh 21,3 nghìn/đơn, CI95 [9,3; 33,2], p < 0,001' thay vì chỉ 'p < 0,05'.
+- term_vi: Kiểm tra giả định và tính độc lập
+  term_en: Assumption checking and independence
+  definition: t/ANOVA cần quan sát độc lập và trung bình xấp xỉ chuẩn (CLT); chi-bình phương cần tần số kỳ vọng mỗi ô >= 5; z tỷ lệ cần n*p_hat và n*(1-p_hat) >= 10; Welch không cần phương sai bằng nhau.
+  why_it_matters: 'Độc lập là giả định bị vi phạm nhiều nhất ở SME: 400 đơn có thể chỉ từ 120 khách quen; coi như 400 quan sát độc lập làm SE quá nhỏ và p quá đẹp. Đơn vị phân tích nên là khách hoặc ngày tùy câu hỏi.'
+- term_vi: So sánh nhiều lần và p-hacking
+  term_en: Multiple comparisons and p-hacking
+  definition: 'Với m phép kiểm độc lập ở mức alpha khi mọi H0 đúng, xác suất có ít nhất một dương tính giả là 1-(1-alpha)^m (20 chỉ số: 64%). Bonferroni (nhân p với m, kiểm soát FWER, bảo thủ), Holm (kiểm soát FWER, luôn tốt hơn hoặc bằng Bonferroni), Benjamini-Hochberg (kiểm soát FDR, dùng khi khám phá). p-hacking là thử nhiều cách phân tích đến khi có p < 0,05 rồi chỉ báo kết quả đẹp.'
+  why_it_matters: '''Nhìn đủ nhiều thì thế nào cũng thấy gì đó''. Cách đơn giản nhất: chọn trước một chỉ số chính, các chỉ số còn lại chỉ để khám phá, và ghi rõ số phép kiểm đã xem.'
+- term_vi: Hồi quy tuyến tính bội và OLS
+  term_en: Multiple linear regression and OLS
+  definition: 'y = beta0 + beta1 x1 + ... + betak xk + epsilon; OLS chọn beta làm tổng bình phương phần dư nhỏ nhất: beta hat = (X''X)^-1 X''y, s^2 = SSE/(n-k), Var(beta hat) = s^2 (X''X)^-1; t_j = beta_j/SE_j kiểm H0: beta_j = 0 với t_{n-k}.'
+  why_it_matters: So từng cặp (kiểm định t) không tách được cuối tuần chi quảng cáo nhiều hơn nên doanh thu cao là do quảng cáo hay cuối tuần; hồi quy bội ước lượng tác động từng biến khi giữ các biến còn lại không đổi (ceteris paribus thống kê). Bình phương triệt tiêu dấu, phạt nặng sai lệch lớn, có nghiệm đóng (Legendre 1805, Gauss).
+- term_vi: Chỉ số tóm tắt hồi quy
+  term_en: 'Regression summary metrics: R2, adjusted R2, s, F'
+  definition: R² = 1-SSE/SST; R² hiệu chỉnh = 1-(1-R²)(n-1)/(n-k); s = sqrt(SSE/(n-k)) cùng đơn vị với y; F toàn mô hình kiểm mọi hệ số (trừ hằng số) bằng 0; F lồng nhau kiểm q biến thêm vào có đáng không.
+  why_it_matters: 'R² không phải thước đo ''mô hình tốt'': thêm bất kỳ biến nào (kể cả vô nghĩa) cũng không làm R² giảm; R² cao có thể do quan hệ giả; R² không nói dự đoán tốt ngoài mẫu (cần chia train/test, m03).'
+- term_vi: Biến giả và tương tác
+  term_en: Dummy variables and interactions
+  definition: Biến giả 0/1 đưa yếu tố phân loại vào mô hình, hệ số là chênh lệch trung bình so với nhóm gốc khi các biến khác không đổi; biến m nhóm cần m-1 biến giả (dùng đủ m cùng hằng số gây đa cộng tuyến hoàn hảo - bẫy biến giả). Tương tác x1*x2 cho phép tác động của x1 thay đổi theo x2.
+  why_it_matters: 'Khi thêm tương tác phải đọc hệ số chính với điều kiện biến kia = 0. Hệ số tương tác cần cỡ mẫu lớn hơn nhiều để phát hiện (ví dụ promo x weekend: giá trị thật 1,0 nhưng ước lượng 0,153, p = 0,84): ''không đáng kể'' khác ''bằng 0''.'
+- term_vi: Giả định LINE và chẩn đoán phần dư
+  term_en: LINE assumptions and residual diagnostics
+  definition: 'Linearity (quan hệ tuyến tính), Independence (sai số độc lập; Durbin-Watson xấp xỉ 2 là ổn cho chuỗi thời gian), Normality (sai số xấp xỉ chuẩn, quan trọng cho CI/khoảng dự báo ở mẫu nhỏ; Shapiro-Wilk, Q-Q), Equal variance (đồng phương sai; Breusch-Pagan; vi phạm thì hệ số vẫn không chệch nhưng SE sai, dùng SE bền vững HC). Ngoài LINE: không có ngoại lệ/đòn bẩy lớn, không đa cộng tuyến nặng, không bỏ sót biến gây nhiễu.'
+  why_it_matters: 'Bỏ sót biến gây nhiễu là rủi ro lớn nhất cho diễn giải nhân quả: hệ số ads từ mô hình chỉ có quảng cáo là 1,905 (giá trị thật 0,9) vì cuối tuần vừa chi nhiều quảng cáo (corr = 0,54) vừa tự bán nhiều hơn.'
+- term_vi: Đa cộng tuyến và VIF
+  term_en: Multicollinearity and VIF
+  definition: Khi hai biến giải thích gần như chứa cùng thông tin (ads và reach, corr 0,976) mô hình không tách được đóng góp nên SE phình; VIF_j = 1/(1-R_j²), SE nở khoảng sqrt(VIF) lần; VIF > 5 cần chú ý, > 10 nghiêm trọng.
+  why_it_matters: 'Dự đoán tổng thể vẫn tốt (R² không đổi 0,562) nhưng diễn giải hệ số hỏng: SE của ads từ 0,235 lên 0,941, p từ 0,004 lên 0,70. Cách xử lý: giữ một trong hai biến (biến ta kiểm soát được), hoặc chấp nhận nếu chỉ cần dự đoán.'
+- term_vi: Khoảng dự báo và CI cho trung bình
+  term_en: Prediction interval vs CI for the mean
+  definition: 'CI cho trung bình: y hat +/- t* s sqrt(x0''(X''X)^-1 x0); khoảng dự báo cho một quan sát: y hat +/- t* s sqrt(1 + x0''(X''X)^-1 x0).'
+  why_it_matters: Khoảng dự báo rộng hơn nhiều vì chứa nhiễu của riêng ngày đó; lập kế hoạch tồn kho theo khoảng dự báo, không theo điểm.
+- term_vi: Hồi quy logistic và odds ratio (khái niệm)
+  term_en: Logistic regression and odds ratio (concept)
+  definition: 'Với kết quả 0/1, mô hình hóa log-odds ln(p/(1-p)) = beta0 + beta1 x1 + ... ; e^beta là tỷ số odds: tăng x_j một đơn vị nhân odds lên e^beta lần. Bảng p -> odds -> logit: 0,10 -> 0,111 -> -2,197; 0,25 -> 0,333 -> -1,099; 0,50 -> 1 -> 0; 0,75 -> 3 -> 1,099; 0,90 -> 9 -> 2,197.'
+  why_it_matters: 'Hồi quy tuyến tính có thể cho xác suất ngoài [0,1] và phương sai không hằng. Tỷ số odds không bằng tỷ số xác suất, trừ khi p nhỏ (OR 1,5 với p = 0,2 cho p mới 0,273). Cài đặt (Newton-Raphson, phạt L2), AUC, hiệu chuẩn, chọn ngưỡng theo chi phí: xem m03 (module này không lặp).'
+- term_vi: Bootstrap
+  term_en: Bootstrap (Efron, 1979)
+  definition: Coi mẫu là tổng thể thu nhỏ, lấy mẫu có hoàn lại cùng cỡ n nhiều lần (B = 5.000-10.000), tính thống kê mỗi lần; SE = SD của B giá trị, CI percentile = phân vị 2,5% và 97,5%.
+  why_it_matters: 'Nhiều thống kê không có công thức SE đơn giản (trung vị, chênh trung vị, tương quan, hệ số hồi quy với dữ liệu lệch); bootstrap không cần giả định chuẩn. Hạn chế: n < 20-30 vẫn kém, không sửa thiên lệch do thiết kế, dữ liệu có cụm phải lấy lại theo khách chứ không theo đơn. Ví dụ L4: chênh trung vị thời gian giao hàng 12,24 phút, CI bootstrap [4,01; 19,26], SE 3,64.'
+- term_vi: Cách hiểu đúng p-value
+  term_en: Correct interpretation of p-value (ASA 2016)
+  definition: p-value không phải xác suất giả thuyết đúng; không đo độ lớn/tầm quan trọng; p = 0,08 không chứng minh không có hiệu ứng; 0,049 và 0,051 không khác nhau về bản chất; p < 0,05 không bảo đảm kết quả lặp lại được. ASA (Wasserstein và Lazar, 2016) nêu các điểm này; nguồn ghi 'chưa đọc bản gốc'.
+  why_it_matters: Cùng lỗi P(A|B) với P(B|A). Báo cáo chênh lệch, CI, effect size và quy ra tiền thay vì chỉ p.
+- term_vi: Tương quan và nhân quả; tương quan giả
+  term_en: Correlation vs causation; spurious correlation
+  definition: Tương quan mạnh có thể do A gây B, B gây A, yếu tố thứ ba gây cả hai (confounder) hoặc trùng hợp. Hồi quy bội chỉ kiểm soát các biến có trong mô hình. Hai bước đi ngẫu nhiên độc lập, mỗi chuỗi 100 điểm, cho tương quan 'có ý nghĩa' (p < 0,05) tới 75,4% số lần (L4, seed 2).
+  why_it_matters: Hai chuỗi cùng tăng theo thời gian chưa nói lên gì nếu chưa bỏ xu hướng. Nhân quả đến từ thiết kế (chia ngẫu nhiên, m08) hoặc kiểm soát nhiễu (m02), không từ kiểm định.
+- term_vi: Mẫu nhỏ và lời nguyền người thắng
+  term_en: Small samples and winner's curse (Type M error)
+  definition: 'Khi power thấp, kết quả đạt p < 0,05 phải là ước lượng quá lớn. Mô phỏng L4 (seed 5): hiệu ứng thật d = 0,3, 20 người/nhóm, power ≈ 14,9%, trung bình mọi lần 0,30 nhưng chỉ giữ kết quả có ý nghĩa thì 0,778 (gấp 2,59 lần). A. Gelman và J. Carlin gọi là Type M error.'
+  why_it_matters: Kết quả 'bất ngờ lớn' từ thí điểm nhỏ thường co lại khi nhân rộng; nên lập kế hoạch theo cận dưới CI, không theo ước lượng điểm.
+- term_vi: Dữ liệu cá nhân và đạo đức phân tích khách hàng
+  term_en: Personal data and ethics in customer analytics (Vietnam)
+  definition: 'Chỉ dùng dữ liệu có căn cứ pháp lý/đồng ý cho mục đích phân tích; ẩn danh/giả danh (thay số điện thoại bằng mã khách) trước khi phân tích; hạn chế biến nhạy cảm; không dùng kết quả thống kê để phân biệt đối xử. Việt Nam: Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP (thay thế Nghị định 13/2023).'
+  why_it_matters: Dữ liệu POS và hóa đơn điện tử là đầu vào phổ biến của SME nên cần lưu ý từ khâu trích xuất. Số hiệu, hiệu lực và nghĩa vụ cụ thể cần đối chiếu văn bản hiện hành.
+formulas:
+- id: m06_binomial_tail
+  name_vi: 'Xác suất đếm thành công từ nhị thức: P(X ≥ k)'
+  name_en: Binomial tail probability
+  expression_latex: P(X \ge k)=\sum_{j=k}^{n}\binom{n}{j}p^{j}(1-p)^{n-j};\quad E=np;\ \mathrm{Var}=np(1-p)
+  expression_python: '(lambda np, st, m, n, p, k: st.binom.sf(k-1, n, p))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), n, p, k)'
+  variables:
+  - symbol: n
+    meaning: Số lần thử độc lập (ví dụ số đơn trong ngày)
+    unit: đơn
+  - symbol: p
+    meaning: Xác suất thành công mỗi lần thử (ví dụ tỷ lệ chốt đơn)
+    unit: tỷ lệ 0-1
+  - symbol: k
+    meaning: Số thành công quan sát được; tính xác suất đạt từ k trở lên
+    unit: đơn
+  when_to_use: Đánh giá một ngày có k đơn chốt (hoặc k đơn bị trả lại) là bình thường hay bất thường, khi mỗi đơn độc lập và cùng xác suất p.
+  why_it_works: 'Mỗi loại dữ liệu kinh doanh có một mô hình xác suất tự nhiên: đếm số ''thành công'' trong n lần thử độc lập cùng xác suất p chính là nhị thức. Muốn nói ''7 đơn chốt trong 40 là bình thường hay không'' phải biết phân phối của số đơn chốt; xác suất đuôi P(X>=k) cho biết khả năng kết quả mạnh như vậy chỉ do may rủi.'
+  assumptions:
+  - Các lần thử độc lập
+  - Xác suất p không đổi giữa các lần thử
+  pitfalls:
+  - Đơn từ cùng một khách không độc lập
+  - Đưa kết luận chiến dịch hiệu quả chỉ từ một ngày đẹp
+  interpretation: Trung bình np; độ lệch chuẩn sqrt(np(1-p)). Xác suất đuôi cỡ 10% nghĩa là khoảng 1 ngày trong 10 ngày cũng đạt mức này chỉ do may rủi, chưa đủ kết luận.
+  example:
+    inputs:
+      n: 40
+      p: 0.12
+      k: 8
+    steps:
+    - Kỳ vọng np = 40 x 0,12 = 4,8 đơn chốt/ngày; SD = sqrt(40 x 0,12 x 0,88) = 2,055
+    - P(X >= 8) = 1 - P(X <= 7) = 0,0996
+    result: P(X>=8) = 0.0996 (khoảng 10% số ngày; 8 đơn chốt trong một ngày chưa đủ để kết luận chiến dịch hiệu quả)
+- id: m06_poisson_tail
+  name_vi: 'Xác suất đếm sự kiện rải ngẫu nhiên từ Poisson: P(X ≥ k)'
+  name_en: Poisson tail probability
+  expression_latex: P(X=k)=\frac{\lambda^{k}e^{-\lambda}}{k!};\quad P(X\ge k)=1-\sum_{j<k}P(X=j);\ E=\mathrm{Var}=\lambda
+  expression_python: '(lambda np, st, m, lam, k: st.poisson.sf(k-1, lam))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), lam, k)'
+  variables:
+  - symbol: lam
+    meaning: Tốc độ trung bình lambda (số sự kiện kỳ vọng trong khoảng thời gian)
+    unit: sự kiện/khoảng
+  - symbol: k
+    meaning: Số sự kiện quan sát; tính xác suất đạt từ k trở lên
+    unit: sự kiện
+  when_to_use: 'Đếm khách vào mỗi giờ, cuộc gọi mỗi ngày, lỗi mỗi lô: sự kiện rải ngẫu nhiên theo thời gian. Quyết định có tăng ca khi một giờ đông bất thường hay không.'
+  why_it_works: Khi sự kiện xảy ra ngẫu nhiên, độc lập, với tốc độ trung bình ổn định, số sự kiện trong một khoảng có trung bình bằng phương sai bằng lambda. Điều này cho biết dao động tự nhiên lớn tới đâu, tránh phản ứng thái quá với một giờ đông khách.
+  assumptions:
+  - Sự kiện độc lập, tốc độ lambda không đổi trong khoảng đang xét
+  pitfalls:
+  - Giờ cao điểm/thấp điểm có lambda khác nhau, gộp lại làm sai mô hình
+  interpretation: 'P(X>=10) cỡ 8% nghĩa là một giờ có từ 10 khách trở lên xảy ra khoảng 8% số giờ: bình thường, không nên vội tăng ca.'
+  example:
+    inputs:
+      lam: 6
+      k: 10
+    steps:
+    - lambda = 6 khách/giờ; P(X >= 10) = 1 - P(X <= 9) = 0,0839
+    result: P(X>=10) = 0.0839 (khoảng 8,4% số giờ, tức bình thường)
+- id: m06_normal_tail
+  name_vi: 'Xác suất đuôi phân phối chuẩn: P(X > x)'
+  name_en: Normal tail probability
+  expression_latex: P(X>x)=1-\Phi\!\left(\frac{x-\mu}{\sigma}\right);\quad z=\frac{x-\mu}{\sigma}
+  expression_python: '(lambda np, st, m, mu, sd, x: st.norm.sf(x, mu, sd))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), mu, sd, x)'
+  variables:
+  - symbol: mu
+    meaning: Trung bình
+    unit: đơn vị của X
+  - symbol: sd
+    meaning: Độ lệch chuẩn
+    unit: đơn vị của X
+  - symbol: x
+    meaning: Ngưỡng cần tính xác suất vượt
+    unit: đơn vị của X
+  when_to_use: 'Doanh thu ngày, sai số đo: đại lượng liên tục là tổng của nhiều yếu tố nhỏ độc lập. Tính xác suất vượt một mức mục tiêu hoặc rơi dưới mức báo động.'
+  why_it_works: Phân phối chuẩn xuất hiện khi một đại lượng là tổng của nhiều yếu tố nhỏ độc lập (de Moivre 1733, Laplace 1810, Gauss). Chuẩn hóa z đưa mọi đại lượng về cùng thang để tra xác suất; mu +/- 1, 2, 3 sigma chứa khoảng 68,27%, 95,45%, 99,73%.
+  assumptions:
+  - Dữ liệu xấp xỉ đối xứng hình chuông
+  pitfalls:
+  - Dùng cho dữ liệu lệch phải mạnh như giá trị đơn hàng
+  - Nhầm độ lệch chuẩn của dữ liệu với sai số chuẩn của trung bình
+  interpretation: 'Doanh thu ngày ~ N(12; 2^2) triệu: xác suất vượt 15 triệu là 6,7%.'
+  example:
+    inputs:
+      mu: 12
+      sd: 2
+      x: 15
+    steps:
+    - z = (15 - 12)/2 = 1,5
+    - P(X > 15) = 1 - Phi(1,5) = 0,0668
+    result: P(X>15) = 0.0668
+- id: m06_normal_coverage
+  name_vi: 'Độ phủ quy tắc 68-95-99,7: P(|Z| < k)'
+  name_en: Normal coverage within k sigma
+  expression_latex: P(|Z|<k)=\Phi(k)-\Phi(-k)
+  expression_python: '(lambda np, st, m, k: st.norm.cdf(k) - st.norm.cdf(-k))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), k)'
+  variables:
+  - symbol: k
+    meaning: Số độ lệch chuẩn quanh trung bình
+    unit: sigma
+  when_to_use: Nhớ nhanh mức rộng của khoảng quanh trung bình; hiểu vì sao 1,96 xuất hiện khắp nơi.
+  why_it_works: Với phân phối chuẩn, diện tích trong khoảng +/- k sigma là hằng số; k = 1,96 cho đúng 95%, nền tảng của khoảng tin cậy 95%.
+  assumptions:
+  - Phân phối chuẩn
+  pitfalls:
+  - Áp dụng cho dữ liệu lệch
+  interpretation: k=1 cho 68,27%; k=2 cho 95,45%; k=3 cho 99,73%.
+  example:
+    inputs:
+      k: 2
+    steps:
+    - Phi(2) - Phi(-2) = 0,9772 - 0,0228
+    result: '0.9545'
+- id: m06_bayes_posterior
+  name_vi: 'Định lý Bayes: xác suất sau khi có tín hiệu'
+  name_en: Bayes posterior probability
+  expression_latex: P(A\mid B)=\frac{P(B\mid A)P(A)}{P(B\mid A)P(A)+P(B\mid\bar A)P(\bar A)}
+  expression_python: '(lambda np, st, m, prior, sens, fpr: sens*prior/(sens*prior + fpr*(1-prior)))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), prior, sens, fpr)'
+  variables:
+  - symbol: prior
+    meaning: Tỷ lệ nền P(A) (ví dụ tỷ lệ đơn gian lận)
+    unit: tỷ lệ 0-1
+  - symbol: sens
+    meaning: 'Độ nhạy P(báo | A): hệ thống bắt đúng bao nhiêu'
+    unit: tỷ lệ 0-1
+  - symbol: fpr
+    meaning: Tỷ lệ báo nhầm P(báo | không A)
+    unit: tỷ lệ 0-1
+  when_to_use: 'Đọc kết quả của một hệ thống cảnh báo (gian lận, rời bỏ, kiểm tra y tế/chất lượng): khi một mục bị báo, xác suất nó thật sự là sự kiện cần tìm.'
+  why_it_works: Con người hay nhầm P(A|B) với P(B|A). Khi sự kiện hiếm, nhóm 'sạch' rất đông nên 5% báo nhầm của nó lấn át số bắt đúng. Cùng logic giải thích vì sao p-value không phải xác suất giả thuyết đúng.
+  assumptions:
+  - Biết đúng tỷ lệ nền, độ nhạy, tỷ lệ báo nhầm
+  pitfalls:
+  - Bỏ qua tỷ lệ nền
+  - Hiểu p-value như P(H0 | dữ liệu)
+  interpretation: 2% đơn là gian lận, bắt đúng 90%, báo nhầm 5% thì chỉ khoảng 27% đơn bị báo là gian lận thật.
+  example:
+    inputs:
+      prior: 0.02
+      sens: 0.9
+      fpr: 0.05
+    steps:
+    - Tử số = 0,90 x 0,02 = 0,018
+    - Mẫu số = 0,018 + 0,05 x 0,98 = 0,067
+    - P = 0,018/0,067 = 0,2687
+    result: P(gian lận | bị báo) = 0.2687 (khoảng 27%)
+- id: m06_standard_error_mean
+  name_vi: Sai số chuẩn của trung bình
+  name_en: Standard error of the mean
+  expression_latex: SE(\bar x)=\frac{\sigma}{\sqrt n}\approx\frac{s}{\sqrt n}
+  expression_python: '(lambda np, st, m, s, n: s/m.sqrt(n))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), s, n)'
+  variables:
+  - symbol: s
+    meaning: Độ lệch chuẩn mẫu
+    unit: đơn vị của dữ liệu
+  - symbol: n
+    meaning: Cỡ mẫu
+    unit: quan sát
+  when_to_use: Đo độ bất định của một trung bình mẫu; là đầu vào của mọi khoảng tin cậy và kiểm định t.
+  why_it_works: 'Theo định lý giới hạn trung tâm (CLT), trung bình của n quan sát độc lập xấp xỉ chuẩn với độ lệch chuẩn sigma/sqrt(n), bất kể dữ liệu gốc hình dạng gì. Hệ quả: giảm một nửa sai số phải gấp 4 lần cỡ mẫu.'
+  assumptions:
+  - Quan sát độc lập
+  - n đủ lớn so với mức lệch của dữ liệu
+  pitfalls:
+  - Nhầm SE với SD của dữ liệu
+  - Dùng khi quan sát không độc lập (nhiều đơn của cùng khách) làm SE quá nhỏ
+  interpretation: 'Trung bình mẫu 60 đơn (SD 102,55) có SE 13,24: dữ liệu lệch phải thì SE này chỉ là xấp xỉ.'
+  example:
+    inputs:
+      s: 102.55
+      n: 60
+    steps:
+    - SE = 102,55 / sqrt(60) = 13,24
+    result: SE = 13.24
+- id: m06_ci_mean_t
+  name_vi: Khoảng tin cậy cho trung bình (phân phối t)
+  name_en: t confidence interval for a mean
+  expression_latex: \bar x\pm t^{*}_{n-1}\frac{s}{\sqrt n}
+  expression_python: '(lambda np, st, m, xbar, s, n, conf: [xbar + sg*st.t.ppf(1-(1-conf)/2, n-1)*s/m.sqrt(n) for sg in (-1, 1)])(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), xbar, s, n, conf)'
+  variables:
+  - symbol: xbar
+    meaning: Trung bình mẫu
+    unit: đơn vị của dữ liệu
+  - symbol: s
+    meaning: Độ lệch chuẩn mẫu
+    unit: đơn vị của dữ liệu
+  - symbol: n
+    meaning: Cỡ mẫu
+    unit: quan sát
+  - symbol: conf
+    meaning: Mức tin cậy
+    unit: tỷ lệ 0-1
+  when_to_use: 'Báo cáo một con số trung bình kèm khoảng thay vì chỉ một điểm: giá trị đơn trung bình, thời gian giao hàng trung bình.'
+  why_it_works: Một con số từ mẫu luôn dao động giữa các mẫu. Vì phải ước lượng sigma bằng s từ chính mẫu, ta dùng phân phối t (Gosset 1908) có đuôi dày hơn chuẩn; khi n lớn t tiến về chuẩn (1,96). Khoảng cho cả độ lớn lẫn hướng, giàu thông tin hơn p-value.
+  assumptions:
+  - Quan sát độc lập
+  - Trung bình mẫu xấp xỉ chuẩn (CLT)
+  pitfalls:
+  - Hiểu '95% xác suất tham số nằm trong khoảng đã tính' (thực ra là tính chất của quy trình)
+  - 'Dữ liệu lệch và n nhỏ: độ phủ thực tế thấp hơn 95% (mô phỏng: n=10 phủ 87,4%, n=60 phủ 91,9%), nên kết hợp bootstrap'
+  interpretation: Khoảng rộng nghĩa là chưa biết chắc. Các giá trị trong khoảng đều tương thích với dữ liệu.
+  example:
+    inputs:
+      xbar: 110.67
+      s: 102.55
+      n: 60
+      conf: 0.95
+    steps:
+    - SE = 102,55/sqrt(60) = 13,24; t*(59; 0,975) = 2,001
+    - CI = 110,67 +/- 2,001 x 13,24 = [84,18; 137,16]
+    - 'Rộng khoảng +/-24% quanh trung bình: mẫu 60 đơn lệch phải chưa cho ước lượng chắc'
+    result: CI95 = [84.18, 137.16] (nghìn đồng)
+- id: m06_ci_proportion_wald
+  name_vi: Khoảng tin cậy cho tỷ lệ (Wald)
+  name_en: Wald confidence interval for a proportion
+  expression_latex: \hat p\pm z\sqrt{\frac{\hat p(1-\hat p)}{n}}
+  expression_python: '(lambda np, st, m, x, n, z: [x/n + sg*z*m.sqrt((x/n)*(1-x/n)/n) for sg in (-1, 1)])(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), x, n, z)'
+  variables:
+  - symbol: x
+    meaning: Số thành công quan sát
+    unit: quan sát
+  - symbol: n
+    meaning: Cỡ mẫu
+    unit: quan sát
+  - symbol: z
+    meaning: Giá trị chuẩn tới hạn (1,96 cho 95%)
+    unit: sigma
+  when_to_use: Ước lượng nhanh tỷ lệ khi n lớn và p không gần 0 hoặc 1.
+  why_it_works: Dựa trên xấp xỉ chuẩn của tỷ lệ mẫu, SE = sqrt(p(1-p)/n). Đơn giản nhưng kém khi n nhỏ hoặc p gần 0/1 (khoảng có thể vượt ra ngoài [0,1]).
+  assumptions:
+  - 'Xấp xỉ chuẩn: n*p và n*(1-p) đủ lớn (>= 10)'
+  pitfalls:
+  - 'Dùng khi n nhỏ hoặc p cực đoan: nên dùng Wilson'
+  interpretation: Wald cho 18/150 là [6,8%; 17,2%], hơi lệch trái so với Wilson.
+  example:
+    inputs:
+      x: 18
+      n: 150
+      z: 1.96
+    steps:
+    - p_hat = 18/150 = 0,12
+    - SE = sqrt(0,12 x 0,88/150) = 0,0265
+    - CI = 0,12 +/- 1,96 x 0,0265 = [0,0680; 0,1720]
+    result: Wald = [0.0680, 0.1720]
+- id: m06_ci_proportion_wilson
+  name_vi: Khoảng tin cậy cho tỷ lệ (Wilson)
+  name_en: Wilson score interval
+  expression_latex: \frac{\hat p+\frac{z^{2}}{2n}\pm z\sqrt{\frac{\hat p(1-\hat p)}{n}+\frac{z^{2}}{4n^{2}}}}{1+\frac{z^{2}}{n}}
+  expression_python: '(lambda np, st, m, x, n, z: [((x/n) + z*z/(2*n) + sg*z*m.sqrt((x/n)*(1-x/n)/n + z*z/(4*n*n)))/(1 + z*z/n) for sg in (-1, 1)])(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), x, n, z)'
+  variables:
+  - symbol: x
+    meaning: Số thành công quan sát
+    unit: quan sát
+  - symbol: n
+    meaning: Cỡ mẫu
+    unit: quan sát
+  - symbol: z
+    meaning: Giá trị chuẩn tới hạn (1,96 cho 95%)
+    unit: sigma
+  when_to_use: Khoảng cho tỷ lệ khi n nhỏ hoặc p gần 0 hoặc 1 (E. B. Wilson, 1927); mặc định nên dùng thay Wald.
+  why_it_works: Wilson đảo bất đẳng thức của kiểm định điểm (score test) thay vì thay p bằng p_hat trong SE, nên không vượt ngoài [0,1] và độ phủ gần danh nghĩa hơn Wald; khoảng tự lệch về phía 0,5 khi p nhỏ.
+  assumptions:
+  - Mẫu độc lập, mỗi quan sát nhị phân
+  pitfalls:
+  - Quan sát không độc lập (cùng khách nhiều đơn)
+  interpretation: Wilson cho 18/150 là [7,7%; 18,2%], hơi lệch phải và tránh sai số của Wald.
+  example:
+    inputs:
+      x: 18
+      n: 150
+      z: 1.96
+    steps:
+    - p_hat = 0,12; z^2 = 3,8416
+    - Tâm = (0,12 + 3,8416/300)/(1 + 3,8416/150) = 0,1295
+    - Nửa rộng = 1,96 x sqrt(0,12x0,88/150 + 3,8416/(4x150^2))/(1+3,8416/150) = 0,0522
+    - CI = [0,0773; 0,1817]
+    result: Wilson = [0.0773, 0.1817]
+- id: m06_sample_size_proportion
+  name_vi: Cỡ mẫu để ước lượng tỷ lệ với sai số biên E
+  name_en: Sample size for a proportion margin of error
+  expression_latex: n=\frac{z^{2}p(1-p)}{E^{2}}
+  expression_python: '(lambda np, st, m, z, p, E: z*z*p*(1-p)/(E*E))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), z, p, E)'
+  variables:
+  - symbol: z
+    meaning: Giá trị chuẩn tới hạn
+    unit: sigma
+  - symbol: p
+    meaning: Tỷ lệ dự kiến; chưa biết thì lấy 0,5 (xấp xỉ xấu nhất)
+    unit: tỷ lệ 0-1
+  - symbol: E
+    meaning: Sai số biên mong muốn
+    unit: tỷ lệ 0-1
+  when_to_use: 'Khảo sát tỷ lệ hài lòng/quay lại: cần bao nhiêu phản hồi để sai số +/-3 điểm %.'
+  why_it_works: Sai số biên là z*SE; giải ngược theo n. p(1-p) lớn nhất ở p = 0,5 nên đó là trường hợp bảo thủ.
+  assumptions:
+  - Chọn mẫu ngẫu nhiên đơn giản
+  - Xấp xỉ chuẩn
+  pitfalls:
+  - Mẫu thuận tiện không ngẫu nhiên thì công thức không cứu được thiên lệch chọn mẫu
+  - Quên làm tròn lên
+  interpretation: Sai số +/-3 điểm % cần khoảng 1.067 quan sát (làm tròn lên 1.068).
+  example:
+    inputs:
+      z: 1.96
+      p: 0.5
+      E: 0.03
+    steps:
+    - n = 1,96^2 x 0,25 / 0,03^2 = 3,8416 x 0,25/0,0009 = 1067,1
+    result: n = 1067.1 (làm tròn lên 1.068)
+- id: m06_fwer
+  name_vi: Xác suất có ít nhất một dương tính giả khi kiểm nhiều lần (FWER)
+  name_en: Family-wise error rate for m independent tests
+  expression_latex: P(\ge 1\ \text{dương tính giả})=1-(1-\alpha)^{m}
+  expression_python: '(lambda np, st, m, alpha, n_tests: 1 - (1 - alpha)**n_tests)(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), alpha, n_tests)'
+  variables:
+  - symbol: alpha
+    meaning: Mức ý nghĩa mỗi phép kiểm
+    unit: tỷ lệ 0-1
+  - symbol: n_tests
+    meaning: Số phép kiểm độc lập khi mọi H0 đúng (m trong công thức)
+    unit: phép kiểm
+  when_to_use: 'Dashboard nhiều chỉ số, nhiều phân khúc: ước lượng rủi ro ''nhìn đủ nhiều thì thế nào cũng thấy gì đó'' (nền tảng của p-hacking).'
+  why_it_works: Mỗi phép kiểm có xác suất alpha báo giả; xác suất cả m phép đều không báo giả là (1-alpha)^m, phần bù là xác suất có ít nhất một báo giả; tăng rất nhanh theo m.
+  assumptions:
+  - Các phép kiểm độc lập
+  - Mọi H0 đều đúng
+  pitfalls:
+  - Thực tế các chỉ số tương quan nhau nên con số chỉ là xấp xỉ
+  interpretation: 20 chỉ số mức 5% thì xác suất có ít nhất một chỉ số 'có ý nghĩa' do may rủi là 64%.
+  example:
+    inputs:
+      alpha: 0.05
+      n_tests: 20
+    steps:
+    - 1 - 0,95^20 = 1 - 0,3585 = 0,6415
+    - Mô phỏng 5.000 lần (seed 99) cho 0,6458; ngưỡng Bonferroni 0,0025 đưa về khoảng 0,052
+    result: FWER = 0.6415
+- id: m06_t_one_sample
+  name_vi: Kiểm định t một mẫu
+  name_en: One-sample t-test
+  expression_latex: t=\frac{\bar x-\mu_0}{s/\sqrt n},\quad df=n-1
+  expression_python: '(lambda np, st, m, xbar, mu0, s, n: (lambda t: [t, 2*st.t.sf(abs(t), n-1)])((xbar-mu0)/(s/m.sqrt(n))))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), xbar, mu0, s, n)'
+  variables:
+  - symbol: xbar
+    meaning: Trung bình mẫu
+    unit: đơn vị dữ liệu
+  - symbol: mu0
+    meaning: Giá trị cần so sánh dưới H0
+    unit: đơn vị dữ liệu
+  - symbol: s
+    meaning: Độ lệch chuẩn mẫu
+    unit: đơn vị dữ liệu
+  - symbol: n
+    meaning: Cỡ mẫu
+    unit: quan sát
+  when_to_use: 'So trung bình với một giá trị cho trước (mục tiêu, tiêu chuẩn): thời gian giao hàng có đạt 30 phút không.'
+  why_it_works: 't đo ''trung bình mẫu lệch khỏi giá trị H0 bao nhiêu sai số chuẩn''. Dùng phân phối t vì s cũng là ước lượng nhiễu (Gosset: mẫu nhỏ dùng ngưỡng 1,96 làm báo động giả tăng lên 12% khi n=5).'
+  assumptions:
+  - Quan sát độc lập
+  - Trung bình xấp xỉ chuẩn
+  pitfalls:
+  - Mẫu nhỏ mà dùng ngưỡng chuẩn 1,96
+  - Nhầm không bác bỏ với chứng minh bằng nhau
+  interpretation: p nhỏ nghĩa là dữ liệu khó xảy ra nếu trung bình thật bằng mu0; luôn kèm CI và độ lớn.
+  example:
+    inputs:
+      xbar: 33.0
+      mu0: 30.0
+      s: 9.0
+      n: 25
+    steps:
+    - SE = 9/sqrt(25) = 1,8
+    - t = (33 - 30)/1,8 = 1,6667; df = 24
+    - p hai phía = 0,1086 (ví dụ minh họa tự thiết kế, không từ nguồn)
+    result: t = 1.6667, p = 0.1086
+- id: m06_welch_t
+  name_vi: Kiểm định Welch t cho hai nhóm độc lập (kèm CI và df Welch-Satterthwaite)
+  name_en: Welch two-sample t-test with CI
+  expression_latex: SE=\sqrt{\frac{s_1^{2}}{n_1}+\frac{s_2^{2}}{n_2}},\ t=\frac{\bar x_1-\bar x_2}{SE},\ df=\frac{(s_1^2/n_1+s_2^2/n_2)^2}{\frac{(s_1^2/n_1)^2}{n_1-1}+\frac{(s_2^2/n_2)^2}{n_2-1}}
+  expression_python: '(lambda np, st, m, mean1, s1, n1, mean2, s2, n2, conf: (lambda d, se, df: [d, se, d/se, df, 2*st.t.sf(abs(d/se), df), d - st.t.ppf(1-(1-conf)/2, df)*se, d + st.t.ppf(1-(1-conf)/2, df)*se])(mean1-mean2, m.sqrt(s1**2/n1 + s2**2/n2), (s1**2/n1 + s2**2/n2)**2/((s1**2/n1)**2/(n1-1) + (s2**2/n2)**2/(n2-1))))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), mean1, s1, n1, mean2, s2, n2, conf)'
+  variables:
+  - symbol: mean1
+    meaning: Trung bình nhóm 1 (ví dụ chi nhánh B)
+    unit: đơn vị dữ liệu
+  - symbol: s1
+    meaning: SD nhóm 1
+    unit: đơn vị dữ liệu
+  - symbol: n1
+    meaning: Cỡ mẫu nhóm 1
+    unit: quan sát
+  - symbol: mean2
+    meaning: Trung bình nhóm 2 (ví dụ chi nhánh A)
+    unit: đơn vị dữ liệu
+  - symbol: s2
+    meaning: SD nhóm 2
+    unit: đơn vị dữ liệu
+  - symbol: n2
+    meaning: Cỡ mẫu nhóm 2
+    unit: quan sát
+  - symbol: conf
+    meaning: Mức tin cậy
+    unit: tỷ lệ 0-1
+  when_to_use: So trung bình của hai nhóm độc lập (hai chi nhánh, hai kênh, hai phiên bản). Mặc định thay cho Student t.
+  why_it_works: Student t giả định cùng phương sai; Welch (B. L. Welch, 1947) bỏ giả định đó và gần như không mất gì khi phương sai bằng nhau. Kiểm tra phương sai sơ bộ rồi mới chọn phép kiểm làm tăng sai số tổng, nên luôn dùng Welch.
+  assumptions:
+  - Hai nhóm độc lập
+  - Trung bình mẫu xấp xỉ chuẩn (CLT)
+  - Không cần phương sai bằng nhau
+  pitfalls:
+  - Dữ liệu cặp (cùng đối tượng đo hai lần) mà dùng Welch
+  - Chỉ báo p, không báo chênh lệch và CI
+  - Quan sát lặp từ cùng khách (không độc lập)
+  interpretation: 'Chênh lệch 21,25 nghìn/đơn, CI95 [9,29; 33,22], không chứa 0: đủ chắc B cao hơn A nhưng độ lớn có thể từ 9 đến 33 nghìn nên đừng ghi một con số duy nhất vào kế hoạch.'
+  example:
+    inputs:
+      mean1: 106.9423
+      s1: 35.7247
+      n1: 52
+      mean2: 85.6875
+      s2: 23.7013
+      n2: 48
+      conf: 0.95
+    steps:
+    - Chênh lệch = 106,94 - 85,69 = 21,25
+    - SE = sqrt(35,72^2/52 + 23,70^2/48) = 6,02
+    - t = 21,25/6,02 = 3,53; df Welch = 89,2
+    - p hai phía = 0,00066; CI95 = 21,25 +/- t*(89,2) x 6,02 = [9,29; 33,22]
+    result: Chênh 21.25, SE 6.02, t 3.530, df 89.2, p 0.00066, CI95 [9.29, 33.22]
+- id: m06_cohens_d
+  name_vi: Cohen d (độ lớn hiệu ứng cho hai trung bình)
+  name_en: Cohen's d with pooled SD
+  expression_latex: d=\frac{\bar x_1-\bar x_2}{s_p},\quad s_p=\sqrt{\frac{(n_1-1)s_1^2+(n_2-1)s_2^2}{n_1+n_2-2}}
+  expression_python: '(lambda np, st, m, mean1, s1, n1, mean2, s2, n2: (mean1-mean2)/m.sqrt(((n1-1)*s1**2 + (n2-1)*s2**2)/(n1+n2-2)))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), mean1, s1, n1, mean2, s2, n2)'
+  variables:
+  - symbol: mean1
+    meaning: Trung bình nhóm 1
+    unit: đơn vị dữ liệu
+  - symbol: s1
+    meaning: SD nhóm 1
+    unit: đơn vị dữ liệu
+  - symbol: n1
+    meaning: Cỡ mẫu nhóm 1
+    unit: quan sát
+  - symbol: mean2
+    meaning: Trung bình nhóm 2
+    unit: đơn vị dữ liệu
+  - symbol: s2
+    meaning: SD nhóm 2
+    unit: đơn vị dữ liệu
+  - symbol: n2
+    meaning: Cỡ mẫu nhóm 2
+    unit: quan sát
+  when_to_use: Đo 'ý nghĩa thực chất' độc lập với cỡ mẫu, đi kèm p-value.
+  why_it_works: 'Với mẫu đủ lớn mọi chênh lệch nhỏ đều có p nhỏ, nên phải chuẩn hóa chênh lệch theo độ phân tán chung: d cho biết hai nhóm cách nhau bao nhiêu độ lệch chuẩn. Ở kinh doanh nên quy ra tiền, d chỉ là điểm tham chiếu.'
+  assumptions:
+  - Phương sai hai nhóm không quá khác nhau để gộp SD hợp lý
+  pitfalls:
+  - Coi ngưỡng Cohen (0,2/0,5/0,8) là tuyệt đối
+  - Quên quy ra tiền
+  interpretation: 0,2 nhỏ; 0,5 vừa; 0,8 lớn (quy ước của J. Cohen, 1988). d = 0,70 là vừa-lớn.
+  example:
+    inputs:
+      mean1: 106.9423
+      s1: 35.7247
+      n1: 52
+      mean2: 85.6875
+      s2: 23.7013
+      n2: 48
+    steps:
+    - s_p = sqrt((51 x 35,72^2 + 47 x 23,70^2)/98) = 30,5
+    - d = 21,25/30,5 = 0,696
+    result: d = 0.696
+- id: m06_paired_t
+  name_vi: Kiểm định t ghép cặp (từ danh sách hiệu từng cặp)
+  name_en: Paired t-test from per-pair differences
+  expression_latex: t=\frac{\bar d}{s_d/\sqrt n},\quad d_z=\frac{\bar d}{s_d},\quad df=n-1
+  expression_python: '(lambda np, st, m, diffs, conf: (lambda a, n: (lambda dbar, sd: [dbar, sd, dbar/(sd/m.sqrt(n)), 2*st.t.sf(abs(dbar/(sd/m.sqrt(n))), n-1), dbar - st.t.ppf(1-(1-conf)/2, n-1)*sd/m.sqrt(n), dbar + st.t.ppf(1-(1-conf)/2, n-1)*sd/m.sqrt(n), dbar/sd])(a.mean(), a.std(ddof=1)))(np.array(diffs, dtype=float), len(diffs)))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), diffs, conf)'
+  variables:
+  - symbol: diffs
+    meaning: Danh sách hiệu từng cặp (sau trừ trước)
+    unit: đơn vị dữ liệu
+  - symbol: conf
+    meaning: Mức tin cậy
+    unit: tỷ lệ 0-1
+  when_to_use: Cùng đối tượng đo hai lần (nhân viên trước/sau đào tạo, cửa hàng trước/sau đổi quy trình).
+  why_it_works: 'Lấy hiệu từng cặp loại bỏ sai khác giữa các cá nhân (người bán giỏi luôn giỏi) nên mạnh hơn nhiều khi dữ liệu thật sự là cặp. Cùng dữ liệu 12 nhân viên: ghép cặp cho p = 0,139, dùng nhầm t độc lập cho p = 0,649.'
+  assumptions:
+  - Các cặp độc lập với nhau
+  - Hiệu xấp xỉ chuẩn (CLT)
+  pitfalls:
+  - Dùng nhầm t độc lập cho dữ liệu cặp làm mất gần hết bằng chứng
+  - Kết luận 'đào tạo vô ích' khi p lớn và n=12 (power thấp)
+  interpretation: 'p = 0,139, CI [-0,48; 3,03] chứa 0: không bác bỏ H0 nhưng không phải bằng chứng đào tạo vô ích (dz = 0,46 mức vừa, n=12 quá nhỏ).'
+  example:
+    inputs:
+      diffs:
+      - -1.1
+      - 2.2
+      - 2.6
+      - -1.2
+      - 3.4
+      - -0.5
+      - 5.9
+      - 3.2
+      - 2.8
+      - 0.4
+      - 2.1
+      - -4.5
+      conf: 0.95
+    steps:
+    - Chênh trung bình = 1,275 triệu/tuần; SD chênh = 2,768; n = 12
+    - t = 1,275/(2,768/sqrt(12)) = 1,596; df = 11; p = 0,1388
+    - CI95 = 1,275 +/- 2,201 x 0,799 = [-0,484; 3,034]; dz = 1,275/2,768 = 0,461
+    result: dbar 1.275, SD 2.768, t 1.596, p 0.1388, CI95 [-0.484, 3.034], dz 0.461
+- id: m06_two_proportion_z
+  name_vi: Kiểm định z hai tỷ lệ (kèm CI chênh và Cohen h)
+  name_en: Two-proportion z-test
+  expression_latex: z=\frac{\hat p_1-\hat p_2}{\sqrt{\hat p(1-\hat p)\left(\frac1{n_1}+\frac1{n_2}\right)}},\ \hat p=\frac{x_1+x_2}{n_1+n_2}
+  expression_python: '(lambda np, st, m, x1, n1, x2, n2: (lambda p1, p2, pp: [(p1-p2)/m.sqrt(pp*(1-pp)*(1/n1+1/n2)), 2*st.norm.sf(abs((p1-p2)/m.sqrt(pp*(1-pp)*(1/n1+1/n2)))), p1-p2-1.96*m.sqrt(p1*(1-p1)/n1+p2*(1-p2)/n2), p1-p2+1.96*m.sqrt(p1*(1-p1)/n1+p2*(1-p2)/n2), 2*m.asin(m.sqrt(p1))-2*m.asin(m.sqrt(p2))])(x1/n1, x2/n2, (x1+x2)/(n1+n2)))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), x1, n1, x2, n2)'
+  variables:
+  - symbol: x1
+    meaning: Số thành công nhóm 1
+    unit: quan sát
+  - symbol: n1
+    meaning: Cỡ mẫu nhóm 1
+    unit: quan sát
+  - symbol: x2
+    meaning: Số thành công nhóm 2
+    unit: quan sát
+  - symbol: n2
+    meaning: Cỡ mẫu nhóm 2
+    unit: quan sát
+  when_to_use: So tỷ lệ giữa hai kênh/hai chiến dịch/hai phiên bản (quay lại, phản hồi, chuyển đổi).
+  why_it_works: Dưới H0 hai nhóm có cùng tỷ lệ nên SE dùng tỷ lệ gộp p_hat; chênh lệch chuẩn hóa theo SE cho z ~ N(0,1). Cohen h dùng biến đổi arcsin căn để effect size có cùng thang cho mọi mức tỷ lệ.
+  assumptions:
+  - n*p_hat và n*(1-p_hat) >= 10 ở mỗi nhóm
+  - Hai nhóm độc lập
+  pitfalls:
+  - p sát 0,05 và CI sát 0 là bằng chứng yếu
+  - 'Ô nhỏ: dùng Fisher exact'
+  interpretation: 'Zalo 15,5% vs Facebook 10,5%: z = 2,06, p = 0,0395, CI chênh [0,27; 9,67] điểm % chạm gần 0, h = 0,148 (nhỏ): bằng chứng yếu.'
+  example:
+    inputs:
+      x1: 62
+      n1: 400
+      x2: 40
+      n2: 380
+    steps:
+    - p1 = 62/400 = 0,155; p2 = 40/380 = 0,1053; p gộp = 102/780 = 0,1308
+    - SE gộp = sqrt(0,1308 x 0,8692 x (1/400 + 1/380)) = 0,0243; z = 0,0497/0,0243 = 2,059; p = 0,0395
+    - CI95 chênh (SE không gộp) = [0,0027; 0,0967]; h = 0,148
+    result: z 2.059, p 0.0395, CI95 chênh [0.0027, 0.0967], h 0.148
+- id: m06_chi_square_independence
+  name_vi: Kiểm định chi-bình phương độc lập (kèm Cramér V)
+  name_en: Chi-square test of independence with Cramér's V
+  expression_latex: \chi^{2}=\sum\frac{(O-E)^{2}}{E},\ E=\frac{\text{tổng hàng}\times\text{tổng cột}}{N},\ df=(r-1)(c-1),\ V=\sqrt{\frac{\chi^{2}}{N\min(r-1,c-1)}}
+  expression_python: '(lambda np, st, m, obs: (lambda r: [r[0], r[1], r[2], m.sqrt(r[0]/(np.sum(obs)*(min(len(obs), len(obs[0]))-1)))])(st.chi2_contingency(np.array(obs), correction=False)))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), obs)'
+  variables:
+  - symbol: obs
+    meaning: Bảng tần số quan sát (danh sách các hàng)
+    unit: đếm
+  when_to_use: Kiểm tra quan hệ giữa hai biến phân loại (kênh x quay lại, ca x loại lỗi).
+  why_it_works: Nếu hai biến độc lập thì số đếm mỗi ô xấp xỉ tích tổng hàng x tổng cột/N (E). Tổng bình phương lệch, chuẩn hóa theo E, đo 'bảng quan sát khác bảng độc lập bao nhiêu' (Karl Pearson, 1900). Cramér V đưa về thang 0-1 độc lập cỡ mẫu.
+  assumptions:
+  - Tần số kỳ vọng mỗi ô >= 5
+  - Quan sát độc lập
+  pitfalls:
+  - 'Ô nhỏ: gộp ô hoặc Fisher exact'
+  - p lớn không chứng minh độc lập
+  interpretation: 'chi2 = 4,64, df = 2, p = 0,098, V = 0,069 (rất nhỏ); phần dư chuẩn hóa lớn nhất -1,56 < 2: không ô nào bất thường.'
+  example:
+    inputs:
+      obs:
+      - - 62
+        - 338
+      - - 40
+        - 340
+      - - 30
+        - 170
+    steps:
+    - E = [[53,88; 346,12],[51,18; 328,82],[26,94; 173,06]]
+    - chi2 = sum (O-E)^2/E = 4,641; df = (3-1)(2-1) = 2; p = 0,0982
+    - V = sqrt(4,641/(1.000 x 1)) = 0,0681
+    result: chi2 4.641, p 0.0982, df 2, V 0.068
+- id: m06_anova_f_summary
+  name_vi: ANOVA một yếu tố từ thống kê tóm tắt (F, p, eta bình phương)
+  name_en: One-way ANOVA from summary statistics
+  expression_latex: F=\frac{MS_{giữa}}{MS_{trong}}=\frac{SS_{giữa}/(k-1)}{SS_{trong}/(N-k)},\ \eta^2=\frac{SS_{giữa}}{SS_{tổng}}
+  expression_python: '(lambda np, st, m, means, sds, ns: (lambda k, N, gm: (lambda ssb, ssw: [(ssb/(k-1))/(ssw/(N-k)), st.f.sf((ssb/(k-1))/(ssw/(N-k)), k-1, N-k), ssb/(ssb+ssw)])(sum(n*(mu-gm)**2 for n, mu in zip(ns, means)), sum((n-1)*s**2 for n, s in zip(ns, sds))))(len(means), sum(ns), sum(n*mu for n, mu in zip(ns, means))/sum(ns)))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), means, sds, ns)'
+  variables:
+  - symbol: means
+    meaning: Danh sách trung bình từng nhóm
+    unit: đơn vị dữ liệu
+  - symbol: sds
+    meaning: Danh sách SD từng nhóm
+    unit: đơn vị dữ liệu
+  - symbol: ns
+    meaning: Danh sách cỡ mẫu từng nhóm
+    unit: quan sát
+  when_to_use: 'So từ 3 trung bình trở lên (3 chi nhánh): một phép F thay vì nhiều t cặp.'
+  why_it_works: So 3 chi nhánh bằng 3 phép t cặp làm sai lầm loại I tổng cộng tăng; ANOVA (R. A. Fisher, thập niên 1920) kiểm 'có ít nhất một nhóm khác' bằng một phép F rồi mới tìm cặp nào khác (Tukey). F so phương sai giữa nhóm với phương sai trong nhóm.
+  assumptions:
+  - Quan sát độc lập
+  - Xấp xỉ chuẩn trong từng nhóm
+  - Phương sai các nhóm không quá khác nhau
+  pitfalls:
+  - ANOVA không đáng kể mà vẫn chạy tiếp so cặp (săn p-value)
+  - Dùng lặp nhiều t thay vì ANOVA
+  interpretation: 'F = 2,16, p = 0,121, eta^2 = 0,047 (nhỏ-vừa; quy ước 0,01 nhỏ, 0,06 vừa, 0,14 lớn): chưa đủ loại trừ may rủi; Kruskal p = 0,112 cùng kết luận.'
+  example:
+    inputs:
+      means:
+      - 11.585
+      - 12.5918
+      - 12.7719
+      sds:
+      - 2.3419
+      - 2.1
+      - 2.6725
+      ns:
+      - 30
+      - 30
+      - 30
+    steps:
+    - Trung bình chung = 12,3162; SS giữa = 24,548; SS trong = sum (n-1) s^2 = 494,06
+    - MS giữa = 24,548/2 = 12,274; MS trong = 494,06/87 = 5,679
+    - F = 12,274/5,679 = 2,161; p = 0,1213; eta^2 = 24,548/518,61 = 0,0473
+    result: F 2.161, p 0.1213, eta^2 0.0473
+- id: m06_eta_squared
+  name_vi: Eta bình phương (độ lớn hiệu ứng cho ANOVA)
+  name_en: Eta squared
+  expression_latex: \eta^{2}=\frac{SS_{giữa}}{SS_{tổng}}
+  expression_python: '(lambda np, st, m, ss_between, ss_total: ss_between/ss_total)(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), ss_between, ss_total)'
+  variables:
+  - symbol: ss_between
+    meaning: Tổng bình phương giữa nhóm
+    unit: đơn vị^2
+  - symbol: ss_total
+    meaning: Tổng bình phương toàn bộ
+    unit: đơn vị^2
+  when_to_use: Đo phần biến thiên được giải thích bởi nhóm.
+  why_it_works: Phần trăm biến thiên toàn bộ do khác biệt giữa các nhóm, độc lập cỡ mẫu.
+  assumptions:
+  - Thiết kế ANOVA một yếu tố
+  pitfalls:
+  - Ngưỡng 0,01/0,06/0,14 chỉ là điểm tham chiếu
+  interpretation: 0,047 nằm giữa nhỏ và vừa.
+  example:
+    inputs:
+      ss_between: 24.548
+      ss_total: 518.61
+    steps:
+    - 24,548/518,61 = 0,0473
+    result: eta^2 = 0.0473
+- id: m06_cohens_h
+  name_vi: Cohen h (độ lớn hiệu ứng cho hai tỷ lệ)
+  name_en: Cohen's h
+  expression_latex: h=2\arcsin\sqrt{p_1}-2\arcsin\sqrt{p_2}
+  expression_python: '(lambda np, st, m, p1, p2: 2*m.asin(m.sqrt(p1)) - 2*m.asin(m.sqrt(p2)))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), p1, p2)'
+  variables:
+  - symbol: p1
+    meaning: Tỷ lệ nhóm 1
+    unit: tỷ lệ 0-1
+  - symbol: p2
+    meaning: Tỷ lệ nhóm 2
+    unit: tỷ lệ 0-1
+  when_to_use: Effect size khi so hai tỷ lệ.
+  why_it_works: Biến đổi arcsin căn ổn định phương sai nên cùng chênh lệch điểm % có độ lớn khác nhau ở p thấp và p gần 0,5; h dùng cùng quy ước d.
+  assumptions:
+  - Hai tỷ lệ độc lập
+  pitfalls:
+  - Chỉ đọc chênh lệch tuyệt đối mà bỏ qua mức nền
+  interpretation: h = 0,148 là nhỏ.
+  example:
+    inputs:
+      p1: 0.155
+      p2: 0.10526
+    steps:
+    - h = 2 arcsin(sqrt(0,155)) - 2 arcsin(sqrt(0,10526)) = 0,148
+    result: h = 0.148
+- id: m06_mann_whitney_superiority
+  name_vi: 'Xác suất vượt trội từ Mann-Whitney: P(Y > X) = U/(n1 n2)'
+  name_en: Probability of superiority from Mann-Whitney U
+  expression_latex: P(Y>X)\approx\frac{U}{n_1n_2}
+  expression_python: '(lambda np, st, m, U, n1, n2: U/(n1*n2))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), U, n1, n2)'
+  variables:
+  - symbol: U
+    meaning: Thống kê U của Mann-Whitney cho nhóm Y
+    unit: đếm
+  - symbol: n1
+    meaning: Cỡ mẫu nhóm X
+    unit: quan sát
+  - symbol: n2
+    meaning: Cỡ mẫu nhóm Y
+    unit: quan sát
+  when_to_use: Effect size của phép kiểm hạng khi dữ liệu lệch/có ngoại lệ (thời gian giao hàng, thang 1-5).
+  why_it_works: 'Mann-Whitney (1947) so xác suất một quan sát từ nhóm này lớn hơn nhóm kia dựa trên hạng, nên chịu được ngoại lệ; U chia số cặp chính là xác suất đó. Đánh đổi: hơi kém power (~95%) khi dữ liệu thật chuẩn và kết luận về xu hướng lớn hơn, không phải chênh lệch trung bình bằng tiền.'
+  assumptions:
+  - Hai nhóm độc lập
+  - Hình dạng phân phối tương tự để diễn giải là dịch chuyển
+  pitfalls:
+  - Diễn giải như so trung bình
+  - Mẫu rất lớn doanh thu thường nên dùng bootstrap trung bình/trung vị
+  interpretation: 0,719 nghĩa là một lần giao ngẫu nhiên của Y chậm hơn X với xác suất 71,9%.
+  example:
+    inputs:
+      U: 1150
+      n1: 40
+      n2: 40
+    steps:
+    - P = 1150/(40 x 40) = 0,71875
+    result: P(Y>X) = 0.719
+- id: m06_power_two_sample_t
+  name_vi: Power của kiểm định t hai mẫu (phân phối không trung tâm)
+  name_en: Power of two-sample t-test
+  expression_latex: \text{power}=P(|T|>t^{*}_{1-\alpha/2,\,2n-2})\ \text{với}\ T\sim t_{2n-2}(\delta),\ \delta=d\sqrt{n/2}
+  expression_python: '(lambda np, st, m, d, n, alpha: (lambda df, nc, tc: st.nct.sf(tc, df, nc) + st.nct.cdf(-tc, df, nc))(2*n-2, d*m.sqrt(n/2), st.t.ppf(1-alpha/2, 2*n-2)))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), d, n, alpha)'
+  variables:
+  - symbol: d
+    meaning: Cohen d hiệu ứng thật giả định
+    unit: sd
+  - symbol: n
+    meaning: Cỡ mẫu mỗi nhóm
+    unit: quan sát
+  - symbol: alpha
+    meaning: Mức ý nghĩa hai phía
+    unit: tỷ lệ 0-1
+  when_to_use: Biết xác suất phát hiện hiệu ứng thật với cỡ mẫu hiện có, trước hoặc sau thử nghiệm.
+  why_it_works: 'Power = 1 - beta phụ thuộc độ lớn hiệu ứng, cỡ mẫu, độ nhiễu và alpha (Neyman và E. Pearson, 1933). ''Không bác bỏ H0'' không có nghĩa ''không có hiệu quả'': với d = 0,3 và 48 người/nhóm, power chỉ 31%, nên 7 lần trong 10 ta bỏ lỡ hiệu ứng thật.'
+  assumptions:
+  - Dữ liệu chuẩn, phương sai bằng nhau
+  - d giả định gần với thực tế
+  pitfalls:
+  - Dùng d đo được từ chính kết quả (post-hoc power) tự biện hộ
+  - Hạ alpha mà giữ mẫu làm beta tăng
+  interpretation: 'Quy ước tối thiểu 80%. d = 0,3 và n = 48/nhóm: 30,7%.'
+  example:
+    inputs:
+      d: 0.3
+      n: 48
+      alpha: 0.05
+    steps:
+    - df = 94; tham số không trung tâm delta = 0,3 x sqrt(48/2) = 1,470
+    - t* = 1,986; power = P(T > t*) + P(T < -t*) = 0,307
+    result: power = 0.307
+- id: m06_required_n_t
+  name_vi: Cỡ mẫu mỗi nhóm cho power cho trước (t hai mẫu)
+  name_en: Required per-group n for a two-sample t-test
+  expression_latex: n=\min\{n:\ \text{power}(d,n,\alpha)\ge 1-\beta\}
+  expression_python: '(lambda np, st, m, d, alpha, target_power: next(n for n in range(2, 20000) if (lambda df, nc, tc: st.nct.sf(tc, df, nc) + st.nct.cdf(-tc, df, nc))(2*n-2, d*m.sqrt(n/2), st.t.ppf(1-alpha/2, 2*n-2)) >= target_power))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), d, alpha, target_power)'
+  variables:
+  - symbol: d
+    meaning: Cohen d hiệu ứng tối thiểu cần phát hiện
+    unit: sd
+  - symbol: alpha
+    meaning: Mức ý nghĩa hai phía
+    unit: tỷ lệ 0-1
+  - symbol: target_power
+    meaning: Power mục tiêu (thường 0,8)
+    unit: tỷ lệ 0-1
+  when_to_use: 'Lập kế hoạch thu thập dữ liệu: cần bao nhiêu quan sát mỗi nhóm.'
+  why_it_works: 'Power tăng theo n nên tìm n nhỏ nhất đạt mục tiêu. Hiệu ứng nhỏ cần mẫu lớn rất nhiều: d=0,2 cần 394; d=0,5 cần 64; d=0,8 cần 26 mỗi nhóm.'
+  assumptions:
+  - Giả định như power t hai mẫu
+  pitfalls:
+  - Chọn d lạc quan
+  - Không tính hao hụt dữ liệu
+  interpretation: Power mục tiêu 80%, alpha 5%.
+  example:
+    inputs:
+      d: 0.5
+      alpha: 0.05
+      target_power: 0.8
+    steps:
+    - 'Tăng n từ 2 đến khi power >= 0,8 thì dừng: n = 64 (n=63 chưa đủ)'
+    result: n = 64 mỗi nhóm
+- id: m06_sample_size_two_proportions
+  name_vi: Cỡ mẫu mỗi nhóm để phát hiện chênh hai tỷ lệ (xấp xỉ chuẩn)
+  name_en: Per-group n for two proportions
+  expression_latex: n=\frac{\left(z_{1-\alpha/2}\sqrt{2\bar p(1-\bar p)}+z_{1-\beta}\sqrt{p_1(1-p_1)+p_2(1-p_2)}\right)^{2}}{(p_2-p_1)^{2}}
+  expression_python: '(lambda np, st, m, p1, p2, alpha, target_power: (lambda pb: (st.norm.ppf(1-alpha/2)*m.sqrt(2*pb*(1-pb)) + st.norm.ppf(target_power)*m.sqrt(p1*(1-p1)+p2*(1-p2)))**2/(p2-p1)**2)((p1+p2)/2))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), p1, p2, alpha, target_power)'
+  variables:
+  - symbol: p1
+    meaning: Tỷ lệ nền
+    unit: tỷ lệ 0-1
+  - symbol: p2
+    meaning: Tỷ lệ kỳ vọng sau thay đổi
+    unit: tỷ lệ 0-1
+  - symbol: alpha
+    meaning: Mức ý nghĩa hai phía
+    unit: tỷ lệ 0-1
+  - symbol: target_power
+    meaning: Power mục tiêu
+    unit: tỷ lệ 0-1
+  when_to_use: 'Muốn phát hiện chuyển đổi tăng từ 10% lên 12%: cần bao nhiêu khách mỗi nhóm.'
+  why_it_works: Hiệu ứng nhỏ trên tỷ lệ thấp có tín hiệu bé so với nhiễu (phương sai nhị phân), nên cần mẫu rất lớn; công thức giải ngược điều kiện 'chênh lệch kỳ vọng bằng tổng các độ phân tán z'.
+  assumptions:
+  - Xấp xỉ chuẩn
+  - Hai nhóm độc lập bằng nhau
+  pitfalls:
+  - Dùng 500 khách mỗi nhóm cho hiệu ứng nhỏ
+  - Chọn p2 lạc quan
+  interpretation: Nguồn ghi xấp xỉ 3.841; tính lại với z_power = 0,8416 cho 3.840,8, làm tròn lên 3.841.
+  example:
+    inputs:
+      p1: 0.1
+      p2: 0.12
+      alpha: 0.05
+      target_power: 0.8
+    steps:
+    - pbar = 0,11; z_alpha = 1,96; z_power = 0,8416
+    - Tử = (1,96 x sqrt(2 x 0,11 x 0,89) + 0,8416 x sqrt(0,09 + 0,1056))^2 = 1,5363
+    - n = 1,5363/0,0004 = 3.840,8 -> làm tròn lên 3.841
+    result: 'n = 3841 mỗi nhóm (nguồn: ≈3.841)'
+- id: m06_power_two_proportions
+  name_vi: Power xấp xỉ của kiểm định hai tỷ lệ với n cho trước
+  name_en: Approximate power for two proportions at given n
+  expression_latex: \text{power}\approx\Phi\!\left(\frac{|p_2-p_1|-z_{1-\alpha/2}\sqrt{2\bar p(1-\bar p)/n}}{\sqrt{(p_1(1-p_1)+p_2(1-p_2))/n}}\right)
+  expression_python: '(lambda np, st, m, p1, p2, n, alpha: st.norm.cdf((abs(p2-p1) - st.norm.ppf(1-alpha/2)*m.sqrt(2*((p1+p2)/2)*(1-(p1+p2)/2)/n))/m.sqrt((p1*(1-p1)+p2*(1-p2))/n)))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), p1, p2, n, alpha)'
+  variables:
+  - symbol: p1
+    meaning: Tỷ lệ nền
+    unit: tỷ lệ 0-1
+  - symbol: p2
+    meaning: Tỷ lệ kỳ vọng
+    unit: tỷ lệ 0-1
+  - symbol: n
+    meaning: Cỡ mẫu mỗi nhóm
+    unit: quan sát
+  - symbol: alpha
+    meaning: Mức ý nghĩa hai phía
+    unit: tỷ lệ 0-1
+  when_to_use: Đánh giá thử nghiệm đã có n cho trước (ví dụ 500 khách/nhóm).
+  why_it_works: 'Phép nghịch đảo của công thức cỡ mẫu: xác suất thống kê kiểm định vượt ngưỡng khi hiệu ứng thật là p2-p1.'
+  assumptions:
+  - Xấp xỉ chuẩn
+  pitfalls:
+  - Đọc kết quả 'không đáng kể' ở power thấp như 'không hiệu quả'
+  interpretation: Với 500 khách mỗi nhóm cho 10% -> 12%, power chỉ khoảng 17% (< 20%).
+  example:
+    inputs:
+      p1: 0.1
+      p2: 0.12
+      n: 500
+      alpha: 0.05
+    steps:
+    - SE dưới H1 = sqrt((0,09 + 0,1056)/500) = 0,01978
+    - Ngưỡng bác bỏ = 1,96 x sqrt(2 x 0,11 x 0,89/500) = 0,03879 (chênh lệch tối thiểu quan sát được để bác bỏ H0)
+    - power = Phi((0,02 - 0,02743)/0,01978)... = Phi(-0,95) ≈ 0,171
+    result: power ≈ 0.171 (< 20%)
+- id: m06_bonferroni
+  name_vi: Hiệu chỉnh Bonferroni
+  name_en: Bonferroni adjusted p-values
+  expression_latex: p^{adj}_i=\min(1,\ m\,p_i)
+  expression_python: '(lambda np, st, m, ps: [min(1.0, p*len(ps)) for p in ps])(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), ps)'
+  variables:
+  - symbol: ps
+    meaning: Danh sách p-value thô
+    unit: tỷ lệ 0-1
+  when_to_use: 'Ít phép kiểm, hậu quả báo giả rất đắt: kiểm soát FWER bằng cách nhân p với m.'
+  why_it_works: 'Bonferroni (1936): nếu mỗi phép kiểm dùng alpha/m thì xác suất có ít nhất một báo giả không quá alpha (bất đẳng thức hợp). Đơn giản nhưng bảo thủ.'
+  assumptions:
+  - Không cần giả định độc lập
+  pitfalls:
+  - Quá bảo thủ khi m lớn
+  - Holm luôn tốt hơn hoặc bằng
+  interpretation: 'Ở mức 5%: giữ kết quả có p hiệu chỉnh < 0,05.'
+  example:
+    inputs:
+      ps:
+      - 0.001
+      - 0.012
+      - 0.03
+      - 0.04
+      - 0.2
+    steps:
+    - 'm = 5; nhân từng p với 5: 0,005; 0,060; 0,150; 0,200; 1,000 (tối đa 1)'
+    result: '[0.005, 0.06, 0.15, 0.2, 1.0]; giữ 1 kết quả'
+- id: m06_holm
+  name_vi: Hiệu chỉnh Holm
+  name_en: Holm step-down adjusted p-values
+  expression_latex: p^{adj}_{(i)}=\min\!\left(1,\ \max_{j\le i}(m-j+1)\,p_{(j)}\right)
+  expression_python: '(lambda np, st, m, ps: (lambda mm, o: [min(1.0, max((mm-j)*ps[o[j]] for j in range(o.index(i)+1))) for i in range(mm)])(len(ps), sorted(range(len(ps)), key=lambda i: ps[i])))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), ps)'
+  variables:
+  - symbol: ps
+    meaning: Danh sách p-value thô
+    unit: tỷ lệ 0-1
+  when_to_use: 'Thay thế Bonferroni: kiểm soát FWER nhưng ít bảo thủ hơn.'
+  why_it_works: Holm (1979) sắp p tăng dần, nhân p thứ j với (m-j+1) rồi lấy giá trị lớn dần để bảo đảm đơn điệu; luôn giữ được ít nhất những gì Bonferroni giữ.
+  assumptions:
+  - Không cần giả định độc lập
+  pitfalls:
+  - Quên lấy max tích lũy
+  interpretation: Ở mức 5% bài 5 giữ 2 kết quả.
+  example:
+    inputs:
+      ps:
+      - 0.001
+      - 0.012
+      - 0.03
+      - 0.04
+      - 0.2
+    steps:
+    - 'Thứ hạng 1..5: 5x0,001 = 0,005; 4x0,012 = 0,048; 3x0,03 = 0,090; 2x0,04 = 0,080 -> max tích lũy 0,090; 1x0,2 = 0,200'
+    - 'Giữ p hiệu chỉnh < 0,05: 2 kết quả'
+    result: '[0.005, 0.048, 0.09, 0.09, 0.2]; giữ 2 kết quả'
+- id: m06_benjamini_hochberg
+  name_vi: Hiệu chỉnh Benjamini-Hochberg (kiểm soát FDR)
+  name_en: Benjamini-Hochberg adjusted p-values
+  expression_latex: p^{adj}_{(i)}=\min\!\left(1,\ \min_{j\ge i}\frac{m}{j}\,p_{(j)}\right)
+  expression_python: '(lambda np, st, m, ps: (lambda mm, o: [min(1.0, min(mm*ps[o[j]]/(j+1) for j in range(o.index(i), mm))) for i in range(mm)])(len(ps), sorted(range(len(ps)), key=lambda i: ps[i])))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), ps)'
+  variables:
+  - symbol: ps
+    meaning: Danh sách p-value thô
+    unit: tỷ lệ 0-1
+  when_to_use: Khám phá nhiều chỉ số/phân khúc, chấp nhận vài phát hiện sai để không bỏ sót.
+  why_it_works: 'Benjamini và Hochberg (1995) kiểm soát tỷ lệ phát hiện sai (FDR): trong các kết quả ''có ý nghĩa'', tỷ lệ sai kỳ vọng không quá q. Rộng hơn Holm vì chấp nhận một tỷ lệ báo giả thay vì cấm hoàn toàn.'
+  assumptions:
+  - Độc lập hoặc phụ thuộc dương
+  pitfalls:
+  - Dùng khi hậu quả một báo giả rất đắt
+  - Hai giá trị bằng đúng 0,05 sát ngưỡng
+  interpretation: 'Bài 5: p hiệu chỉnh 0,005; 0,030; 0,050; 0,050; 0,200. Nghiêm ngặt (<0,05) giữ 2; (<=0,05) giữ 4; nguồn ghi ''≈3'' (nghi vấn, xem báo cáo).'
+  example:
+    inputs:
+      ps:
+      - 0.001
+      - 0.012
+      - 0.03
+      - 0.04
+      - 0.2
+    steps:
+    - 'Từ cuối: 0,2x5/5 = 0,2; 0,04x5/4 = 0,05; 0,03x5/3 = 0,05; 0,012x5/2 = 0,03; 0,001x5/1 = 0,005'
+    - 'Lấy min tích lũy từ cuối: 0,2; 0,05; 0,05; 0,03; 0,005'
+    result: '[0.005, 0.03, 0.05, 0.05, 0.2]'
+- id: m06_ols_coefficients
+  name_vi: Hệ số hồi quy OLS (bình phương tối thiểu)
+  name_en: OLS coefficients (normal equations)
+  expression_latex: \hat{\boldsymbol\beta}=(\mathbf X^{\top}\mathbf X)^{-1}\mathbf X^{\top}\mathbf y
+  expression_python: '(lambda np, st, m, X, y: np.linalg.solve(np.array(X, dtype=float).T @ np.array(X, dtype=float), np.array(X, dtype=float).T @ np.array(y, dtype=float)).tolist())(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), X, y)'
+  variables:
+  - symbol: X
+    meaning: Ma trận thiết kế (danh sách các hàng, cột đầu toàn số 1 cho hằng số)
+    unit: tùy biến
+  - symbol: y
+    meaning: Vector biến kết quả
+    unit: đơn vị y
+  when_to_use: Tách đóng góp của nhiều yếu tố cùng lúc (quảng cáo, cuối tuần, khuyến mãi, giá) lên doanh thu; mỗi hệ số là thay đổi kỳ vọng của y khi x_j tăng 1 đơn vị, các biến khác trong mô hình giữ nguyên.
+  why_it_works: 'Chọn beta làm tổng bình phương phần dư nhỏ nhất (Legendre 1805, Gauss): bình phương triệt tiêu dấu, phạt nặng sai lệch lớn, có nghiệm đóng và là ước lượng hợp lý cực đại khi sai số chuẩn. Tên ''hồi quy'' do F. Galton (thập niên 1880).'
+  assumptions:
+  - Quan hệ tuyến tính (L)
+  - Sai số độc lập (I), xấp xỉ chuẩn (N), phương sai không đổi (E)
+  - Không đa cộng tuyến hoàn hảo
+  - Không bỏ sót biến gây nhiễu nếu muốn diễn giải nhân quả
+  pitfalls:
+  - Bỏ sót biến gây thiên lệch (hệ số ads 1,905 ở mô hình 1 so với 0,691 sau khi thêm cuối tuần; giá trị thật 0,9)
+  - 'Bẫy biến giả: dùng đủ m biến giả cùng hằng số'
+  - Đọc hệ số như nhân quả
+  interpretation: Hệ số biến giả là chênh lệch trung bình so với nhóm gốc khi các biến khác không đổi. Ví dụ dưới đây là dữ liệu minh họa tự thiết kế (8 điểm).
+  example:
+    inputs:
+      X: &id001
+      - - 1
+        - 1
+        - 0
+      - - 1
+        - 2
+        - 0
+      - - 1
+        - 3
+        - 0
+      - - 1
+        - 4
+        - 0
+      - - 1
+        - 5
+        - 1
+      - - 1
+        - 6
+        - 1
+      - - 1
+        - 7
+        - 1
+      - - 1
+        - 8
+        - 1
+      y: &id002
+      - 3.1
+      - 4.0
+      - 5.2
+      - 5.9
+      - 9.1
+      - 10.2
+      - 10.8
+      - 12.1
+    steps:
+    - Giải hệ phương trình chuẩn (X'X) beta = X'y
+    result: beta = [2.15, 0.96, 2.16]
+- id: m06_ols_summary
+  name_vi: 'Tóm tắt mô hình OLS: R², R² hiệu chỉnh, s, F, SE hệ số'
+  name_en: 'OLS model summary: R2, adjusted R2, residual SE, F, coefficient SEs'
+  expression_latex: R^2=1-\frac{SSE}{SST},\ s^2=\frac{SSE}{n-k},\ \widehat{\mathrm{Var}}(\hat\beta)=s^2(\mathbf X^\top\mathbf X)^{-1},\ F=\frac{(SST-SSE)/(k-1)}{SSE/(n-k)}
+  expression_python: '(lambda np, st, m, X, y: (lambda A, b: (lambda XtXi, n, k: (lambda beta: (lambda e: (lambda sse, sst: [1-sse/sst, 1-(sse/sst)*(n-1)/(n-k), m.sqrt(sse/(n-k)), ((sst-sse)/(k-1))/(sse/(n-k))] + np.sqrt(np.diag(XtXi)*sse/(n-k)).tolist())(float(e@e), float(((b-b.mean())**2).sum())))(b - A@beta))(XtXi@A.T@b))(np.linalg.inv(A.T@A), A.shape[0], A.shape[1]))(np.array(X, dtype=float), np.array(y, dtype=float)))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), X, y)'
+  variables:
+  - symbol: X
+    meaning: Ma trận thiết kế (có cột 1)
+    unit: tùy biến
+  - symbol: y
+    meaning: Vector biến kết quả
+    unit: đơn vị y
+  when_to_use: 'Đánh giá mô hình hồi quy: giải thích bao nhiêu biến thiên, sai số điển hình của dự đoán theo đơn vị kinh doanh, từng hệ số chắc đến đâu.'
+  why_it_works: 'R² là tỷ lệ biến thiên y giải thích trong mẫu nhưng không bao giờ giảm khi thêm biến, kể cả biến vô nghĩa; R² hiệu chỉnh phạt số biến; s cùng đơn vị với y nên hữu ích hơn R² cho sai số kinh doanh. t_j = beta_j/SE_j kiểm H0: beta_j = 0 với t_{n-k}.'
+  assumptions:
+  - Giả định LINE
+  - n > k
+  pitfalls:
+  - Coi R² cao là 'mô hình đúng' (quan hệ giả, overfit)
+  - R² không nói mô hình dự đoán tốt ngoài mẫu (chia train/test, m03)
+  interpretation: 'Đầu ra: [R2, R2_hiệu_chỉnh, s, F, SE_0, SE_1, SE_2].'
+  example:
+    inputs:
+      X: *id001
+      y: *id002
+    steps:
+    - Tính beta; phần dư e = y - X beta; SSE = e'e; SST = sum (y - ybar)^2
+    - R2 = 1 - SSE/SST; s = sqrt(SSE/(n-k)); SE_j = sqrt(s^2 (X'X)^-1_jj)
+    result: R2 0.9985, R2_hc 0.9979, s 0.1575, F 1637.4, SE = [0.1473, 0.0498, 0.2282]
+- id: m06_r2_adjusted
+  name_vi: R² hiệu chỉnh
+  name_en: Adjusted R-squared
+  expression_latex: R^2_{adj}=1-(1-R^2)\frac{n-1}{n-k}
+  expression_python: '(lambda np, st, m, r2, n, k: 1 - (1 - r2)*(n-1)/(n-k))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), r2, n, k)'
+  variables:
+  - symbol: r2
+    meaning: R² của mô hình
+    unit: tỷ lệ 0-1
+  - symbol: n
+    meaning: Số quan sát
+    unit: quan sát
+  - symbol: k
+    meaning: Số tham số kể cả hằng số
+    unit: tham số
+  when_to_use: So mô hình có số biến khác nhau; phạt thêm biến không đáng.
+  why_it_works: Thêm biến luôn làm R² không giảm nên cần phạt bậc tự do mất đi; R² hiệu chỉnh giảm nếu biến thêm không cải thiện đủ.
+  assumptions:
+  - Mô hình tuyến tính OLS
+  pitfalls:
+  - Dùng k không tính hằng số
+  interpretation: Thấp hơn R² khi có nhiều biến trên ít quan sát.
+  example:
+    inputs:
+      r2: 0.6
+      n: 40
+      k: 6
+    steps:
+    - 1 - 0,40 x 39/34 = 1 - 0,4588 = 0,5412
+    result: R2_adj = 0.5412
+- id: m06_f_overall
+  name_vi: Kiểm định F toàn mô hình từ R²
+  name_en: Overall F-test from R-squared
+  expression_latex: F=\frac{R^2/(k-1)}{(1-R^2)/(n-k)}
+  expression_python: '(lambda np, st, m, r2, n, k: [(r2/(k-1))/((1-r2)/(n-k)), st.f.sf((r2/(k-1))/((1-r2)/(n-k)), k-1, n-k)])(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), r2, n, k)'
+  variables:
+  - symbol: r2
+    meaning: R² của mô hình
+    unit: tỷ lệ 0-1
+  - symbol: n
+    meaning: Số quan sát
+    unit: quan sát
+  - symbol: k
+    meaning: Số tham số kể cả hằng số
+    unit: tham số
+  when_to_use: 'Kiểm H0: mọi hệ số (trừ hằng số) bằng 0.'
+  why_it_works: F so phần biến thiên được giải thích (trên k-1 bậc) với phần chưa giải thích (trên n-k bậc).
+  assumptions:
+  - Giả định LINE
+  pitfalls:
+  - F đáng kể không có nghĩa từng hệ số đáng kể
+  interpretation: 'Mô hình 3 của nguồn: F = 44,6 (p = 1,8e-29).'
+  example:
+    inputs:
+      r2: 0.56166
+      n: 180
+      k: 6
+    steps:
+    - F = (0,56166/5)/((1 - 0,56166)/174) = 44,59
+    result: F = 44.6, p ≈ 1.8e-29
+- id: m06_f_nested
+  name_vi: F lồng nhau (có đáng thêm q biến không)
+  name_en: Nested-model F-test
+  expression_latex: F=\frac{(SSE_{nhỏ}-SSE_{lớn})/q}{SSE_{lớn}/(n-k)}
+  expression_python: '(lambda np, st, m, sse_small, sse_big, q, n, k_big: [((sse_small-sse_big)/q)/(sse_big/(n-k_big)), st.f.sf(((sse_small-sse_big)/q)/(sse_big/(n-k_big)), q, n-k_big)])(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), sse_small, sse_big, q, n, k_big)'
+  variables:
+  - symbol: sse_small
+    meaning: SSE mô hình nhỏ
+    unit: đơn vị y^2
+  - symbol: sse_big
+    meaning: SSE mô hình lớn
+    unit: đơn vị y^2
+  - symbol: q
+    meaning: Số biến thêm vào
+    unit: biến
+  - symbol: n
+    meaning: Số quan sát
+    unit: quan sát
+  - symbol: k_big
+    meaning: Số tham số mô hình lớn
+    unit: tham số
+  when_to_use: Kiểm hệ số tương tác hoặc nhóm biến có đáng thêm.
+  why_it_works: Nếu các biến thêm vô ích thì SSE chỉ giảm bằng mức nhiễu; F so mức giảm trên mỗi biến với phương sai phần dư.
+  assumptions:
+  - Mô hình lồng nhau
+  pitfalls:
+  - 'Power thấp với tương tác: ''không đáng kể'' khác ''bằng 0'''
+  interpretation: 'Thêm tương tác promo x weekend: F = 0,04, p = 0,84.'
+  example:
+    inputs:
+      sse_small: 619.1392
+      sse_big: 618.9951
+      q: 1
+      n: 180
+      k_big: 6
+    steps:
+    - F = ((619,1392 - 618,9951)/1)/(618,9951/174) = 0,1441/3,5575 = 0,0405
+    - p = 0,8407
+    result: F 0.0405, p 0.8407
+- id: m06_vif
+  name_vi: VIF (hệ số phình phương sai) và độ phình SE
+  name_en: Variance Inflation Factor
+  expression_latex: VIF_j=\frac{1}{1-R_j^2},\quad SE\ \text{nở khoảng}\ \sqrt{VIF_j}\ \text{lần}
+  expression_python: '(lambda np, st, m, r2_j: [1/(1-r2_j), m.sqrt(1/(1-r2_j))])(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), r2_j)'
+  variables:
+  - symbol: r2_j
+    meaning: R² khi hồi quy biến j lên các biến giải thích còn lại
+    unit: tỷ lệ 0-1
+  when_to_use: 'Phát hiện đa cộng tuyến: hai biến chứa gần như cùng thông tin (quảng cáo và lượt tiếp cận).'
+  why_it_works: Khi biến j gần như là tổ hợp của các biến khác, mô hình không phân biệt được ai đóng góp nên SE phình dù dự đoán tổng thể vẫn tốt.
+  assumptions:
+  - Mô hình tuyến tính
+  pitfalls:
+  - Bỏ qua khi mục tiêu là diễn giải hệ số
+  - Thêm biến trùng lặp
+  interpretation: 'VIF > 5 cần chú ý, > 10 nghiêm trọng. Mô hình 4 của nguồn: VIF(ads) = 22,5, SE ads tăng từ 0,235 lên 0,941.'
+  example:
+    inputs:
+      r2_j: 0.95
+    steps:
+    - VIF = 1/(1 - 0,95) = 20
+    - SE phình sqrt(20) = 4,47 lần
+    result: VIF = 20, SE gấp 4.47 lần
+- id: m06_prediction_interval
+  name_vi: CI trung bình và khoảng dự báo cho một quan sát mới
+  name_en: Confidence interval for mean vs prediction interval
+  expression_latex: \hat y\pm t^{*}s\sqrt{\mathbf x_0^\top(\mathbf X^\top\mathbf X)^{-1}\mathbf x_0}\ \ (\text{CI TB});\ \ \hat y\pm t^{*}s\sqrt{1+\mathbf x_0^\top(\mathbf X^\top\mathbf X)^{-1}\mathbf x_0}\ \ (\text{dự báo})
+  expression_python: '(lambda np, st, m, yhat, s, h0, n, k, conf: (lambda tc: [yhat - tc*s*m.sqrt(h0), yhat + tc*s*m.sqrt(h0), yhat - tc*s*m.sqrt(1+h0), yhat + tc*s*m.sqrt(1+h0)])(st.t.ppf(1-(1-conf)/2, n-k)))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), yhat, s, h0, n, k, conf)'
+  variables:
+  - symbol: yhat
+    meaning: Giá trị dự báo điểm
+    unit: đơn vị y
+  - symbol: s
+    meaning: Sai số chuẩn phần dư
+    unit: đơn vị y
+  - symbol: h0
+    meaning: x0'(X'X)^-1 x0 (đòn bẩy của điểm cần dự báo)
+    unit: không thứ nguyên
+  - symbol: n
+    meaning: Số quan sát
+    unit: quan sát
+  - symbol: k
+    meaning: Số tham số
+    unit: tham số
+  - symbol: conf
+    meaning: Mức tin cậy
+    unit: tỷ lệ 0-1
+  when_to_use: Lập kế hoạch tồn kho/nhân sự theo khoảng chứ không theo điểm.
+  why_it_works: Khoảng dự báo cho một ngày cụ thể phải thêm nhiễu của riêng ngày đó (số 1 dưới căn) nên rộng hơn nhiều so với CI cho trung bình.
+  assumptions:
+  - Giả định LINE
+  - Điểm dự báo nằm trong vùng dữ liệu
+  pitfalls:
+  - Dùng CI trung bình để nói về một ngày cụ thể
+  - Ngoại suy ngoài vùng dữ liệu
+  interpretation: 'T7 có khuyến mãi, ads 2,5 triệu, giá 35: dự báo 12,24 triệu; CI trung bình [11,11; 13,37]; khoảng dự báo [8,35; 16,13].'
+  example:
+    inputs:
+      yhat: 12.24
+      s: 1.8861
+      h0: 0.09195
+      n: 180
+      k: 6
+      conf: 0.95
+    steps:
+    - t*(174) = 1,974; SE trung bình = 1,8861 x sqrt(0,09195) = 0,5719
+    - CI trung bình = 12,24 +/- 1,974 x 0,5719 = [11,11; 13,37]
+    - SE dự báo = 1,8861 x sqrt(1,09195) = 1,9710; khoảng dự báo = 12,24 +/- 3,89 = [8,35; 16,13]
+    result: CI TB [11.11, 13.37]; khoảng dự báo [8.35, 16.13]
+- id: m06_breusch_pagan
+  name_vi: Kiểm định Breusch-Pagan (LM) cho phương sai không đổi
+  name_en: Breusch-Pagan LM test
+  expression_latex: LM=n\,R^2_{aux}\sim\chi^2_{k-1}
+  expression_python: '(lambda np, st, m, n, r2_aux, df: [n*r2_aux, st.chi2.sf(n*r2_aux, df)])(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), n, r2_aux, df)'
+  variables:
+  - symbol: n
+    meaning: Số quan sát
+    unit: quan sát
+  - symbol: r2_aux
+    meaning: 'R² của hồi quy phụ: bình phương phần dư lên các biến X'
+    unit: tỷ lệ 0-1
+  - symbol: df
+    meaning: Số biến giải thích không kể hằng số (k-1)
+    unit: bậc tự do
+  when_to_use: Phát hiện phương sai phần dư không đổi bị vi phạm (cuối tuần dao động mạnh hơn).
+  why_it_works: Nếu phương sai đồng nhất thì e² không phụ thuộc X; R² phụ lớn cho thấy phương sai đổi theo biến. Hệ số vẫn không chệch nhưng SE kinh điển sai; dùng SE bền vững HC.
+  assumptions:
+  - Mẫu đủ lớn (LM tiệm cận)
+  pitfalls:
+  - Bỏ qua và báo SE kinh điển
+  - p quá nhỏ là báo hiệu cần HC1/biến đổi log
+  interpretation: 'LM = 15,6, p = 0,0081: vi phạm. SD phần dư 1,645 ngày thường so với 2,348 cuối tuần; SE bền vững của weekend 0,41 -> 0,49.'
+  example:
+    inputs:
+      n: 180
+      r2_aux: 0.086645
+      df: 5
+    steps:
+    - LM = 180 x 0,086645 = 15,596
+    - p = P(chi2_5 > 15,596) = 0,0081
+    result: LM 15.60, p 0.0081
+- id: m06_durbin_watson
+  name_vi: Thống kê Durbin-Watson
+  name_en: Durbin-Watson statistic
+  expression_latex: DW=\frac{\sum_{t=2}^{n}(e_t-e_{t-1})^2}{\sum_{t=1}^{n}e_t^2}
+  expression_python: '(lambda np, st, m, e: float(np.sum(np.diff(np.array(e, dtype=float))**2)/np.sum(np.array(e, dtype=float)**2)))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), e)'
+  variables:
+  - symbol: e
+    meaning: Danh sách phần dư theo thứ tự thời gian
+    unit: đơn vị y
+  when_to_use: Kiểm tra phần dư của chuỗi thời gian có tự tương quan không (vi phạm giả định I).
+  why_it_works: Nếu phần dư độc lập thì hiệu liên tiếp có bình phương trung bình khoảng 2 lần phương sai; DW xấp xỉ 2(1 - rho).
+  assumptions:
+  - Thứ tự thời gian đúng
+  pitfalls:
+  - Dùng cho dữ liệu không phải chuỗi thời gian
+  interpretation: 'Gần 2 là ổn (nguồn: DW = 2,159). Giá trị ví dụ dưới đây là dữ liệu minh họa tự thiết kế.'
+  example:
+    inputs:
+      e:
+      - 0.5
+      - -0.3
+      - 0.2
+      - -0.6
+      - 0.4
+      - 0.1
+      - -0.5
+      - 0.3
+    steps:
+    - Tổng bình phương hiệu liên tiếp = 0,64 + 0,25 + 0,64 + 1,00 + 0,09 + 0,36 + 0,64 = 3,62
+    - Tổng e^2 = 0,25 + 0,09 + 0,04 + 0,36 + 0,16 + 0,01 + 0,25 + 0,09 = 1,25
+    - DW = 3,62/1,25 = 2,896
+    result: DW = 2.896
+- id: m06_odds_to_probability
+  name_vi: Xác suất mới từ tỷ số odds
+  name_en: Probability after applying an odds ratio
+  expression_latex: p_{new}=\frac{OR\cdot\frac{p_0}{1-p_0}}{1+OR\cdot\frac{p_0}{1-p_0}},\quad OR=e^{\beta}
+  expression_python: '(lambda np, st, m, p0, orr: (lambda o: o/(1+o))(orr*p0/(1-p0)))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), p0, orr)'
+  variables:
+  - symbol: p0
+    meaning: Xác suất nền
+    unit: tỷ lệ 0-1
+  - symbol: orr
+    meaning: Tỷ số odds (odds ratio) = e^beta
+    unit: lần
+  when_to_use: 'Đọc hệ số hồi quy logistic: yếu tố làm tăng odds lên OR lần thì xác suất mới là bao nhiêu.'
+  why_it_works: Logistic mô hình hóa log-odds tuyến tính nên một đơn vị x nhân odds với e^beta. Tỷ số odds không bằng tỷ số xác suất, trừ khi p nhỏ.
+  assumptions:
+  - Mô hình logit
+  pitfalls:
+  - Nhầm tăng odds 50% với tăng xác suất 50%
+  interpretation: 'Cài đặt ước lượng, AUC và ngưỡng: xem m03.'
+  example:
+    inputs:
+      p0: 0.2
+      orr: 1.5
+    steps:
+    - Odds nền = 0,2/0,8 = 0,25
+    - Odds mới = 0,25 x 1,5 = 0,375
+    - p = 0,375/1,375 = 0,2727 (tăng 7,3 điểm %, không phải 50%)
+    result: p = 0.2727
+- id: m06_logit
+  name_vi: Logit (log-odds) của xác suất
+  name_en: Logit / log-odds
+  expression_latex: \mathrm{logit}(p)=\ln\frac{p}{1-p}
+  expression_python: '(lambda np, st, m, p: m.log(p/(1-p)))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), p)'
+  variables:
+  - symbol: p
+    meaning: Xác suất
+    unit: tỷ lệ 0-1
+  when_to_use: Chuyển xác suất sang thang vô hạn để mô hình tuyến tính.
+  why_it_works: Xác suất bị chặn [0,1] nên hồi quy tuyến tính có thể cho giá trị ngoài khoảng; log-odds trải từ âm vô cùng đến dương vô cùng.
+  assumptions:
+  - 0 < p < 1
+  pitfalls:
+  - p = 0 hoặc 1 không xác định
+  interpretation: p = 0,5 cho logit 0; p = 0,9 cho 2,197; đối xứng quanh 0,5.
+  example:
+    inputs:
+      p: 0.9
+    steps:
+    - odds = 0,9/0,1 = 9; ln 9 = 2,197
+    result: logit = 2.197
+- id: m06_bootstrap_ci
+  name_vi: Khoảng tin cậy bootstrap percentile cho trung bình
+  name_en: Bootstrap percentile CI (mean)
+  expression_latex: '[\ P_{2{,}5}(\hat\theta^*_1..\hat\theta^*_B),\ P_{97{,}5}(\hat\theta^*_1..\hat\theta^*_B)\ ]'
+  expression_python: '(lambda np, st, m, data, B, seed: (lambda rng: np.percentile([np.mean(rng.choice(data, len(data))) for _ in range(B)], [2.5, 97.5]).tolist())(np.random.default_rng(seed)))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), data, B, seed)'
+  variables:
+  - symbol: data
+    meaning: Danh sách quan sát mẫu gốc
+    unit: đơn vị dữ liệu
+  - symbol: B
+    meaning: Số lần lấy lại mẫu (5.000-10.000)
+    unit: lần
+  - symbol: seed
+    meaning: Hạt giống ngẫu nhiên để tái lập
+    unit: số nguyên
+  when_to_use: Thống kê không có công thức SE đơn giản (trung vị, chênh trung vị, tương quan) hoặc dữ liệu lệch/mẫu nhỏ.
+  why_it_works: 'Efron (1979): coi mẫu là tổng thể thu nhỏ, lấy mẫu có hoàn lại cỡ n nhiều lần; độ phân tán của B thống kê xấp xỉ độ bất định thật, không cần giả định chuẩn. Thay np.mean bằng np.median để có CI cho trung vị.'
+  assumptions:
+  - Mẫu đại diện
+  - Quan sát độc lập (có cụm thì lấy lại theo cụm/khách)
+  pitfalls:
+  - n < 20-30 vẫn kém
+  - Không sửa thiên lệch do thiết kế chọn mẫu
+  - Lấy lại theo đơn thay vì theo khách khi có cụm
+  interpretation: Ví dụ nhỏ dưới đây là dữ liệu minh họa tự thiết kế, kết quả phụ thuộc seed.
+  example:
+    inputs:
+      data:
+      - 28.0
+      - 35.5
+      - 31.2
+      - 40.1
+      - 29.8
+      - 55.3
+      - 33.0
+      - 30.4
+      - 38.9
+      - 27.5
+      B: 5000
+      seed: 123
+    steps:
+    - 'Lặp 5.000 lần: lấy lại 10 quan sát có hoàn lại, tính trung bình'
+    - CI = phân vị 2,5% và 97,5% của 5.000 trung bình
+    result: CI bootstrap 95% = [30.73, 40.52] (seed 123, B=5000; trung bình mẫu 34,97)
+- id: m06_type_m_inflation
+  name_vi: Hệ số thổi phồng hiệu ứng (lời nguyền người thắng, Type M)
+  name_en: Winner's curse / Type M exaggeration ratio
+  expression_latex: \text{hệ số thổi phồng}=\frac{E[\hat\theta\mid p<0{,}05]}{\theta_{thật}}
+  expression_python: '(lambda np, st, m, est_sig_mean, true_effect: est_sig_mean/true_effect)(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), est_sig_mean, true_effect)'
+  variables:
+  - symbol: est_sig_mean
+    meaning: Trung bình ước lượng khi chỉ giữ kết quả có ý nghĩa
+    unit: đơn vị hiệu ứng
+  - symbol: true_effect
+    meaning: Hiệu ứng thật
+    unit: đơn vị hiệu ứng
+  when_to_use: Đánh giá việc thí điểm nhỏ cho kết quả 'đẹp' rồi nhân rộng thì co lại.
+  why_it_works: Khi power thấp, kết quả đạt p < 0,05 phải là ước lượng quá lớn (nếu không đã không đạt ngưỡng); A. Gelman và J. Carlin gọi là sai lầm loại M.
+  assumptions:
+  - Mô phỏng giả định
+  pitfalls:
+  - Lập kế hoạch mở rộng từ ước lượng điểm của thí điểm nhỏ
+  interpretation: 'Kế hoạch nên dựa vào cận dưới CI. Mô phỏng L4 (seed 5): d thật 0,3, n=20/nhóm, power ≈ 0,149.'
+  example:
+    inputs:
+      est_sig_mean: 0.778
+      true_effect: 0.3
+    steps:
+    - Trung bình mọi lần = 0,30 (không chệch); chỉ giữ lần 'có ý nghĩa' = 0,778
+    - Hệ số = 0,778/0,3 = 2,59
+    result: Thổi phồng gấp 2.59 lần
+frameworks:
+- id: m06_inference_7_steps
+  name_vi: Quy trình suy diễn 7 bước
+  name_en: 7-step statistical inference workflow
+  origin: Tổng hợp thực hành từ truyền thống Fisher (p-value, kiểm định có phản chứng) và Neyman-Pearson (kiểm soát sai lầm lâu dài) trong nguồn 06.
+  components:
+  - 1 Câu hỏi kinh doanh
+  - 2 Biến kết quả và so sánh gì
+  - 3 Chọn phương pháp theo bảng chọn phép kiểm
+  - 4 Kiểm tra giả định
+  - 5 Tính (mã đã chạy)
+  - '6 Diễn giải: độ lớn + CI + ý nghĩa kinh doanh'
+  - 7 Quyết định + theo dõi
+  when_to_use: Mọi phân tích so sánh/ước lượng/hồi quy trên mẫu.
+  how_to_apply:
+  - Viết câu hỏi thành giả thuyết kiểm chứng được; chọn một chỉ số chính trước khi xem dữ liệu
+  - Xác định đơn vị quan sát và tính độc lập
+  - Chọn phép kiểm (bảng 2.6.1) và kiểm tra giả định
+  - Tính chênh lệch, CI, p và effect size; quy ra tiền
+  - Quyết định theo chi phí-lợi ích; theo dõi và tái lập
+  how_to_read_results: Quyết định dựa trên cận dưới CI so với mức hòa vốn/mức tối thiểu có ý nghĩa kinh doanh, không dựa vào p < 0,05.
+  pitfalls:
+  - Dừng ở p-value
+  - Bỏ bước kiểm tra giả định (độc lập)
+  - Không quy ra tiền
+  example: 'Chi nhánh B hơn A 21,25 nghìn/đơn (CI [9,3; 33,2]): quyết định đổi cách làm phụ thuộc cận dưới 9,3 nghìn x số đơn/tháng so với chi phí đổi.'
+- id: m06_error_matrix
+  name_vi: Ma trận sai lầm loại I/II (Neyman-Pearson)
+  name_en: Type I/II error matrix
+  origin: 'J. Neyman và E. S. Pearson (1933), Philosophical Transactions of the Royal Society A: quy tắc quyết định kiểm soát tỷ lệ sai lầm lâu dài.'
+  components:
+  - H0 đúng + bác bỏ H0 = sai lầm loại I (alpha, dương tính giả)
+  - H0 đúng + không bác bỏ = quyết định đúng
+  - H1 đúng + bác bỏ H0 = quyết định đúng (power = 1-beta)
+  - H1 đúng + không bác bỏ = sai lầm loại II (beta, âm tính giả, bỏ lỡ cơ hội)
+  when_to_use: Khi cần cân nhắc chi phí của hai loại sai lầm và đặt cỡ mẫu.
+  how_to_apply:
+  - Đặt alpha trước (thường 0,05)
+  - Đặt power mục tiêu (>= 80%) và d tối thiểu cần phát hiện
+  - Tính cỡ mẫu
+  - Nếu không đủ mẫu, nói thẳng 'chưa đủ bằng chứng, cần thêm X đơn/tuần'
+  how_to_read_results: 'Hai sai lầm đánh đổi nhau: hạ alpha thì beta tăng nếu giữ mẫu. ''Không bác bỏ'' không có nghĩa ''không hiệu quả''.'
+  pitfalls:
+  - Coi không đáng kể là bằng chứng không có hiệu ứng
+  - Quên power khi mẫu nhỏ
+  example: 'd = 0,3, n = 48/nhóm: power 30,7%, tức 7/10 lần bỏ lỡ hiệu ứng thật.'
+- id: m06_test_selection
+  name_vi: Bảng chọn phép kiểm theo câu hỏi và loại dữ liệu
+  name_en: Test selection matrix
+  origin: Tổng hợp từ các công cụ t (Gosset 1908), Welch (1947), chi-bình phương (K. Pearson 1900), ANOVA (Fisher), Mann-Whitney/Wilcoxon (1945-1947).
+  components:
+  - '1 trung bình vs giá trị cho trước, liên tục: t một mẫu | Wilcoxon một mẫu'
+  - '2 trung bình, hai nhóm độc lập: Welch t (mặc định), Student t nếu phương sai bằng nhau | Mann-Whitney U'
+  - '2 trung bình, cùng đối tượng đo hai lần: t ghép cặp | Wilcoxon dấu hạng cặp'
+  - '2 tỷ lệ độc lập: z hai tỷ lệ | Fisher exact (ô nhỏ)'
+  - 'Quan hệ hai biến phân loại: chi-bình phương độc lập | Fisher exact'
+  - '3 trung bình trở lên: ANOVA một yếu tố + Tukey | Kruskal-Wallis'
+  - 'Quan hệ giữa các biến có kiểm soát nhiễu: hồi quy tuyến tính | bootstrap, hồi quy bền vững'
+  - 'Kết quả 0/1 theo nhiều yếu tố: hồi quy logistic'
+  when_to_use: Bước 3 của quy trình suy diễn.
+  how_to_apply:
+  - Xác định loại biến kết quả (liên tục, nhị phân, đếm, thứ bậc)
+  - Xác định cấu trúc dữ liệu (độc lập hay cặp, số nhóm)
+  - Chọn phép kiểm tham số; nếu vi phạm giả định chọn phương án phi tham số/bootstrap
+  - 'Mặc định hai nhóm độc lập: luôn dùng Welch (không kiểm tra phương sai sơ bộ vì làm tăng sai số tổng)'
+  how_to_read_results: 'Chọn sai phép kiểm làm mất bằng chứng: cùng dữ liệu 12 nhân viên, t ghép cặp p = 0,139, nhầm t độc lập p = 0,649. ANOVA thay nhiều t vì 3 phép kiểm cặp làm sai lầm loại I tổng cộng tăng.'
+  pitfalls:
+  - Dùng t độc lập cho dữ liệu cặp
+  - Chạy so cặp khi ANOVA không đáng kể
+  - Dùng chi-bình phương khi ô kỳ vọng < 5
+  example: 'Zalo vs Facebook quay lại: z hai tỷ lệ p = 0,0395; ba kênh: chi-bình phương p = 0,098; ba chi nhánh doanh thu ngày: ANOVA p = 0,121.'
+- id: m06_assumption_table
+  name_vi: Bảng giả định cần kiểm tra theo phép kiểm
+  name_en: Assumption checks by test
+  origin: Thực hành thống kê chuẩn, tổng hợp trong mục 2.7 của nguồn.
+  components:
+  - 't, ANOVA: quan sát độc lập; trung bình xấp xỉ chuẩn (CLT); nếu vi phạm gộp theo khách/mô hình cụm/bootstrap/phi tham số'
+  - 'Welch t: không cần phương sai bằng nhau'
+  - 'Chi-bình phương: tần số kỳ vọng mỗi ô >= 5; nếu vi phạm gộp ô hoặc Fisher exact'
+  - 'z tỷ lệ: n*p_hat và n*(1-p_hat) >= 10; nếu vi phạm Wilson/Fisher'
+  - 'Hồi quy: LINE + ngoại lệ + đa cộng tuyến + biến bỏ sót; biến đổi, SE bền vững, thêm biến'
+  when_to_use: Bước 4 trước khi tin kết quả.
+  how_to_apply:
+  - Xem biểu đồ phân phối và phần dư
+  - Kiểm tra tần số kỳ vọng
+  - Xác định đơn vị phân tích (khách, ngày, cửa hàng)
+  how_to_read_results: 'Độc lập là giả định bị vi phạm nhiều nhất: 400 đơn có thể chỉ từ 120 khách quen.'
+  pitfalls:
+  - Coi 400 đơn từ 120 khách là 400 quan sát độc lập
+  example: Chuyển đơn vị phân tích từ đơn sang khách trước khi chạy t.
+- id: m06_multiple_comparison_methods
+  name_vi: Ba phương pháp hiệu chỉnh nhiều phép kiểm
+  name_en: Bonferroni, Holm, Benjamini-Hochberg
+  origin: Bonferroni (1936); Holm (1979); Benjamini và Hochberg (1995) cho bộ gen học với hàng nghìn phép kiểm đồng thời cần kiểm soát FDR.
+  components:
+  - 'Bonferroni: ngưỡng alpha/m hay nhân p với m, kiểm soát FWER, bảo thủ'
+  - 'Holm: sắp p tăng dần, p hiệu chỉnh = max_{j<=i}(m-j+1)p_(j), kiểm soát FWER, luôn tốt hơn hoặc bằng Bonferroni'
+  - 'Benjamini-Hochberg: p hiệu chỉnh = min_{j>=i}(m/j)p_(j), kiểm soát FDR (tỷ lệ phát hiện sai trong các kết quả có ý nghĩa)'
+  when_to_use: Dashboard nhiều chỉ số, nhiều phân khúc cùng được kiểm; chọn Holm khi hậu quả sai đắt, BH khi khám phá.
+  how_to_apply:
+  - Đếm số phép kiểm đã chạy m
+  - Chọn phương pháp
+  - Báo cáo cả p thô và p hiệu chỉnh
+  - Hoặc chọn trước một chỉ số chính
+  how_to_read_results: 'Mô phỏng L2: 20 chỉ số, 3 chỉ số có hiệu ứng thật d=0,9. Thô: bốn chỉ số p < 0,05 (#0, #1, #2, và #15 p = 0,040 là dương tính giả); Bonferroni, Holm, BH đều giữ đúng #0, #1, #2; p hiệu chỉnh của #15: 0,805; 0,684; 0,201.'
+  pitfalls:
+  - Báo cáo chỉ số đẹp trong 20 chỉ số mà không hiệu chỉnh
+  - Dùng Bonferroni khi m lớn làm bỏ sót
+  example: 'Bài 5: p thô [0,001; 0,012; 0,030; 0,040; 0,200] -> Bonferroni giữ 1, Holm giữ 2, BH giữ 2 (nghiêm ngặt <0,05) hoặc 4 (<=0,05).'
+- id: m06_regression_diagnostics_line
+  name_vi: Chẩn đoán hồi quy LINE
+  name_en: LINE regression diagnostics
+  origin: Giả định cổ điển của OLS (Gauss-Markov) trong nguồn mục 2.9.5.
+  components:
+  - 'L Linearity: phần dư vs giá trị dự đoán có đường cong? biến đổi log, bình phương, tương tác'
+  - 'I Independence: Durbin-Watson ≈ 2; mô hình chuỗi thời gian, SE theo cụm'
+  - 'N Normality: Shapiro-Wilk, Q-Q; quan trọng cho CI/khoảng dự báo ở mẫu nhỏ; bootstrap'
+  - 'E Equal variance: biểu đồ phần dư, Breusch-Pagan; SE bền vững HC, biến đổi log'
+  when_to_use: Sau khi ước lượng mọi mô hình hồi quy trước khi diễn giải.
+  how_to_apply:
+  - Vẽ phần dư vs dự đoán
+  - Tính Durbin-Watson, Breusch-Pagan, Shapiro-Wilk
+  - Tính VIF
+  - Báo cáo SE bền vững HC1 nếu nghi ngờ
+  how_to_read_results: 'Mô hình 3 của nguồn: DW = 2,159 (không tự tương quan); Shapiro-Wilk p = 0,526; Breusch-Pagan LM = 15,6, p = 0,0081 (vi phạm: SD phần dư 1,645 ngày thường vs 2,348 cuối tuần); các kết luận không đổi dưới SE bền vững.'
+  pitfalls:
+  - Bỏ qua ngoại lệ/đòn bẩy
+  - Bỏ sót biến gây nhiễu
+  example: Báo cáo SE bền vững khi phương sai không đổi bị vi phạm.
+- id: m06_pvalue_misreadings
+  name_vi: Năm cách hiểu sai p-value
+  name_en: Five p-value misreadings
+  origin: Tuyên bố ASA về p-value (Wasserstein và Lazar, 2016, The American Statistician; nguồn ghi chưa đọc bản gốc).
+  components:
+  - '''p = 0,03 nghĩa là H0 đúng với xác suất 3%'' sai: p tính giả sử H0 đúng'
+  - '''p = 0,03 nên hiệu ứng lớn'' sai: p phụ thuộc mẫu'
+  - '''p = 0,08 nên không có hiệu ứng'' sai: không bác bỏ khác chứng minh H0'
+  - '''p = 0,049 có, p = 0,051 không'' sai: 0,05 là quy ước'
+  - '''p < 0,05 thì kết quả lặp lại'' sai: phụ thuộc power và tỷ lệ giả thuyết đúng'
+  when_to_use: Khi viết hoặc đọc báo cáo kiểm định.
+  how_to_apply:
+  - 'Phát biểu đúng: ''Nếu H0 đúng, dữ liệu như vậy hoặc cực đoan hơn xảy ra khoảng 3% số lần'''
+  - Luôn báo effect size và CI
+  - Dùng p như thang đo độ mạnh bằng chứng
+  how_to_read_results: Chưa đủ bằng chứng kèm CI và power thay vì 'không có hiệu ứng'.
+  pitfalls:
+  - Dùng ngưỡng cứng làm cơ sở duy nhất
+  example: 'Case OSC: 97% nghiên cứu gốc có ý nghĩa nhưng chỉ 36% bản tái lập có ý nghĩa.'
+- id: m06_phacking_prevention
+  name_vi: Phòng tránh p-hacking
+  name_en: Avoiding p-hacking (garden of forking paths)
+  origin: Thực hành khoa học mở sau khủng hoảng tái lập; nguồn mục 2.12.2.
+  components:
+  - Ghi trước giả thuyết, chỉ số chính, quy tắc loại dữ liệu
+  - Đếm số phép kiểm đã chạy và hiệu chỉnh
+  - 'Tách dữ liệu: khám phá nửa đầu, xác nhận nửa sau'
+  - Báo cáo cả kết quả không đáng kể
+  when_to_use: Mọi phân tích khám phá nhiều chỉ số/nhóm con.
+  how_to_apply:
+  - Viết kế hoạch phân tích trước
+  - Chạy xác nhận trên dữ liệu chưa xem
+  - Hiệu chỉnh nhiều phép kiểm
+  how_to_read_results: 'Mô phỏng 5.000 lần, 20 chỉ số, không có hiệu ứng: P(ít nhất 1 chỉ số p < 0,05) = 0,6458 (công thức 0,6415); ngưỡng Bonferroni 0,0025 đưa FWER về 0,052.'
+  pitfalls:
+  - Loại ngoại lệ tùy ý
+  - Đổi mốc thời gian đến khi đẹp
+  example: Ghi trước 'chênh trung bình giá trị đơn' là chỉ số chính cho thử nghiệm thẻ thành viên.
+- id: m06_effect_size_catalog
+  name_vi: Danh mục chỉ số độ lớn hiệu ứng
+  name_en: Effect size catalog
+  origin: J. Cohen (1988), Statistical Power Analysis for the Behavioral Sciences.
+  components:
+  - 'Chênh lệch tuyệt đối + CI: luôn báo, đơn vị kinh doanh'
+  - 'Cohen d = (x1-x2)/s_p: 0,2 nhỏ, 0,5 vừa, 0,8 lớn'
+  - 'Cohen h = 2 arcsin sqrt(p1) - 2 arcsin sqrt(p2): giống d'
+  - 'eta bình phương = SS giữa/SS tổng: 0,01 nhỏ, 0,06 vừa, 0,14 lớn'
+  - Cramér V = sqrt(chi2/(N min(r-1,c-1)))
+  - 'R²: không có ngưỡng ''tốt'' chung'
+  - P(Y>X) = U/(n1 n2) cho Mann-Whitney
+  when_to_use: Đi kèm mọi p-value.
+  how_to_apply:
+  - Tính cả độ lớn chuẩn hóa lẫn chênh lệch quy ra tiền
+  - So với mức tối thiểu có ý nghĩa kinh doanh đã đặt trước
+  how_to_read_results: Ngưỡng Cohen chỉ là điểm tham chiếu khi chưa có gì khác; ở kinh doanh quy ra tiền.
+  pitfalls:
+  - Dùng ngưỡng Cohen như luật
+  example: 'Welch chi nhánh: d = 0,70 (vừa-lớn); z tỷ lệ kênh: h = 0,148 (nhỏ); chi-bình phương: V = 0,069 (rất nhỏ).'
+- id: m06_bootstrap_scheme
+  name_vi: Sơ đồ bootstrap
+  name_en: Bootstrap scheme
+  origin: 'Bradley Efron (1979), ''Bootstrap Methods: Another Look at the Jackknife'', Annals of Statistics: khi có máy tính, ước lượng bất định bằng lấy mẫu lại thay vì công thức.'
+  components:
+  - Mẫu gốc (n)
+  - Lấy lại có hoàn lại x B
+  - B giá trị thống kê
+  - SE = SD của chúng; CI percentile = phân vị 2,5% và 97,5%
+  when_to_use: Trung vị, chênh lệch trung vị, tỷ lệ phần trăm, tương quan, hệ số hồi quy với dữ liệu lệch, mẫu nhỏ-lệch.
+  how_to_apply:
+  - Chọn thống kê
+  - B = 5.000-10.000
+  - Nếu có cụm (nhiều đơn/khách) lấy lại theo khách
+  - Báo cáo CI percentile
+  how_to_read_results: 'Ví dụ L4: chênh trung vị giao hàng 12,24 phút, CI [4,01; 19,26], SE 3,64; tương quan r = 0,045, CI [-0,222; 0,312].'
+  pitfalls:
+  - n < 20-30 vẫn kém
+  - Không sửa thiên lệch do thiết kế chọn mẫu
+  example: 'Case 3.3: bootstrap theo cặp 3.000 lần cho CI hệ số thẻ [0,64; 8,11], gần CI hồi quy [0,94; 7,83].'
+procedures:
+- id: m06_proc_inference_workflow
+  name: Quy trình suy diễn từ câu hỏi kinh doanh đến quyết định
+  steps:
+  - Viết câu hỏi thành giả thuyết kiểm chứng được; chọn MỘT chỉ số chính trước khi xem dữ liệu; đặt mức chênh lệch tối thiểu có ý nghĩa kinh doanh (quy ra tiền)
+  - Xác định đơn vị quan sát (đơn, khách, ngày, cửa hàng) và kiểm tra tính độc lập; chất lượng dữ liệu (thiếu, trùng, lỗi nhập, đơn hủy/hoàn); ẩn danh dữ liệu cá nhân
+  - 'Chọn phép kiểm theo bảng chọn (mặc định hai nhóm độc lập: Welch)'
+  - Kiểm tra giả định (độc lập, ngoại lệ, tần số kỳ vọng >= 5, phần dư)
+  - Tính chênh lệch, SE, CI95, p và effect size bằng mã đã chạy
+  - 'Quy ra tiền (khoảng: cận dưới đến cận trên) và so với chi phí hành động'
+  - 'Quyết định: hành động / thu thêm dữ liệu / không đủ bằng chứng; ghi giới hạn (quan sát hay thí nghiệm); tái lập trước khi mở rộng'
+  outputs: 'Bản tóm tắt 1 trang: chênh lệch + CI + p + độ lớn quy ra tiền + giả định đã kiểm + kết luận + giới hạn.'
+- id: m06_proc_hypothesis_test
+  name: Thực hiện một kiểm định giả thuyết đúng cách
+  steps:
+  - Phát biểu H0 và H1 (hai phía/một phía) và đặt alpha TRƯỚC khi xem dữ liệu (thường 0,05)
+  - Tính cỡ mẫu theo power >= 80% cho d (hoặc chênh tỷ lệ) tối thiểu có ý nghĩa nếu còn thu thập thêm dữ liệu
+  - Tính thống kê kiểm định = (ước lượng - giá trị H0)/SE và p-value
+  - 'Đối chiếu CI 95%: bác bỏ H0 hai phía mức 5% khi và chỉ khi giá trị H0 nằm ngoài CI'
+  - Báo cáo chênh lệch, CI, effect size, p; diễn giải đúng ('nếu H0 đúng, dữ liệu như vậy hoặc cực đoan hơn xảy ra khoảng ...% số lần')
+  - 'Nếu không bác bỏ: nói ''chưa đủ bằng chứng'' kèm CI và power, không nói ''không có hiệu quả'''
+  outputs: Kết luận kiểm định có độ lớn, độ chính xác và giới hạn.
+- id: m06_proc_choose_test
+  name: Chọn phép kiểm theo loại dữ liệu
+  steps:
+  - 'Biến kết quả liên tục: 1 mẫu -> t một mẫu; 2 nhóm độc lập -> Welch; cặp -> t ghép cặp; >= 3 nhóm -> ANOVA + Tukey'
+  - 'Biến nhị phân: 2 tỷ lệ -> z hai tỷ lệ (ô nhỏ: Fisher exact); hai biến phân loại -> chi-bình phương (ô kỳ vọng < 5: gộp ô hoặc Fisher)'
+  - 'Dữ liệu lệch/thứ bậc/mẫu nhỏ: Mann-Whitney, Wilcoxon, Kruskal-Wallis hoặc bootstrap'
+  - 'Muốn kiểm soát nhiễu hoặc nhiều yếu tố: hồi quy tuyến tính (liên tục) hoặc logistic (0/1)'
+  - Dữ liệu cặp đo trước/sau phải dùng phép kiểm cặp (nhầm sẽ làm mất bằng chứng)
+  outputs: Phép kiểm phù hợp cùng phương án dự phòng khi vi phạm giả định.
+- id: m06_proc_ci_reporting
+  name: Báo cáo khoảng tin cậy thay cho con số điểm
+  steps:
+  - 'Trung bình: x bar +/- t* s/sqrt(n) (t* với n-1 bậc tự do)'
+  - 'Tỷ lệ: dùng Wilson (Wald chỉ khi n lớn và p không cực đoan)'
+  - 'Dữ liệu lệch và n nhỏ: thêm bootstrap percentile'
+  - 'Cỡ mẫu cho sai số biên E: n = z² p(1-p)/E² (p = 0,5 nếu chưa biết)'
+  - 'Đọc: các giá trị trong khoảng đều tương thích với dữ liệu; khoảng rộng nghĩa là chưa biết chắc'
+  outputs: Ước lượng kèm khoảng và đơn vị kinh doanh.
+- id: m06_proc_multiple_testing
+  name: Xử lý nhiều chỉ số/nhóm con cùng được kiểm
+  steps:
+  - Chọn trước một chỉ số chính; các chỉ số khác chỉ khám phá
+  - Đếm số phép kiểm đã chạy m (kể cả những phép đã thử rồi bỏ)
+  - 'Chọn hiệu chỉnh: Holm (kiểm soát FWER, hậu quả sai đắt) hoặc Benjamini-Hochberg (khám phá, kiểm soát FDR); Bonferroni chỉ khi ít phép kiểm'
+  - Báo cáo p thô và p hiệu chỉnh; ghi rõ số phép kiểm
+  - Xác nhận kết quả khám phá trên dữ liệu mới (tách nửa đầu/nửa sau)
+  outputs: Danh sách kết quả giữ lại sau hiệu chỉnh và số phép kiểm đã xem.
+- id: m06_proc_regression_workflow
+  name: Dựng và đọc hồi quy bội bằng OLS (numpy)
+  steps:
+  - Chọn biến kết quả y và biến giải thích; mã hóa biến phân loại bằng m-1 biến giả (nhóm gốc rõ ràng); cân nhắc tương tác nếu có lý do kinh doanh
+  - Dựng X có cột 1 cho hằng số; tính beta = (X'X)^-1 X'y bằng giải hệ phương trình chuẩn
+  - Tính phần dư, SSE, SST, s² = SSE/(n-k), SE = sqrt(diag(s² (X'X)^-1)), t, p, CI; thêm SE bền vững HC1
+  - Đọc R² hiệu chỉnh và s theo đơn vị kinh doanh; F toàn mô hình; F lồng nhau cho biến thêm
+  - 'Chẩn đoán: VIF (> 5 chú ý, > 10 nghiêm trọng), Durbin-Watson, Breusch-Pagan, Shapiro-Wilk, biểu đồ phần dư'
+  - 'Kiểm tra thiên lệch bỏ sót biến: so hệ số trước/sau khi thêm biến gây nhiễu'
+  - 'Dự báo: báo cả CI trung bình lẫn khoảng dự báo cho một quan sát'
+  - Diễn giải hệ số là 'giữ các biến TRONG mô hình không đổi', chưa phải nhân quả
+  outputs: 'Bảng hệ số (hệ số, SE, t, p, CI95, SE_HC1), R², R² hiệu chỉnh, s, F, VIF, kết quả chẩn đoán, khoảng dự báo. Tái lập: nguồn mục 2.9.6, mã trong 06-statistical-analysis.md (dữ liệu giả lập 180 ngày, seed 2026).'
+- id: m06_proc_bootstrap
+  name: Ước lượng bất định bằng bootstrap
+  steps:
+  - Chọn thống kê cần ước lượng (trung vị, chênh trung vị, tương quan, hệ số hồi quy)
+  - 'Lặp B = 5.000-10.000 lần: lấy mẫu có hoàn lại cùng cỡ n (theo khách nếu có cụm), tính thống kê'
+  - SE = độ lệch chuẩn của B giá trị; CI percentile = phân vị 2,5% và 97,5%
+  - 'Cảnh báo: n < 20-30 vẫn kém và không sửa được thiên lệch do thiết kế'
+  outputs: 'SE và CI bootstrap cho thống kê không có công thức đóng. Tái lập: L4 phần A, seed 7 (dữ liệu) và seed 123 (bootstrap).'
+- id: m06_proc_power_sample_size
+  name: Tính cỡ mẫu theo power
+  steps:
+  - Đặt d (hoặc chênh tỷ lệ) tối thiểu có ý nghĩa kinh doanh, alpha, power mục tiêu (80%)
+  - 'Hai trung bình: tăng n đến khi power t hai mẫu (phân phối không trung tâm) >= mục tiêu; bảng tham khảo: d=0,2 cần 394; d=0,5 cần 64; d=0,8 cần 26 mỗi nhóm; ở n=30/nhóm power 11,9%, 47,8%, 86,1%'
+  - 'Hai tỷ lệ: n theo công thức xấp xỉ chuẩn (10% -> 12% cần ≈ 3.841/nhóm)'
+  - Cộng hao hụt dữ liệu; nếu không đủ nguồn lực, nói thẳng 'chưa đủ bằng chứng, cần thêm X đơn/tuần'
+  outputs: Cỡ mẫu mỗi nhóm và thời gian thu thập dự kiến.
+- id: m06_proc_confounder_check
+  name: Kiểm tra nhiễu trước khi diễn giải chênh lệch thô
+  steps:
+  - So sánh thô hai nhóm (Welch)
+  - 'Soi nhóm: so trung bình các biến khác (số lần ghé, quy mô nhóm, cuối tuần) giữa hai nhóm'
+  - Hồi quy kiểm soát các biến đó; so hệ số thô với hệ số đã kiểm soát
+  - Bootstrap theo cặp để kiểm tra CI hệ số
+  - Quy hiệu ứng đã kiểm soát ra tiền theo khoảng và so với chi phí chương trình
+  - Thiết kế thí nghiệm ngẫu nhiên (m08) nếu cần nhân nghĩa
+  outputs: 'Hiệu ứng đã kiểm soát nhiễu (kèm CI), tiền/tháng, khuyến nghị thí nghiệm. Tái lập: case 3.3, mã L6 seed 88.'
+- id: m06_proc_simulation_reproduction
+  name: Tái lập các mô phỏng của nguồn (không chép mã dài)
+  steps:
+  - 'L1 (seed 42): nhị thức(40; 0,12), Poisson(6), chuẩn(12; 2), Bayes gian lận, CLT với tổng thể lognormal(ln 80; 0,8) 200.000 điểm, độ phủ CI n=10 và n=60 (5.000 lần), Wald vs Wilson 18/150, cỡ mẫu 1.067'
+  - 'L2 (seed 7, riêng mục so sánh nhiều lần seed 11): Welch A/B (48/52 đơn), t ghép cặp 12 nhân viên, z hai tỷ lệ Zalo/Facebook, chi-bình phương 3 kênh, ANOVA 3 chi nhánh x 30 ngày, Mann-Whitney 40+40, power, 20 chỉ số (3 hiệu ứng thật d=0,9) với Bonferroni/Holm/BH'
+  - 'Hồi quy 2.9.6 (seed 2026): 180 ngày cửa hàng trà, hệ số thật ads 0,9, weekend 3,0, promo 1,5, tương tác 1,0, price -0,25; bốn mô hình và chẩn đoán'
+  - 'L4: bootstrap (seed 7 và 123), p-hacking (seed 99), mẫu nhỏ (seed 5), tương quan giả (seed 2), odds'
+  - 'L5: Gosset (seed 1908) và mô phỏng tái lập (seed 2015)'
+  - 'L6 (seed 88): thẻ thành viên Bếp Nhà Mai'
+  - Mã nguồn đầy đủ trong 06-statistical-analysis.md, mục 2.4, 2.6.3, 2.9.6, 2.12 và case 3.1-3.3; numpy 1.26, pandas 2.3, scipy 1.17; toàn bộ dữ liệu là giả định minh họa
+  outputs: Kết quả khớp bảng 'Kết quả chạy' của nguồn (đã chạy lại, không sai lệch).
+- id: m06_proc_one_page_report
+  name: Tóm tắt kết quả cho chủ doanh nghiệp (1 trang)
+  steps:
+  - Câu hỏi; dữ liệu (nguồn, giai đoạn, n, loại bỏ)
+  - Chỉ số chính (chọn trước) và số phép kiểm đã xem
+  - 'Kết quả: chênh lệch, CI95, p'
+  - Độ lớn quy ra tiền (đồng/tháng, khoảng)
+  - 'Giả định đã kiểm: độc lập, phân phối, nhiễu đã kiểm soát'
+  - 'Kết luận: hành động / thu thêm dữ liệu / không đủ bằng chứng'
+  - 'Giới hạn: quan sát hay thí nghiệm'
+  outputs: Một trang theo mẫu mục 5.2 của nguồn.
+decision_rules:
+- Nếu so hai nhóm độc lập về trung bình thì dùng Welch (không kiểm tra phương sai sơ bộ); nếu dữ liệu là cặp thì dùng t ghép cặp, không dùng t độc lập
+- Nếu từ 3 nhóm trở lên thì chạy ANOVA (một phép F); nếu ANOVA không đáng kể thì KHÔNG chạy tiếp so cặp (săn p-value); nếu đáng kể mới dùng Tukey
+- Nếu so tỷ lệ với n nhỏ hoặc p gần 0/1 thì dùng Wilson thay Wald; nếu ô kỳ vọng < 5 thì gộp ô hoặc dùng Fisher exact
+- Nếu dữ liệu lệch mạnh/có ngoại lệ/thang thứ bậc hoặc n < 30 thì ưu tiên Mann-Whitney hoặc bootstrap; với dữ liệu doanh thu mẫu lớn thường bootstrap trung bình/trung vị hợp lý hơn
+- Nếu p < 0,05 mà CI chạm gần 0 và effect size nhỏ thì coi là bằng chứng yếu; nếu CI chứa 0 thì nói 'chưa đủ bằng chứng' (không nói 'không có hiệu quả') và kiểm tra power
+- Nếu chỉ hành động khi CI nằm hẳn trên mức tối thiểu có ý nghĩa kinh doanh (đặt trước khi xem dữ liệu) thì tính mức này bằng tiền; nếu cận dưới CI thấp hơn mức hòa vốn thì thu thêm dữ liệu
+- Nếu kiểm nhiều chỉ số thì chọn trước một chỉ số chính; chỉ số khác chỉ khám phá; nếu cần quyết định thì hiệu chỉnh Holm hoặc BH và ghi số phép kiểm đã xem
+- Nếu muốn lập kế hoạch từ kết quả thí điểm nhỏ thì dùng cận dưới CI, không dùng ước lượng điểm, và tái lập ở cửa hàng khác trước khi mở rộng (lời nguyền người thắng)
+- Nếu hệ số hồi quy đổi lớn khi thêm một biến (ads 1,905 -> 0,689 khi thêm cuối tuần) thì nghi bỏ sót biến gây nhiễu ở mô hình trước; báo hệ số của mô hình đã kiểm soát
+- Nếu VIF > 5 chú ý, > 10 nghiêm trọng thì bỏ/gộp biến trùng thông tin (giữ biến kiểm soát được) hoặc chấp nhận nếu chỉ cần dự đoán
+- Nếu Breusch-Pagan bác bỏ phương sai không đổi thì báo SE bền vững HC1 hoặc biến đổi log; hệ số vẫn không chệch
+- Nếu muốn dự báo cho một ngày/quan sát cụ thể thì dùng khoảng dự báo (thêm nhiễu riêng), không dùng CI cho trung bình
+- Nếu một quan sát lặp từ cùng khách thì đơn vị phân tích là khách (hoặc ngày), không phải đơn; nếu có cụm thì bootstrap theo khách
+- Nếu chênh lệch thô giữa nhóm tự chọn (thành viên vs không) rất lớn thì không đọc là hiệu ứng chương trình; kiểm soát nhiễu rồi thiết kế thí nghiệm ngẫu nhiên (m08)
+- Nếu cần phát hiện hiệu ứng nhỏ trên tỷ lệ thấp (10% -> 12%) thì cần hàng nghìn khách mỗi nhóm; nếu không đủ mẫu thì nói thẳng thay vì rút kết luận
+- Nếu so sánh hai tuần liền kề thì không kết luận (mùa vụ, lễ, thời tiết); so cùng kỳ hoặc dùng hồi quy có biến cuối tuần/lễ
+benchmarks:
+- metric: Mức ý nghĩa alpha quy ước
+  value: 0,05 (đặt trước khi xem dữ liệu); là quy ước từ Fisher, không phải ngưỡng tự nhiên
+  context: 'Nguồn 06 mục 2.5; as_of 12/2026; trạng thái: chưa kiểm chứng (quy ước thực hành, không phải định lý)'
+  confidence: medium
+- metric: Power tối thiểu thường dùng
+  value: 80%
+  context: 'Nguồn 06 mục 2.5.2; as_of 12/2026; trạng thái: chưa kiểm chứng (quy ước thực hành)'
+  confidence: medium
+- metric: Ngưỡng độ lớn Cohen d và h
+  value: 0,2 nhỏ; 0,5 vừa; 0,8 lớn
+  context: 'J. Cohen (1988) theo nguồn 06 mục 2.5.3; as_of 12/2026; trạng thái: nguồn thứ cấp (quy ước, chỉ là điểm tham chiếu khi chưa có gì khác)'
+  confidence: medium
+- metric: Ngưỡng eta bình phương (ANOVA)
+  value: 0,01 nhỏ; 0,06 vừa; 0,14 lớn
+  context: 'Nguồn 06 mục 2.5.3; as_of 12/2026; trạng thái: nguồn thứ cấp (quy ước)'
+  confidence: medium
+- metric: Ngưỡng VIF đa cộng tuyến
+  value: 'VIF > 5 cần chú ý; > 10 nghiêm trọng (VIF 20: SE gấp ≈ 4,5 lần)'
+  context: 'Nguồn 06 mục 2.9.5; as_of 12/2026; trạng thái: chưa kiểm chứng (quy ước thực hành)'
+  confidence: medium
+- metric: Điều kiện áp dụng các phép kiểm
+  value: 'Chi-bình phương: tần số kỳ vọng mỗi ô >= 5; z tỷ lệ: n*p_hat và n*(1-p_hat) >= 10; Durbin-Watson ≈ 2 là ổn'
+  context: 'Nguồn 06 mục 2.7 và 2.9.5; as_of 12/2026; trạng thái: chưa kiểm chứng (quy ước thực hành)'
+  confidence: medium
+- metric: Cỡ mẫu theo power 80% (t hai mẫu, alpha 5%)
+  value: 'd=0,2: 394/nhóm; d=0,5: 64; d=0,8: 26; power ở n=30/nhóm: 11,9%, 47,8%, 86,1%; d=0,3 n=48: 30,7%'
+  context: 'Kết quả mô phỏng/tính L2 của nguồn; as_of 12/2026; trạng thái: giả định minh họa (tính bằng scipy, đã chạy lại)'
+  confidence: high
+- metric: Cỡ mẫu ước lượng tỷ lệ sai số biên +/-3 điểm %
+  value: ≈ 1.067 quan sát (p = 0,5)
+  context: 'Tính L1 của nguồn mục 2.4; as_of 12/2026; trạng thái: tính lại, khớp'
+  confidence: high
+- metric: Xác suất ít nhất một dương tính giả khi kiểm 20 chỉ số mức 5%
+  value: 64,15% (mô phỏng 64,58%); Bonferroni 0,0025 đưa về ≈ 5,2%
+  context: 'Nguồn 06 mục 2.8 và 2.12.2 (L2, L4); as_of 12/2026; trạng thái: giả định minh họa (đã chạy lại)'
+  confidence: high
+- metric: Độ phủ thực tế CI95 cho trung bình khi tổng thể lệch phải mạnh
+  value: 'n=10: 87,4%; n=60: 91,9% (đều dưới 95%)'
+  context: 'Mô phỏng L1 seed 42 (tổng thể lognormal, skew 4,68); as_of 12/2026; trạng thái: giả định minh họa'
+  confidence: medium
+- metric: Tỷ lệ bác bỏ sai H0 khi dùng ngưỡng 1,96 thay vì t (mẫu nhỏ)
+  value: 'n=3: 18,7%; n=5: 12,1%; n=10: 8,1%; n=30: 5,9% (dùng t: ≈ 5,0%)'
+  context: 'Mô phỏng L5 seed 1908 (case Gosset); as_of 12/2026; trạng thái: giả định minh họa (không phải dữ liệu Guinness)'
+  confidence: medium
+- metric: Thổi phồng hiệu ứng khi chỉ giữ kết quả có ý nghĩa
+  value: 'd thật 0,3, n=20/nhóm: power ≈ 14,9%; ước lượng khi lọc 0,778 (gấp 2,59 lần)'
+  context: 'Mô phỏng L4 seed 5; as_of 12/2026; trạng thái: giả định minh họa'
+  confidence: medium
+- metric: Tương quan giả giữa hai bước đi ngẫu nhiên độc lập (n=100)
+  value: 75,4% số lần cho p < 0,05
+  context: 'Mô phỏng L4 seed 2; as_of 12/2026; trạng thái: giả định minh họa'
+  confidence: medium
+- metric: Khủng hoảng tái lập tâm lý học (Open Science Collaboration, 2015, Science)
+  value: 100 nghiên cứu tái lập; 97% bản gốc có ý nghĩa, chỉ 36% bản tái lập có ý nghĩa; hiệu ứng tái lập khoảng một nửa bản gốc (36% không phải bằng chứng 64% còn lại là sai)
+  context: 'Tra tháng 12/2026 qua tóm tắt PubMed/Science (pubmed.ncbi.nlm.nih.gov/26315443), chưa đọc bản gốc; as_of 12/2026; trạng thái: nguồn thứ cấp'
+  confidence: medium
+- metric: Gosset ('Student', 1908) và Guinness
+  value: Công bố 'The probable error of a mean' trên Biometrika 1908 dưới bút danh; nguồn kể khác nhau về mức độ hãng biết chuyện
+  context: 'Qua Wikipedia và bài tiểu sử, tra tháng 12/2026, chưa đọc bản gốc; as_of 12/2026; trạng thái: nguồn thứ cấp'
+  confidence: low
+- metric: Tuyên bố ASA về p-value (Wasserstein và Lazar, 2016)
+  value: p-value không đo xác suất giả thuyết; không nên dùng ngưỡng cứng làm cơ sở duy nhất cho quyết định
+  context: 'The American Statistician; nguồn 06 ghi ''chưa đọc bản gốc trong phiên soạn''; as_of 12/2026; trạng thái: nguồn thứ cấp'
+  confidence: medium
+- metric: Giá Microsoft 365 (Excel kèm Data Analysis ToolPak)
+  value: Personal (Mỹ) niêm yết 99,99 USD/năm hoặc 9,99 USD/tháng; gói Classic 69,99 USD/năm; giá Việt Nam chưa tra được
+  context: 'Tra tháng 12/2026 qua office-watch.com và Capterra; cần đối chiếu trang Microsoft; as_of 12/2026; trạng thái: nguồn thứ cấp (chưa tra từ trang chính thức)'
+  confidence: low
+- metric: Giá Google Sheets
+  value: Miễn phí với tài khoản Google; giới hạn gói xem trang chính thức
+  context: 'Nguồn 06 mục 5.1; as_of 12/2026; trạng thái: chưa kiểm chứng (chưa tra giới hạn từ trang chính thức)'
+  confidence: low
+- metric: Giá Python (numpy, pandas, scipy), R
+  value: Miễn phí, mã nguồn mở; mã đã chạy với numpy 1.26, pandas 2.3, scipy 1.17; R chưa tra lại trong phiên soạn
+  context: 'Nguồn 06 mục 5.1; as_of 12/2026; trạng thái: chưa kiểm chứng đối với R'
+  confidence: medium
+- metric: Giá jamovi, JASP
+  value: Theo hiểu biết của người soạn là miễn phí, mã nguồn mở; chưa tra nguồn
+  context: 'Nguồn 06 mục 5.1; as_of 12/2026; trạng thái: chưa kiểm chứng (cần kiểm tra trang chính thức)'
+  confidence: low
+- metric: Python statsmodels / scikit-learn cho hồi quy và logistic
+  value: Miễn phí; chưa chạy thử trong phiên soạn
+  context: 'Nguồn 06 mục 5.1; as_of 12/2026; trạng thái: chưa kiểm chứng'
+  confidence: low
+- metric: Điều luật dữ liệu cá nhân Việt Nam
+  value: Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP (thay Nghị định 13/2023)
+  context: 'Nguồn 06 mục 2.13 và tài liệu tham khảo; as_of 12/2026; trạng thái: cần đối chiếu văn bản hiện hành (số hiệu, hiệu lực, nghĩa vụ)'
+  confidence: low
+pitfalls:
+- Diễn giải p-value như xác suất giả thuyết đúng, hoặc p lớn như 'không có hiệu ứng' (khi power thấp)
+- Chỉ báo p-value, không báo chênh lệch, CI, effect size và ý nghĩa bằng tiền
+- Dùng ngưỡng chuẩn 1,96 với mẫu nhỏ (báo động giả 12% ở n=5 thay vì 5%); dùng t
+- Dùng t độc lập cho dữ liệu cặp (p 0,649 thay vì 0,139) hoặc kiểm tra phương sai sơ bộ rồi mới chọn phép kiểm
+- 'Coi đơn của cùng khách là quan sát độc lập (400 đơn từ 120 khách quen): SE quá nhỏ, p quá đẹp'
+- Kiểm nhiều chỉ số rồi chỉ báo chỉ số có p < 0,05 (p-hacking, FWER 64% ở 20 chỉ số); loại ngoại lệ tùy ý
+- Chạy so cặp sau khi ANOVA không đáng kể
+- Đọc R² cao là 'mô hình đúng'; quên R² không giảm khi thêm biến; quên kiểm tra ngoài mẫu
+- 'Bỏ sót biến gây nhiễu: hệ số quảng cáo 1,905 so với 0,691 sau khi thêm cuối tuần (thật 0,9); diễn giải hệ số hồi quy như nhân quả'
+- Đa cộng tuyến (VIF > 10) khiến hệ số mất ý nghĩa dù dự đoán tốt; bẫy biến giả (dùng đủ m biến giả cùng hằng số)
+- Đọc 'không đáng kể' của hệ số tương tác là bằng 0 (power thấp)
+- Dùng CI cho trung bình thay vì khoảng dự báo khi lập kế hoạch tồn kho cho một ngày cụ thể
+- 'Tin kết quả thí điểm một cửa hàng (lời nguyền người thắng: ước lượng thổi phồng 2,6 lần); thiếu nhóm đối chứng cùng thời gian'
+- So hai tuần liền kề rồi kết luận (mùa vụ, ngày lễ, thời tiết); nhầm tăng odds 50% với tăng xác suất 50%
+- Hai chuỗi tăng cùng theo thời gian mà không bỏ xu hướng (tương quan giả 75% số lần ở bước đi ngẫu nhiên)
+- Dùng dữ liệu cá nhân khách hàng không ẩn danh/không có căn cứ pháp lý; dùng kết quả thống kê để phân biệt đối xử
+sme_vn_guidance:
+- 'Bắt đầu bằng khoảng, không bằng p: tính CI trước rồi hỏi ''CI có chứa 0 hoặc mức hòa vốn không?'''
+- Đặt 'mức tối thiểu có ý nghĩa kinh doanh' trước khi xem dữ liệu (ví dụ chênh >= 5 nghìn/đơn mới đáng làm); chỉ hành động khi CI nằm hẳn trên mức này
+- Nếu không đủ cỡ mẫu, nói thẳng 'chưa đủ bằng chứng, cần thêm X đơn/tuần'; một chỉ số chính cho mỗi thử nghiệm, chỉ số khác là khám phá
+- Với mẫu dưới 30 hoặc dữ liệu lệch ưu tiên bootstrap hoặc Mann-Whitney; không diễn giải hệ số hồi quy là nhân quả khi chưa kiểm soát nhiễu và chưa có thí nghiệm
+- 'Dữ liệu đầu vào phổ biến: POS và hóa đơn điện tử (doanh thu theo ngày/đơn, quay lại theo kênh, thời gian giao); đơn vị phân tích nên là khách hoặc ngày'
+- 'Câu hỏi thường gặp -> phương pháp: chi nhánh/ca/nhân viên nào bán tốt hơn -> Welch/ANOVA + hiệu chỉnh + CI; kênh nào khách quay lại nhiều -> z hai tỷ lệ/chi-bình phương/Wilson; khuyến mãi/quảng cáo/giá -> hồi quy bội có biến giả + SE bền vững; đào tạo/đổi quy trình -> t ghép cặp/bootstrap; thời gian giao hàng -> Mann-Whitney/bootstrap trung vị; cần bao nhiêu dữ liệu -> power'
+- Báo cáo cho chủ doanh nghiệp bằng tiền và khoảng (ví dụ 'thẻ có thể làm đơn lớn hơn 1-8 nghìn đồng, tương đương 0,4-3,2 triệu/tháng') thay vì một con số
+- 'Trước khi nhân rộng thí điểm: tái lập ở 2-3 cửa hàng có đối chứng cùng thời gian, ghi trước chỉ số chính, tính cỡ mẫu theo mức hiệu quả tối thiểu để hòa vốn khuyến mãi, mở rộng theo cận dưới CI'
+- 'Công cụ miễn phí đủ cho SME: Google Sheets/Excel (T.TEST, CHISQ.TEST, LINEST, CORREL), Python (numpy, pandas, scipy), jamovi/JASP (chưa tra nguồn, cần kiểm tra); giá Microsoft 365 chỉ tham khảo (giá Việt Nam chưa tra, cần đối chiếu)'
+- 'Dữ liệu khách hàng: ẩn danh/giả danh (số điện thoại -> mã khách) trước khi phân tích; đối chiếu Luật BVDLCN 91/2025/QH15 và NĐ 356/2025/NĐ-CP (cần xác nhận văn bản hiện hành)'
+case_lessons:
+- name: Gosset ('Student') và phép kiểm t tại nhà máy bia Guinness (1908)
+  type: success
+  setup: William Sealy Gosset kiểm soát chất lượng nguyên liệu (lúa mạch, hoa bia) và nhiệt độ ủ tại Guinness (Dublin) với mẫu rất nhỏ mỗi lô; lý thuyết lúc đó (phân phối chuẩn, biết sigma) chỉ chắc với mẫu lớn. Ông công bố 'The probable error of a mean' trên Biometrika 1908 dưới bút danh 'Student' do chính sách hãng không cho nhân viên công bố nghiên cứu. Phần lịch sử tra qua Wikipedia và bài tiểu sử, các nguồn kể khác nhau về mức độ hãng biết chuyện; số liệu định lượng là MÔ PHỎNG giả định minh họa (seed 1908), không phải dữ liệu Guinness.
+  key_calculations:
+  - Mô phỏng 100.000 mẫu từ N(0,1) (H0 đúng), t = x bar/(s/sqrt(n)), mức 5%
+  - 'Bác bỏ sai nếu dùng ngưỡng 1,96: n=3: 18,72%; n=4: 14,52%; n=5: 12,10%; n=10: 8,08%; n=30: 5,89%'
+  - 'Bác bỏ sai nếu dùng ngưỡng t (4,303; 3,182; 2,776; 2,262; 2,045): 4,98%; 4,99%; 4,93%; 4,93%; 4,93% (≈ 5%)'
+  - 'n=5: dùng 1,96 làm báo động giả gấp 2,5 lần mức tự nhận'
+  lesson: 'Với mẫu nhỏ luôn dùng t (hoặc phi tham số/bootstrap), không dùng ngưỡng chuẩn: phân phối t chỉ ra ngưỡng nên nới ra bao nhiêu để bù cho việc s cũng là ước lượng nhiễu và tiến về 1,96 khi n tăng. Đây là ví dụ kinh điển kiểm soát sai lầm loại I bằng đúng phân phối. Hầu hết thí điểm SME là mẫu nhỏ: dùng t, báo CI và đừng ngạc nhiên khi CI rộng.'
+  data_reliability: unverified
+- name: Khủng hoảng tái lập trong tâm lý học (Open Science Collaboration, 2015)
+  type: failure
+  setup: Năm 2015 OSC công bố trên Science nỗ lực tái lập 100 nghiên cứu thực nghiệm đăng trong ba tạp chí tâm lý học năm 2008 bởi nhóm 270 tác giả. Số liệu công bố (97% bản gốc có ý nghĩa, 36% bản tái lập có ý nghĩa, hiệu ứng tái lập khoảng một nửa) tra tháng 12/2026 qua tóm tắt PubMed/Science, chưa đọc bản gốc; 36% là tỷ lệ bản tái lập 'có ý nghĩa', không phải bằng chứng 64% còn lại là sai. Phần mô phỏng (seed 2015) là giả định minh họa, không phải dữ liệu OSC.
+  key_calculations:
+  - 'Mô phỏng 4.000 nghiên cứu, 50% có hiệu ứng thật d=0,4 (giả định), 25 người/nhóm, một phía: tỷ lệ có p < 0,05 (hướng dương) = 15,7%'
+  - Trong nhóm 'được công bố' đó, 92,2% có hiệu ứng thật (≈ 7,8% dương tính giả)
+  - 'Tái lập đúng thiết kế chỉ 28% đạt p < 0,05: lý do chính là power thấp (≈ 30%), không phải kết quả đều sai'
+  - 'd ước lượng TB nhóm công bố: lần 1 = 0,75; tái lập = 0,384; d thật TB của nhóm = 0,369 (hiệu ứng ban đầu thổi phồng gấp đôi do lọc p < 0,05)'
+  lesson: 'Một kết quả có ý nghĩa từ nghiên cứu nhỏ đơn lẻ chưa đủ làm nền cho quyết định lớn: lọc theo ý nghĩa cộng với power thấp làm hiệu ứng bị thổi phồng. Đặt cỡ mẫu theo power từ đầu, báo CI và lập kế hoạch theo cận dưới, tái lập trước khi mở rộng (thí điểm lần hai ở cửa hàng khác), ghi trước giả thuyết, dùng thí nghiệm có đối chứng (m08).'
+  data_reliability: unverified
+- name: 'Bếp Nhà Mai (SME giả định, TP.HCM): đánh giá chương trình thẻ thành viên'
+  type: sme
+  setup: 'Tiệm bánh và trà giả định có 1.200 đơn/tháng (407 đơn thành viên, 793 không) ghi bằng POS và hóa đơn điện tử; chủ muốn biết thẻ có làm đơn lớn hơn không, có tăng quay lại không, có nên đầu tư ưu đãi. Dữ liệu giả lập (seed 88, mã L6): số lần ghé ~ Poisson(2 + 3 thẻ); quy mô nhóm = 1 + Poisson(0,6 + 0,9 thẻ); cuối tuần xác suất 0,4 + 0,1 thẻ; giá trị đơn = 30 + 2 ghé + 18 (nhóm-1) + 12 cuối tuần + 4 thẻ + N(0, 22²) nghìn đồng (hiệu ứng THẬT của thẻ chỉ +4 nghìn, phần còn lại do thành viên là loại khách khác - nhiễu).'
+  key_calculations:
+  - 'So sánh thô: TB đơn thành viên 77,2 vs không 51,5 nghìn, chênh 25,7; Welch t = 14,26, p ≈ 1e-40; CI95 [22,2; 29,2]; Cohen d = 0,93'
+  - 'Trung bình thành viên/không: số lần ghé 4,96/2,06; quy mô nhóm 2,50/1,62; cuối tuần 0,51/0,40 (hai nhóm khác nhau nhiều thứ ngoài thẻ)'
+  - 'Hồi quy chỉ thẻ: hệ số 25,71 (SE 1,69), R² 0,162; thêm lần ghé, quy mô nhóm, cuối tuần: hệ số thẻ 4,39 (SE 1,76, p = 0,013, CI95 [0,94; 7,83]), R² 0,513; bootstrap theo cặp 3.000 lần CI [0,64; 8,11]; quy mô nhóm 17,46/người thêm, cuối tuần +10,54'
+  - 'Quay lại: thành viên 142/407 = 34,9%, không 263/793 = 33,2%; chi2 = 0,36, p = 0,55 (không có bằng chứng thẻ tăng quay lại)'
+  - 'Giá trị tiền: 4,39 x 407 ≈ 1,79 triệu/tháng (khoảng 0,4-3,2 triệu theo CI 1-8 nghìn x 400 đơn)'
+  lesson: Chênh lệch thô 25,7 nghìn bị thổi phồng gần 6 lần so với hiệu ứng đã kiểm soát 4,4 nghìn (CI [0,9; 7,8]); thành viên là nhóm tự chọn. Báo cáo bằng tiền và khoảng, so với chi phí ưu đãi, in thẻ, nhân công; hồi quy chỉ kiểm soát biến có trong dữ liệu (thu nhập, gần nhà vẫn có thể gây nhiễu), nhân quả thật cần thử nghiệm ngẫu nhiên (m08); ghi lại số lần ghé, nhóm để kiểm soát nhiễu; lưu ý dữ liệu cá nhân.
+  data_reliability: illustrative
+worked_examples:
+- name: 'Bayes: bao nhiêu đơn bị báo gian lận là gian lận thật'
+  inputs:
+    prior: 0.02
+    sens: 0.9
+    fpr: 0.05
+  steps:
+  - Tử số = 0,90 x 0,02 = 0,018
+  - Mẫu số = 0,018 + 0,05 x 0,98 = 0,067
+  - P = 0,018/0,067 = 0,2687
+  result: ≈ 26,9% đơn bị báo là gian lận thật (nhóm sạch đông nên báo nhầm 5% lấn át); dùng m06_bayes_posterior
+- name: Wald và Wilson cho 18/150 khách quay lại
+  inputs:
+    x: 18
+    n: 150
+    z: 1.96
+  steps:
+  - p_hat = 0,12; SE = 0,0265
+  - Wald = 0,12 +/- 1,96 x 0,0265 = [0,0680; 0,1720]
+  - Wilson = [0,0773; 0,1817] (hơi lệch phải)
+  result: Wilson [7,7%; 18,2%] đáng tin hơn Wald [6,8%; 17,2%] khi n nhỏ; dùng m06_ci_proportion_wilson
+- name: Welch hai chi nhánh (giá trị đơn nghìn đồng)
+  inputs:
+    n_A: 48
+    mean_A: 85.69
+    sd_A: 23.7
+    n_B: 52
+    mean_B: 106.94
+    sd_B: 35.72
+  steps:
+  - Chênh = 21,25; SE = 6,02; t = 3,53; df = 89,2; p = 0,00066
+  - CI95 = [9,29; 33,22]; Cohen d = 0,696; Student gộp phương sai p = 0,00076
+  result: 'B cao hơn A khoảng 9-33 nghìn/đơn: đủ chắc về hướng, đừng ghi một con số duy nhất vào kế hoạch; dùng m06_welch_t'
+- name: 'Đào tạo nhân viên: ghép cặp (12 người, doanh số tuần triệu đồng)'
+  inputs:
+    n: 12
+    mean_diff: 1.275
+    sd_diff: 2.768
+  steps:
+  - t = 1,596; df = 11; p = 0,1388; CI95 = [-0,484; 3,034]; dz = 0,461
+  - Nếu dùng nhầm t độc lập p = 0,6488; Wilcoxon cặp p = 0,1514
+  result: Chưa đủ bằng chứng (n=12, power thấp), không kết luận đào tạo vô ích
+- name: 'Hai tỷ lệ quay lại: Zalo 62/400 vs Facebook 40/380'
+  inputs:
+    x1: 62
+    n1: 400
+    x2: 40
+    n2: 380
+  steps:
+  - p1 = 0,155; p2 = 0,105; p gộp = 0,1308
+  - z = 2,059; p = 0,0395; CI chênh [0,0027; 0,0967]; h = 0,148
+  result: Bằng chứng yếu (p sát 0,05, CI sát 0, h nhỏ)
+- name: Chi-bình phương 3 kênh x quay lại
+  inputs:
+    obs:
+    - - 62
+      - 338
+    - - 40
+      - 340
+    - - 30
+      - 170
+  steps:
+  - Kỳ vọng [[53,88; 346,12],[51,18; 328,82],[26,94; 173,06]]
+  - chi2 = 4,641; df = 2; p = 0,0982; V = 0,069
+  - Phần dư chuẩn hóa lớn nhất -1,56 (< 2)
+  result: Không ô nào bất thường; hiệu ứng rất nhỏ
+- name: ANOVA 3 chi nhánh x 30 ngày + Mann-Whitney giao hàng
+  inputs:
+    means:
+    - 11.59
+    - 12.59
+    - 12.77
+    ns:
+    - 30
+    - 30
+    - 30
+  steps:
+  - 'ANOVA: F = 2,161; p = 0,1213; eta² = 0,0473; Kruskal p = 0,1115'
+  - Không chạy so cặp (ANOVA không đáng kể)
+  - 'Mann-Whitney giao hàng: trung vị 28,14 vs 36,79 phút; U = 1.150; p = 0,00077; P(Y>X) = 0,719; Welch p = 0,00122'
+  result: Chưa đủ loại trừ may rủi giữa 3 chi nhánh; thời gian giao đối tác Y chậm hơn có ý nghĩa
+- name: Power và cỡ mẫu t hai mẫu
+  inputs:
+    d:
+    - 0.2
+    - 0.5
+    - 0.8
+    alpha: 0.05
+    target_power: 0.8
+  steps:
+  - 'Cỡ mẫu/nhóm: d=0,2 cần 394; d=0,5 cần 64; d=0,8 cần 26'
+  - 'Power ở n=30/nhóm: 0,119; 0,478; 0,861'
+  - 'Power khi d=0,3, n=48/nhóm: 0,307'
+  result: Hiệu ứng nhỏ cần mẫu rất lớn; dùng m06_power_two_sample_t và m06_required_n_t
+- name: '20 chỉ số, 3 chỉ số có hiệu ứng thật (d = 0,9): hiệu chỉnh nhiều lần'
+  inputs:
+    m: 20
+    true_effects: 3
+    seed: 11
+  steps:
+  - 'p thô nhỏ nhất: #1 1,44e-09; #2 5,09e-05; #0 8,65e-05; #15 0,0402 (dương tính giả); #8 0,0759'
+  - 'Bonferroni: #15 -> 0,805; Holm: 0,684; BH: 0,201'
+  - 'Thô: [0,1,2,15]; sau Bonferroni/Holm/BH: [0,1,2]; FWER lý thuyết 0,6415'
+  result: 'Hiệu chỉnh loại đúng dương tính giả #15; ghi số phép kiểm đã xem'
+- name: 'Hồi quy doanh thu ngày cửa hàng trà: thiên lệch bỏ sót biến và đa cộng tuyến (seed 2026, 180 ngày, giả định minh họa)'
+  inputs:
+    n: 180
+    true_ads: 0.9
+    true_weekend: 3.0
+    true_promo: 1.5
+    true_interaction: 1.0
+    true_price: -0.25
+  steps:
+  - 'Mô hình 1 (chỉ ads): hệ số 1,905 (SE 0,259), R² 0,234'
+  - 'Mô hình 2 (thêm weekend, promo, price): ads 0,689 (CI [0,23; 1,15]), weekend 3,797, promo 1,165, price -0,291; R² 0,562, R² hiệu chỉnh 0,552, s = 1,881'
+  - 'Mô hình 3 (+ promo x weekend): hệ số tương tác 0,153 (SE 0,762, p = 0,84; F lồng nhau 0,04)'
+  - 'Mô hình 4 (+ reach, corr(ads, reach) = 0,976): ads 0,359 (SE 0,941); VIF ads 22,5, reach 22,3; R² 0,562'
+  - 'Chẩn đoán mô hình 3: DW 2,159; BP LM 15,6 (p 0,0081); Shapiro p 0,526; SD phần dư 1,645/2,348'
+  - 'Dự báo T7 có KM, ads 2,5, giá 35: 12,24; CI TB [11,11; 13,37]; khoảng dự báo [8,35; 16,13]'
+  result: Bỏ sót cuối tuần làm hệ số ads thổi phồng (1,905 vs 0,691, thật 0,9); đa cộng tuyến làm SE gấp 4 lần; dùng khoảng dự báo để lập kế hoạch tồn kho
+- name: Bootstrap chênh trung vị thời gian giao hàng (L4, seed 7 và 123)
+  inputs:
+    B: 10000
+    n_each: 40
+  steps:
+  - Trung vị X 25,03, Y 37,27, chênh 12,24 phút
+  - Bootstrap percentile CI95 [4,01; 19,26]; SE bootstrap 3,64
+  - Tương quan r = 0,045, CI bootstrap [-0,222; 0,312]
+  result: Chênh trung vị có ý nghĩa nhưng độ lớn rất không chắc (4-19 phút)
+practice_questions:
+- q: 'Bài 1 (nhị thức): Một ngày có 25 đơn, xác suất mỗi đơn bị khách trả lại là 0,2. Tính số đơn trả lại kỳ vọng, độ lệch chuẩn và P(X >= 9).'
+  a: 'E = 25 x 0,2 = 5; SD = sqrt(25 x 0,2 x 0,8) = 2,0; P(X >= 9) ≈ 0,0468 (khoảng 4,7%: ngày có >= 9 đơn trả lại là hiếm, cần soi nguyên nhân).'
+- q: 'Bài 2 (khoảng tin cậy): Mẫu n = 36 đơn, trung bình 85 nghìn, SD 18. Tính CI95 cho trung bình thật (t*_35 = 2,030).'
+  a: SE = 18/sqrt(36) = 3; CI = 85 +/- 2,03 x 3 = [78,91; 91,09] nghìn đồng.
+- q: 'Bài 3 (hai tỷ lệ): Chiến dịch A 90/600 phản hồi; B 120/600. Kiểm định chênh lệch và dựng CI95 cho chênh.'
+  a: 'p_A = 0,15, p_B = 0,20, tỷ lệ gộp 0,175; z = 0,05/sqrt(0,175 x 0,825 x 2/600) = 2,279, p = 0,0227. CI95 chênh (không gộp) [0,0071; 0,0929]: B hơn A từ 0,7 đến 9,3 điểm %: có bằng chứng B tốt hơn, độ lớn chưa chắc.'
+- q: 'Bài 4 (power): Muốn phát hiện tỷ lệ chuyển đổi tăng từ 10% lên 12% (power 80%, alpha 5% hai phía). Mỗi nhóm cần khoảng bao nhiêu khách? Nhận xét thử nghiệm 500 khách mỗi nhóm?'
+  a: 'n ≈ (1,96 sqrt(2 p_bar(1-p_bar)) + 0,842 sqrt(p1(1-p1)+p2(1-p2)))²/(p2-p1)² ≈ 3.841 khách/nhóm (tính lại với z=0,8416: 3.840,8, làm tròn lên 3.841). Với 500 khách/nhóm power rất thấp (≈ 17%, dưới 20%): kết quả ''không đáng kể'' gần như chắc chắn dù hiệu ứng thật, và nếu có ''đáng kể'' thì ước lượng sẽ bị thổi phồng; hiệu ứng nhỏ trên tỷ lệ thấp cần mẫu rất lớn (xem m08).'
+- q: 'Bài 5 (so sánh nhiều lần): Năm kiểm định cho p thô 0,001; 0,012; 0,030; 0,040; 0,200. Tính p hiệu chỉnh Bonferroni, Holm, BH; còn bao nhiêu kết quả có ý nghĩa ở mức 5%?'
+  a: 'Bonferroni: 0,005; 0,060; 0,150; 0,200; 1,000. Holm: 0,005; 0,048; 0,090; 0,090; 0,200. BH: 0,005; 0,030; 0,050; 0,050; 0,200. Ở mức 5%: Bonferroni giữ 1; Holm giữ 2; BH giữ 2 theo ngưỡng nghiêm ngặt < 0,05 (hai giá trị bằng đúng 0,050 là ranh giới; nếu tính <= 0,05 thì giữ 4). Nguồn ghi ''BH giữ ≈ 3'', không khớp với p hiệu chỉnh nguồn tự nêu (xem báo cáo). Holm không bao giờ kém hơn Bonferroni; BH kiểm soát FDR nên rộng hơn.'
+- q: 'Bài 6 (R² hiệu chỉnh): Mô hình hồi quy n = 40, 5 biến giải thích, R² = 0,60. Tính R² hiệu chỉnh.'
+  a: 'k = 6 tham số (5 biến + hằng số): R²_adj = 1 - 0,40 x 39/34 = 0,5412; thấp hơn 0,60 vì phạt 5 biến trên 40 quan sát.'
+- q: 'Bài 7 (VIF): Một biến có R_j² = 0,95 khi hồi quy lên các biến còn lại. Tính VIF và độ phình SE.'
+  a: 'VIF = 1/(1-0,95) = 20; SE phình sqrt(20) ≈ 4,47 lần: biến này gần như thừa thông tin so với các biến khác.'
+- q: 'Bài 8 (odds): Xác suất khách mua lại hiện là 0,2. Một yếu tố làm tăng odds lên 1,5 lần. Tính xác suất mới.'
+  a: Odds hiện tại 0,2/0,8 = 0,25; nhân 1,5 = 0,375; p = 0,375/1,375 = 0,2727 (tăng 7,3 điểm %, không phải tăng 50%).
+- q: 'Bài 9 (diễn giải): Hồi quy doanh thu ngày theo chi quảng cáo cho hệ số 1,9 (p < 0,001). Thêm biến ''cuối tuần'' thì hệ số còn 0,7. Giải thích và kết luận nên báo cho chủ cửa hàng. (Nguồn chỉ có đáp án bằng lời, không có tính toán số riêng.)'
+  a: 'Quảng cáo và cuối tuần đi cùng nhau (cuối tuần chi nhiều quảng cáo hơn và tự bán nhiều hơn); mô hình đầu ''gán'' công của cuối tuần cho quảng cáo nên hệ số bị thổi phồng (thiên lệch do bỏ sót biến). Báo chủ cửa hàng hiệu ứng quảng cáo xấp xỉ 0,7 triệu doanh thu cho mỗi triệu chi (kèm CI), nhắc rằng đây vẫn là quan sát nên cần thí nghiệm để chắc nhân quả (như mục 2.9.6: hệ số thật 0,9 so với 1,9 thô).'
+- q: 'Bài 10 (case): Một quán thí điểm khuyến mãi 2 tuần, doanh thu tăng 8% (p = 0,04, n = 14 ngày). Chủ quán muốn mở rộng 10 chi nhánh. Nêu ba lý do cần thận trọng và đề xuất. (Nguồn chỉ có đáp án bằng lời.)'
+  a: 'Ba lý do: (1) mẫu 14 ngày, p sát 0,05, power thấp nên ước lượng 8% nhiều khả năng bị thổi phồng (lời nguyền người thắng); (2) không có nhóm đối chứng cùng thời gian nên có thể do mùa vụ/lễ/thời tiết; (3) một cửa hàng đơn lẻ, khó khái quát hóa. Đề xuất: thí điểm lặp ở 2-3 cửa hàng có đối chứng cùng thời gian, ghi trước chỉ số chính, tính cỡ mẫu theo mức hiệu quả tối thiểu để hòa vốn khuyến mãi, mở rộng theo cận dưới CI.'
+checklist:
+- 'A. Trước khi phân tích: viết lại câu hỏi kinh doanh thành giả thuyết kiểm chứng được; chọn MỘT chỉ số chính trước khi xem dữ liệu'
+- Xác định đơn vị quan sát (đơn, khách, ngày, cửa hàng) và kiểm tra tính độc lập
+- Đặt mức chênh lệch tối thiểu có ý nghĩa kinh doanh (quy ra tiền)
+- Tính cỡ mẫu theo power 80% nếu còn thu thập thêm dữ liệu
+- Kiểm tra chất lượng dữ liệu (thiếu, trùng, lỗi nhập, đơn hủy/hoàn)
+- Dữ liệu cá nhân đã ẩn danh/giả danh; mục đích phân tích có căn cứ (xem 9-business-law-and-ethics/07; cần đối chiếu văn bản hiện hành)
+- 'B. Trong khi phân tích: chọn phép kiểm theo bảng 2.6.1 (mặc định hai nhóm độc lập: Welch)'
+- Kiểm tra giả định (độc lập, ngoại lệ, tần số kỳ vọng >= 5, phần dư)
+- Báo cáo chênh lệch, CI95, effect size cùng với p-value
+- 'Nếu xem nhiều chỉ số/nhóm: ghi rõ số phép kiểm; hiệu chỉnh Holm hoặc BH'
+- 'Với hồi quy: kiểm tra VIF, phần dư, Breusch-Pagan; dùng SE bền vững khi nghi ngờ'
+- 'Với dữ liệu lệch/mẫu nhỏ: bootstrap hoặc phi tham số'
+- 'C. Khi diễn giải: không diễn giải p-value như xác suất giả thuyết đúng'
+- '''Không đáng kể'' được nói là ''chưa đủ bằng chứng'', kèm power/CI'
+- Hệ số hồi quy chỉ đọc là 'giữ các biến TRONG mô hình không đổi', chưa phải nhân quả
+- 'Với kết quả từ mẫu nhỏ/thí điểm: dùng cận dưới CI để lập kế hoạch'
+- Quy kết quả ra tiền và ghi giới hạn (quan sát hay thí nghiệm)
+- Tái lập/kiểm tra ngoài mẫu trước khi mở rộng; thí nghiệm có đối chứng ở m08
+excel_google_sheets_templates:
+- 'Google Sheets / Excel - các hàm tương ứng (cú pháp tên hàm tham khảo, cần kiểm tra theo ngôn ngữ/phiên bản phần mềm; chưa chạy thử trong nguồn): t hai mẫu phương sai không bằng nhau =T.TEST(mảng1; mảng2; 2; 3); t ghép cặp =T.TEST(mảng1; mảng2; 2; 1); chi-bình phương độc lập =CHISQ.TEST(thực_tế; kỳ_vọng); hệ số hồi quy =LINEST(y; X; TRUE; TRUE); giá trị tới hạn t =T.INV.2T(0,05; df); CI trung bình (t) =CONFIDENCE.T(0,05; độ_lệch_chuẩn; n); cũng dùng NORM.S.DIST, CORREL'
+- 'Microsoft Excel: thêm tiện ích Data Analysis ToolPak (t-test, ANOVA, hồi quy); giá Microsoft 365 chỉ tham khảo, giá Việt Nam chưa tra, cần đối chiếu trang Microsoft'
+- 'Template tóm tắt 1 trang cho chủ doanh nghiệp: CÂU HỎI | DỮ LIỆU (nguồn, giai đoạn, n, loại bỏ) | CHỈ SỐ CHÍNH (chọn trước) và số phép kiểm đã xem | KẾT QUẢ (chênh lệch, CI95, p) | ĐỘ LỚN QUY RA TIỀN (đồng/tháng, khoảng) | GIẢ ĐỊNH ĐÃ KIỂM TRA (độc lập, phân phối, nhiễu đã kiểm soát) | KẾT LUẬN (hành động / thu thêm dữ liệu / không đủ bằng chứng) | GIỚI HẠN (quan sát hay thí nghiệm)'
+- 'Python (numpy, pandas, scipy; mã trong nguồn đã chạy, numpy 1.26, pandas 2.3, scipy 1.17): stats.ttest_ind(equal_var=False) cho Welch, stats.ttest_rel, stats.chi2_contingency(correction=False), stats.f_oneway, stats.mannwhitneyu, stats.nct cho power; OLS tự dựng bằng numpy (X''X)^-1 X''y; mã dài (L1, L2, hồi quy 2.9.6, L4, L5, L6) không chép ở đây, xem seed trong procedure m06_proc_simulation_reproduction'
+- 'Python statsmodels / scikit-learn (hồi quy có bảng tóm tắt, hồi quy logistic, chẩn đoán): CHƯA CHẠY THỬ trong nguồn, cần kiểm tra khi dùng; R (lm, t.test, p.adjust) chưa tra lại; jamovi/JASP (giao diện chuột, miễn phí theo hiểu biết người soạn, chưa tra nguồn)'

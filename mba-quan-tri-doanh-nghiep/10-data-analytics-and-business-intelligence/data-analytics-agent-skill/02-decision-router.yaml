@@ -1,0 +1,755 @@
+# 02-decision-router.yaml — tình huống phân tích dữ liệu -> module + công thức + playbook (module đầu là chính). Triggers xếp từ ngắn đến dài.
+routes:
+- id: r_data_quality
+  situation: Làm sạch và kiểm tra chất lượng dữ liệu
+  triggers:
+  - trùng lặp
+  - dữ liệu bẩn
+  - dữ liệu thiếu
+  - làm sạch dữ liệu
+  - chất lượng dữ liệu
+  - số liệu không khớp
+  - đối soát pos hóa đơn
+  modules:
+  - m01
+  - m09
+  key_formulas:
+  - m01_cleaning_log
+  - m09_reconciliation_gap
+  playbook: pb_data_quality_audit
+- id: r_monthly_report
+  situation: Báo cáo mô tả tháng, thống kê mô tả
+  triggers:
+  - độ phân tán
+  - báo cáo tháng
+  - mô tả dữ liệu
+  - thống kê mô tả
+  - tổng quan doanh số
+  - trung bình và trung vị
+  modules:
+  - m01
+  key_formulas:
+  - m01_mean
+  - m01_median
+  - m01_sample_sd
+  - m01_cv
+  - m01_iqr
+  playbook: pb_monthly_descriptive_report
+- id: r_period_compare
+  situation: So sánh kỳ, tăng trưởng, mùa vụ
+  triggers:
+  - mom
+  - yoy
+  - mùa vụ
+  - so sánh kỳ
+  - tăng trưởng
+  - chỉ số mùa vụ
+  - so với cùng kỳ
+  - trung bình trượt
+  modules:
+  - m01
+  key_formulas:
+  - m01_growth_rate
+  - m01_cagr
+  - m01_seasonal_index
+  - m01_moving_average
+  playbook: pb_period_comparison_seasonality
+- id: r_pareto
+  situation: Pareto, ABC, mức tập trung doanh thu
+  triggers:
+  - 80/20
+  - pareto
+  - phân loại abc
+  - sản phẩm bán chạy
+  - tập trung doanh thu
+  modules:
+  - m01
+  key_formulas:
+  - m01_share
+  - m01_cumulative_share
+  - m01_gini
+  playbook: pb_pareto_abc
+- id: r_rfm
+  situation: Phân khúc khách hàng RFM
+  triggers:
+  - rfm
+  - khách vip
+  - khách mua nhiều
+  - khách lâu không mua
+  - phân khúc khách hàng
+  modules:
+  - m01
+  - m07
+  key_formulas:
+  - m01_rfm_score_fm
+  playbook: pb_rfm_segmentation
+- id: r_cohort
+  situation: Cohort, giữ chân, tỷ lệ quay lại
+  triggers:
+  - cohort
+  - retention
+  - giữ chân khách
+  - tỷ lệ quay lại
+  - khách mua lần hai
+  modules:
+  - m01
+  - m02
+  key_formulas:
+  - m01_retention
+  - m02_cohort_retention
+  playbook: pb_cohort_retention
+- id: r_why_drop
+  situation: Vì sao doanh thu/chỉ số giảm
+  triggers:
+  - chẩn đoán
+  - tại sao giảm
+  - doanh thu giảm
+  - vì sao doanh thu
+  - nguyên nhân sụt giảm
+  - lợi nhuận giảm vì sao
+  modules:
+  - m02
+  - m01
+  key_formulas:
+  - m02_change_pct
+  - m02_contribution_share
+  - m02_welch_t
+  playbook: pb_why_revenue_dropped
+  related_playbooks:
+  - pb_causal_claim_check
+- id: r_pvm
+  situation: Cầu nối giá - lượng - cơ cấu, phân rã chênh lệch
+  triggers:
+  - pvm
+  - kitagawa
+  - chuẩn hóa tỷ lệ
+  - hiệu ứng cơ cấu
+  - bridge doanh thu
+  - giá lượng cơ cấu
+  - price volume mix
+  - cầu nối doanh thu
+  modules:
+  - m02
+  key_formulas:
+  - m02_pvm_decomposition
+  - m02_sequential_contribution
+  - m02_shapley_contribution
+  - m02_kitagawa_decomposition
+  playbook: pb_price_volume_mix_bridge
+  related_playbooks:
+  - pb_rate_decomposition_kitagawa
+- id: r_funnel
+  situation: Phễu chuyển đổi
+  triggers:
+  - phễu
+  - funnel
+  - rớt ở bước
+  - tỷ lệ chuyển đổi
+  - bước nào rớt nhiều
+  modules:
+  - m02
+  key_formulas:
+  - m02_funnel_conversion
+  - m02_chi2_two_groups
+  playbook: pb_funnel_diagnosis
+- id: r_anomaly
+  situation: Điểm bất thường, cảnh báo
+  triggers:
+  - outlier
+  - đột biến
+  - bất thường
+  - số liệu lạ
+  - cảnh báo sớm
+  - giá trị ngoại lai
+  modules:
+  - m02
+  key_formulas:
+  - m02_zscore
+  - m02_iqr_fence
+  - m02_shewhart_limits
+  - m02_false_positive_prob
+  playbook: pb_anomaly_triage
+- id: r_causal
+  situation: Tương quan - nhân quả, nhiễu, nghịch lý Simpson
+  triggers:
+  - simpson
+  - nhân quả
+  - confounder
+  - tương quan
+  - biến gây nhiễu
+  - kết luận ngược
+  - người sống sót
+  modules:
+  - m02
+  - m06
+  - m01
+  key_formulas:
+  - m02_aggregate_rate
+  - m02_standardized_rate
+  playbook: pb_causal_claim_check
+  related_playbooks:
+  - pb_simpson_survivorship_check
+- id: r_churn
+  situation: Dự đoán khách rời bỏ
+  triggers:
+  - churn
+  - khách bỏ đi
+  - khách rời bỏ
+  - giảm tỷ lệ rời
+  - dự đoán khách rời
+  modules:
+  - m03
+  - m07
+  key_formulas:
+  - m03_logit_probability
+  - m03_precision
+  - m03_recall
+  - m03_f1
+  - m03_auc_rank
+  - m03_lift
+  - m03_expected_net_benefit
+  playbook: pb_churn_scoring
+- id: r_lead_scoring
+  situation: Chấm điểm lead
+  triggers:
+  - thẻ điểm
+  - lead scoring
+  - xếp hạng lead
+  - chấm điểm lead
+  - khách tiềm năng
+  modules:
+  - m03
+  key_formulas:
+  - m03_logit_cold_lead
+  - m03_lead_points
+  - m03_buy_profit
+  playbook: pb_lead_scoring
+- id: r_forecast
+  situation: Dự báo doanh số
+  triggers:
+  - dự báo
+  - backtest
+  - forecast
+  - holt-winters
+  - dự báo nhu cầu
+  - dự báo doanh số
+  modules:
+  - m03
+  key_formulas:
+  - m03_hw_update
+  - m03_hw_forecast
+  - m03_mae
+  - m03_rmse
+  - m03_mape
+  - m03_wape
+  playbook: pb_sales_forecast_backtest
+- id: r_drift
+  situation: Giám sát mô hình, drift
+  triggers:
+  - psi
+  - model drift
+  - giám sát mô hình
+  - mô hình xuống cấp
+  - hiệu chỉnh xác suất
+  modules:
+  - m03
+  - m07
+  key_formulas:
+  - m03_psi
+  - m03_calibration_gap
+  - m03_brier
+  playbook: pb_model_monitoring_drift
+- id: r_decision_tree
+  situation: Cây quyết định, giá trị kỳ vọng
+  triggers:
+  - ev
+  - evpi
+  - cây quyết định
+  - giá trị kỳ vọng
+  - giá trị thông tin
+  - nên đầu tư hay không
+  modules:
+  - m04
+  key_formulas:
+  - m04_ev
+  - m04_evpi
+  - m04_evsi
+  playbook: pb_decision_tree_ev
+- id: r_budget_lp
+  situation: Tối ưu ngân sách, phối hợp sản phẩm (LP)
+  triggers:
+  - lp
+  - product mix
+  - tối ưu ngân sách
+  - phân bổ ngân sách
+  - phối hợp sản phẩm
+  - ngân sách quảng cáo
+  - quy hoạch tuyến tính
+  modules:
+  - m04
+  key_formulas:
+  - m04_profit_per_resource
+  - m04_resource_net_gain
+  - m04_marginal_roi
+  - m04_saturation_response
+  playbook: pb_budget_allocation_lp
+- id: r_shift
+  situation: Lịch ca, lộ trình
+  triggers:
+  - xếp ca
+  - lịch ca
+  - nhân sự theo ca
+  - quy hoạch nguyên
+  - lộ trình giao hàng
+  modules:
+  - m04
+  key_formulas:
+  - m04_permutations
+  playbook: pb_shift_scheduling_milp
+- id: r_monte_carlo
+  situation: Mô phỏng Monte Carlo, rủi ro dự án
+  triggers:
+  - tornado
+  - monte carlo
+  - xác suất lỗ
+  - rủi ro dự án
+  - mô phỏng rủi ro
+  - phân tích độ nhạy
+  modules:
+  - m04
+  key_formulas:
+  - m04_project_npv
+  - m04_breakeven_margin
+  - m04_prob_loss
+  playbook: pb_monte_carlo_risk
+- id: r_newsvendor
+  situation: Newsvendor, lượng đặt hàng
+  triggers:
+  - newsvendor
+  - hàng dễ hỏng
+  - hàng theo mùa
+  - tồn kho bao nhiêu
+  - đặt hàng bao nhiêu
+  modules:
+  - m04
+  key_formulas:
+  - m04_critical_ratio
+  - m04_newsvendor_q
+  playbook: pb_newsvendor_inventory
+- id: r_price_promo
+  situation: Giá tối ưu, khuyến mãi
+  triggers:
+  - giá tối ưu
+  - co giãn giá
+  - khuyến mãi có lời
+  - giảm giá bao nhiêu
+  - hòa vốn khuyến mãi
+  modules:
+  - m04
+  key_formulas:
+  - m04_optimal_price
+  - m04_profit_const_elasticity
+  - m04_promo_delta_profit
+  playbook: pb_price_promo_optimization
+  related_playbooks:
+  - pb_prescriptive_rollout
+- id: r_chart
+  situation: Chọn biểu đồ, rà biểu đồ gây hiểu lầm
+  triggers:
+  - biểu đồ
+  - cắt trục
+  - lie factor
+  - biểu đồ nào
+  - biểu đồ tròn
+  - chọn biểu đồ
+  - trực quan hóa
+  - biểu đồ gây hiểu lầm
+  modules:
+  - m05
+  key_formulas:
+  - m05_data_ink_ratio
+  - m05_lie_factor
+  - m05_pie_angle
+  playbook: pb_chart_selection
+  related_playbooks:
+  - pb_misleading_chart_audit
+- id: r_bi_tool
+  situation: Chọn công cụ BI
+  triggers:
+  - tableau
+  - metabase
+  - power bi
+  - looker studio
+  - chọn công cụ bi
+  - chi phí bản quyền bi
+  - power bi hay tableau
+  modules:
+  - m05
+  key_formulas:
+  - m05_license_cost
+  playbook: pb_bi_tool_selection
+- id: r_report_build
+  situation: Xây báo cáo BI, kể chuyện bằng dữ liệu
+  triggers:
+  - dax
+  - xây báo cáo bi
+  - quản trị báo cáo
+  - hiệu năng báo cáo
+  - kể chuyện bằng dữ liệu
+  modules:
+  - m05
+  key_formulas: []
+  playbook: pb_report_build_storytelling
+- id: r_test_choice
+  situation: Kiểm định giả thuyết, p-value
+  triggers:
+  - anova
+  - t-test
+  - p-value
+  - giá trị p
+  - chi bình phương
+  - phép kiểm định nào
+  - khác biệt có ý nghĩa
+  - kiểm định giả thuyết
+  modules:
+  - m06
+  key_formulas:
+  - m06_welch_t
+  - m06_two_proportion_z
+  - m06_chi_square_independence
+  - m06_cohens_d
+  playbook: pb_hypothesis_test_choice
+- id: r_ci
+  situation: Khoảng tin cậy, sai số chuẩn, bootstrap
+  triggers:
+  - bootstrap
+  - sai số chuẩn
+  - khoảng tin cậy
+  - ước lượng tỷ lệ
+  - độ tin cậy của ước lượng
+  modules:
+  - m06
+  key_formulas:
+  - m06_ci_mean_t
+  - m06_ci_proportion_wilson
+  - m06_bootstrap_ci
+  playbook: pb_confidence_interval_report
+- id: r_regression
+  situation: Hồi quy
+  triggers:
+  - ols
+  - vif
+  - hồi quy
+  - regression
+  - r bình phương
+  - đa cộng tuyến
+  modules:
+  - m06
+  key_formulas:
+  - m06_ols_summary
+  - m06_r2_adjusted
+  - m06_vif
+  - m06_prediction_interval
+  playbook: pb_regression_diagnostics
+- id: r_sample_size
+  situation: Cỡ mẫu, power, MDE
+  triggers:
+  - mde
+  - power
+  - cỡ mẫu
+  - lực kiểm định
+  - kích thước mẫu
+  - cần bao nhiêu mẫu
+  modules:
+  - m06
+  - m08
+  key_formulas:
+  - m06_sample_size_two_proportions
+  - m06_required_n_t
+  - m08_n_per_arm_prop
+  - m08_duration_days
+  playbook: pb_sample_size_power
+- id: r_multiple
+  situation: So sánh nhiều lần, p-hacking
+  triggers:
+  - benjamini
+  - p-hacking
+  - bonferroni
+  - phát hiện sai
+  - so sánh nhiều lần
+  - nhiều chỉ số cùng lúc
+  modules:
+  - m06
+  - m08
+  key_formulas:
+  - m06_fwer
+  - m06_holm
+  - m06_benjamini_hochberg
+  playbook: pb_multiple_testing_phacking
+- id: r_ab_design
+  situation: Thiết kế thí nghiệm A/B
+  triggers:
+  - a/b
+  - ab test
+  - a/b test
+  - thiết kế a/b
+  - thí nghiệm a/b
+  - chạy thí nghiệm
+  - thử nghiệm landing page
+  modules:
+  - m08
+  key_formulas:
+  - m08_n_per_arm_prop
+  - m08_mde_relative
+  - m08_duration_days
+  - m08_ice_score
+  playbook: pb_ab_test_design
+- id: r_ab_readout
+  situation: Đọc kết quả A/B, SRM, dừng sớm
+  triggers:
+  - srm
+  - uplift
+  - peeking
+  - dừng sớm
+  - b thắng a
+  - kết quả a/b
+  - xem kết quả giữa chừng
+  - đọc kết quả thí nghiệm
+  modules:
+  - m08
+  key_formulas:
+  - m08_srm_chi2
+  - m08_z_two_prop
+  - m08_ci_diff_prop
+  - m08_uplift_relative
+  - m08_annual_incremental_profit
+  playbook: pb_ab_test_readout
+  related_playbooks:
+  - pb_peeking_sequential
+- id: r_low_traffic
+  situation: Thí nghiệm lưu lượng thấp, ngoại tuyến
+  triggers:
+  - bayes a/b
+  - traffic thấp
+  - ít lưu lượng
+  - cửa hàng ít khách
+  - thí nghiệm ở cửa hàng
+  - khác biệt trong khác biệt
+  modules:
+  - m08
+  key_formulas:
+  - m08_bayes_prob_b_beats_a
+  - m08_did_log
+  - m08_permutation_p
+  playbook: pb_low_traffic_experiment
+- id: r_clustering
+  situation: Phân cụm khách hàng
+  triggers:
+  - k-means
+  - phân cụm
+  - clustering
+  - nhóm khách tự nhiên
+  - phân cụm khách hàng
+  modules:
+  - m07
+  key_formulas:
+  - m07_zscore
+  - m07_kmeans_inertia
+  - m07_silhouette_point
+  playbook: pb_customer_clustering
+- id: r_classifier
+  situation: Mô hình phân loại, kiểm định chéo, mất cân bằng lớp
+  triggers:
+  - phân loại
+  - random forest
+  - kiểm định chéo
+  - cross validation
+  - mất cân bằng lớp
+  - cây quyết định ml
+  - chọn ngưỡng phân loại
+  modules:
+  - m07
+  key_formulas:
+  - m07_precision
+  - m07_recall
+  - m07_auc_rank
+  - m07_cost_threshold
+  playbook: pb_classifier_comparison_cv
+  related_playbooks:
+  - pb_model_explainability
+- id: r_recommender
+  situation: Hệ gợi ý
+  triggers:
+  - mua kèm
+  - hệ gợi ý
+  - lọc cộng tác
+  - gợi ý sản phẩm
+  - recommendation
+  modules:
+  - m07
+  key_formulas:
+  - m07_cosine
+  - m07_user_based_prediction
+  playbook: pb_recommender_baseline
+- id: r_ml_vs_rule
+  situation: Có nên dùng ML
+  triggers:
+  - shap
+  - có nên dùng ml
+  - giải thích mô hình
+  - luật đơn giản hay ml
+  - machine learning có đáng
+  modules:
+  - m07
+  key_formulas:
+  - m07_lift_topk
+  - m07_campaign_benefit
+  - m07_ml_scale_breakeven
+  - m07_shapley_value
+  playbook: pb_ml_vs_rule_decision
+  related_playbooks:
+  - pb_model_explainability
+- id: r_kpi
+  situation: KPI, cây KPI, từ điển KPI
+  triggers:
+  - kpi
+  - cây kpi
+  - từ điển kpi
+  - cac ltv roas
+  - định nghĩa kpi
+  - data dictionary
+  - chỉ số kinh doanh
+  modules:
+  - m09
+  key_formulas:
+  - m09_cac
+  - m09_roas
+  - m09_ltv_cac
+  - m09_gross_margin
+  - m09_aov
+  playbook: pb_kpi_tree_and_dictionary
+  related_playbooks:
+  - pb_ops_finance_kpis
+- id: r_ops_kpi
+  situation: KPI vận hành, công nợ, tồn kho
+  triggers:
+  - dio
+  - dso
+  - số ngày tồn kho
+  - công nợ phải thu
+  - vòng quay tồn kho
+  modules:
+  - m09
+  key_formulas:
+  - m09_inventory_turnover
+  - m09_dio
+  - m09_dso
+  playbook: pb_ops_finance_kpis
+- id: r_dashboard
+  situation: Thiết kế dashboard KPI
+  triggers:
+  - dashboard
+  - bảng điều khiển
+  - one page report
+  - báo cáo một trang
+  - thiết kế dashboard
+  modules:
+  - m09
+  - m05
+  key_formulas:
+  - m09_target_attainment_high
+  - m09_control_limit_ucl
+  - m09_period_change
+  playbook: pb_dashboard_build
+- id: r_governance
+  situation: Quản trị dashboard, Goodhart
+  triggers:
+  - ssot
+  - goodhart
+  - đối soát số liệu
+  - chỉ số bị bóp méo
+  - quản trị dashboard
+  - rà soát kpi hằng quý
+  modules:
+  - m09
+  key_formulas:
+  - m09_adoption
+  - m09_reconciliation_gap
+  playbook: pb_dashboard_governance
+- id: r_privacy
+  situation: Phân tích dữ liệu cá nhân
+  triggers:
+  - pdpl
+  - luật 91
+  - ẩn danh
+  - dữ liệu cá nhân
+  - bảo vệ dữ liệu khách hàng
+  modules:
+  - m02
+  - m03
+  key_formulas: []
+  playbook: pb_personal_data_analytics
+chaining_rules:
+- when: Doanh thu giảm và muốn biết có cần dự báo/can thiệp
+  chain:
+  - m01 làm sạch và mô tả
+  - m02 chẩn đoán
+  - m04 chọn can thiệp
+  - m08 thử nghiệm A/B
+  - 'playbook: pb_data_quality_audit rồi pb_why_revenue_dropped, pb_price_volume_mix_bridge, pb_ab_test_design'
+- when: Xây hệ thống chăm sóc khách hàng bằng dữ liệu
+  chain:
+  - m01 RFM, cohort
+  - m03 chấm điểm churn
+  - m07 phân cụm
+  - m08 thử nghiệm chiến dịch
+  - 'playbook: pb_rfm_segmentation rồi pb_churn_scoring, pb_ml_vs_rule_decision, pb_ab_test_design'
+- when: Lập dashboard cho chủ doanh nghiệp
+  chain:
+  - m09 cây KPI
+  - m05 chọn biểu đồ
+  - m01 làm sạch/đối soát
+  - m09 quản trị
+  - 'playbook: pb_kpi_tree_and_dictionary rồi pb_data_quality_audit, pb_chart_selection, pb_dashboard_build, pb_dashboard_governance'
+- when: Quyết định thay đổi giá
+  chain:
+  - m04 giá tối ưu
+  - m06 co giãn/hồi quy
+  - m08 A/B hoặc thí nghiệm cửa hàng
+  - m09 theo dõi biên lợi nhuận
+  - 'playbook: pb_price_promo_optimization rồi pb_regression_diagnostics, pb_ab_test_design, pb_low_traffic_experiment'
+- when: Kết quả A/B cần ra quyết định
+  chain:
+  - m08 kiểm tra SRM
+  - m06 kích thước hiệu ứng và khoảng tin cậy
+  - m04 giá trị kỳ vọng
+  - 'playbook: pb_ab_test_readout rồi pb_confidence_interval_report, pb_decision_tree_ev; pb_peeking_sequential nếu có xem giữa chừng'
+- when: Tối ưu nguồn lực có bất định
+  chain:
+  - m03 dự báo nhu cầu
+  - m04 tối ưu/newsvendor
+  - m04 Monte Carlo
+  - 'playbook: pb_sales_forecast_backtest rồi pb_newsvendor_inventory, pb_budget_allocation_lp, pb_monte_carlo_risk, pb_prescriptive_rollout'
+- when: Có biểu đồ hoặc số liệu bị nghi gây hiểu lầm
+  chain:
+  - m05 rà biểu đồ
+  - m01 Simpson/người sống sót
+  - m06 diễn giải thống kê
+  - 'playbook: pb_misleading_chart_audit rồi pb_simpson_survivorship_check, pb_hypothesis_test_choice'
+- when: So sánh hai nhóm khác cơ cấu
+  chain:
+  - m02 chuẩn hóa/Kitagawa
+  - m06 kiểm định
+  - 'playbook: pb_rate_decomposition_kitagawa rồi pb_hypothesis_test_choice'
+- when: Bài toán có dữ liệu cá nhân
+  chain:
+  - m02 xử lý dữ liệu cá nhân
+  - m03 công bằng và quyền riêng tư
+  - 'playbook: pb_personal_data_analytics trước mọi playbook khác'
+clarifying_questions_default:
+- Quyết định cần đưa ra là gì (mục tiêu kinh doanh) và ai sẽ dùng kết quả?
+- Đơn vị phân tích và kỳ dữ liệu (khách, đơn, ngày, cửa hàng; từ ngày nào đến ngày nào)?
+- Nguồn dữ liệu và chất lượng (POS, Excel, CRM; có sẵn bảng để chạy không)?
+- Kích thước mẫu/số bản ghi và tần suất dữ liệu?
+- Dữ liệu có chứa thông tin cá nhân không, đã ẩn danh chưa?
+- Đã có số đo nền (baseline) hoặc luật đơn giản đang dùng chưa?

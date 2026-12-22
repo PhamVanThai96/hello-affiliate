@@ -1,0 +1,1524 @@
+id: m09
+name_vi: Thiết kế dashboard KPI
+name_en: KPI Dashboard Design
+source_file: 09-kpi-dashboard-design.md
+purpose: Biến chiến lược thành bộ KPI ít mà đúng, định nghĩa từng chỉ số đủ chặt để hai người tính ra cùng một con số, dựng nguồn sự thật duy nhất cho SME, thiết kế dashboard một màn hình mà người dùng thực sự mở mỗi tuần để quyết định, và quản lý vòng đời để dashboard không thành nghĩa địa biểu đồ. Gồm bộ KPI SME (doanh thu thuần, AOV, tỷ lệ hoàn, CAC, ROAS, LN đóng góp, LTV/CAC, DIO, DSO), cảnh báo 3σ, đối soát, Goodhart, phân quyền và dữ liệu cá nhân.
+when_to_use:
+- Chủ shop đa kênh có ba con số doanh thu khác nhau và họp tuần mất thời gian đối chiếu
+- Cần chọn KPI từ chiến lược/BSC và viết thẻ định nghĩa/data dictionary
+- Cần thiết kế dashboard điều hành một trang cho CEO hoặc trang theo vai trò
+- Dashboard 30+ biểu đồ không ai mở (adoption thấp)
+- Cần đặt ngưỡng cảnh báo mà không gây alert fatigue (giới hạn kiểm soát 3σ)
+- Cần đối soát dashboard với sổ kế toán/hóa đơn điện tử
+- KPI gắn thưởng có dấu hiệu bị tối ưu méo (Goodhart)
+- Chọn công cụ (Sheets, Looker Studio, Power BI, Metabase) và kiến trúc dữ liệu mức 1/mức 2
+- Cần tính nhanh AOV, tỷ lệ hoàn, CAC, ROAS, LN đóng góp, LTV/CAC, DIO, DSO
+prerequisites:
+- m01
+- m05
+related_modules:
+- 'm01: Phân tích mô tả - số liệu mô tả nền, kiểm tra chất lượng dữ liệu'
+- 'm02: Phân tích chẩn đoán - tìm nguyên nhân khi KPI lệch'
+- 'm05: Trực quan hóa dữ liệu - nguyên lý thị giác, chọn biểu đồ, so sánh công cụ (m09 không lặp lại)'
+- 'm06: Phân tích thống kê - μ, σ, kiểm soát biến thiên'
+- 'm08: A/B testing - kiểm chứng giả thuyết đầu vào → đầu ra'
+- 'Ngoài module: BSC (1-strategic/06), CLV (2-marketing/03), performance management (7-human-resource-management/03), data privacy và business ethics (9-business-law-and-ethics/07, 08)'
+concepts:
+- term_vi: Dashboard KPI
+  term_en: KPI Dashboard
+  definition: 'Hiển thị trực quan những thông tin quan trọng nhất để đạt một hay nhiều mục tiêu, hợp nhất trên một màn hình để theo dõi trong nháy mắt (định nghĩa của Stephen Few, Information Dashboard Design, 2006). Phải trả lời trong vài giây: đang tốt hay xấu so với mục tiêu, xu hướng lên hay xuống, nếu xấu thì ai làm gì và nhìn ở đâu.'
+  why_it_matters: 'Ba bệnh kinh điển: nhiều nguồn nhiều phiên bản số (họp để đối chiếu thay vì quyết định), quá tải chỉ số (người dùng bỏ không mở), chỉ số sai chỗ (đo cái dễ đo, tối ưu con số thay vì kết quả). Nếu không dẫn tới hành động, dashboard chỉ là báo cáo trang trí.'
+- term_vi: Nguồn gốc lý thuyết KPI
+  term_en: Theoretical roots
+  definition: Drucker (The Practice of Management, 1954) - quản trị theo mục tiêu (MBO); Kaplan & Norton (Balanced Scorecard, HBR 1992) - chỉ đo tài chính là 'nhìn qua gương chiếu hậu', cần bốn góc nhìn; Stephen Few (2006) - dashboard một màn hình; Goodhart (1975)/Campbell (1979) - thước đo thành mục tiêu thì mất tác dụng; Bryar & Carr (Working Backwards, 2021) - chỉ số đầu vào kiểm soát được và Weekly Business Review của Amazon.
+  why_it_matters: 'Hiểu nguồn gốc để biết mỗi nguyên tắc giải quyết vấn đề gì: đặt chỉ tiêu đo được, nhìn nhiều góc, gọn trên một màn hình, và đề phòng méo hành vi.'
+- term_vi: Cây truyền dẫn chiến lược → KPI
+  term_en: Strategy-to-KPI cascade
+  definition: Chiến lược → mục tiêu định tính (3-5/năm) → câu hỏi quyết định → KPI đầu ra (lagging) → KPI đầu vào kiểm soát được (leading) → chỉ số chẩn đoán (drill-down) → dữ liệu thô.
+  why_it_matters: Đi ngược (có dữ liệu rồi mới 'xem đo được gì') là gốc của dashboard đầy biểu đồ nhưng không ai dùng. Mỗi góc BSC chọn 1-3 KPI và định nghĩa chặt đến mức máy tính được.
+- term_vi: Các lớp chỉ số
+  term_en: Metric layers
+  definition: Kết quả/lagging (đã đạt gì), dẫn dắt/leading (điều gì sẽ quyết định kết quả), chẩn đoán (vì sao lệch), vận hành sức khỏe dữ liệu (độ trễ, % thiếu thông tin), vanity (nghe hay nhưng không dẫn tới quyết định).
+  why_it_matters: Lagging cho biết quá muộn để sửa; leading cho phép can thiệp sớm nhưng phải chứng minh nó dự báo kết quả - nếu quan hệ bằng không hoặc âm thì bỏ chỉ số đó.
+- term_vi: Thẻ định nghĩa KPI
+  term_en: KPI definition card
+  definition: 'Bảy trường: tên & mã; câu hỏi nó trả lời; công thức (tử, mẫu, đơn vị, loại trừ); nguồn dữ liệu; chủ sở hữu; tần suất làm mới/xem; ngưỡng & hành động. Phải ghi ''kỳ nào tính vào'' (theo ngày tạo đơn hay ngày hoàn) và quy tắc loại trừ (đơn thử, đơn nội bộ, đơn tặng).'
+  why_it_matters: Hai người cùng tính tỷ lệ hoàn có thể ra 5,4% (theo số đơn) và 6,1% (theo giá trị); thẻ định nghĩa làm hai người tính ra cùng một con số. Mỗi KPI cần một chủ sở hữu vì số của mọi người là số của không ai (diffusion of responsibility).
+- term_vi: Nguồn sự thật duy nhất và data dictionary
+  term_en: Single Source of Truth (SSOT) and data dictionary
+  definition: Một bảng/tab/schema lưu số đã tính mà dashboard, báo cáo kế toán và file họp cùng đọc; kèm từ điển dữ liệu mô tả từng trường/chỉ số (field, type, definition, source, owner, version, note). Thay đổi định nghĩa = thay đổi phiên bản, ghi ngày và lý do.
+  why_it_matters: Giải pháp không phải bắt mọi người dùng một phần mềm mà dùng một định nghĩa và một nơi lưu số. Từ điển để cùng chỗ với dữ liệu (tab README trong Google Sheets) để không lỗi thời.
+- term_vi: Kiến trúc dữ liệu 3 tầng và ETL/ELT
+  term_en: Raw-Clean-Metrics layers; ETL vs ELT
+  definition: 'Raw (nguyên bản, không sửa) → clean (chuẩn hóa: cột, múi giờ, tiền tệ, khử trùng, ghép customer_id) → metrics (chỉ số theo thẻ KPI); dashboard chỉ đọc tầng metrics. ETL biến đổi trước khi nạp; ELT nạp thô rồi biến đổi trong kho bằng SQL.'
+  why_it_matters: Sửa số ở tầng clean/metrics, không sửa tay trên dashboard. SME bắt đầu bằng ELT trên Google Sheets + công thức/Apps Script, lên BigQuery/Postgres khi quá giới hạn.
+- term_vi: Thẻ KPI, sparkline, bullet chart
+  term_en: KPI card, sparkline, bullet chart
+  definition: 'Thẻ KPI tốt: con số lớn, so kỳ trước (±%), so mục tiêu (% đạt), trạng thái xanh/vàng/đỏ và sparkline. Sparkline (Tufte 2004-2006): đường xu hướng cỡ chữ, không trục. Bullet chart (Few 2005-2006): thanh giá trị, vạch mục tiêu, dải nền kém/đạt/tốt, thay đồng hồ kim.'
+  why_it_matters: Bullet chart gọn hơn gauge và đọc nhanh nhiều KPI xếp chồng. Công thức đảo tử-mẫu cho chỉ số 'thấp là tốt' để ≥100% luôn là tốt.
+- term_vi: Cảnh báo ngưỡng và giới hạn kiểm soát
+  term_en: Threshold alerts and control limits
+  definition: 'Đèn giao thông có ba bẫy: mù màu (khoảng 8% nam giới gốc Bắc Âu bị mù màu đỏ-lục - ước lượng phổ biến, cần đối chiếu nguồn y khoa → luôn thêm biểu tượng/chữ); ngưỡng cố định tại trung bình gây alert fatigue; quá nhiều đỏ thì không đỏ nào được xử lý (tối đa 3 đỏ trên trang CEO).'
+  why_it_matters: 'Biểu đồ kiểm soát Shewhart (Bell Labs, 1920s): ±3σ chứa ~99,7% điểm nếu gần chuẩn; hiệu chỉnh ngưỡng theo biến động tự nhiên của chính chỉ số thay vì con số tròn.'
+- term_vi: Vanity metric và Định luật Goodhart
+  term_en: Vanity metric and Goodhart's law
+  definition: 'Vanity metric: số đẹp, tăng dễ, không dẫn tới quyết định/không gắn với tiền (phép thử: số tăng gấp đôi mà doanh thu không đổi thì có vui không?). Goodhart (1975, chính sách tiền tệ Anh), Strathern (1997): khi một thước đo trở thành mục tiêu thì không còn là thước đo tốt, vì thước đo là proxy.'
+  why_it_matters: 'Cách giảm: cặp chỉ số đối trọng, đo kết quả cuối thay vì hoạt động, không gắn thưởng lớn vào đúng một chỉ số, kiểm toán mẫu dữ liệu gốc, minh bạch định nghĩa.'
+- term_vi: Chất lượng dữ liệu, độ trễ và dữ liệu chưa chốt
+  term_en: Data quality, freshness, right-censoring
+  definition: 'Kiểm tra: đối soát tổng ≤0,5%, khóa trùng = 0, thiếu giá trị <1%, Σ các cấp = tổng, độ trễ làm mới theo thẻ KPI. Right-censoring: tỷ lệ hoàn của đơn bán hôm qua thấp giả vì khách chưa kịp hoàn - chỉ đánh giá cohort đủ thời gian (vd >30 ngày) hoặc ghi ''tạm tính''.'
+  why_it_matters: 'Dashboard đẹp mà số sai tệ hơn không có dashboard vì tạo niềm tin giả. Luôn hiển thị ''Cập nhật lần cuối: dd/mm hh:mm''; mức ''mới'' cần bao nhiêu là câu hỏi kinh doanh, không phải kỹ thuật.'
+- term_vi: Phân quyền, dữ liệu cá nhân và vòng đời dashboard
+  term_en: Access control, personal data, lifecycle
+  definition: 'Tối thiểu cần biết, phân quyền theo vai trò, thu hồi quyền khi nghỉ việc, không chia sẻ link công khai nếu có dữ liệu khách; dashboard điều hành chỉ cần số tổng hợp, dùng customer_id thay SĐT. Vòng đời: ra mắt → vận hành (là tài liệu họp chính thức) → rà soát quý → tắt nếu không ai mở 90 ngày. Mỗi KPI mới thêm phải bỏ một KPI cũ.'
+  why_it_matters: 'Pháp lý dữ liệu cá nhân: tài liệu pháp lý của repo nêu Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP (thay NĐ 13/2023) - cần đối chiếu văn bản hiện hành, không phải tư vấn pháp lý.'
+formulas:
+- id: m09_target_attainment_high
+  name_vi: Tỷ lệ đạt mục tiêu (chỉ số càng cao càng tốt)
+  name_en: Target attainment (higher is better)
+  expression_latex: \text{Dat muc tieu}=\dfrac{\text{Thuc te}}{\text{Muc tieu}}
+  expression_python: actual/target
+  excel: =actual/target
+  variables:
+  - symbol: actual
+    meaning: Giá trị thực tế của kỳ
+    unit: cùng đơn vị KPI
+  - symbol: target
+    meaning: Mục tiêu của kỳ
+    unit: cùng đơn vị KPI
+  when_to_use: Thẻ KPI có chỉ số 'cao là tốt' (doanh thu, lợi nhuận đóng góp, số đơn).
+  why_it_works: 'Đưa mọi thẻ KPI về cùng quy ước: ≥100% luôn là tốt, người xem không phải nghĩ chiều tốt/xấu mỗi lần.'
+  assumptions:
+  - Mục tiêu > 0 và đã được chủ KPI chấp nhận
+  - Thực tế và mục tiêu cùng định nghĩa/kỳ
+  pitfalls:
+  - Mục tiêu đặt quá dễ làm thẻ luôn xanh
+  - Quên đảo công thức cho chỉ số 'thấp là tốt'
+  interpretation: ≥100% xanh; 90-100% vàng; <90% đỏ (ngưỡng mẫu của file nguồn, cần chỉnh theo từng doanh nghiệp).
+  example:
+    inputs:
+      actual: 1187872000
+      target: 1150000000
+    steps:
+    - 1.187.872.000 / 1.150.000.000 = 1,0329 → 103,3%
+    result: 103.3% (xanh)
+- id: m09_target_attainment_low
+  name_vi: Tỷ lệ đạt mục tiêu (chỉ số càng thấp càng tốt)
+  name_en: Target attainment (lower is better)
+  expression_latex: \text{Dat muc tieu}=\dfrac{\text{Muc tieu}}{\text{Thuc te}}
+  expression_python: target/actual
+  excel: =target/actual
+  variables:
+  - symbol: target
+    meaning: Mục tiêu (trần cho phép)
+    unit: cùng đơn vị KPI
+  - symbol: actual
+    meaning: Giá trị thực tế
+    unit: cùng đơn vị KPI
+  when_to_use: Thẻ KPI có chỉ số 'thấp là tốt' (tỷ lệ hoàn, CAC, DIO, DSO).
+  why_it_works: Đảo tử-mẫu để ≥100% vẫn là tốt, nhờ đó mọi thẻ cùng quy ước đọc.
+  assumptions:
+  - Thực tế > 0
+  pitfalls:
+  - Dùng công thức 'cao là tốt' cho tỷ lệ hoàn sẽ báo xanh khi thực tế xấu đi
+  interpretation: ≥100% đạt; ví dụ hoàn 5,40% so mục tiêu 5,0% → 92,6% → vàng.
+  example:
+    inputs:
+      target: 5.0
+      actual: 5.4
+    steps:
+    - 5,0 / 5,40 = 0,9259 → 92,6%
+    - 90% ≤ 92,6% < 100% → trạng thái vàng
+    result: 92.6% (vàng)
+- id: m09_period_change
+  name_vi: Thay đổi so kỳ trước
+  name_en: Period-over-period change
+  expression_latex: \text{So ky truoc}=\dfrac{\text{Ky nay}}{\text{Ky truoc}}-1
+  expression_python: current/previous - 1
+  excel: =current/previous-1
+  variables:
+  - symbol: current
+    meaning: Giá trị kỳ này
+    unit: cùng đơn vị KPI
+  - symbol: previous
+    meaning: Giá trị kỳ trước
+    unit: cùng đơn vị KPI
+  when_to_use: Phần 'so kỳ trước' (±%) trên thẻ KPI.
+  why_it_works: Cho người xem biết hướng đi; phần trăm tương đối so sánh được giữa các chỉ số khác đơn vị.
+  assumptions:
+  - Kỳ trước > 0
+  - Hai kỳ cùng định nghĩa và cùng độ dài
+  pitfalls:
+  - 'Bẫy mùa vụ: T11 cao hơn T10 do 11.11 chưa phải tăng trưởng - thêm so cùng kỳ năm trước (YoY) khi có ≥13 tháng dữ liệu'
+  interpretation: +17,4% doanh thu T11 so T10 là một phần mùa vụ.
+  example:
+    inputs:
+      current: 1187872000
+      previous: 1012124000
+    steps:
+    - 1.187.872.000 / 1.012.124.000 = 1,1737
+    - 1,1737 − 1 = +17,4%
+    result: +17.4%
+- id: m09_seasonal_uplift
+  name_vi: Mức vượt so với trung bình nhiều kỳ trước
+  name_en: Uplift vs multi-period average
+  expression_latex: \dfrac{x_t}{\bar{x}_{\text{ky truoc}}}-1
+  expression_python: current/(sum(prev_periods)/len(prev_periods)) - 1
+  excel: =current/AVERAGE(prev_periods)-1
+  variables:
+  - symbol: current
+    meaning: Giá trị kỳ đang xét
+    unit: VNĐ
+  - symbol: prev_periods
+    meaning: Danh sách giá trị các kỳ so sánh
+    unit: VNĐ
+  when_to_use: Khi chưa đủ 13 tháng để so cùng kỳ; so một kỳ cao điểm với trung bình các kỳ thường.
+  why_it_works: So với trung bình nhiều kỳ giảm nhiễu của một kỳ trước đơn lẻ; vẫn cần chú thích sự kiện để không hiểu mùa vụ thành tăng trưởng.
+  assumptions:
+  - Các kỳ so sánh cùng định nghĩa
+  pitfalls:
+  - Trung bình chứa kỳ bất thường làm lệch
+  interpretation: T11 cao hơn trung bình T7-T10 khoảng 19,1% - phần lớn là mùa 11.11, chưa chắc tăng trưởng.
+  example:
+    inputs:
+      current: 1187.872
+      prev_periods:
+      - 973.921
+      - 1030.003
+      - 973.952
+      - 1012.124
+    steps:
+    - Trung bình T7-T10 = (973,921+1.030,003+973,952+1.012,124)/4 = 997,5 triệu
+    - 1.187,872 / 997,5 − 1 = 0,1908
+    result: +19.1%
+- id: m09_control_limit_lcl
+  name_vi: Giới hạn kiểm soát dưới 3σ
+  name_en: Lower control limit (mu - 3 sigma)
+  expression_latex: \text{LCL}=\mu-3\sigma
+  expression_python: mu - 3*sigma
+  excel: =mu-3*sigma
+  variables:
+  - symbol: mu
+    meaning: Trung bình nền (30 ngày ổn định)
+    unit: đơn vị KPI
+  - symbol: sigma
+    meaning: Độ lệch chuẩn mẫu của nền
+    unit: đơn vị KPI
+  when_to_use: Đặt ngưỡng đỏ cho chỉ số theo ngày/tuần (số đơn/ngày...) thay cho ngưỡng cố định.
+  why_it_works: Biểu đồ kiểm soát do Walter Shewhart (Bell Labs, thập niên 1920) tách biến thiên bình thường khỏi bất thường. Với dữ liệu gần chuẩn khoảng 99,7% điểm nằm trong ±3σ; điểm ngoài đáng điều tra. Ngưỡng cố định đặt ngay tại trung bình làm khoảng nửa số ngày bình thường bị đỏ (alert fatigue).
+  assumptions:
+  - Quá trình đủ ổn định trong giai đoạn nền
+  - Dữ liệu gần chuẩn (mô phỏng của nguồn dùng phân phối Poisson 130/ngày)
+  pitfalls:
+  - Nền có sự cố/mùa vụ làm σ phình ra
+  - Không cập nhật nền theo mùa
+  interpretation: 'LCL = 130,5 − 3×10,4 = 99,3; ngày 110 đơn không đỏ. Mô phỏng: ngưỡng cố định <130 đỏ 28/60 ngày, 3σ đỏ 2/60; sau sự cố thật 5 ngày: 30/60 và 7/60, 3σ bắt đủ 5 ngày sự cố.'
+  example:
+    inputs:
+      mu: 130.5
+      sigma: 10.4
+    steps:
+    - 3 × 10,4 = 31,2
+    - 130,5 − 31,2 = 99,3
+    - Ngày 110 đơn > 99,3 → không báo đỏ
+    result: '99.3'
+- id: m09_control_limit_ucl
+  name_vi: Giới hạn kiểm soát trên 3σ
+  name_en: Upper control limit (mu + 3 sigma)
+  expression_latex: \text{UCL}=\mu+3\sigma
+  expression_python: mu + 3*sigma
+  excel: =mu+3*sigma
+  variables:
+  - symbol: mu
+    meaning: Trung bình nền
+    unit: đơn vị KPI
+  - symbol: sigma
+    meaning: Độ lệch chuẩn mẫu của nền
+    unit: đơn vị KPI
+  when_to_use: Chỉ số 'thấp là tốt' (tỷ lệ hoàn, độ trễ) hoặc cần bắt đột biến tăng bất thường.
+  why_it_works: 'Đối xứng với LCL: điểm vượt μ+3σ là biến thiên bất thường đáng điều tra.'
+  assumptions:
+  - Như LCL
+  pitfalls:
+  - Dùng cho chỉ số lệch phải nặng mà không biến đổi
+  interpretation: Nguồn không tính UCL bằng số; ví dụ minh họa dùng nền 130,5 và σ 10,4 → 161,7 (tính thêm để minh họa, không có trong nguồn).
+  example:
+    inputs:
+      mu: 130.5
+      sigma: 10.4
+    steps:
+    - 130,5 + 3×10,4 = 161,7
+    result: '161.7'
+- id: m09_net_revenue
+  name_vi: Doanh thu thuần (đơn không hoàn)
+  name_en: Net revenue (kept orders)
+  expression_latex: \sum(\text{gross}-\text{discount})\ \text{cua don khong hoan}
+  expression_python: sum(g - d for g, d, r in zip(gross, discount, returned) if not r)
+  excel: =SUMIFS(gross-discount, returned, FALSE)
+  variables:
+  - symbol: gross
+    meaning: Danh sách giá trị hàng trước chiết khấu của từng đơn
+    unit: VNĐ
+  - symbol: discount
+    meaning: Danh sách giảm giá shop chịu của từng đơn
+    unit: VNĐ
+  - symbol: returned
+    meaning: Danh sách cờ hoàn (1 = hoàn, 0 = không)
+    unit: 0/1
+  when_to_use: KPI doanh thu thuần trên trang CEO/bán hàng; theo ngày tạo đơn.
+  why_it_works: 'Chốt một định nghĩa ''doanh thu'' để Shopee, TikTok và kế toán không còn ba con số: chỉ tính tiền thật giữ lại (đã trừ chiết khấu shop chịu, loại đơn hoàn).'
+  assumptions:
+  - Cắt kỳ theo ngày tạo đơn (ghi vào thẻ KPI)
+  - Voucher sàn tách riêng khỏi discount
+  - Loại đơn thử/nội bộ/tặng
+  pitfalls:
+  - Hoàn của đơn tháng trước nhưng xảy ra tháng này tính sai kỳ
+  - Quên loại đơn hoàn khiến doanh thu phình
+  interpretation: 'Tháng 11 giả lập: 1.187,9 triệu (mục tiêu 1,15 tỷ → 103,3%).'
+  example:
+    inputs:
+      gross:
+      - 400000
+      - 300000
+      - 250000
+      - 500000
+      discount:
+      - 0
+      - 30000
+      - 25000
+      - 100000
+      returned:
+      - 0
+      - 0
+      - 1
+      - 0
+    steps:
+    - 'Đơn 1: 400.000−0 = 400.000'
+    - 'Đơn 2: 300.000−30.000 = 270.000'
+    - Đơn 3 hoàn → loại
+    - 'Đơn 4: 500.000−100.000 = 400.000'
+    - Tổng = 1.070.000
+    result: 1070000 (ví dụ số nhỏ tự đặt, minh họa)
+- id: m09_aov
+  name_vi: Giá trị đơn trung bình (AOV)
+  name_en: Average Order Value
+  expression_latex: \text{AOV}=\dfrac{\text{Doanh thu thuan}}{\text{So don khong hoan}}
+  expression_python: net_revenue/(orders - returned_orders)
+  excel: =net_revenue/(orders-returned_orders)
+  variables:
+  - symbol: net_revenue
+    meaning: Doanh thu thuần của kỳ
+    unit: VNĐ
+  - symbol: orders
+    meaning: Tổng số đơn trong kỳ
+    unit: đơn
+  - symbol: returned_orders
+    meaning: Số đơn hoàn
+    unit: đơn
+  when_to_use: Theo dõi giá trị trung bình mỗi đơn (chỉ số dẫn dắt của bán hàng).
+  why_it_works: Doanh thu = số đơn × AOV; tách hai thành phần giúp biết tăng trưởng đến từ nhiều đơn hơn hay đơn lớn hơn. Mẫu số chỉ gồm đơn không hoàn để khớp tử số.
+  assumptions:
+  - Tử số và mẫu số cùng loại đơn (không hoàn)
+  pitfalls:
+  - Chia doanh thu thuần cho TỔNG đơn (gồm đơn hoàn) làm AOV thấp giả
+  interpretation: 'AOV tháng 11: 296.006 đ; AOV Website 400.216 đ cao hơn TikTok 248.719 đ. Ngưỡng dashboard mẫu: ±5% so trung bình 4 tuần.'
+  example:
+    inputs:
+      net_revenue: 1187872000
+      orders: 4242
+      returned_orders: 229
+    steps:
+    - 4.242 − 229 = 4.013 đơn không hoàn
+    - 1.187.872.000 / 4.013 = 296.005,98
+    result: 296,006 đ
+- id: m09_return_rate
+  name_vi: Tỷ lệ hoàn
+  name_en: Return rate
+  expression_latex: \dfrac{\text{Don hoan}}{\text{Tong don}}
+  expression_python: returned_orders/orders
+  excel: =returned_orders/orders
+  variables:
+  - symbol: returned_orders
+    meaning: Số đơn hoàn
+    unit: đơn
+  - symbol: orders
+    meaning: Tổng số đơn (theo ngày tạo đơn)
+    unit: đơn
+  when_to_use: KPI chất lượng đối trọng với doanh thu; theo kênh.
+  why_it_works: Đo bao nhiêu % đơn bị khách trả lại, phản ánh mô tả sản phẩm/đóng gói/giao hàng. Nguồn lưu ý định nghĩa theo số đơn khác theo giá trị (vd 5,4% vs 6,1%) nên phải chốt trong thẻ KPI.
+  assumptions:
+  - Chốt tính theo ngày tạo đơn hay ngày hoàn
+  - Đánh giá trên cohort đủ thời gian (đơn >30 ngày) hoặc ghi 'tạm tính'
+  pitfalls:
+  - 'Right-censoring: đơn bán hôm qua có tỷ lệ hoàn thấp giả vì khách chưa kịp hoàn'
+  - Lẫn tính theo số đơn và theo giá trị
+  interpretation: T11 5,40% (T10 6,35%); TikTok 7,73% >6% → đỏ; mẫu ngưỡng ≤5,0% xanh / 5-6% vàng / >6% đỏ.
+  example:
+    inputs:
+      returned_orders: 229
+      orders: 4242
+    steps:
+    - 229/4.242 = 0,05398
+    result: 5.40%
+- id: m09_gross_margin
+  name_vi: Biên lợi nhuận gộp
+  name_en: Gross margin
+  expression_latex: 1-\dfrac{\text{COGS}}{\text{Doanh thu thuan}}
+  expression_python: 1 - cogs/net_revenue
+  excel: =1-cogs/net_revenue
+  variables:
+  - symbol: cogs
+    meaning: Giá vốn hàng bán của đơn không hoàn
+    unit: VNĐ
+  - symbol: net_revenue
+    meaning: Doanh thu thuần
+    unit: VNĐ
+  when_to_use: Theo dõi sức khỏe giá/giá vốn.
+  why_it_works: Cho biết mỗi đồng doanh thu thuần còn lại bao nhiêu sau giá vốn.
+  assumptions:
+  - COGS tính trên cùng tập đơn không hoàn
+  pitfalls:
+  - Dùng giá vốn đơn gồm cả đơn hoàn
+  interpretation: 'Mô phỏng: biên gộp T7-T11 khoảng 51,5-51,7%; T11 51,60% (giá vốn giả lập 46% giá gốc, nên số này chỉ minh họa).'
+  example:
+    inputs:
+      cogs: 574880000
+      net_revenue: 1187872000
+    steps:
+    - COGS đơn không hoàn T11 = 574.880.000 (tính lại từ dữ liệu seed 2026 của nguồn; nguồn chỉ in biên gộp 51,60%)
+    - 574.880.000/1.187.872.000 = 0,48396
+    - 1 − 0,48396 = 0,51604 → 51,60%
+    result: 51.60%
+- id: m09_cac
+  name_vi: Chi phí thu hút khách hàng (CAC)
+  name_en: Customer Acquisition Cost
+  expression_latex: \text{CAC}=\dfrac{\text{Chi QC}}{\text{Khach moi}}
+  expression_python: ad_spend/new_customers
+  excel: =ad_spend/new_customers
+  variables:
+  - symbol: ad_spend
+    meaning: Chi quảng cáo của kỳ/kênh
+    unit: VNĐ
+  - symbol: new_customers
+    meaning: Số khách mới (đơn đầu tiên của customer_id)
+    unit: khách
+  when_to_use: Đánh giá hiệu quả chi quảng cáo theo kênh (chỉ số dẫn dắt của marketing).
+  why_it_works: Trả lời 'phải trả bao nhiêu để kéo một khách mới'; so với LTV mới biết có lãi không.
+  assumptions:
+  - Khách mới xác định nhất quán; ID khách giữa các kênh không ghép chung trong nguồn
+  pitfalls:
+  - '''Khách mới'' tính từ lần đầu xuất hiện trong dữ liệu 01/07-15/12 thổi phồng khách mới ở các tháng đầu; T11 chỉ minh họa'
+  interpretation: 'CAC tổng T11 65.603 đ; Shopee 51.878; TikTok 61.261; Website 143.750 (cao nhất). Ngưỡng mẫu dashboard: CAC ≤ LTV/3.'
+  example:
+    inputs:
+      ad_spend: 222000000
+      new_customers: 3384
+    steps:
+    - 222.000.000 / 3.384 = 65.602,84
+    result: 65,603 đ
+- id: m09_roas
+  name_vi: Doanh thu trên đồng quảng cáo (ROAS)
+  name_en: Return on Ad Spend
+  expression_latex: \text{ROAS}=\dfrac{\text{Doanh thu thuan}}{\text{Chi QC}}
+  expression_python: net_revenue/ad_spend
+  excel: =net_revenue/ad_spend
+  variables:
+  - symbol: net_revenue
+    meaning: Doanh thu thuần của kênh
+    unit: VNĐ
+  - symbol: ad_spend
+    meaning: Chi quảng cáo của kênh
+    unit: VNĐ
+  when_to_use: So sánh hiệu quả quảng cáo giữa các kênh.
+  why_it_works: Đo doanh thu sinh ra trên mỗi đồng quảng cáo; chưa tính giá vốn/phí sàn nên không bằng lợi nhuận.
+  assumptions:
+  - Doanh thu thuần đã loại đơn hoàn
+  pitfalls:
+  - ROAS cao chưa chắc lãi (chưa trừ giá vốn, phí sàn)
+  interpretation: 'T11: tổng 5,35; Shopee 6,63; TikTok 4,36; Website 4,49.'
+  example:
+    inputs:
+      net_revenue: 1187872000
+      ad_spend: 222000000
+    steps:
+    - 1.187.872.000 / 222.000.000 = 5,3508
+    result: '5.35'
+- id: m09_contribution_profit
+  name_vi: Lợi nhuận đóng góp
+  name_en: Contribution profit
+  expression_latex: \text{LN dong gop}=\text{DT thuan}-\text{COGS}-\text{Phi san}-\text{Chi QC}
+  expression_python: net_revenue - cogs - platform_fee - ad_spend
+  excel: =net_revenue-cogs-platform_fee-ad_spend
+  variables:
+  - symbol: net_revenue
+    meaning: Doanh thu thuần
+    unit: VNĐ
+  - symbol: cogs
+    meaning: Giá vốn
+    unit: VNĐ
+  - symbol: platform_fee
+    meaning: Phí sàn/thanh toán
+    unit: VNĐ
+  - symbol: ad_spend
+    meaning: Chi quảng cáo
+    unit: VNĐ
+  when_to_use: KPI đầu ra của CEO theo kênh; quyết định phân bổ ngân sách quảng cáo.
+  why_it_works: Cho thấy kênh nào thực sự tạo lãi sau các chi phí biến đổi chính, thay vì chỉ nhìn doanh thu.
+  assumptions:
+  - Chưa trừ chi phí cố định (lương, thuê mặt bằng)
+  pitfalls:
+  - Nhầm với lợi nhuận ròng
+  interpretation: 'T11: 277,04 triệu (23,3% DT thuần): Shopee 152,6; TikTok 59,0; Website 65,4 triệu.'
+  example:
+    inputs:
+      net_revenue: 1187872000
+      cogs: 574880000
+      platform_fee: 113952000
+      ad_spend: 222000000
+    steps:
+    - Nguồn in tổng LN đóng góp T11 = 277.040.000 đ; COGS 574.880.000 và phí sàn 113.952.000 được tính lại từ dữ liệu giả lập seed 2026 (nguồn không in riêng hai số này)
+    - 1.187.872.000 − 574.880.000 = 612.992.000
+    - 612.992.000 − 113.952.000 = 499.040.000
+    - 499.040.000 − 222.000.000 = 277.040.000
+    result: 277,040,000 đ (23.3% DT thuần)
+- id: m09_contribution_margin_pct
+  name_vi: Tỷ suất lợi nhuận đóng góp
+  name_en: Contribution margin %
+  expression_latex: \dfrac{\text{LN dong gop}}{\text{DT thuan}}
+  expression_python: contribution/net_revenue
+  excel: =contribution/net_revenue
+  variables:
+  - symbol: contribution
+    meaning: Lợi nhuận đóng góp
+    unit: VNĐ
+  - symbol: net_revenue
+    meaning: Doanh thu thuần
+    unit: VNĐ
+  when_to_use: So sánh chất lượng lợi nhuận giữa các kênh có quy mô khác nhau.
+  why_it_works: Một kênh doanh thu nhỏ nhưng tỷ suất cao có thể đáng đầu tư hơn kênh lớn tỷ suất thấp.
+  assumptions:
+  - Cùng cách tính lợi nhuận đóng góp giữa các kênh
+  pitfalls:
+  - Bỏ qua quy mô tuyệt đối
+  interpretation: 'Website 26,4% (cao nhất) nhưng CAC cao nhất; Shopee 24,5%; TikTok 18,6%; tổng 23,3%. Ngưỡng mẫu dashboard (giả định): ≥25% xanh / 20-25% vàng / <20% đỏ.'
+  example:
+    inputs:
+      contribution: 65373000
+      net_revenue: 247734000
+    steps:
+    - 65.373.000 / 247.734.000 = 0,2639
+    result: 26.4% (Website T11)
+- id: m09_ltv_provisional
+  name_vi: LTV tạm tính
+  name_en: Provisional customer lifetime value
+  expression_latex: \text{LTV}=\text{Lai gop sau phi/don}\times\text{Don/khach}
+  expression_python: margin_per_order*orders_per_customer
+  excel: =margin_per_order*orders_per_customer
+  variables:
+  - symbol: margin_per_order
+    meaning: Lãi gộp sau phí mỗi đơn
+    unit: VNĐ/đơn
+  - symbol: orders_per_customer
+    meaning: Số đơn trung bình mỗi khách
+    unit: đơn/khách
+  when_to_use: Ước lượng nhanh để so với CAC; phiên bản chuẩn ở file CLV (02-marketing).
+  why_it_works: Nhân biên lợi nhuận mỗi đơn với số đơn mỗi khách để ra giá trị khách mang lại trong cửa sổ dữ liệu; đơn giản hóa vì chưa chiết khấu và phụ thuộc cửa sổ quan sát.
+  assumptions:
+  - Cửa sổ quan sát ngắn (tới 15/12) làm LTV thấp
+  - ID khách không ghép giữa các kênh
+  pitfalls:
+  - Dùng LTV tạm tính thay LTV chuẩn khi ra quyết định lớn
+  interpretation: 'Website T11: 193.450 × 1,2719 ≈ 246.057 đ.'
+  example:
+    inputs:
+      margin_per_order: 193449.66
+      orders_per_customer: 1.2719457
+    steps:
+    - 193.449,66 × 1,2719457 = 246.057,5 (nguồn in 246.057; làm tròn 193.450×1,27 chỉ ≈245.682, nên dùng 1,2719)
+    result: 246,057 đ
+- id: m09_ltv_cac
+  name_vi: Tỷ số LTV/CAC
+  name_en: LTV to CAC ratio
+  expression_latex: \dfrac{\text{LTV}}{\text{CAC}}
+  expression_python: ltv/cac
+  excel: =ltv/cac
+  variables:
+  - symbol: ltv
+    meaning: LTV tạm tính
+    unit: VNĐ
+  - symbol: cac
+    meaning: CAC
+    unit: VNĐ
+  when_to_use: Quyết định có tăng ngân sách quảng cáo kênh nào không.
+  why_it_works: So giá trị khách mang lại với chi phí kéo về; ngưỡng thường dùng 3 (nguồn gọi là 'ngưỡng khuyến nghị thông thường').
+  assumptions:
+  - LTV và CAC cùng đơn vị tiền và cùng kênh
+  pitfalls:
+  - Tăng ngân sách ngay khi LTV/CAC <3 chưa kiểm chứng
+  interpretation: 'Website T11 = 1,71 (<3): lãi nhờ AOV cao/hoàn thấp nhưng khả năng mở rộng chưa chứng minh; tăng mua lại (hiện 23,1%) trước khi tăng ngân sách.'
+  example:
+    inputs:
+      ltv: 246057
+      cac: 143750
+    steps:
+    - 246.057 / 143.750 = 1,7117
+    result: '1.71'
+- id: m09_repeat_rate
+  name_vi: Tỷ lệ mua lại
+  name_en: Repeat purchase rate
+  expression_latex: \dfrac{\text{Khach mua}\ge 2\text{ lan}}{\text{Tong khach}}
+  expression_python: repeat_customers/customers
+  excel: =repeat_customers/customers
+  variables:
+  - symbol: repeat_customers
+    meaning: Số khách mua từ 2 lần
+    unit: khách
+  - symbol: customers
+    meaning: Tổng số khách
+    unit: khách
+  when_to_use: Đối trọng của CAC; điều kiện trước khi mở rộng quảng cáo.
+  why_it_works: Mua lại làm tăng LTV nên giúp LTV/CAC vượt ngưỡng.
+  assumptions:
+  - Đơn không hoàn; một ID khách trong một kênh
+  pitfalls:
+  - Cửa sổ quan sát ngắn
+  interpretation: 'Website tới 15/12: 510/2.210 = 23,1%; ngưỡng mẫu dashboard (giả định): ≥30% trong 90 ngày.'
+  example:
+    inputs:
+      repeat_customers: 510
+      customers: 2210
+    steps:
+    - 510/2.210 = 0,2308
+    result: 23.1%
+- id: m09_inventory_turnover
+  name_vi: Vòng quay tồn kho
+  name_en: Inventory turnover
+  expression_latex: \dfrac{\text{COGS nam (quy doi)}}{\text{Ton kho binh quan}}
+  expression_python: cogs_period*(12/months)/avg_inventory
+  excel: =cogs_period*12/months/avg_inventory
+  variables:
+  - symbol: cogs_period
+    meaning: Giá vốn đơn không hoàn trong kỳ quan sát
+    unit: VNĐ
+  - symbol: months
+    meaning: Số tháng của kỳ quan sát
+    unit: tháng
+  - symbol: avg_inventory
+    meaning: Tồn kho bình quân
+    unit: VNĐ
+  when_to_use: KPI vận hành/kho hằng tháng.
+  why_it_works: Đo số lần tồn kho được 'thay mới' mỗi năm; quy năm hóa COGS 5 tháng ×12/5.
+  assumptions:
+  - Tồn kho bình quân giả định 610 triệu (nguồn không có số tồn thật)
+  - Không biến động mùa vụ lớn trong quy năm
+  pitfalls:
+  - Quy năm từ giai đoạn cao điểm 11.11
+  interpretation: 9,86 lần/năm.
+  example:
+    inputs:
+      cogs_period: 2505584000
+      months: 5
+      avg_inventory: 610000000
+    steps:
+    - COGS 5 tháng = 2.505.584.000 → quy năm 2.505.584.000×12/5 = 6.013.401.600
+    - 6.013.401.600/610.000.000 = 9,858
+    result: '9.86'
+- id: m09_dio
+  name_vi: Số ngày tồn kho (DIO)
+  name_en: Days Inventory Outstanding
+  expression_latex: \text{DIO}=\dfrac{365}{\text{Vong quay ton kho}}
+  expression_python: 365/turnover
+  excel: =365/turnover
+  variables:
+  - symbol: turnover
+    meaning: Vòng quay tồn kho
+    unit: lần/năm
+  when_to_use: Hiển thị tồn kho theo số ngày giữ hàng trên dashboard.
+  why_it_works: Ngày dễ hình dung hơn 'số vòng quay'.
+  assumptions:
+  - Năm 365 ngày
+  pitfalls:
+  - Dùng vòng quay đã làm tròn gây lệch nhỏ
+  interpretation: DIO 37,0 ngày; ngưỡng mẫu (giả định) ≤45 ngày.
+  example:
+    inputs:
+      turnover: 9.8578
+    steps:
+    - 365/9,8578 = 37,0
+    result: 37.0 ngày
+- id: m09_dso
+  name_vi: Số ngày thu tiền (DSO)
+  name_en: Days Sales Outstanding
+  expression_latex: \text{DSO}=\dfrac{\text{Phai thu}}{\text{Doanh thu tin dung}}\times N
+  expression_python: receivable/credit_revenue*days
+  excel: =receivable/credit_revenue*days
+  variables:
+  - symbol: receivable
+    meaning: Phải thu
+    unit: VNĐ
+  - symbol: credit_revenue
+    meaning: Doanh thu bán chịu trong kỳ
+    unit: VNĐ
+  - symbol: days
+    meaning: Số ngày của kỳ (N)
+    unit: ngày
+  when_to_use: KPI tài chính/thu tiền.
+  why_it_works: Đo trung bình bao nhiêu ngày để thu tiền sau bán chịu.
+  assumptions:
+  - Phải thu 380 triệu và doanh thu tín dụng 90 ngày 1.260 triệu là giả định minh họa
+  pitfalls:
+  - N không khớp kỳ của doanh thu
+  interpretation: 27,1 ngày; mục tiêu bài tập 25 ngày.
+  example:
+    inputs:
+      receivable: 380000000
+      credit_revenue: 1260000000
+      days: 90
+    steps:
+    - 380/1.260×90 = 27,14
+    result: 27.1 ngày
+- id: m09_dso_target_receivable
+  name_vi: Phải thu mục tiêu theo DSO mục tiêu
+  name_en: Receivable at target DSO
+  expression_latex: \text{Phai thu muc tieu}=\dfrac{\text{DSO muc tieu}}{N}\times \text{Doanh thu tin dung}
+  expression_python: target_dso/days*credit_revenue
+  excel: =target_dso/days*credit_revenue
+  variables:
+  - symbol: target_dso
+    meaning: DSO mục tiêu
+    unit: ngày
+  - symbol: days
+    meaning: Số ngày kỳ (N)
+    unit: ngày
+  - symbol: credit_revenue
+    meaning: Doanh thu bán chịu
+    unit: VNĐ
+  when_to_use: Tính cần giảm bao nhiêu phải thu để đạt DSO mục tiêu (bài 5).
+  why_it_works: Đảo công thức DSO.
+  assumptions:
+  - Doanh thu tín dụng không đổi
+  pitfalls:
+  - Quên rằng doanh thu thay đổi sẽ đổi kết quả
+  interpretation: Cần giảm 380 − 350 = 30 triệu.
+  example:
+    inputs:
+      target_dso: 25
+      days: 90
+      credit_revenue: 1260000000
+    steps:
+    - 25/90×1.260 = 350 triệu
+    - Cần giảm 380−350 = 30 triệu
+    result: 350,000,000 đ
+- id: m09_adoption
+  name_vi: Mức sử dụng dashboard
+  name_en: Dashboard adoption
+  expression_latex: \dfrac{\text{Nguoi mo}\ge1\text{ lan/tuan}}{\text{Nguoi duoc cap quyen}}
+  expression_python: active_users/authorized_users
+  excel: =active_users/authorized_users
+  variables:
+  - symbol: active_users
+    meaning: Người mở ≥1 lần/tuần
+    unit: người
+  - symbol: authorized_users
+    meaning: Người được cấp quyền
+    unit: người
+  when_to_use: Đo xem dashboard có sống không; rà soát hàng quý.
+  why_it_works: Dashboard không ai mở là 'nghĩa địa biểu đồ'.
+  assumptions:
+  - Có log truy cập
+  pitfalls:
+  - Chỉ đếm lượt xem tổng
+  interpretation: 'Case Thảo Mộc An: 5/18 = 27,8% → sau 8 tuần 14/18 = 77,8% (giả định). Không ai mở 90 ngày → thông báo → lưu trữ.'
+  example:
+    inputs:
+      active_users: 14
+      authorized_users: 18
+    steps:
+    - 14/18 = 0,7778
+    result: 77.8%
+- id: m09_true_resolved_tickets
+  name_vi: Tỷ lệ ticket giải quyết thật
+  name_en: True resolution rate (tickets)
+  expression_latex: \dfrac{\text{Dong}-\text{Mo lai}}{\text{Tong ticket}}
+  expression_python: (closed - round(reopen_rate*closed))/total
+  excel: =(closed-ROUND(reopen_rate*closed,0))/total
+  variables:
+  - symbol: closed
+    meaning: Số ticket đóng trong 24h
+    unit: ticket
+  - symbol: reopen_rate
+    meaning: Tỷ lệ mở lại trên ticket đóng
+    unit: tỷ lệ
+  - symbol: total
+    meaning: Tổng ticket
+    unit: ticket
+  when_to_use: Phát hiện KPI tốc độ bị tối ưu méo (Goodhart).
+  why_it_works: Đóng ticket là hoạt động; giải quyết thật = đóng trừ mở lại, đo kết quả cuối thay vì hoạt động trung gian.
+  assumptions:
+  - Mở lại tính trên ticket đã đóng
+  pitfalls:
+  - Thưởng theo % ticket đóng ≤24h
+  interpretation: 'Trước 57,0% → sau 65,5%: KPI +33 điểm nhưng giải quyết thật chỉ +8,5 điểm; ticket phát sinh thêm 147.'
+  example:
+    inputs:
+      closed: 570
+      reopen_rate: 0.31
+      total: 600
+    steps:
+    - 570×0,31 = 176,7 → 177 ticket mở lại
+    - 570−177 = 393
+    - '393/600 = 65,5% (trước: 372−30 = 342 → 57,0%)'
+    result: 65.5%
+- id: m09_reconciliation_gap
+  name_vi: Độ lệch đối soát
+  name_en: Reconciliation gap %
+  expression_latex: \dfrac{\text{So ke toan}-\text{He thong}}{\text{He thong}}
+  expression_python: (ledger - system)/system
+  excel: =(ledger-system)/system
+  variables:
+  - symbol: ledger
+    meaning: Tổng theo sổ kế toán/hóa đơn điện tử
+    unit: VNĐ
+  - symbol: system
+    meaning: Tổng theo hệ thống dashboard
+    unit: VNĐ
+  when_to_use: Đối soát cuối kỳ giữa dashboard và sổ kế toán.
+  why_it_works: Dashboard đẹp mà số sai tệ hơn không có dashboard; dung sai gợi ý ≤0,5%.
+  assumptions:
+  - Cùng quy tắc cắt kỳ
+  pitfalls:
+  - Không ghi quy tắc cắt kỳ vào thẻ KPI
+  interpretation: 'T10 giả lập: 7,5 triệu = 0,741% > 0,5% → điều tra (giả định: +14,3 triệu ghi sổ muộn, −6,8 triệu hoàn tiền ghi sang tháng sau).'
+  example:
+    inputs:
+      ledger: 1019624000
+      system: 1012124000
+    steps:
+    - 1.019.624.000−1.012.124.000 = 7.500.000
+    - 7.500.000/1.012.124.000 = 0,741%
+    result: 0.741%
+frameworks:
+- id: m09_kpi_cascade
+  name_vi: Cây truyền dẫn từ chiến lược đến KPI
+  name_en: Strategy-to-KPI cascade
+  origin: 'Kết hợp MBO (Drucker 1954) và Balanced Scorecard (Kaplan & Norton 1992); file nguồn đi tiếp: mỗi góc chọn 1-3 KPI và định nghĩa chặt.'
+  components:
+  - 'Chiến lược (vd: tăng trưởng có lãi, giữ khách quay lại)'
+  - 'Mục tiêu định tính 3-5/năm (vd: tăng lợi nhuận kênh Website)'
+  - 'Câu hỏi quyết định (vd: tăng hay giảm ngân sách QC kênh X tuần này?)'
+  - KPI đầu ra (lợi nhuận đóng góp) và KPI đầu vào kiểm soát được (CAC, tỷ lệ chuyển đổi, tỷ lệ hoàn)
+  - Chỉ số chẩn đoán/drill-down → dữ liệu thô (đơn hàng)
+  when_to_use: Khi bắt đầu thiết kế bộ KPI.
+  how_to_apply:
+  - Viết chiến lược 1 câu
+  - Rút 3-5 mục tiêu
+  - Với mỗi mục tiêu viết câu hỏi quyết định
+  - Chọn KPI trả lời câu hỏi, 1-3 KPI mỗi góc BSC
+  - Chọn KPI dẫn dắt và chỉ số chẩn đoán
+  how_to_read_results: KPI nào không truy ngược được tới câu hỏi quyết định thì loại.
+  pitfalls:
+  - Có dữ liệu rồi mới nghĩ ra KPI
+  example: 'Website: mục tiêu tăng lợi nhuận → câu hỏi ''tăng hay giảm ngân sách QC'' → KPI LN đóng góp (đầu ra), CAC/tỷ lệ hoàn (đầu vào).'
+- id: m09_metric_layers
+  name_vi: Phân lớp chỉ số
+  name_en: Lagging / leading / diagnostic / health / vanity
+  origin: Phân biệt phổ biến trong BI; nhấn mạnh bởi mô tả controllable input metrics của Amazon.
+  components:
+  - 'Kết quả (lagging): doanh thu thuần, LN đóng góp - vòng xem tuần/tháng'
+  - 'Dẫn dắt (leading): tỷ lệ chuyển đổi, số khách mới, tỷ lệ còn hàng - ngày/tuần'
+  - 'Chẩn đoán: hoàn theo lý do, doanh thu theo SKU - khi có cảnh báo'
+  - 'Vận hành sức khỏe: độ trễ làm mới, % đơn thiếu thông tin - liên tục'
+  - 'Vanity: lượt xem, lượt thích, số tải app - tránh'
+  when_to_use: Khi chọn và xếp KPI lên trang.
+  how_to_apply:
+  - Gắn nhãn lớp cho từng KPI
+  - Mỗi KPI đầu ra có ít nhất một KPI đầu vào
+  - Kiểm tra giả thuyết đầu vào dẫn đầu ra
+  - Bỏ vanity khỏi trang CEO
+  how_to_read_results: Nếu quan hệ đầu vào → đầu ra bằng không hoặc âm thì ngừng dùng đầu vào đó làm KPI chính.
+  pitfalls:
+  - Dùng toàn lagging nên can thiệp muộn
+  example: CAC (dẫn dắt) → số khách mới → doanh thu.
+- id: m09_good_kpi_criteria
+  name_vi: Tiêu chí một KPI tốt (bổ sung cho SMART)
+  name_en: Good-KPI criteria
+  origin: SMART là điều kiện cần (nguồn ở file performance management); dashboard cần thêm 6 tiêu chí.
+  components:
+  - 'Gắn quyết định: số đổi thì ai làm khác đi?'
+  - Hành động được (có đòn bẩy)
+  - Một chủ sở hữu
+  - So sánh được (có mục tiêu/kỳ trước)
+  - Khó bị thao túng
+  - Có ngưỡng xanh/vàng/đỏ
+  when_to_use: Rà soát từng KPI trước khi đưa lên dashboard.
+  how_to_apply:
+  - Đặt 6 câu kiểm tra cho mỗi KPI
+  - Trượt tiêu chí nào thì sửa hoặc loại
+  how_to_read_results: 'Ví dụ trượt: ''Lượt xem trang'', ''Cả phòng'' là chủ, ''5,4%'' đứng một mình, ''số ticket đóng trong 24h'' dễ thao túng.'
+  pitfalls:
+  - Không có người nhận cuộc gọi khi KPI lệch
+  example: 'Tỷ lệ hoàn TikTok → đổi chính sách mô tả sản phẩm → chủ: trưởng kênh.'
+- id: m09_kpi_definition_card
+  name_vi: Thẻ định nghĩa KPI 7 trường
+  name_en: KPI definition card
+  origin: Thực hành quản trị dữ liệu; tránh hai người ra hai con số (vd 5,4% theo số đơn vs 6,1% theo giá trị).
+  components:
+  - Tên & mã (KPI_RETURN_RATE)
+  - Câu hỏi nó trả lời
+  - 'Công thức: tử, mẫu, đơn vị, loại trừ'
+  - Nguồn dữ liệu (bảng orders, trường returned)
+  - Chủ sở hữu (trưởng kênh)
+  - Tần suất (làm mới hằng ngày 06:00, xem hằng tuần)
+  - Ngưỡng & hành động (≤5,0% xanh; 5-6% vàng; >6% đỏ → rà soát mô tả/đóng gói trong 48h)
+  when_to_use: Mỗi KPI trên dashboard.
+  how_to_apply:
+  - Điền 7 trường
+  - Ghi kỳ nào tính vào và quy tắc cắt kỳ
+  - Ghi loại trừ (đơn thử/nội bộ/tặng)
+  - Chủ KPI ký xác nhận
+  - Đặt phiên bản
+  how_to_read_results: Hai người tính phải ra cùng một số; nếu không, sửa thẻ.
+  pitfalls:
+  - Quên cắt kỳ (hoàn tháng 10 xảy ra tháng 11 tính vào đâu)
+  example: Họp 90 phút chốt 9 thẻ KPI ở Thảo Mộc An.
+- id: m09_role_kpi_tree
+  name_vi: Cây KPI theo vai trò (3 lớp)
+  name_en: Role-based KPI tree
+  origin: 'Nguyên tắc: dashboard cho mọi người = dashboard cho không ai; một trang tổng quan + một trang mỗi chức năng, 5-9 KPI/trang.'
+  components:
+  - 'CEO: doanh thu thuần; biên gộp; LN đóng góp; tiền & cash runway; tăng trưởng so cùng kỳ'
+  - 'Bán hàng: số đơn; AOV; tỷ lệ chuyển đổi; doanh thu theo kênh/SKU; tỷ trọng đơn giảm giá'
+  - 'Marketing: CAC; ROAS; khách mới; tỷ lệ mua lại; LTV/CAC'
+  - 'Vận hành/Kho: vòng quay tồn kho; tỷ lệ còn hàng; đơn giao đúng hạn; hoàn do lỗi vận hành'
+  - 'Tài chính: DSO; DPO; tiền mặt; biên đóng góp; chênh lệch ngân sách'
+  - 'Nhân sự: tỷ lệ nghỉ việc; doanh thu/nhân viên; thời gian tuyển'
+  - 'CSKH: FCR; CSAT; thời gian phản hồi đầu tiên; tỷ lệ mở lại ticket'
+  when_to_use: Khi thiết kế bộ trang dashboard.
+  how_to_apply:
+  - Liệt kê câu hỏi quyết định mỗi vai trò
+  - Chọn 5-9 KPI mỗi trang
+  - Trang CEO chỉ KPI đầu ra + 1-2 KPI cảnh báo
+  - Chi tiết sang trang chức năng rồi drill-down
+  how_to_read_results: 'Quy tắc 3 lớp: tổng quan → chức năng → drill-down vẫn trong 1 màn hình.'
+  pitfalls:
+  - Một dashboard cho mọi người
+  example: Bộ KPI một trang bán hàng đa kênh ở m09_multichannel_onepager.
+- id: m09_ssot_architecture
+  name_vi: Kiến trúc dữ liệu cho SME (mức 1 và mức 2)
+  name_en: SME data architecture
+  origin: ETL/ELT; ba tầng raw-clean-metrics; nguồn sự thật duy nhất.
+  components:
+  - 'Nguồn: Shopee/TikTok (export, API), POS (KiotViet, Sapo), hóa đơn điện tử/kế toán, quảng cáo (Meta/TikTok/Google Ads), CRM/form/CSKH'
+  - 'Thu thập/biến đổi: chuẩn hóa cột/múi giờ/tiền tệ, khử trùng, ghép customer_id, tính chỉ số theo thẻ KPI'
+  - 'Lưu trữ mức 1: Google Sheets + Apps Script (≤ vài trăm nghìn dòng)'
+  - 'Lưu trữ mức 2: BigQuery/Postgres (hàng triệu dòng, nhiều người)'
+  - 'Trình bày: Looker Studio / Power BI / Metabase'
+  when_to_use: Khi chọn nơi lưu và cách tính KPI.
+  how_to_apply:
+  - Bắt đầu mức 1 với ELT bằng Sheets
+  - Tách raw/clean/metrics
+  - Dashboard chỉ đọc metrics
+  - Lên mức 2 khi >1 triệu dòng, mở file >30 giây, nhiều người sửa xung đột hoặc cần lịch sử làm mới tự động
+  how_to_read_results: Nếu cần sửa số thì sửa ở clean/metrics, không sửa tay trên dashboard.
+  pitfalls:
+  - Mỗi bộ phận tự xuất file với định nghĩa riêng
+  example: Thảo Mộc An gom orders từ ba kênh về một bảng chuẩn ở tuần 3.
+- id: m09_design_process
+  name_vi: Quy trình thiết kế dashboard 6 bước
+  name_en: Dashboard design process
+  origin: Thực hành thiết kế hướng người dùng; 'kiểm tra 5 giây'; bố cục F-pattern (Nielsen Norman Group - nghiên cứu theo dõi mắt; heuristic, không phải luật cứng).
+  components:
+  - Phỏng vấn người dùng 30 phút
+  - Chốt KPI + thẻ định nghĩa (tối đa 5-9/trang)
+  - Wireframe giấy/ASCII
+  - Dựng bản đầu bằng dữ liệu thật nhỏ, thử 1-2 tuần
+  - Kiểm tra 5 giây
+  - Đo mức sử dụng và rà soát quý
+  when_to_use: Mọi dự án dashboard mới.
+  how_to_apply:
+  - 'Hỏi: sáng thứ Hai mở gì đầu tiên? quyết định nào đã phải đoán mò? con số nào không tin?'
+  - Ghi câu hỏi quyết định chứ không ghi yêu cầu biểu đồ
+  - KPI quan trọng nhất ở góc trên-trái, hàng thẻ KPI trên cùng, xu hướng dưới, bảng chi tiết cuối, bộ lọc trên hoặc trái
+  how_to_read_results: 'Người chưa từng thấy nhìn 5 giây rồi che: nếu không nói được tháng này tốt/xấu và chỗ cần chú ý thì bố cục chưa đúng. Thứ bậc: số đầu ra lớn → so mục tiêu/kỳ trước → xu hướng → chi tiết.'
+  pitfalls:
+  - Dựng ngay trong công cụ BI thay vì vẽ nháp (sửa trên bản vẽ rẻ hơn hàng chục lần)
+  example: Wireframe ASCII ở mục templates.
+- id: m09_kpi_card_anatomy
+  name_vi: Giải phẫu thẻ KPI, sparkline, bullet chart
+  name_en: KPI card anatomy
+  origin: Sparkline - Tufte 2004-2006; bullet chart - Few 2005-2006.
+  components:
+  - Con số hiện tại lớn
+  - So kỳ trước (±%)
+  - So mục tiêu (% đạt)
+  - Trạng thái xanh/vàng/đỏ kèm biểu tượng/chữ
+  - Sparkline 12-26 kỳ gần nhất
+  when_to_use: Mỗi KPI trên trang tổng quan.
+  how_to_apply:
+  - 'Tính % đạt (cao tốt: thực tế/mục tiêu; thấp tốt: mục tiêu/thực tế)'
+  - Tính so kỳ trước
+  - Đặt trạng thái theo ngưỡng thẻ KPI
+  - Thêm sparkline
+  how_to_read_results: ≥100% luôn tốt. Doanh thu T11 103,3% xanh +17,4%; hoàn 5,40% đạt 92,6% vàng −15,0%.
+  pitfalls:
+  - Chỉ báo trạng thái bằng màu
+  example: Thẻ doanh thu và thẻ hoàn của Thảo Mộc An.
+- id: m09_alert_design
+  name_vi: 'Thiết kế cảnh báo: đèn giao thông và 3σ'
+  name_en: Alert and threshold design
+  origin: Biểu đồ kiểm soát của Walter Shewhart (Bell Labs, thập niên 1920).
+  components:
+  - Biểu tượng/chữ kèm màu (▲▼, ĐẠT/CHÚ Ý/KÉM)
+  - Giới hạn kiểm soát μ±3σ từ 30 ngày nền
+  - Tối đa 3 cảnh báo đỏ đồng thời trên trang CEO
+  - Cảnh báo khác đẩy xuống trang chức năng
+  when_to_use: Khi đặt ngưỡng cho chỉ số theo ngày/tuần.
+  how_to_apply:
+  - Lấy 30 ngày ổn định làm nền
+  - Tính μ, σ mẫu
+  - Đặt LCL/UCL
+  - Đối chiếu số ngày đỏ với ngưỡng cố định
+  how_to_read_results: 'Mô phỏng nguồn: ngưỡng cố định 28/60 ngày đỏ (bình thường), 3σ chỉ 2/60; có sự cố thật 5 ngày: 30/60 và 7/60, 3σ bắt đủ 5 ngày sự cố.'
+  pitfalls:
+  - Ngưỡng ngay tại trung bình
+  - 11 thẻ đỏ mỗi tuần (bài 4)
+  example: Chỉ số số đơn/ngày nền 130,5, σ 10,4, LCL 99,3.
+- id: m09_drill_down_seasonality
+  name_vi: Drill-down và so sánh đúng kỳ
+  name_en: Drill-down and like-for-like comparison
+  origin: Thực hành BI.
+  components:
+  - 'Drill-down tối đa 3 cấp: kênh → SKU → đơn, giữ nguyên định nghĩa, tổng cấp dưới bằng cấp trên'
+  - So cùng kỳ năm trước khi có ≥13 tháng
+  - 'Khi chưa đủ: so trung bình nhiều kỳ hoặc kỳ cùng loại (T11 với T11)'
+  - Ghi chú sự kiện (Flash Sale, đổi giá) lên biểu đồ xu hướng
+  when_to_use: Khi hiển thị 'so kỳ trước'.
+  how_to_apply:
+  - Kiểm tra Σ kênh = tổng
+  - Thêm YoY hoặc trung bình nhiều kỳ
+  - Ghi chú sự kiện
+  how_to_read_results: T11 cao hơn trung bình T7-T10 khoảng 19,1% là mùa 11.11, chưa chắc tăng trưởng.
+  pitfalls:
+  - Diễn giải mùa vụ thành tăng trưởng
+  example: Thẻ doanh thu T11.
+- id: m09_data_quality_reconciliation
+  name_vi: Khung kiểm tra chất lượng và đối soát
+  name_en: Data quality and reconciliation
+  origin: Nền tảng ở file mô tả (01-descriptive-analytics).
+  components:
+  - Đối soát tổng ≤0,5% vs sổ kế toán/hóa đơn điện tử
+  - 'Khóa trùng: order_id duy nhất = 0'
+  - Thiếu giá trị <1%
+  - Tính nhất quán các cấp Σ kênh = tổng
+  - Độ trễ làm mới hiển thị trên dashboard
+  when_to_use: Định kỳ hằng tháng và trước khi họp.
+  how_to_apply:
+  - Tính độ lệch
+  - Nếu >0,5% điều tra cắt kỳ/ghi sổ muộn/hoàn sang tháng sau
+  - Ghi quy tắc cắt kỳ vào thẻ KPI
+  - Chỉ đánh giá cohort đủ thời gian
+  how_to_read_results: 'Case T10: lệch 7,5 triệu = 0,741% >0,5% → phải điều tra.'
+  pitfalls:
+  - Dashboard đẹp, số sai
+  example: 'Điều tra giả định: +14,3 triệu ghi sổ muộn, −6,8 triệu hoàn tiền ghi sang tháng sau.'
+- id: m09_goodhart_defense
+  name_vi: 'Phòng vệ Goodhart: cặp chỉ số đối trọng'
+  name_en: Counter-metric pairing
+  origin: Goodhart (1975), Strathern (1997), Campbell (1979).
+  components:
+  - 'Cặp đối trọng: thời gian đóng ticket ↔ tỷ lệ mở lại; doanh thu ↔ tỷ lệ hoàn; CAC ↔ tỷ lệ mua lại'
+  - Đo kết quả cuối (khách được giải quyết) thay vì hoạt động (ticket đóng)
+  - Không gắn thưởng lớn vào một chỉ số
+  - Kiểm toán định kỳ mẫu dữ liệu gốc
+  - Minh bạch định nghĩa
+  when_to_use: Mọi KPI gắn thưởng/phạt.
+  how_to_apply:
+  - Ghép mỗi KPI tốc độ/số lượng với KPI chất lượng
+  - Kiểm toán ngẫu nhiên 1-2% bản ghi gốc mỗi quý
+  - Tách người báo cáo dữ liệu khỏi người được thưởng theo dữ liệu khi có thể
+  how_to_read_results: Nếu KPI đạt mà KPI đối trọng xấu đi thì nghi ngờ bị tối ưu méo.
+  pitfalls:
+  - Chỉ gắn thưởng vào % ticket đóng ≤24h
+  example: Case VA 2014 (unverified phần chi tiết) và case CSKH Thảo Mộc An.
+- id: m09_governance_lifecycle
+  name_vi: Phân quyền, dữ liệu cá nhân, vòng đời
+  name_en: Governance and lifecycle
+  origin: Nguyên tắc tối thiểu cần biết; nguyên tắc bảo vệ dữ liệu cá nhân.
+  components:
+  - Phân quyền theo vai trò
+  - Thu hồi quyền khi nghỉ việc
+  - Không link công khai nếu có dữ liệu khách
+  - Mã hóa/giả danh customer_id; ẩn một phần ở drill-down cuối
+  - 'Vòng đời: ra mắt (tập huấn 30 phút) → vận hành (tài liệu họp chính thức) → rà soát quý → tắt sau 90 ngày không ai mở'
+  when_to_use: Trước khi chia sẻ dashboard.
+  how_to_apply:
+  - Lập ma trận vai trò-dữ liệu
+  - Đo adoption
+  - 'Rà soát quý: KPI nào không ai nhìn/không dẫn hành động/có KPI mới cần'
+  - Mỗi KPI thêm thì bỏ một KPI cũ
+  how_to_read_results: Adoption = người mở ≥1 lần/tuần ÷ người được cấp quyền.
+  pitfalls:
+  - Hiển thị SĐT/địa chỉ khách thô
+  example: Thảo Mộc An adoption 27,8% → 77,8% sau 8 tuần (giả định).
+- id: m09_meeting_cadence
+  name_vi: Nhịp họp gắn với dashboard
+  name_en: Meeting cadence
+  origin: Dashboard chỉ sống khi gắn với nhịp họp cố định; WBR của Amazon (nguồn thứ cấp).
+  components:
+  - 'Hằng ngày 10 phút: doanh thu, số đơn, tồn kho cảnh báo'
+  - 'Hằng tuần 45 phút: trang điều hành + trang chức năng có đèn đỏ'
+  - 'Hằng tháng 90 phút: KPI tài chính, CAC/LTV, tồn kho, DSO'
+  - 'Hằng quý 2 giờ: rà soát danh sách KPI, adoption'
+  when_to_use: Khi đưa dashboard vào vận hành.
+  how_to_apply:
+  - 'Họp theo ngoại lệ: chỉ bàn chỉ số đỏ/vàng'
+  - Mỗi chỉ số một chủ
+  - Chốt ai làm gì trước thứ Sáu
+  how_to_read_results: Chỉ số xanh không cần đọc lại.
+  pitfalls:
+  - Họp để đối chiếu số thay vì quyết định
+  example: Họp xong còn 40 phút quyết định thay vì tranh cãi.
+- id: m09_industry_kpi_sets
+  name_vi: Bộ KPI mẫu theo ngành
+  name_en: Industry KPI sets
+  origin: Đề xuất của file nguồn.
+  components:
+  - 'Bán lẻ: doanh thu/m²; AOV; tỷ lệ chuyển đổi cửa hàng; vòng quay tồn kho; biên gộp'
+  - 'F&B: doanh thu/bàn/ngày; food cost % = giá vốn NVL/doanh thu; chi phí lao động %; lãng phí %; điểm hài lòng'
+  - 'Thương mại điện tử: doanh thu thuần; tỷ lệ hoàn; CAC; ROAS; tỷ lệ mua lại; LN đóng góp'
+  - 'Dịch vụ B2B: MRR/ARR; tỷ lệ rời bỏ; DSO; utilization'
+  when_to_use: Chọn điểm xuất phát theo ngành.
+  how_to_apply:
+  - Chọn 5-9 KPI
+  - Viết thẻ KPI
+  - Đặt ngưỡng theo lịch sử
+  how_to_read_results: Ngưỡng cần chỉnh theo lịch sử từng DN.
+  pitfalls:
+  - Sao chép bộ KPI ngành mà không gắn câu hỏi quyết định
+  example: Thảo Mộc An thuộc nhóm thương mại điện tử.
+- id: m09_multichannel_onepager
+  name_vi: Dashboard bán hàng đa kênh một trang
+  name_en: Multichannel one-page KPI set
+  origin: Bộ mẫu của file nguồn (ngưỡng đánh dấu giả định).
+  components:
+  - 'Kết quả: Doanh thu thuần (chủ DN, ngày; ≥100%/90-100%/<90% mục tiêu); LN đóng góp % (kế toán, tuần; ≥25%/20-25%/<20% - giả định)'
+  - 'Dẫn dắt: số đơn/ngày (giới hạn kiểm soát); AOV (±5% so TB 4 tuần); CAC & ROAS (marketing, tuần; CAC ≤ LTV/3)'
+  - 'Chất lượng: tỷ lệ hoàn (≤5%/5-6%/>6%); tỷ lệ mua lại 90 ngày (≥30% - giả định)'
+  - 'Vận hành: vòng quay tồn kho/DIO (≤45 ngày - giả định)'
+  - 'Sức khỏe dữ liệu: độ trễ ≤24h, lệch đối soát ≤0,5%'
+  when_to_use: Shop bán nhiều kênh.
+  how_to_apply:
+  - Điền chủ/tần suất/ngưỡng cho từng KPI
+  - Điều chỉnh ngưỡng giả định theo lịch sử
+  how_to_read_results: Chủ DN đọc 1 màn hình trước họp tuần.
+  pitfalls:
+  - Giữ nguyên ngưỡng giả định
+  example: Wireframe ASCII ở templates.
+- id: m09_amazon_input_metrics
+  name_vi: Chỉ số đầu vào kiểm soát được và WBR (kiểu Amazon)
+  name_en: Controllable input metrics and Weekly Business Review
+  origin: Mô tả trong Working Backwards (Bryar & Carr, 2021) và bài tổng hợp (Holistics, Commoncog) - nguồn thứ cấp; chưa kiểm chứng độc lập.
+  components:
+  - 'Chỉ số đầu ra: doanh thu, lợi nhuận, số đơn'
+  - 'Chỉ số đầu vào kiểm soát được: độ rộng danh mục, giá, tốc độ giao'
+  - WBR hằng tuần xem quan hệ đầu vào-đầu ra theo cấu trúc phân tầng
+  - Một người chịu trách nhiệm mỗi chỉ số; họp theo ngoại lệ
+  when_to_use: Khi cần vòng học giữa KPI đầu vào và đầu ra.
+  how_to_apply:
+  - Tìm đầu vào kiểm soát được
+  - Kiểm chứng giả thuyết hằng tuần
+  - Đổi đầu vào nếu quan hệ mất
+  how_to_read_results: Xem như nguyên tắc thiết kế, không phải bằng chứng thực nghiệm WBR gây ra thành công.
+  pitfalls:
+  - Thiên lệch hồi tưởng của người trong cuộc
+  example: 'Shop 5.3: thử giả thuyết ''tăng CAC kênh X thì tăng khách mới''; sau 4 tuần quan hệ mất thì dừng đo CAC đó như KPI chính.'
+procedures:
+- id: m09_proc_design_dashboard
+  name: Quy trình dựng dashboard KPI 8 tuần
+  steps:
+  - 'Tuần 1: phỏng vấn người dùng, chốt câu hỏi quyết định'
+  - 'Tuần 2: viết thẻ KPI + data dictionary (9 thẻ)'
+  - 'Tuần 3: gom dữ liệu về một Google Sheets (raw → clean), bảng orders chuẩn'
+  - 'Tuần 4: tính tầng metrics + đối soát, báo cáo lệch'
+  - 'Tuần 5: wireframe → dựng dashboard v1'
+  - 'Tuần 6: thử với 3-5 người, kiểm tra 5 giây, danh sách sửa'
+  - 'Tuần 7: phân quyền, đặt lịch làm mới, dashboard v2'
+  - 'Tuần 8: chạy họp tuần bằng dashboard, đo adoption'
+  outputs: Dashboard v2 một trang, 9 thẻ KPI, data dictionary, báo cáo adoption.
+- id: m09_proc_kpi_card
+  name: Viết thẻ KPI và tính trạng thái thẻ
+  steps:
+  - Điền 7 trường thẻ định nghĩa; ghi kỳ nào tính vào và loại trừ
+  - 'Tính % đạt mục tiêu (cao tốt: thực tế/mục tiêu; thấp tốt: mục tiêu/thực tế)'
+  - Tính so kỳ trước = kỳ này/kỳ trước − 1
+  - 'Trạng thái: ≥100% xanh; 90-100% vàng; <90% đỏ (ngưỡng mẫu)'
+  - Thêm biểu tượng/chữ và sparkline
+  outputs: Thẻ KPI có số, so kỳ trước, % đạt, trạng thái.
+- id: m09_proc_alert_limits
+  name: Đặt ngưỡng cảnh báo theo giới hạn kiểm soát
+  steps:
+  - Chọn 30 ngày ổn định làm nền
+  - Tính μ và σ mẫu (ddof=1)
+  - LCL = μ − 3σ (và UCL = μ + 3σ nếu cần)
+  - Đỏ khi điểm nằm ngoài giới hạn
+  - Đối chiếu số ngày đỏ so với ngưỡng cố định
+  - Giữ tối đa 3 đỏ trên trang CEO
+  outputs: Ngưỡng cảnh báo theo biến động lịch sử.
+- id: m09_proc_reconciliation
+  name: Đối soát dashboard với sổ kế toán
+  steps:
+  - Lấy tổng doanh thu thuần theo hệ thống cùng kỳ
+  - Lấy tổng theo sổ kế toán/hóa đơn điện tử
+  - Tính độ lệch % = (sổ − hệ thống)/hệ thống
+  - Nếu >0,5% điều tra cắt kỳ, ghi sổ muộn, hoàn sang tháng sau
+  - Kiểm tra order_id trùng (=0), đơn nghi trùng (date, channel, customer, gross), thiếu giá trị <1%
+  - Ghi quy tắc cắt kỳ vào thẻ KPI
+  outputs: Báo cáo lệch và quy tắc cắt kỳ.
+- id: m09_proc_replicate_data
+  name: Tái lập dữ liệu giả lập của nguồn (mục 5.3)
+  steps:
+  - 'Dùng Python 3 (numpy 1.26, pandas 2.3, scipy 1.17), seed numpy default_rng(2026) cho orders (01/07-15/12/2026, 168 ngày); kênh: Shopee (60 đơn/ngày, AOV 310.000, hoàn 4,5%, phí 12%), TikTok (35, 260.000, 9%, 10%), Website (18, 420.000, 2%, 3%); tháng 11 nhân 1,25 lượng đơn'
+  - Số đơn mỗi ngày/kênh ~ Poisson; gross ~ Normal(AOV, 0,35·AOV) tối thiểu 80.000; discount từ {0, 5%, 10%, 20%} với p = (.5, .2, .2, .1); cogs = 46% gross; fee = net × tỷ lệ phí kênh; làm tròn theo nghìn
+  - 'Bảng ads: chi theo tháng cơ sở Shopee 95M, TikTok 70M, Website 60M nhân uniform(0,9-1,15) làm tròn trăm nghìn'
+  - 'Kết quả tái lập khi verify: 20.095 đơn; T11: 4.242 đơn, 229 hoàn, doanh thu thuần 1.187.872.000, LN đóng góp 277.040.000'
+  - Mã đầy đủ nằm ở 09-kpi-dashboard-design.md mục 5.3.1-5.3.3; không chép lại ở đây
+  outputs: Hai bảng orders và ads để tính KPI.
+- id: m09_proc_kpi_calc
+  name: Tính KPI tháng từ bảng orders
+  steps:
+  - Lọc đơn đến T11; tách đơn không hoàn
+  - Doanh thu thuần = Σ(net) đơn không hoàn; AOV = DT thuần/(đơn − đơn hoàn)
+  - Tỷ lệ hoàn = đơn hoàn/tổng đơn; biên gộp = (DT thuần − COGS)/DT thuần
+  - LN đóng góp = DT thuần − COGS − phí sàn − chi QC theo kênh
+  - Khách mới = khách có đơn đầu tiên trong tháng; CAC = chi QC/khách mới; ROAS = DT thuần/chi QC
+  - Tỷ lệ mua lại Website = khách mua ≥2 / tổng khách; LTV tạm = lãi gộp sau phí/đơn × đơn/khách; LTV/CAC
+  - 'Lưu ý: ''khách mới'' tính từ 01/07 nên thổi phồng ở các tháng đầu; ID khách các kênh không ghép chung'
+  outputs: Bảng KPI theo kênh T11 (Shopee 152,6 / TikTok 59,0 / Website 65,4 triệu LN đóng góp).
+- id: m09_proc_quarterly_review
+  name: Rà soát KPI hằng quý và tắt dashboard
+  steps:
+  - Đo adoption
+  - 'Hỏi: KPI nào không ai nhìn? KPI nào không dẫn hành động? Cần KPI mới nào?'
+  - Mỗi KPI mới thêm phải bỏ một KPI cũ
+  - Dashboard không ai mở 90 ngày → thông báo → lưu trữ
+  - Kiểm toán ngẫu nhiên 1-2% bản ghi gốc
+  outputs: Danh sách KPI thêm/bỏ/đổi định nghĩa (có phiên bản).
+- id: m09_proc_diagnose_goodhart
+  name: Chẩn đoán KPI bị tối ưu méo
+  steps:
+  - Liệt kê KPI gắn thưởng/phạt
+  - Với mỗi KPI tìm KPI đối trọng chất lượng
+  - Tính kết quả thật (vd ticket giải quyết thật = đóng − mở lại)
+  - So sánh mức tăng KPI và mức tăng kết quả thật
+  - Đổi KPI chính sang đo kết quả cuối (FCR) kèm mở lại ≤10% và CSAT; thưởng theo nhóm; kiểm tra mẫu 20 ticket/tuần
+  outputs: KPI mới và cặp đối trọng.
+decision_rules:
+- Nếu một chỉ số 'thấp là tốt' thì % đạt = mục tiêu/thực tế để ≥100% luôn là tốt.
+- Nếu % đạt ≥100% thì xanh; 90-100% vàng; <90% đỏ (ngưỡng mẫu, chỉnh theo lịch sử DN).
+- Nếu một trang có quá 9 KPI hoặc quá 3 đỏ cùng lúc trên trang CEO thì chuyển bớt xuống trang chức năng.
+- Nếu KPI không có chủ sở hữu, ngưỡng hoặc câu hỏi quyết định thì chưa phải KPI; không đưa lên dashboard.
+- Nếu ngưỡng cố định đặt ngay tại trung bình thì đổi sang giới hạn kiểm soát μ±3σ theo 30 ngày nền.
+- Nếu điểm dữ liệu nằm trong LCL..UCL thì không báo đỏ (có thể ghi chú theo dõi).
+- Nếu lệch đối soát >0,5% thì điều tra trước khi dùng số.
+- Nếu order_id trùng >0 hoặc thiếu giá trị ≥1% thì làm sạch trước khi tính KPI.
+- Nếu đánh giá tỷ lệ hoàn thì chỉ dùng cohort đủ thời gian (vd >30 ngày) hoặc ghi 'tạm tính'.
+- Nếu so kỳ trước mà một kỳ có mùa vụ/sự kiện thì thêm so cùng kỳ năm trước (≥13 tháng) hoặc trung bình nhiều kỳ và ghi chú sự kiện.
+- Nếu LTV/CAC của kênh <3 thì chưa tăng mạnh ngân sách; ưu tiên tăng mua lại/AOV hoặc giảm CAC, thử tăng nhỏ rồi đo.
+- Nếu KPI tốc độ/số lượng gắn thưởng thì phải đi kèm KPI chất lượng đối trọng và kiểm toán mẫu.
+- Nếu KPI đầu vào không còn quan hệ với đầu ra sau ~4 tuần thì ngừng dùng làm KPI chính.
+- Nếu dữ liệu >1 triệu dòng, mở file >30 giây hoặc nhiều người sửa xung đột thì chuyển mức 2 (BigQuery/Postgres).
+- Nếu dashboard không ai mở 90 ngày thì thông báo rồi lưu trữ; thêm KPI mới thì bỏ KPI cũ.
+- Nếu dashboard chứa dữ liệu cá nhân thì chỉ hiện số tổng hợp, dùng customer_id, phân quyền theo vai trò; đối chiếu văn bản pháp luật hiện hành.
+- Nếu dùng màu cho trạng thái thì thêm biểu tượng/chữ.
+benchmarks:
+- metric: Looker Studio - giá
+  value: Bản miễn phí; Pro ~9 USD/người/tháng
+  context: 'as_of 12/2026; nguồn: 09-kpi-dashboard-design.md mục 5.1 (tổng hợp từ trang so sánh giá bên thứ ba goodfirms.co, hackceleration.com, coefficient.io, ecorpit.com, resources.rework.com; không đối chiếu được trang giá chính thức), tra 22/12/2026; trạng thái: nguồn thứ cấp, có thể đổi tên/gói - mâu thuẫn giữa các nguồn, cần kiểm tra trang chính thức'
+  confidence: low
+- metric: Power BI Pro - giá
+  value: ~14 USD/người/tháng
+  context: 'as_of 12/2026; nguồn: 09-kpi-dashboard-design.md mục 5.1 (tổng hợp từ trang so sánh giá bên thứ ba goodfirms.co, hackceleration.com, coefficient.io, ecorpit.com, resources.rework.com; không đối chiếu được trang giá chính thức), tra 22/12/2026; trạng thái: nguồn thứ cấp (nhiều nguồn); cần thêm giấy phép người xem; kiểm tra trang giá Microsoft trước khi mua. Lưu ý: module m05 ghi 14 USD từ trang chính thức - ở m09 giữ nhãn thấp hơn vì nguồn m09 chỉ có trang bên thứ ba'
+  confidence: low
+- metric: Tableau - giá
+  value: Viewer từ ~15, Creator ~75 USD/người/tháng
+  context: 'as_of 12/2026; nguồn: 09-kpi-dashboard-design.md mục 5.1 (tổng hợp từ trang so sánh giá bên thứ ba goodfirms.co, hackceleration.com, coefficient.io, ecorpit.com, resources.rework.com; không đối chiếu được trang giá chính thức), tra 22/12/2026; trạng thái: mâu thuẫn giữa các nguồn'
+  confidence: low
+- metric: Metabase Cloud Starter - giá
+  value: ~90-100 USD/tháng; có bản tự host mã nguồn mở; không tính phí mỗi người dùng ở gói Starter theo nguồn
+  context: 'as_of 12/2026; nguồn: 09-kpi-dashboard-design.md mục 5.1 (tổng hợp từ trang so sánh giá bên thứ ba goodfirms.co, hackceleration.com, coefficient.io, ecorpit.com, resources.rework.com; không đối chiếu được trang giá chính thức), tra 22/12/2026; trạng thái: nguồn thứ cấp/mâu thuẫn'
+  confidence: low
+- metric: Google Sheets / Excel - giá
+  value: Gói miễn phí hoặc kèm Microsoft 365/Google Workspace
+  context: 'as_of 12/2026; nguồn: 09-kpi-dashboard-design.md mục 5.1 (tổng hợp từ trang so sánh giá bên thứ ba goodfirms.co, hackceleration.com, coefficient.io, ecorpit.com, resources.rework.com; không đối chiếu được trang giá chính thức), tra 22/12/2026; trạng thái: nguồn thứ cấp; giới hạn dòng/độ chậm ở mức 1'
+  confidence: low
+- metric: BigQuery - giá
+  value: Tính theo dung lượng/truy vấn, có hạn mức miễn phí
+  context: 'as_of 12/2026; nguồn: 09-kpi-dashboard-design.md mục 5.1; trạng thái: chưa kiểm chứng - kiểm tra trang chính thức'
+  confidence: low
+- metric: Python (pandas) - giá
+  value: Miễn phí
+  context: 'as_of 12/2026; nguồn: 09-kpi-dashboard-design.md mục 5.1; trạng thái: phần mềm mã nguồn mở'
+  confidence: medium
+- metric: Số KPI mỗi trang dashboard
+  value: 5-9 KPI/trang; tối đa 3 cảnh báo đỏ trên trang CEO; drill-down ≤3 cấp
+  context: 'as_of 12/2026; nguồn: 09-kpi-dashboard-design.md mục 2.3, 2.7 (quy tắc thực hành của tác giả file nguồn, không phải chuẩn thực nghiệm); trạng thái: chưa kiểm chứng'
+  confidence: low
+- metric: Dung sai đối soát
+  value: Lệch tổng dashboard vs sổ kế toán ≤0,5%; thiếu giá trị <1%; order_id trùng 0
+  context: 'as_of 12/2026; nguồn: 09-kpi-dashboard-design.md mục 2.8 (ngưỡng gợi ý); trạng thái: chưa kiểm chứng'
+  confidence: low
+- metric: Điều kiện chuyển lên mức 2 (BigQuery/Postgres)
+  value: '>1 triệu dòng; mở file >30 giây; nhiều người cùng sửa xung đột; cần lịch sử làm mới tự động'
+  context: 'as_of 12/2026; nguồn: 09-kpi-dashboard-design.md mục 2.5 (heuristic); trạng thái: chưa kiểm chứng'
+  confidence: low
+- metric: Ngưỡng tỷ lệ hoàn mẫu
+  value: ≤5,0% xanh; 5,0-6,0% vàng; >6,0% đỏ
+  context: 'as_of 12/2026; nguồn: 09-kpi-dashboard-design.md mục 2.2/4.3 (ví dụ minh họa của file nguồn, chỉnh theo lịch sử DN); trạng thái: chưa kiểm chứng'
+  confidence: low
+- metric: Ngưỡng LTV/CAC
+  value: LTV/CAC <3 là dưới ngưỡng khuyến nghị thông thường
+  context: 'as_of 12/2026; nguồn: 09-kpi-dashboard-design.md mục 3.3 (tham chiếu file CLV 02-marketing); trạng thái: chưa kiểm chứng'
+  confidence: low
+- metric: Ngưỡng giả định bộ KPI một trang
+  value: LN đóng góp ≥25% xanh/20-25% vàng/<20% đỏ; mua lại 90 ngày ≥30%; DIO ≤45 ngày; AOV ±5% so TB 4 tuần; độ trễ ≤24h
+  context: 'as_of 12/2026; nguồn: 09-kpi-dashboard-design.md mục 4.3 (gắn nhãn ''giả định'' trong nguồn); trạng thái: chưa kiểm chứng'
+  confidence: low
+- metric: Tỷ lệ mù màu đỏ-lục
+  value: Khoảng 8% nam giới gốc Bắc Âu
+  context: 'as_of 12/2026; nguồn: 09-kpi-dashboard-design.md mục 2.7.3 (''ước lượng phổ biến; cần đối chiếu nguồn y khoa''); trạng thái: chưa kiểm chứng'
+  confidence: low
+- metric: Số liệu mô phỏng Thảo Mộc An T11
+  value: DT thuần 1.187,9 triệu; hoàn 5,40%; AOV 296.006; CAC 65.603; ROAS 5,35; LN đóng góp 277,04 triệu (23,3%); LTV/CAC Website 1,71; DIO 37; DSO 27,1
+  context: 'as_of 12/2026; nguồn: 09-kpi-dashboard-design.md mục 3.3, 5.3 (dữ liệu giả lập seed 2026, đã verify tái lập khi distill); trạng thái: giả lập - không phải số thị trường; tồn kho bình quân 610 triệu, phải thu 380 triệu, DT tín dụng 1.260 triệu là giả định'
+  confidence: low
+- metric: Pháp lý dữ liệu cá nhân (dashboard)
+  value: Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP (thay NĐ 13/2023) theo tài liệu pháp lý của repo
+  context: 'as_of 12/2026; nguồn: 09-kpi-dashboard-design.md mục 2.10 và 9-business-law-and-ethics/07-data-privacy.md; trạng thái: cần đối chiếu văn bản hiện hành; không phải tư vấn pháp lý'
+  confidence: low
+pitfalls:
+- Có dữ liệu mới nghĩ ra KPI → bắt đầu từ câu hỏi quyết định.
+- Dashboard 30+ biểu đồ (case 42 biểu đồ, adoption 27,8%) → 5-9 KPI/trang, drill-down.
+- Không có thẻ định nghĩa/data dictionary → hai người hai con số (5,4% vs 6,1%).
+- Ngưỡng đặt ngay tại trung bình → alert fatigue; dùng 3σ.
+- Chỉ dùng màu cho trạng thái → thêm biểu tượng/chữ.
+- Gắn thưởng vào một chỉ số tốc độ → Goodhart; cặp đối trọng + kiểm toán mẫu.
+- Hiển thị dữ liệu cá nhân thô → số tổng hợp, mã hóa, phân quyền.
+- Không ghi 'Cập nhật lần cuối' → quyết định bằng số cũ.
+- Không rà soát/tắt dashboard → nghĩa địa dashboard.
+- Diễn giải mùa vụ (11.11) thành tăng trưởng; thiếu so cùng kỳ và chú thích sự kiện.
+- Đánh giá tỷ lệ hoàn trên đơn chưa chốt (right-censoring).
+- Không chốt quy tắc cắt kỳ (hoàn tháng 10 xảy ra tháng 11) → lệch đối soát.
+- Dùng LTV tạm tính thay LTV chuẩn; 'khách mới' tính từ đầu cửa sổ dữ liệu thổi phồng các tháng đầu; ID khách các kênh không ghép.
+- Sửa tay số trên dashboard thay vì sửa ở tầng clean/metrics.
+- 'Mối quan hệ nhân quả: dùng Amazon WBR như bằng chứng thay vì nguyên tắc thiết kế (nguồn thứ cấp, thiên lệch hồi tưởng).'
+sme_vn_guidance:
+- 'Quy mô nhỏ (≤15 người xem, <vài trăm nghìn dòng): Google Sheets + Looker Studio (bản miễn phí); dùng Microsoft nhiều → Power BI; có người biết SQL → Metabase (tự host mã nguồn mở hoặc Cloud). Giá chỉ từ trang so sánh bên thứ ba - kiểm tra trang chính thức trước khi mua.'
+- Xuất dữ liệu từ Shopee Seller Centre/TikTok Shop/POS (KiotViet, Sapo)/hóa đơn điện tử về một bảng orders chuẩn; chốt định nghĩa doanh thu thuần để ba nơi không còn ba con số.
+- Lộ trình 8 tuần (phỏng vấn → thẻ KPI → dữ liệu → đối soát → v1 → thử → phân quyền → họp tuần + đo adoption).
+- Đối soát cuối tháng với sổ kế toán/hóa đơn điện tử, ngưỡng ≤0,5%; ghi quy tắc cắt kỳ.
+- 'Dữ liệu khách hàng (SĐT, địa chỉ) là dữ liệu cá nhân: dùng customer_id; tài liệu pháp lý của repo nêu Luật 91/2025/QH15 và NĐ 356/2025/NĐ-CP - cần đối chiếu văn bản hiện hành.'
+- 'Nhịp họp: stand-up 10 phút, tuần 45 phút, tháng 90 phút, quý 2 giờ; họp theo ngoại lệ.'
+- 'Bộ KPI theo ngành: bán lẻ, F&B (food cost %, lãng phí %), thương mại điện tử, dịch vụ B2B (MRR/ARR, DSO, utilization).'
+- 'Kênh Website: LN đóng góp/DT cao nhất (26,4%) nhưng CAC cao nhất (143.750 đ) và LTV/CAC 1,71: tăng mua lại trước khi tăng ngân sách.'
+- Các ví dụ tiền Việt (VNĐ) đều là dữ liệu giả lập minh họa, không phải số thị trường.
+case_lessons:
+- name: 'Amazon: chỉ số đầu vào kiểm soát được và Weekly Business Review'
+  type: success
+  setup: Bryar & Carr (Working Backwards, 2021) mô tả Amazon tách chỉ số đầu ra (doanh thu, lợi nhuận, số đơn) và chỉ số đầu vào kiểm soát được (độ rộng danh mục, giá, tốc độ giao); họp WBR hằng tuần xem quan hệ đầu vào-đầu ra theo cấu trúc phân tầng, mỗi chỉ số một chủ, họp theo ngoại lệ. Nguồn của file là mô tả định tính từ sách và bài tổng hợp (Holistics, Commoncog - thứ cấp); không trích số nội bộ Amazon.
+  key_calculations:
+  - Không có số liệu định lượng của Amazon trong nguồn
+  - 'Cách kiểm chứng cho SME: giả thuyết ''tăng CAC kênh X thì tăng khách mới''; sau 4 tuần quan hệ mất thì dừng đo CAC đó như KPI chính'
+  lesson: 'Chia KPI thành đầu vào kiểm soát được và đầu ra trên cùng một trang; họp tuần theo ngoại lệ, mỗi chỉ số một chủ; định kỳ kiểm tra giả thuyết đầu vào → đầu ra. Dè dặt: mô tả của người trong cuộc có thiên lệch hồi tưởng, tính phổ quát cho SME chưa kiểm chứng; xem là nguyên tắc thiết kế chứ không phải bằng chứng WBR gây ra thành công.'
+  data_reliability: unverified
+- name: Hệ thống chỉ số thời gian chờ của VA Hoa Kỳ (2014)
+  type: failure
+  setup: 'VA OIG điều tra thời gian chờ khám và cách xếp lịch tại Phoenix VA Health Care System; báo cáo 14-02603-267 (26/08/2014; báo cáo tạm thời 28/05/2014). Nguồn của file chỉ xác nhận phần tra được từ tóm tắt AHRQ PSNet: cách xếp lịch không phù hợp làm thời gian chờ báo cáo không đáng tin, gắn với việc làm cơ sở trông đạt chỉ số chất lượng; từ 2005 OIG đã ban hành 18 báo cáo về thiếu sót xếp lịch và đưa 24 khuyến nghị ở báo cáo 2014. File nguồn không tải được toàn văn PDF nên không nêu số chi tiết khác (tỷ lệ chỉ tiêu 14 ngày, số cựu chiến binh ngoài danh sách, liên hệ với thưởng); đối chiếu vaoig.gov.'
+  key_calculations:
+  - 18 báo cáo từ 2005; 24 khuyến nghị (theo tóm tắt thứ cấp, chưa đối chiếu toàn văn)
+  - 'Chuỗi Goodhart: thước đo thời gian chờ → áp lực đánh giá → làm đẹp số → số không phản ánh thực tế → ra quyết định sai → bệnh nhân chờ lâu thật; thiếu kiểm toán dữ liệu gốc và chỉ số đối trọng'
+  lesson: 'Thất bại của KPI chứ không phải của dashboard: dashboard hiển thị đúng thứ dữ liệu nạp vào. Gắn KPI tốc độ với KPI chất lượng/kết quả; kiểm toán ngẫu nhiên 1-2% bản ghi gốc mỗi quý; tách người báo cáo dữ liệu khỏi người được thưởng theo dữ liệu khi có thể.'
+  data_reliability: unverified
+- name: 'Thảo Mộc An: từ dashboard 42 chỉ số đến 9 chỉ số'
+  type: sme
+  setup: Thương hiệu trà thảo mộc/mỹ phẩm thiên nhiên bán trên Shopee, TikTok Shop, Website; 18 nhân sự; tháng 11/2026 cao điểm. Dashboard Looker Studio 42 biểu đồ, chỉ 5/18 người mở hằng tuần (adoption 27,8%); họp thứ Hai vẫn tranh cãi doanh thu. Số liệu giả lập seed 2026 (20.095 đơn 01/07-15/12) hoặc giả định.
+  key_calculations:
+  - 'DT thuần T11 1.187.872.000 (T10 1.012.124.000: +17,4%; đạt mục tiêu 1,15 tỷ: 103,3%)'
+  - Hoàn 229/4.242 = 5,40% (T10 6,35%); đạt 5,0/5,40 = 92,6% → vàng
+  - AOV = 1.187.872.000/4.013 = 296.006 đ; biên gộp 51,60%
+  - CAC tổng 222.000.000/3.384 = 65.603; Website 55.200.000/384 = 143.750
+  - LN đóng góp tổng 277.040.000 = 23,3% DT; Website 26,4% cao nhất
+  - LTV Website 193.450×1,27≈246.057 (dùng 1,2719); LTV/CAC = 1,71 <3; mua lại 510/2.210 = 23,1%
+  - 'Đối soát T10: lệch 7.500.000 = 0,741% >0,5% (giả định +14,3 triệu ghi sổ muộn, −6,8 triệu hoàn sang tháng sau)'
+  - Adoption 27,8% → 77,8% (14/18) sau 8 tuần (giả định)
+  lesson: Giảm từ 42 xuống 9 chỉ số, chuyển phần còn lại sang drill-down; cặp đối trọng Doanh thu ↔ Hoàn và CAC ↔ Mua lại; thẻ định nghĩa + quy tắc cắt kỳ giảm tranh cãi chứ không phải công cụ BI; phát hiện Website 'lãi nhưng khó nhân rộng'.
+  data_reliability: illustrative
+- name: 'Thảo Mộc An: KPI CSKH gây hành vi sai (Goodhart)'
+  type: sme
+  setup: 600 ticket/tháng; KPI '% ticket đóng trong 24 giờ' gắn 10% thưởng, mục tiêu 95% (từ 62%). Số liệu giả định minh họa.
+  key_calculations:
+  - 'Trước: đóng 372 (62%), mở lại 8% = 30, giải quyết thật 342 = 57,0%'
+  - 'Sau: đóng 570 (95%), mở lại 31% = 177, giải quyết thật 393 = 65,5%'
+  - KPI tăng 33 điểm; giải quyết thật chỉ +8,5 điểm; ticket phát sinh thêm do mở lại 177−30 = 147
+  lesson: Nhân viên 'đóng trước, hỏi sau'; KPI đo hoạt động (đóng) thay vì kết quả (giải quyết). Đổi KPI chính sang FCR kèm mở lại ≤10% và CSAT, thưởng theo nhóm, kiểm tra mẫu 20 ticket/tuần.
+  data_reliability: illustrative
+worked_examples:
+- name: Bảng KPI theo kênh T11 (Thảo Mộc An)
+  inputs:
+    Shopee:
+      orders: 2226
+      net_m: 622.3
+      return: 4,94%
+      aov: 294081
+      ads_m: 93.9
+      new: 1810
+      cac: 51878
+      roas: 6.63
+      contrib_m: 152.6
+    TikTok:
+      orders: 1385
+      net_m: 317.9
+      return: 7,73%
+      aov: 248719
+      ads_m: 72.9
+      new: 1190
+      cac: 61261
+      roas: 4.36
+      contrib_m: 59.0
+    Website:
+      orders: 631
+      net_m: 247.7
+      return: 1,90%
+      aov: 400216
+      ads_m: 55.2
+      new: 384
+      cac: 143750
+      roas: 4.49
+      contrib_m: 65.4
+    Tổng:
+      orders: 4242
+      net_m: 1187.9
+      return: 5,40%
+      aov: 296006
+      ads_m: 222.0
+      new: 3384
+      cac: 65603
+      roas: 5.35
+      contrib_m: 277.0
+  steps:
+  - Số liệu giả lập seed 2026, đã chạy lại khi distill và khớp nguồn
+  - Kênh Website LN đóng góp/DT = 65,373/247,734 = 26,4%; Shopee 24,5%; TikTok 18,6%
+  - TikTok hoàn 7,73% > 6% → đỏ, rà soát mô tả/đóng gói trong 48h
+  result: Website lãi nhất theo tỷ suất nhưng CAC cao nhất; TikTok hoàn cao nhất.
+- name: Thẻ doanh thu và thẻ tỷ lệ hoàn T11
+  inputs:
+    revenue: 1187872000
+    prev_revenue: 1012124000
+    target_revenue: 1150000000
+    return_rate: 5.4
+    prev_return: 6.35
+    target_return: 5.0
+  steps:
+  - 'Doanh thu: 1.187.872.000/1.012.124.000 − 1 = +17,4%; /1.150.000.000 = 103,3% → xanh'
+  - 'Hoàn: 5,40/6,35 − 1 = −15,0%; 5,0/5,40 = 92,6% → vàng'
+  - 'Doanh thu T11 vs TB T7-T10 (997,5 triệu): +19,1% - phần lớn mùa 11.11'
+  result: Doanh thu xanh; hoàn vàng.
+- name: Giới hạn kiểm soát và cảnh báo (bài 7)
+  inputs:
+    mu: 130.5
+    sigma: 10.4
+    day_orders: 110
+  steps:
+  - LCL = 130,5 − 3×10,4 = 99,3
+  - 110 > 99,3 → không báo đỏ
+  - Ngưỡng cố định 130 thì ngày 110 đơn đỏ và khoảng một nửa số ngày bình thường cũng đỏ (mô phỏng 28/60)
+  result: LCL 99,3; ngày 110 đơn không báo đỏ.
+- name: DSO và phải thu mục tiêu (bài 5)
+  inputs:
+    receivable: 380000000
+    credit_revenue_90d: 1260000000
+    target_dso: 25
+  steps:
+  - DSO = 380/1.260 × 90 = 27,14 ngày
+  - Phải thu mục tiêu = 25/90 × 1.260 = 350 triệu
+  - Cần giảm 380 − 350 = 30 triệu
+  result: DSO 27,1 ngày; cần giảm 30 triệu phải thu.
+- name: Vòng quay tồn kho và DIO
+  inputs:
+    cogs_5_months: 2505584000
+    avg_inventory: 610000000
+  steps:
+  - 'Quy năm: 2.505.584.000 × 12/5 = 6.013.401.600'
+  - Vòng quay = 6.013.401.600/610.000.000 = 9,86
+  - DIO = 365/9,86 = 37,0 ngày
+  result: 9,86 lần/năm; DIO 37,0 ngày (tồn kho bình quân là giả định).
+- name: Ticket giải quyết thật (Goodhart)
+  inputs:
+    total: 600
+    before_closed: 372
+    before_reopen_rate: 0.08
+    after_closed: 570
+    after_reopen_rate: 0.31
+  steps:
+  - 'Trước: 372 − 30 = 342 → 57,0%'
+  - 'Sau: 570 − 177 = 393 → 65,5%'
+  - KPI +33 điểm, thật +8,5 điểm; ticket phát sinh +147
+  result: 'KPI méo: tăng 33 điểm nhưng kết quả thật tăng 8,5 điểm.'
+- name: 'Bài 1-2: AOV và LTV/CAC Website'
+  inputs:
+    net_revenue: 1187872000
+    orders: 4242
+    returned: 229
+    ads_website: 55200000
+    new_website: 384
+    ltv: 246057
+  steps:
+  - AOV = 1.187.872.000/4.013 = 296.006 đ
+  - CAC = 55.200.000/384 = 143.750 đ
+  - LTV/CAC = 246.057/143.750 = 1,71 <3 → chưa tăng mạnh ngân sách
+  result: AOV 296.006; CAC 143.750; LTV/CAC 1,71.
+practice_questions:
+- q: Bài 1. Doanh thu thuần T11 1.187.872.000 đ, 4.242 đơn, 229 đơn hoàn. Tính AOV.
+  a: Đơn không hoàn 4.013; AOV = 1.187.872.000/4.013 ≈ 296.006 đ (296.005,98).
+- q: Bài 2. Website T11 chi QC 55.200.000 đ, 384 khách mới, LTV tạm 246.057 đ. Tính CAC và LTV/CAC; có nên tăng ngân sách ngay?
+  a: 'CAC = 143.750 đ; LTV/CAC ≈ 1,71 (<3). Chưa nên tăng mạnh: ưu tiên tăng mua lại/AOV hoặc giảm CAC, thử tăng nhỏ rồi đo.'
+- q: Bài 3. Viết thẻ KPI 7 trường cho tỷ lệ còn hàng (in-stock rate) của cửa hàng online.
+  a: 'Gợi ý: KPI_INSTOCK; ''Bao nhiêu % SKU bán chạy còn hàng?''; số SKU nhóm A còn tồn >0 / tổng SKU nhóm A, đo cuối ngày; nguồn bảng tồn kho; chủ trưởng kho; hằng ngày; ≥95% xanh, 90-95% vàng, <90% đỏ → đặt bổ sung trong 24h; loại trừ SKU ngừng bán.'
+- q: Bài 4. Dashboard CEO có 18 thẻ, 11 thẻ đỏ mỗi tuần. Hai nguyên nhân khả dĩ và cách sửa?
+  a: '(1) Ngưỡng đặt quá chặt/ngay tại trung bình → alert fatigue; (2) quá nhiều KPI trên một trang. Sửa: ngưỡng theo giới hạn kiểm soát lịch sử; ≤3 đỏ trên trang CEO; KPI phụ sang trang chức năng.'
+- q: Bài 5. Phải thu 380 triệu, doanh thu bán chịu 90 ngày 1.260 triệu. Tính DSO; nếu mục tiêu 25 ngày, phải thu cần giảm bao nhiêu?
+  a: DSO = 380/1.260×90 = 27,1 ngày. Phải thu mục tiêu = 25/90×1.260 = 350 triệu → giảm 30 triệu.
+- q: 'Bài 6. KPI ''thời gian lên món trung bình ≤12 phút'' gắn thưởng cho bếp: rủi ro Goodhart và 2 chỉ số đối trọng?'
+  a: 'Rủi ro: đẩy món sớm khi chưa chín/hỏng hoặc bấm ''xong'' sớm trên hệ thống. Đối trọng: tỷ lệ món trả lại/làm lại; CSAT hoặc số khiếu nại.'
+- q: Bài 7. Nền số đơn/ngày 130,5, σ 10,4. LCL là bao nhiêu? Ngày 110 đơn có báo đỏ không?
+  a: LCL = 130,5 − 3×10,4 = 99,3. 110 > 99,3 nên không đỏ theo 3σ (có thể ghi chú theo dõi). Ngưỡng cố định 130 thì ngày 110 đơn đỏ và khoảng nửa số ngày bình thường cũng đỏ.
+checklist:
+- □ Đã phỏng vấn người dùng và liệt kê câu hỏi quyết định (không phải yêu cầu biểu đồ)
+- □ Đã nối KPI với chiến lược/mục tiêu (BSC, OKR)
+- □ Mỗi trang ≤9 KPI; có trang tổng quan + trang theo vai trò
+- □ Mỗi KPI có thẻ 7 trường (công thức, nguồn, chủ, tần suất, ngưỡng...)
+- □ Có quy tắc cắt kỳ và loại trừ (đơn thử, đơn nội bộ)
+- □ Có data dictionary, có phiên bản
+- □ Mỗi KPI 'tốc độ/số lượng' có KPI 'chất lượng' đối trọng
+- □ Một nguồn sự thật duy nhất (raw → clean → metrics)
+- □ Đối soát với kế toán/hóa đơn điện tử ≤0,5%
+- □ Không có order_id trùng; kiểm tra thiếu giá trị
+- □ Hiển thị 'Cập nhật lần cuối'; cohort chưa chốt ghi rõ 'tạm tính'
+- □ KPI quan trọng nhất ở trên-trái; qua bài kiểm tra '5 giây'
+- □ Thẻ KPI có so kỳ trước, so mục tiêu, sparkline, trạng thái
+- □ Trạng thái không chỉ bằng màu (thêm biểu tượng/chữ)
+- □ Ngưỡng theo biến động lịch sử; ≤3 cảnh báo đỏ trên trang CEO
+- □ Drill-down ≤3 cấp, tổng khớp giữa các cấp
+- □ Phân quyền theo vai trò; thu hồi quyền khi nghỉ việc
+- □ Dữ liệu cá nhân được tổng hợp/giả danh; đã đối chiếu quy định hiện hành
+- □ Có đo adoption; rà soát hàng quý; tắt dashboard không dùng 90 ngày
+- □ Mỗi KPI thêm vào thì bỏ một KPI cũ
+excel_google_sheets_templates:
+- 'Wireframe ASCII dashboard điều hành một trang (6 thẻ KPI: Doanh thu / LN đóng góp / Tỷ lệ hoàn / CAC / ROAS / DIO, mỗi thẻ có so kỳ trước, % đạt, trạng thái, sparkline; hàng dưới: xu hướng doanh thu thuần 6 tháng với vạch mục tiêu; bảng kênh có drill-down; ô cảnh báo tối đa 3; dòng ''Cập nhật lần cuối: dd/mm hh:mm''; bộ lọc [Kỳ] [Kênh] ở thanh trên).'
+- 'Data dictionary mẫu (Google Sheets, tab README): cột field | type | definition | source | owner | version | note; ví dụ: order_id (text, mã đơn duy nhất, IT, v1, PK); net_revenue (VND, Σ(gross − discount) đơn không hoàn, orders, Kế toán, v2 01/10 loại đơn hoàn, cắt kỳ theo ngày tạo đơn); return_rate (%, đơn hoàn/tổng đơn, orders, Trưởng kênh, v1, cohort ≥30 ngày mới ''chốt'').'
+- 'Thẻ KPI 7 trường mẫu (KPI_RETURN_RATE): xem framework m09_kpi_definition_card.'
+- 'Bộ KPI một trang bán hàng đa kênh (nhóm, KPI, chủ, tần suất, xanh/vàng/đỏ): framework m09_multichannel_onepager.'
+- 'SQL BigQuery/Postgres - CHƯA CHẠY THỬ trong phiên soạn, cần kiểm tra khi dùng: SELECT DATE_TRUNC(date, MONTH) AS month, channel, SUM(CASE WHEN NOT returned THEN gross - discount END) AS net_revenue, AVG(CAST(returned AS INT64)) AS return_rate FROM orders GROUP BY 1, 2;'
+- 'DAX Power BI - CHƯA CHẠY THỬ trong phiên soạn, cần kiểm tra khi dùng: Return Rate = DIVIDE( COUNTROWS( FILTER( Orders, Orders[returned] = TRUE() ) ), COUNTROWS( Orders ) )'
+- 'Excel/Sheets: công thức thẻ KPI: % đạt (cao tốt) =actual/target; % đạt (thấp tốt) =target/actual; so kỳ trước =current/previous-1; trạng thái =IF(x>=1,"XANH",IF(x>=0.9,"VÀNG","ĐỎ")) (công thức Excel này do người distill viết minh họa, chưa chạy thử trên Sheets).'
+- Mã Python sinh dữ liệu giả lập seed 2026 và tính KPI đã chạy với numpy 1.26/pandas 2.3/scipy 1.17 (mục 5.3.1-5.3.3 của file nguồn); đã chạy lại khi distill bằng numpy/pandas của venv và khớp mọi kết quả; không chép nguyên văn (xem procedure m09_proc_replicate_data).
+- 'Bảng so sánh công cụ (giá tham khảo, nguồn thứ cấp, low): Google Sheets/Excel (miễn phí hoặc kèm Microsoft 365/Workspace); Looker Studio (miễn phí; Pro ~9 USD/người/tháng); Power BI (Pro ~14 USD/người/tháng); Tableau (Viewer ~15, Creator ~75 USD - mâu thuẫn); Metabase (Cloud Starter ~90-100 USD/tháng; self-host mã nguồn mở); Python pandas (miễn phí); BigQuery (theo dung lượng/truy vấn, có hạn mức miễn phí). Chọn theo quy mô: ≤15 người xem, <vài trăm nghìn dòng → Sheets + Looker Studio; dùng Microsoft nhiều → Power BI; có người biết SQL → Metabase.'

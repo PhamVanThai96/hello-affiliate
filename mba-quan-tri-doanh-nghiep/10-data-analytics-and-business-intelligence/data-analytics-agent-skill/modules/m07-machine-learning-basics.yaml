@@ -1,0 +1,1687 @@
+id: m07
+name_vi: Machine Learning cơ bản
+name_en: Machine Learning Basics
+purpose: Giúp quản lý/chủ SME hiểu bản chất machine learning (học có giám sát và không giám sát, quy trình CRISP-DM), chọn và đánh giá đúng các thuật toán nền tảng (logistic, cây quyết định, rừng ngẫu nhiên, k-NN, Naive Bayes), phân cụm khách hàng (k-means, RFM), hệ gợi ý (cosine, CF, SVD), hiểu đánh đổi bias–variance, cross-validation, ROC-AUC, mất cân bằng lớp, giải thích mô hình (permutation importance, SHAP), và quan trọng nhất là phán đoán bằng tiền khi nào ML đáng đầu tư so với một quy tắc đơn giản (baseline).
+when_to_use:
+- Chủ shop hỏi "có nên thuê/làm mô hình ML để dự đoán khách rời bỏ (churn) không?" và cần so với quy tắc 1 dòng (recency) bằng tiền
+- Cần chọn thuật toán phân loại (logistic, cây, rừng, k-NN, Naive Bayes) hoặc hiểu vì sao mô hình phức tạp hơn chưa chắc tốt hơn
+- Mô hình có điểm train rất cao nhưng test thấp (nghi quá khớp), cần chọn siêu tham số (độ sâu cây, k, lambda) bằng cross-validation
+- 'Sự kiện hiếm (gian lận, churn khách VIP) và mô hình "chính xác 96%" nhưng không bắt được ai: cần xử lý mất cân bằng lớp và chọn ngưỡng'
+- Cần chia khách thành nhóm hành động được (phân khúc RFM, k-means), chọn số cụm k bằng elbow/silhouette
+- Cần gợi ý sản phẩm "mua cùng nhau" (item-to-item), popularity dự phòng, xử lý cold-start
+- Cần giải thích dự đoán cho nhân viên/khách (hệ số, permutation importance, SHAP) hoặc rà soát thiên kiến/dữ liệu cá nhân
+- Đánh giá rủi ro khi dùng LLM (ảo giác, rò rỉ dữ liệu, tiêm lệnh) hoặc khi giao quyết định mua/định giá cho mô hình (chọn lọc bất lợi)
+prerequisites:
+- m01
+- m03
+- m06
+related_modules:
+- 'm01: Phân tích mô tả - RFM, phân phối làm nền cho phân cụm và đặc trưng'
+- 'm02: Phân tích chẩn đoán - tìm nguyên nhân; ML dự đoán/phân cụm chỉ cho tương quan'
+- 'm03: Phân tích dự đoán - logistic chi tiết cho churn, chia dữ liệu theo thời gian, rò rỉ dữ liệu, calibration, drift (file này không chép lại)'
+- 'm04: Phân tích đề xuất - dùng điểm dự đoán và ngưỡng chi phí để tối ưu hành động'
+- 'm05: Trực quan hóa dữ liệu - hiển thị cụm, điểm rủi ro, ROC'
+- 'm06: Phân tích thống kê - hồi quy, kiểm định, khoảng tin cậy/bootstrap làm nền'
+- 'm08: A/B testing - đo hiệu quả thật của can thiệp/hệ gợi ý (nhân quả), thay cho đánh giá ngoại tuyến'
+- 'm09: Thiết kế dashboard KPI - giám sát drift, tỉ lệ gắn cờ, hiệu năng mô hình'
+- 'Tham chiếu ngoài: 2-marketing-management/03-customer-life-time-value.md (CLV); 6-operations-management/07-forecasting.md (dự báo nhu cầu); 9-business-law-and-ethics/07-data-privacy.md (dữ liệu cá nhân)'
+concepts:
+- term_vi: Học máy (Machine Learning)
+  term_en: Machine Learning
+  definition: Thay vì con người viết quy tắc (dữ liệu + quy tắc -> đáp án), ML đưa vào dữ liệu và đáp án đã biết để máy tự tìm quy tắc rồi áp dụng cho dữ liệu mới. Thuật ngữ do Arthur Samuel (IBM) đặt năm 1959 với chương trình chơi cờ đam.
+  why_it_matters: 'Lập trình quy tắc gãy khi có quá nhiều yếu tố đồng thời, quy luật khó diễn đạt thành lời hoặc đổi theo thời gian. Hệ quả cần nhớ ngay: ML chỉ tốt bằng dữ liệu nó học, chỉ khái quát hóa nếu quy luật quá khứ còn đúng trong tương lai, và luôn phải thắng một đường cơ sở đơn giản (baseline) thì mới đáng dùng.'
+- term_vi: Học có giám sát, không giám sát, tăng cường
+  term_en: Supervised, Unsupervised, Reinforcement learning
+  definition: 'Có giám sát: dữ liệu có nhãn (đáp án đã biết), gồm phân loại (nhãn rời rạc) và hồi quy (số liên tục), đánh giá so với đáp án trên dữ liệu kiểm tra; ví dụ SME: dự đoán churn, chấm điểm lead. Không giám sát: không nhãn, gồm phân cụm, giảm chiều, hệ gợi ý dựa trên tương đồng, đánh giá khó hơn (silhouette + hữu ích kinh doanh); ví dụ: phân khúc RFM, nhóm sản phẩm hay mua cùng. Tăng cường: phản hồi thưởng/phạt theo hành động (định giá động, quảng cáo thời gian thực), hiếm khi cần ở SME.'
+  why_it_matters: 'Chọn đúng họ bài toán quyết định cách đánh giá: có nhãn thì so với đáp án; không nhãn thì phải dựa vào chỉ số nội tại và tính hành động được của kết quả. File này tập trung hai họ đầu, phần giám sát chủ yếu là phân loại (hồi quy đã ở m06/m03).'
+- term_vi: Nguồn gốc các công cụ ML nền tảng
+  term_en: Origins of core ML tools
+  definition: 'Định lý Bayes (Thomas Bayes, công bố 1763) nền của Naive Bayes; k-NN (Fix và Hodges 1951; Cover và Hart 1967); k-means (Lloyd 1957 tại Bell Labs, công bố 1982; MacQueen 1967 đặt tên); cây quyết định (CART: Breiman, Friedman, Olshen, Stone 1984; ID3: Quinlan 1986); rừng ngẫu nhiên (Breiman 2001); cross-validation (Stone 1974, Geisser 1975); ridge (Hoerl và Kennard 1970); bias–variance (Geman, Bienenstock, Doursat 1992); collaborative filtering (hệ Tapestry, Goldberg và cộng sự 1992); item-to-item CF (Amazon: Linden, Smith, York 2003, IEEE Internet Computing); silhouette (Rousseeuw 1987); Shapley (1953) và SHAP (Lundberg và Lee 2017); CRISP-DM (consortium khởi xướng 1996, bản 1.0 khoảng 1999-2000).'
+  why_it_matters: 'Mỗi công cụ sinh ra để giải một vấn đề cụ thể: cây đơn lẻ không ổn định nên Breiman lấy trung bình nhiều cây; CF theo khách không mở rộng được nên Amazon đổi sang item-to-item; cross-validation để đánh giá công bằng khi dữ liệu ít mà không phí tập kiểm tra. Hiểu "vì sao ra đời" giúp người mới hiểu bản chất thay vì học thuộc.'
+- term_vi: Quy trình CRISP-DM
+  term_en: CRISP-DM (Cross-Industry Standard Process for Data Mining)
+  definition: 'Sáu pha lặp vòng: 1 Hiểu kinh doanh, 2 Hiểu dữ liệu, 3 Chuẩn bị dữ liệu, 4 Mô hình hóa, 5 Đánh giá, 6 Triển khai; quay về pha 1 khi bối cảnh đổi.'
+  why_it_matters: 'Ra đời vì các dự án phân tích hay thất bại do làm sai thứ tự: lao vào mô hình trước khi hiểu bài toán kinh doanh. Là khung bao quát hơn quy trình 8 bước ở m03 (chuyên cho dự đoán), dùng được cả cho phân cụm và hệ gợi ý.'
+- term_vi: Đặc trưng (Feature) và tiền xử lý
+  term_en: Features and preprocessing
+  definition: 'Đặc trưng là nguyên liệu, thuật toán là máy xay. Các thao tác: one-hot cho biến phân loại (mã 1,2,3 tạo thứ tự giả); chuẩn hóa z-score z=(x-mu)/sigma cho k-NN/k-means; biến đổi log cho dữ liệu tiền/thời gian lệch phải; đặc trưng thời gian (recency, tần suất, xu hướng); xử lý thiếu (điền trung vị + cột "đã thiếu").'
+  why_it_matters: 'Biến đơn vị lớn (nghìn VND) át biến nhỏ (số đơn) khi dùng khoảng cách nếu không chuẩn hóa. Nguyên tắc chống rò rỉ: mọi phép chuẩn hóa/điền thiếu học trên tập train rồi áp lên test (KNN.fit lưu trung bình/độ lệch chuẩn của train).'
+- term_vi: Cây quyết định và độ tạp Gini
+  term_en: Decision Tree and Gini impurity
+  definition: 'Hỏi liên tiếp các câu hỏi có/không về đặc trưng để chia khách thành các nhóm ngày càng thuần. Độ tạp Gini của nút có tỉ lệ dương p: G=2p(1-p) (0 khi thuần, tối đa 0,5 khi lẫn 50/50). Mỗi lần tách chọn ngưỡng làm giảm Gini có trọng số lớn nhất. Tham lam: chọn tách tốt nhất tại chỗ, không nhìn xa.'
+  why_it_matters: 'Trả lời câu "hỏi câu nào trước". Nếu không dừng, cây tách đến khi mỗi lá chỉ vài khách tức học thuộc nhiễu (quá khớp); hai nút chặn là độ sâu tối đa và số mẫu tối thiểu mỗi lá. Ưu: đọc được như lưu đồ, không cần chuẩn hóa. Nhược: không ổn định, phương sai cao.'
+- term_vi: Rừng ngẫu nhiên
+  term_en: Random Forest
+  definition: 'Trồng nhiều cây khác nhau rồi lấy trung bình dự đoán. Hai nguồn ngẫu nhiên làm các cây ít tương quan: bootstrap (mỗi cây học trên mẫu lấy có hoàn lại cùng cỡ) và mỗi lần tách chỉ xét ngẫu nhiên sqrt(d) đặc trưng.'
+  why_it_matters: 'Giảm phương sai của cây đơn (Breiman 2001) vì trung bình các dự đoán không tương quan hoàn toàn có phương sai nhỏ hơn. Đổi lại mất tính đọc được, phải dùng feature importance/SHAP. Trong mô phỏng của nguồn: AUC train 0,847 so với test 0,741 là dấu hiệu quá khớp nhẹ.'
+- term_vi: k láng giềng gần nhất
+  term_en: k-Nearest Neighbors (k-NN)
+  definition: Với khách mới, tìm k khách train gần nhất (khoảng cách Euclid trên đặc trưng đã chuẩn hóa) và lấy tỉ lệ rời bỏ của họ. Không có giai đoạn huấn luyện; tốn tính toán khi dự đoán.
+  why_it_matters: '"Giống ai thì cùng nhóm người đó", không cần giả định dạng phân phối. k nhỏ thì nhiễu (k=1 khớp tuyệt đối dữ liệu train), k lớn thì mịn quá. Chuẩn hóa là bắt buộc. Kém khi nhiều đặc trưng do lời nguyền chiều cao: mọi điểm trở nên "xa như nhau".'
+- term_vi: Naive Bayes
+  term_en: Naive Bayes
+  definition: Dùng định lý Bayes P(y|x) tỉ lệ với P(y) nhân tích P(x_j|y); "naive" là giả định các đặc trưng độc lập có điều kiện khi biết nhãn. Bản Gaussian giả định mỗi đặc trưng trong mỗi lớp phân phối chuẩn.
+  why_it_matters: Giả định độc lập hiếm đúng nhưng cho phép ước lượng từng P(x_j|y) riêng nên cần rất ít dữ liệu. Xác suất đầu ra thường quá cực đoan nhưng thứ hạng thường vẫn tốt; phổ biến để lọc thư rác và phân loại văn bản.
+- term_vi: Hồi quy logistic (tóm tắt)
+  term_en: Logistic regression (summary)
+  definition: P(y=1|x)=sigma(b0 + b^T x), sigma(z)=1/(1+e^-z); hệ số đọc được qua odds ratio e^bj. Ước lượng Newton-Raphson/IRLS với phạt L2 và trọng số mẫu.
+  why_it_matters: 'Nhanh, ổn định với dữ liệu nhỏ, đọc được; nhưng không tự bắt tương tác (ví dụ "đã khiếu nại và mua theo khuyến mãi") nếu không tạo đặc trưng tương tác. Chi tiết ước lượng và case churn: m03.'
+- term_vi: Bias–variance và quá khớp
+  term_en: Bias-variance tradeoff and overfitting
+  definition: 'Dữ liệu = quy luật thật + nhiễu. Sai số kỳ vọng phân rã: E[(y-f_hat)^2] = bias^2 + Var + sigma^2 (Geman và cộng sự 1992). Bias là sai lệch hệ thống do mô hình quá đơn giản; phương sai là độ dao động khi dữ liệu train đổi; sigma^2 là nhiễu không giảm được. Phức tạp tăng thì bias giảm, phương sai tăng.'
+  why_it_matters: 'Giải thích vì sao mô hình phức tạp hơn chưa chắc dự đoán tốt hơn: mô hình quá linh hoạt học cả nhiễu của tập train. Train MSE giảm đều theo độ phức tạp nên không bao giờ dùng nó để chọn mô hình. Bằng số trong nguồn: độ sâu cây tăng 3 lên 20 thì AUC train 0,732 lên 0,990 trong khi AUC test giảm 0,691 xuống 0,587.'
+- term_vi: Điều chuẩn hóa (Regularization), Ridge
+  term_en: Regularization, Ridge regression
+  definition: 'Ridge (Hoerl và Kennard 1970) thêm phạt lambda*||beta||^2 kéo hệ số về gần 0: beta_ridge = (X^T X + lambda I)^-1 X^T y. Trong ML ứng dụng xuất hiện dưới nhiều tên: L2 ở logistic, giới hạn độ sâu và số mẫu lá ở cây, tăng k ở k-NN, trung bình nhiều cây ở rừng.'
+  why_it_matters: 'Đổi một ít bias lấy giảm phương sai đáng kể: với đa thức bậc 12, lambda=0,01 giảm tổng (bias^2+phương sai) từ 0,0400 xuống 0,0203; lambda quá lớn (10) làm bias^2 0,2651 (thiếu khớp trở lại). Chọn lambda bằng cross-validation.'
+- term_vi: Kiểm định chéo k-fold
+  term_en: k-fold Cross-validation
+  definition: Chia dữ liệu train thành k phần phân tầng (giữ tỉ lệ dương như nhau), luân phiên dùng một phần kiểm định và k-1 phần còn lại để học, lấy trung bình điểm (Stone 1974). Dùng để chọn siêu tham số (độ sâu cây, k của k-NN, lambda) mà không đụng tập test; test chỉ dùng một lần cuối. Dữ liệu có thứ tự thời gian thì chia theo thời gian, không xáo trộn.
+  why_it_matters: Một lần chia train/test duy nhất cho kết quả phụ thuộc may rủi lần chia. Độ lệch chuẩn giữa các fold (0,03-0,05 trong nguồn) cho biết chênh 0,01 giữa hai cấu hình không có ý nghĩa; chọn mô hình đơn giản nhất nằm trong 1 độ lệch chuẩn của mô hình tốt nhất.
+- term_vi: Ma trận nhầm lẫn, precision, recall, F1
+  term_en: Confusion matrix, precision, recall, F1
+  definition: 'TP bắt đúng, FP báo nhầm, FN bỏ sót, TN đúng. Precision = TP/(TP+FP) (trong số khách gắn cờ, bao nhiêu thật sự rời: tiền voucher không phí); Recall = TP/(TP+FN) (trong số thật sự rời, bắt được bao nhiêu: doanh thu không mất); F1 = 2PR/(P+R) là trung bình điều hòa nên chỉ cao khi cả hai cùng cao.'
+  why_it_matters: 'Accuracy đánh lừa khi lớp lệch: trên test của nguồn "luôn đoán không rời bỏ" đạt 0,808, ngang mô hình ở ngưỡng 0,5 (0,814) và cao hơn mọi ngưỡng thấp hơn trong bảng dù vô dụng về kinh doanh.'
+- term_vi: ROC và AUC
+  term_en: ROC curve and AUC
+  definition: Quét mọi ngưỡng, vẽ TPR (=recall) theo FPR=FP/(FP+TN) cho ra đường ROC (Green và Swets 1966, lý thuyết phát hiện tín hiệu). AUC là diện tích dưới đường = xác suất một khách rời bỏ được chấm điểm cao hơn một khách không rời bỏ chọn ngẫu nhiên (Mann-Whitney, xử lý hòa bằng hạng trung bình); 0,5 là đoán bừa, 1 là hoàn hảo.
+  why_it_matters: AUC chỉ đánh giá thứ hạng, không phụ thuộc ngưỡng và không nói gì về xác suất có đúng không (calibration, m03). Luôn kèm độ không chắc chắn (độ lệch chuẩn CV hoặc bootstrap).
+- term_vi: Ngưỡng quyết định theo chi phí
+  term_en: Cost-based decision threshold
+  definition: Gắn cờ một khách tốn C (voucher); nếu khách sắp rời và ưu đãi giữ được với xác suất s thì giữ lại giá trị V. Gắn cờ có lãi khi p*s*V > C, tức p > p* = C/(s*V).
+  why_it_matters: 'Ngưỡng 0,5 chỉ tối ưu khi hai loại sai có chi phí bằng nhau, hầu như không bao giờ đúng. Ví dụ C=40 nghìn, s=0,4, V=300 nghìn: p* = 0,333; voucher đắt 60 nghìn thì p* = 0,5.'
+- term_vi: Mất cân bằng lớp
+  term_en: Class imbalance
+  definition: 'Khi sự kiện hiếm (gian lận, churn khách VIP) mô hình học được "luôn đoán số đông" đã đạt accuracy rất cao. Cách xử lý: đổi ngưỡng (rẻ nhất, AUC không đổi); trọng số lớp (xác suất bị đẩy lên, cần hiệu chỉnh lại); undersampling (mất dữ liệu); oversampling/SMOTE (dễ quá khớp, phải làm sau khi chia train/test).'
+  why_it_matters: 'Trong mô phỏng của nguồn (4,1% dương, 73/1.800 dương ở test) cả bốn cách có AUC gần như nhau (0,857-0,858): chúng chỉ khác nhau ở điểm cắt. "Chính xác 96,2%" thua cả mô hình ngu "luôn đoán âm" (95,9%) về ý nghĩa vì chỉ bắt 10% người thật sự dương.'
+- term_vi: 'Giải thích mô hình: hệ số, permutation importance, SHAP'
+  term_en: 'Model explanation: coefficients, permutation importance, SHAP'
+  definition: 'Hệ số/luật (logistic, cây): giải thích nội tại. Permutation importance: xáo ngẫu nhiên một cột trong tập test và đo AUC giảm bao nhiêu (mô hình-agnostic, toàn cục, nhạy với đặc trưng tương quan mạnh). SHAP (Lundberg và Lee 2017) dựa trên giá trị Shapley (1953): đóng góp của đặc trưng j là trung bình đóng góp biên qua mọi thứ tự thêm đặc trưng; cộng được: f(x)=E[f]+tổng phi_j; cần 2^d tổ hợp nên thư viện dùng xấp xỉ.'
+  why_it_matters: 'Nhân viên và chủ doanh nghiệp không dùng thứ họ không hiểu; luật và đạo đức cũng đòi giải thích khi quyết định ảnh hưởng đến cá nhân. SHAP/permutation cho giải thích theo tương quan trong mô hình, không phải nhân quả (muốn nhân quả: A/B testing, m08).'
+- term_vi: Phân cụm k-means
+  term_en: k-means clustering
+  definition: 'Chia n điểm thành k cụm sao cho tổng bình phương khoảng cách tới tâm (inertia, WCSS) nhỏ nhất. Thuật toán Lloyd lặp: gán điểm vào tâm gần nhất, cập nhật tâm = trung bình cụm, dừng khi tâm không đổi. Hội tụ nhưng chỉ tới cực tiểu cục bộ nên cần khởi tạo k-means++ và chạy nhiều lần (n_init).'
+  why_it_matters: 'Không có nhãn mà muốn đối xử khác nhau với từng nhóm khách. Giới hạn: giả định cụm dạng cầu cùng cỡ, nhạy ngoại lệ, bắt buộc đặc trưng đã log + chuẩn hóa. Nhãn cụm là giả thuyết kinh doanh, không phải sự thật.'
+- term_vi: 'Chọn số cụm k: elbow và silhouette'
+  term_en: 'Choosing k: elbow and silhouette'
+  definition: 'Elbow: vẽ inertia theo k (luôn giảm, bằng 0 tại k=n) và tìm "khuỷu tay" nơi giảm nhanh chuyển sang chậm. Silhouette (Rousseeuw 1987): với mỗi điểm a = khoảng cách trung bình tới cùng cụm, b = khoảng cách trung bình tới cụm gần nhất khác, s=(b-a)/max(a,b) trong [-1,1]; trung bình càng gần 1 càng tách bạch.'
+  why_it_matters: 'Cả hai chỉ là gợi ý và có thể mâu thuẫn (nguồn: silhouette cao nhất ở k=2 là 0,467, k=4 đạt 0,428). Tiêu chí cuối là hành động được: có chiến dịch/đối xử riêng cho từng nhóm không? Nguồn chọn k=4 vì cho 4 nhóm hành động khác nhau.'
+- term_vi: RFM
+  term_en: RFM (Recency, Frequency, Monetary)
+  definition: Recency (lần mua gần nhất), Frequency (số lần mua), Monetary (tổng chi tiêu). Nguồn gốc từ bán hàng trực tiếp (catalog) những năm 1960-1980.
+  why_it_matters: Đầu vào kinh điển của phân cụm khách hàng, hợp SME vì tính được từ hóa đơn/POS. Phân cụm RFM chỉ cần mã khách hàng ẩn danh, không cần tên hay số điện thoại.
+- term_vi: Phân cụm phân cấp, DBSCAN, Gaussian Mixture
+  term_en: Hierarchical, DBSCAN, Gaussian Mixture
+  definition: 'Hierarchical (agglomerative): mỗi điểm một cụm rồi gộp dần hai cụm gần nhất (liên kết đơn, đầy đủ, trung bình, Ward) thành dendrogram, không cần chọn k trước, tốn O(n^2) bộ nhớ nên chỉ hợp vài nghìn điểm. DBSCAN: gom theo mật độ, tự tìm số cụm và đánh dấu ngoại lệ, hợp dữ liệu địa lý. Gaussian Mixture: cụm elip, gán xác suất thuộc cụm.'
+  why_it_matters: Với SME, k-means + RFM đã đủ cho phần lớn nhu cầu.
+- term_vi: Hệ gợi ý và độ tương đồng cosine
+  term_en: Recommender systems and cosine similarity
+  definition: 'Năm họ: phổ biến (popularity), CF theo khách (user-based), CF theo món (item-based), dựa trên nội dung (content-based), phân rã ma trận (SVD/factorization, Netflix Prize: Koren, Bell, Volinsky 2009, R xấp xỉ P Q^T). Dữ liệu ngầm (mua/không mua) hay dùng hơn dữ liệu rõ (chấm sao) ở SME. Cosine cos(a,b)=a.b/(|a||b|) trong [0,1] với số liệu không âm. Dự đoán user-based: r_hat_uj = tổng sim(u,v)*r_vj / tổng sim(u,v) trên khách v đã đánh giá món j.'
+  why_it_matters: 'Cosine chỉ quan tâm hướng (gu), không quan tâm độ lớn (khách mua nhiều hay ít). Item-to-item (Amazon 2003) đổi trục từ khách sang món vì CF theo khách không mở rộng khi số khách lớn: quan hệ giữa món ổn định hơn, dễ giải thích ("mua X thì thường mua Y") và cập nhật theo lịch.'
+- term_vi: Cold-start và đánh giá hệ gợi ý
+  term_en: Cold-start and recommender evaluation
+  definition: 'Cold-start là khách/món mới chưa có lịch sử. Chiến lược: popularity theo ngữ cảnh (khu vực, giờ), hỏi nhanh 2-3 sở thích khi đăng ký, content-based cho món mới, chuyển dần sang CF khi có dữ liệu. Đánh giá ngoại tuyến: RMSE (điểm sao), hit-rate, precision@k, recall@k, NDCG (xếp hạng); cộng độ phủ (coverage) và độ đa dạng; chuẩn vàng là tỉ lệ nhấp/mua và giá trị đơn trong A/B test (m08).'
+  why_it_matters: 'Hit-rate@3 ngoại tuyến (giữ lại 1 món mỗi khách) chỉ là proxy. Nguồn: popularity chỉ gợi ý 6/24 món, item-based phủ 24/24: gợi ý cá nhân hóa khai thác được đuôi dài của danh mục.'
+- term_vi: Baseline và khi nào KHÔNG cần ML
+  term_en: Baseline and when not to use ML
+  definition: 'ML có chi phí thật (dữ liệu sạch, người làm, bảo trì, rủi ro pháp lý). Quy tắc: baseline đơn giản trước, ML chỉ khi vượt baseline đủ để bù chi phí. Bài kiểm tra 4 câu: (1) quyết định nào khác đi nếu có dự đoán? (2) lợi ích kinh doanh hằng năm so với chi phí xây + vận hành? (3) baseline đạt bao nhiêu % lợi ích? (4) ai sở hữu việc giám sát mô hình sau triển khai?'
+  why_it_matters: Quyết định ML bằng tiền (lợi ích tăng thêm so với baseline trừ chi phí xây + bảo trì), không bằng AUC. Dự đoán không dùng để đổi quyết định là chi phí thuần.
+- term_vi: MLOps tối thiểu cho SME
+  term_en: Minimal MLOps for SMEs
+  definition: 'Kỷ luật tối thiểu để mô hình không âm thầm hỏng: phiên bản hóa (dữ liệu, mã, siêu tham số, ngày huấn luyện, seed); tái lập (seed cố định, requirements.txt); đánh giá trước khi bật (so baseline trên dữ liệu chưa thấy, theo chi phí, báo cáo 1 trang); giám sát (drift đầu vào, tỉ lệ dương dự đoán, kết quả thực khi có nhãn); huấn luyện lại (lịch hằng quý hoặc khi chỉ số tụt quá ngưỡng); ngắt khẩn cấp (đường quay về quy tắc cũ); trách nhiệm (một người sở hữu mô hình).'
+  why_it_matters: SME không cần nền tảng đắt tiền; một thư mục, Git, bảng tính hằng tuần/tháng và checklist là đủ, miễn là bắt buộc có ngắt khẩn cấp và người sở hữu.
+- term_vi: Thiên kiến, proxy và dữ liệu cá nhân
+  term_en: Bias, proxies and personal data
+  definition: 'Mô hình học từ lịch sử nên tái tạo định kiến của lịch sử. Rủi ro: thiên kiến lịch sử trong nhãn, đặc trưng proxy tương quan với thuộc tính nhạy cảm, phản hồi tự củng cố (gợi ý chỉ thấy cái đã phổ biến), thiếu minh bạch, dữ liệu cá nhân thu quá mức. Việt Nam: Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP (thay Nghị định 13/2023/NĐ-CP) - cần đối chiếu văn bản hiện hành.'
+  why_it_matters: 'Hồ sơ chấm điểm khách hàng/ra quyết định tự động là hoạt động cần cân nhắc pháp lý. Thực hành: chỉ dùng dữ liệu có cơ sở hợp pháp, ghi mục đích xử lý, hạn chế đặc trưng nhạy cảm, tối thiểu hóa/ẩn danh, giữ phần khám phá cho hệ gợi ý, có giải thích và người xem xét lại.'
+- term_vi: ML sinh tạo (LLM) và rủi ro
+  term_en: Generative ML (LLM) and risks
+  definition: 'LLM dự đoán từ tiếp theo từ lượng văn bản khổng lồ (khác mô hình phân loại dự đoán nhãn). Hữu ích cho soạn nội dung, tóm tắt, phân loại văn bản, trích xuất thông tin. Rủi ro: ảo giác (hallucination), rò rỉ dữ liệu khi dán dữ liệu khách/hợp đồng vào dịch vụ ngoài, tiêm lệnh (prompt injection), thiên kiến/độc hại, bản quyền và trách nhiệm, tính không ổn định giữa các lần chạy/phiên bản.'
+  why_it_matters: 'Nguyên tắc: LLM đề xuất, người quyết định với việc có hậu quả tiền bạc/pháp lý; số liệu tính bằng bảng tính hoặc mã, không bằng "trí nhớ" của mô hình.'
+formulas:
+- id: m07_gini_node
+  name_vi: Độ tạp Gini của nút (cây quyết định)
+  name_en: Gini impurity of a node
+  expression_latex: G = 2p(1-p)
+  expression_python: 2*p*(1-p)
+  excel: =2*p*(1-p)
+  variables:
+  - symbol: p
+    meaning: Tỉ lệ mẫu dương (ví dụ khách rời bỏ) trong nút
+    unit: tỉ lệ 0-1
+  when_to_use: Đo mức "lẫn" của một nút trong cây quyết định nhị phân để chọn câu hỏi tách.
+  why_it_works: Nút thuần (mọi khách cùng nhãn) thì p=0 hoặc 1 nên G=0; nút lẫn 50/50 thì G=2*0,5*0,5=0,5 là lớn nhất. Hình dạng parabol cho phép so sánh "độ thuần" trước và sau khi tách.
+  assumptions:
+  - Bài toán nhị phân (hai lớp)
+  - Nhãn nút được đo bằng tỉ lệ dương trong nút
+  pitfalls:
+  - Nút rất nhỏ cho G không ổn định; cần số mẫu tối thiểu mỗi lá
+  - Gini = 0 không có nghĩa dự đoán đúng ngoài mẫu (có thể quá khớp)
+  interpretation: 0 = thuần, 0,5 = lẫn 50/50. Cây dừng tách khi nút thuần, đạt độ sâu tối đa hoặc không còn tách nào thỏa số mẫu tối thiểu.
+  example:
+    inputs:
+      p: 0.4
+    steps:
+    - G = 2*0,4*(1-0,4) = 2*0,4*0,6 = 0,48
+    result: '0.48 (Gini nút cha: 100 khách, 40 rời bỏ)'
+- id: m07_gini_gain
+  name_vi: Mức giảm Gini khi tách nút
+  name_en: Gini gain (impurity decrease) of a split
+  expression_latex: \Delta G = G_{cha} - \left(\frac{n_L}{n}G_L + \frac{n_R}{n}G_R\right), \quad n=n_L+n_R
+  expression_python: 2*p_parent*(1-p_parent) - (n_l*2*p_l*(1-p_l) + n_r*2*p_r*(1-p_r))/(n_l+n_r)
+  variables:
+  - symbol: p_parent
+    meaning: Tỉ lệ dương ở nút cha
+    unit: tỉ lệ 0-1
+  - symbol: n_l
+    meaning: Số mẫu nhánh trái (đặc trưng <= ngưỡng)
+    unit: khách
+  - symbol: p_l
+    meaning: Tỉ lệ dương nhánh trái
+    unit: tỉ lệ 0-1
+  - symbol: n_r
+    meaning: Số mẫu nhánh phải
+    unit: khách
+  - symbol: p_r
+    meaning: Tỉ lệ dương nhánh phải
+    unit: tỉ lệ 0-1
+  when_to_use: Tại mỗi nút, thử nhiều ngưỡng trên nhiều đặc trưng và chọn ngưỡng có ΔG lớn nhất (thuật toán tham lam).
+  why_it_works: Gini sau tách là trung bình có trọng số theo quy mô hai nhánh; hiệu so với nút cha là lượng "độ tạp" được loại bỏ. Chọn tách tốt nhất tại chỗ mà không nhìn xa (tham lam).
+  assumptions:
+  - Mỗi tách chia nút làm hai nhánh
+  - Ngưỡng lấy từ các phân vị (mã nguồn dùng 20 ngưỡng từ phân vị 5% đến 95%)
+  pitfalls:
+  - Tham lam nên không đảm bảo cây tối ưu toàn cục
+  - 'Cây không dừng sẽ học thuộc nhiễu (độ sâu 20: AUC train 0,990, test 0,587 trong mô phỏng của nguồn)'
+  - 'Cây không ổn định: đổi ít dữ liệu cây đổi hẳn'
+  interpretation: ΔG càng lớn tách càng tốt; nếu không tách nào giảm được (hoặc nhánh nhỏ hơn số mẫu tối thiểu) thì nút thành lá.
+  example:
+    inputs:
+      p_parent: 0.4
+      n_l: 50
+      p_l: 0.7
+      n_r: 50
+      p_r: 0.1
+    steps:
+    - G_cha = 2*0,4*0,6 = 0,48
+    - G_L = 2*0,7*0,3 = 0,42; G_R = 2*0,1*0,9 = 0,18
+    - Gini sau tách = 0,5*0,42 + 0,5*0,18 = 0,30
+    - ΔG = 0,48 - 0,30 = 0,18
+    result: '0.18 (mức giảm Gini; tách "recency > 60 ngày": 100 khách, 40 rời; trái 50 khách 35 rời, phải 50 khách 5 rời)'
+- id: m07_bias_variance
+  name_vi: 'Phân rã sai số: bias² + phương sai + nhiễu'
+  name_en: Bias-variance decomposition
+  expression_latex: E[(y-\hat f(x))^2] = \underbrace{(E[\hat f(x)]-f(x))^2}_{\text{bias}^2} + \underbrace{\operatorname{Var}[\hat f(x)]}_{\text{phương sai}} + \sigma^2
+  expression_python: bias2 + var + sigma2
+  variables:
+  - symbol: bias2
+    meaning: Bias bình phương (sai lệch hệ thống của mô hình, trung bình qua nhiều bộ dữ liệu)
+    unit: đơn vị y bình phương
+  - symbol: var
+    meaning: Phương sai của dự đoán khi dữ liệu train đổi
+    unit: đơn vị y bình phương
+  - symbol: sigma2
+    meaning: Phương sai nhiễu không giảm được (sigma^2)
+    unit: đơn vị y bình phương
+  when_to_use: Giải thích vì sao mô hình phức tạp hơn chưa chắc dự đoán tốt hơn và vì sao cần regularization/chọn độ phức tạp bằng cross-validation.
+  why_it_works: Mô hình quá đơn giản (đường thẳng cho dữ liệu cong) có bias lớn; mô hình quá linh hoạt có bias gần 0 nhưng phương sai lớn vì học cả nhiễu. Sai số kiểm định kỳ vọng là tổng ba thành phần nên có đáy ở điểm cân bằng; còn sai số train giảm đều theo độ phức tạp nên không dùng để chọn mô hình.
+  assumptions:
+  - Sai số bình phương (hồi quy)
+  - Nhiễu độc lập, kỳ vọng bằng 0
+  - Bias và phương sai đo bằng cách lặp nhiều bộ dữ liệu cùng quy luật (mô phỏng 300 bộ, seed 42)
+  pitfalls:
+  - Bias² và phương sai trong thực tế không quan sát trực tiếp được (chỉ ước lượng được bằng mô phỏng hoặc CV)
+  - Dùng train MSE để chọn mô hình dẫn tới chọn mô hình quá phức tạp
+  interpretation: 'Mô phỏng nguồn (hàm thật sin(2πx), σ=0,3, n=30): bậc 1 bias² 0,2107; bậc 3 chạm đáy 0,1067; bậc 12 bias² ≈ 0 nhưng phương sai 0,0381 và train MSE 0,0519 thấp nhất.'
+  example:
+    inputs:
+      bias2: 0.0053
+      var: 0.0114
+      sigma2: 0.09
+    steps:
+    - 'Bậc 3: bias² 0,0053 + phương sai 0,0114 + σ² (0,3² = 0,09)'
+    - Tổng = 0,0053 + 0,0114 + 0,09 = 0,1067
+    result: 0.1067 (sai số kiểm định kỳ vọng thấp nhất, bậc 3)
+- id: m07_ridge_closed_form
+  name_vi: Hồi quy Ridge (nghiệm đóng)
+  name_en: Ridge regression closed form
+  expression_latex: \hat\beta_{ridge} = (X^\top X + \lambda I)^{-1} X^\top y
+  expression_python: '(lambda np, X, y, lam: (lambda A, b: np.linalg.solve(A.T@A + lam*np.eye(A.shape[1]), A.T@b).tolist())(np.array(X, float), np.array(y, float)))(__import__(''numpy''), X, y, lam)'
+  excel: =MMULT(MINVERSE(MMULT(TRANSPOSE(X),X)+lam*IDENTITY),MMULT(TRANSPOSE(X),y))
+  variables:
+  - symbol: X
+    meaning: Ma trận thiết kế (danh sách các hàng, đã chuẩn hóa nếu cần)
+    unit: số
+  - symbol: y
+    meaning: Vector đáp án
+    unit: số
+  - symbol: lam
+    meaning: Hệ số phạt L2 (lambda)
+    unit: không đơn vị
+  when_to_use: Ổn định hồi quy khi đặc trưng tương quan hoặc quá nhiều tham số so với dữ liệu (Hoerl và Kennard 1970); chọn lambda bằng cross-validation.
+  why_it_works: 'Thêm phạt lambda*||beta||² vào bình phương tối thiểu kéo hệ số về gần 0: đổi một ít bias lấy giảm phương sai đáng kể. Cộng lambda I vào X^T X cũng làm ma trận luôn khả nghịch.'
+  assumptions:
+  - Mô hình tuyến tính
+  - Đặc trưng nên cùng thang (chuẩn hóa) vì phạt tác động đều lên mọi hệ số
+  - Trong mã nguồn hệ số chặn KHÔNG bị phạt (R[0,0]=0); công thức ở đây áp phạt cho mọi cột của X
+  pitfalls:
+  - 'lambda quá lớn gây thiếu khớp (nguồn: lambda=10, bias² 0,2651)'
+  - Chọn lambda bằng train MSE sẽ luôn chọn lambda=0
+  interpretation: 'Nguồn (đa thức bậc 12): lambda=0 tổng (bias²+var) 0,0400; lambda=0,01 còn 0,0203; lambda=1 là 0,0855; lambda=10 là 0,2705.'
+  example:
+    inputs:
+      X:
+      - - 1.0
+      - - 2.0
+      - - 3.0
+      y:
+      - 2.0
+      - 4.0
+      - 6.0
+      lam: 1.0
+    steps:
+    - X^T X = 1+4+9 = 14; X^T y = 2+8+18 = 28
+    - 'beta = 28/(14 + 1) = 1,8667 (so với 2,0 nếu lambda = 0: hệ số bị kéo về 0)'
+    result: '[1.8667] (hệ số ridge)'
+- id: m07_precision
+  name_vi: Precision (độ chính xác của cờ)
+  name_en: Precision
+  expression_latex: \text{Precision} = \frac{TP}{TP+FP}
+  expression_python: tp/(tp+fp)
+  excel: =TP/(TP+FP)
+  variables:
+  - symbol: tp
+    meaning: Số bắt đúng (True Positive)
+    unit: khách
+  - symbol: fp
+    meaning: Số báo nhầm (False Positive)
+    unit: khách
+  when_to_use: Trả lời "trong số khách tôi gắn cờ, bao nhiêu thật sự rời bỏ" (tiền voucher không phí).
+  why_it_works: Đo tỉ lệ cờ đúng, tức phần chi phí hành động không bị lãng phí; tăng ngưỡng thì precision thường tăng nhưng recall giảm.
+  assumptions:
+  - Dự đoán dương sau khi áp ngưỡng
+  pitfalls:
+  - 'Precision cao ở ngưỡng cao có thể chỉ do bắt rất ít người (nguồn: ngưỡng 0,5 P=0,53 nhưng R=0,23)'
+  interpretation: Cần đọc cùng recall; ngưỡng đúng chọn theo chi phí, không theo F1.
+  example:
+    inputs:
+      tp: 80
+      fp: 122
+    steps:
+    - 'Logistic ngưỡng 0,25 trên 720 khách test: P = 80/(80+122) = 80/202 = 0,396'
+    result: '0.396'
+- id: m07_recall
+  name_vi: Recall (độ phủ người rời bỏ thật)
+  name_en: Recall / TPR
+  expression_latex: \text{Recall} = \frac{TP}{TP+FN}
+  expression_python: tp/(tp+fn)
+  excel: =TP/(TP+FN)
+  variables:
+  - symbol: tp
+    meaning: Số bắt đúng
+    unit: khách
+  - symbol: fn
+    meaning: Số bỏ sót (False Negative)
+    unit: khách
+  when_to_use: Trả lời "trong số khách thật sự rời bỏ, tôi bắt được bao nhiêu" (doanh thu không mất); cũng là TPR trên trục ROC.
+  why_it_works: Đo cơ hội bị bỏ lỡ; hạ ngưỡng thì recall tăng nhưng precision giảm.
+  assumptions:
+  - Dự đoán dương sau khi áp ngưỡng
+  pitfalls:
+  - '"Luôn đoán không" có recall 0 nhưng accuracy 0,808'
+  - Hạ ngưỡng quá thấp bắt nhiều nhưng tốn tiền cờ nhầm
+  interpretation: Khi V lớn hơn nhiều C nên ưu tiên recall.
+  example:
+    inputs:
+      tp: 80
+      fn: 58
+    steps:
+    - R = 80/(80+58) = 80/138 = 0,580
+    result: 0.5797 (~0,580)
+- id: m07_f1
+  name_vi: Điểm F1
+  name_en: F1 score
+  expression_latex: F_1 = \frac{2PR}{P+R} = \frac{2TP}{2TP+FP+FN}
+  expression_python: 2*tp/(2*tp+fp+fn)
+  variables:
+  - symbol: tp
+    meaning: TP
+    unit: khách
+  - symbol: fp
+    meaning: FP
+    unit: khách
+  - symbol: fn
+    meaning: FN
+    unit: khách
+  when_to_use: Gộp precision và recall thành một con số khi cần so nhanh các ngưỡng/mô hình.
+  why_it_works: Là trung bình điều hòa của P và R nên chỉ cao khi cả hai cùng cao (trung bình điều hòa bị kéo về giá trị nhỏ hơn).
+  assumptions:
+  - Hai loại sai có tầm quan trọng gần ngang nhau
+  pitfalls:
+  - F1 không tính TN và không phản ánh chi phí thật; ngưỡng tối ưu theo F1 (quanh 0,25 trong nguồn) khác ngưỡng tối ưu theo tiền
+  interpretation: 'Nguồn: quét ngưỡng 0,50/0,35/0,25/0,20/0,15 cho F1 = 0,32/0,43/0,47/0,45/0,43; cực đại quanh 0,25.'
+  example:
+    inputs:
+      tp: 80
+      fp: 122
+      fn: 58
+    steps:
+    - F1 = 2*80/(2*80+122+58) = 160/340 = 0,4706
+    result: 0.4706 (~0,47)
+- id: m07_accuracy
+  name_vi: Accuracy (độ chính xác tổng) và baseline "luôn đoán âm"
+  name_en: Accuracy
+  expression_latex: \text{Accuracy} = \frac{TP+TN}{n}
+  expression_python: (tp+tn)/(tp+tn+fp+fn)
+  variables:
+  - symbol: tp
+    meaning: TP
+    unit: khách
+  - symbol: tn
+    meaning: TN
+    unit: khách
+  - symbol: fp
+    meaning: FP
+    unit: khách
+  - symbol: fn
+    meaning: FN
+    unit: khách
+  when_to_use: Chỉ dùng khi lớp cân bằng; luôn so với accuracy của mô hình ngu "luôn đoán âm" = 1 - tỉ lệ dương.
+  why_it_works: Đếm tỉ lệ dự đoán đúng mà không phân biệt loại sai, nên đánh lừa khi lớp lệch.
+  assumptions:
+  - Hai lớp cân bằng gần đúng
+  pitfalls:
+  - Mô hình ngưỡng 0,25 có accuracy 0,750 thấp hơn "luôn đoán không" (582/720 = 0,808) nhưng bắt được 58% người rời bỏ
+  - 'Dữ liệu hiếm 4,1% dương: accuracy 0,962 mà chỉ bắt 10%'
+  interpretation: Nếu accuracy không vượt baseline "luôn đoán số đông" thì phải xem precision/recall/AUC và chi phí.
+  example:
+    inputs:
+      tp: 80
+      tn: 460
+      fp: 122
+      fn: 58
+    steps:
+    - Accuracy = (80+460)/720 = 0,750
+    - Baseline luôn đoán không = (460+122)/720 = 582/720 = 0,808 > 0,750
+    result: '0.75'
+- id: m07_fpr
+  name_vi: Tỉ lệ dương giả (FPR)
+  name_en: False Positive Rate
+  expression_latex: \text{FPR} = \frac{FP}{FP+TN}
+  expression_python: fp/(fp+tn)
+  variables:
+  - symbol: fp
+    meaning: FP
+    unit: khách
+  - symbol: tn
+    meaning: TN
+    unit: khách
+  when_to_use: Trục hoành của đường ROC; theo dõi tỉ lệ khách không rời bị gắn cờ nhầm.
+  why_it_works: Mẫu số là toàn bộ khách không rời bỏ; cùng TPR tạo nên một điểm của ROC tại mỗi ngưỡng.
+  assumptions:
+  - Dự đoán dương sau khi áp ngưỡng
+  pitfalls:
+  - Với lớp âm rất lớn, FPR nhỏ vẫn có thể tương ứng nhiều cờ nhầm tuyệt đối
+  interpretation: 'Nguồn: ngưỡng 0,3 cho TPR 0,507, FPR 0,148; ngưỡng 0,2 cho TPR 0,652, FPR 0,296.'
+  example:
+    inputs:
+      fp: 122
+      tn: 460
+    steps:
+    - FPR = 122/(122+460) = 122/582 = 0,2096
+    result: 0.2096 (ngưỡng 0,25)
+- id: m07_auc_rank
+  name_vi: ROC-AUC theo hạng (Mann-Whitney)
+  name_en: ROC-AUC via ranks
+  expression_latex: \text{AUC} = \frac{\sum \text{rank}_{+} - n_1(n_1+1)/2}{n_1 n_0} = P(s_+ > s_-)
+  expression_python: '(lambda np, rd, t, s: (rd(s)[np.array(t) == 1].sum() - sum(t)*(sum(t)+1)/2)/(sum(t)*(len(t)-sum(t))))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''rankdata'']).rankdata, t, s)'
+  variables:
+  - symbol: t
+    meaning: Danh sách nhãn thật 0/1
+    unit: nhị phân
+  - symbol: s
+    meaning: Danh sách điểm dự đoán (cùng thứ tự với t)
+    unit: điểm
+  when_to_use: Đo độ phân biệt của mô hình không phụ thuộc ngưỡng; so các mô hình hoặc mô hình với luật.
+  why_it_works: 'AUC là xác suất một mẫu dương được chấm điểm cao hơn một mẫu âm chọn ngẫu nhiên: đếm số cặp (dương, âm) mà dương thắng, hòa tính 0,5; công thức hạng cho kết quả tương đương mà không cần xét mọi cặp.'
+  assumptions:
+  - Có cả mẫu dương lẫn âm
+  - Hòa được xử lý bằng hạng trung bình (tương đương mã `auc` của nguồn)
+  pitfalls:
+  - AUC chỉ đo thứ hạng, không nói xác suất có đúng (calibration)
+  - 'AUC 0,5-0,6 trên tập nhỏ có thể chỉ là nhiễu: luôn kèm khoảng bootstrap hoặc độ lệch chuẩn CV'
+  - Với dữ liệu mất cân bằng nặng precision-recall phản ánh chi phí thực tế hơn
+  interpretation: '0,5 đoán bừa; 1 hoàn hảo. Nguồn (test 720 khách): logistic 0,752, Naive Bayes 0,735, rừng 0,741, k-NN 0,711, cây độ sâu 3 0,691, luật recency 0,688; chênh lệch nhỏ so với nhiễu của 720 khách.'
+  example:
+    inputs:
+      t:
+      - 1
+      - 1
+      - 1
+      - 0
+      - 0
+      - 0
+      - 0
+      s:
+      - 0.9
+      - 0.6
+      - 0.4
+      - 0.7
+      - 0.3
+      - 0.2
+      - 0.1
+    steps:
+    - Có 3*4 = 12 cặp (dương, âm)
+    - 0,9 thắng cả 4 âm; 0,6 thắng 3 (thua 0,7); 0,4 thắng 3 (thua 0,7)
+    - 'Tổng 4+3+3 = 10 cặp thắng: AUC = 10/12'
+    result: '0.8333'
+- id: m07_cost_threshold
+  name_vi: Ngưỡng xác suất hòa vốn theo chi phí
+  name_en: Cost-based decision threshold p*
+  expression_latex: p\, s\, V > C \iff p > p^{*} = \frac{C}{s\,V}
+  expression_python: c/(s*v)
+  variables:
+  - symbol: c
+    meaning: Chi phí một hành động (voucher)
+    unit: nghìn VND
+  - symbol: s
+    meaning: Xác suất ưu đãi giữ chân thành công (đo bằng A/B test)
+    unit: tỉ lệ 0-1
+  - symbol: v
+    meaning: Giá trị giữ lại được nếu thành công (biên lợi nhuận còn lại)
+    unit: nghìn VND
+  when_to_use: Chọn ngưỡng gắn cờ cho chiến dịch giữ chân/ưu đãi thay vì mặc định 0,5.
+  why_it_works: Gắn cờ một khách chỉ có lãi khi lợi ích kỳ vọng p*s*V vượt chi phí C; giải bất đẳng thức theo p cho ngưỡng. Voucher giữ chân kém (s nhỏ) hoặc đắt (C lớn) thì ngưỡng phải cao.
+  assumptions:
+  - Xác suất p đã được hiệu chỉnh (calibration) khá tốt
+  - C, s, V ổn định trong kỳ; s chỉ đo được bằng thử nghiệm, không suy ra từ mô hình dự đoán
+  pitfalls:
+  - Dùng ngưỡng 0,5 khi hai loại sai chi phí khác nhau
+  - Xác suất lệch (Naive Bayes, class weight) làm ngưỡng hòa vốn sai nếu không hiệu chỉnh
+  interpretation: Gửi voucher nếu p > p*. Ví dụ nguồn p* = 0,333; voucher 60 nghìn thì p* = 0,5. Luật "ngày im lặng" không biết xác suất nên đợt nào cũng gửi đủ 100 voucher kể cả khi nhiều khách dưới ngưỡng.
+  example:
+    inputs:
+      c: 40
+      s: 0.4
+      v: 300
+    steps:
+    - p* = 40/(0,4*300) = 40/120 = 0,3333
+    - 'Với C = 60: 60/120 = 0,5'
+    result: '0.3333'
+- id: m07_class_weight_pos
+  name_vi: Trọng số lớp dương (xử lý mất cân bằng)
+  name_en: Positive class weight
+  expression_latex: w_{+} = \frac{1-\bar y}{\bar y}, \quad w_{-}=1
+  expression_python: (1-prev)/prev
+  variables:
+  - symbol: prev
+    meaning: Tỉ lệ dương trong tập train
+    unit: tỉ lệ 0-1
+  when_to_use: Làm mẫu dương hiếm "nặng" hơn trong hàm mất mát khi huấn luyện (ví dụ tham số sw của Logit).
+  why_it_works: 'Đặt tổng trọng số hai lớp bằng nhau: mỗi mẫu dương nặng bằng (số âm/số dương) mẫu âm.'
+  assumptions:
+  - Dùng trong huấn luyện có trọng số mẫu (IRLS có sw)
+  pitfalls:
+  - Xác suất đầu ra bị đẩy lên, cần hiệu chỉnh lại nếu dùng làm xác suất (ngưỡng hòa vốn sẽ sai)
+  - 'Nguồn: AUC không đổi (0,858 so với 0,857), chỉ đổi điểm cắt; hạ ngưỡng về gần tỉ lệ dương rẻ hơn mà cho kết quả tương đương'
+  interpretation: 'Nguồn (4,1% dương): trọng số lớp ngưỡng 0,5: P 0,13, R 0,78; không xử lý ngưỡng = 4,1%: P 0,14, R 0,82.'
+  example:
+    inputs:
+      prev: 0.041
+    steps:
+    - w+ = (1-0,041)/0,041 = 0,959/0,041 = 23,39
+    result: '23.39'
+- id: m07_naive_bayes_posterior
+  name_vi: Xác suất hậu nghiệm Naive Bayes (nhị phân)
+  name_en: Naive Bayes posterior (binary)
+  expression_latex: P(y=1\mid x) = \frac{P(1)\prod_j P(x_j\mid 1)}{P(1)\prod_j P(x_j\mid 1) + P(0)\prod_j P(x_j\mid 0)}
+  expression_python: '(lambda m, p, lp, ln: p*m.prod(lp)/(p*m.prod(lp) + (1-p)*m.prod(ln)))(__import__(''math''), prior, lik_pos, lik_neg)'
+  variables:
+  - symbol: prior
+    meaning: Xác suất nền của lớp dương P(y=1)
+    unit: tỉ lệ 0-1
+  - symbol: lik_pos
+    meaning: Danh sách P(x_j | y=1) cho các đặc trưng quan sát
+    unit: tỉ lệ 0-1
+  - symbol: lik_neg
+    meaning: Danh sách P(x_j | y=0)
+    unit: tỉ lệ 0-1
+  when_to_use: Cập nhật niềm tin về nhãn khi có bằng chứng từ nhiều đặc trưng, ít dữ liệu; lọc thư rác, phân loại văn bản.
+  why_it_works: 'Định lý Bayes: hậu nghiệm tỉ lệ với tiên nghiệm nhân khả năng. Giả định "naive" (độc lập có điều kiện) cho phép ước lượng từng P(x_j|y) riêng nên cần rất ít dữ liệu.'
+  assumptions:
+  - Các đặc trưng độc lập có điều kiện khi biết nhãn (hiếm đúng thật)
+  - 'Bản Gaussian: mỗi đặc trưng trong mỗi lớp là phân phối chuẩn'
+  pitfalls:
+  - Xác suất thường cực đoan quá mức vì độc lập giả, nên ngưỡng hòa vốn cần hiệu chỉnh
+  - 'Thứ hạng (AUC) thường vẫn tốt: nguồn AUC test 0,735, F1 ngưỡng 0,5 là 0,40, recall 0,38 cao hơn logistic nhưng precision 0,42 thấp hơn'
+  interpretation: Từ xác suất nền 20% lên hậu nghiệm 61,6% khi khách vừa mua theo khuyến mãi vừa từng khiếu nại.
+  example:
+    inputs:
+      prior: 0.2
+      lik_pos:
+      - 0.6
+      - 0.3
+      lik_neg:
+      - 0.35
+      - 0.08
+    steps:
+    - Tử số = 0,2*0,6*0,3 = 0,036
+    - Mẫu số = 0,036 + 0,8*0,35*0,08 = 0,036 + 0,0224 = 0,0584
+    - Hậu nghiệm = 0,036/0,0584 = 0,616
+    result: '0.6164'
+- id: m07_knn_proba
+  name_vi: Xác suất k-NN (tỉ lệ nhãn của k láng giềng)
+  name_en: k-NN predicted probability
+  expression_latex: \hat p(x) = \frac{1}{k}\sum_{i\in N_k(x)} y_i, \quad d^2(x,x_i)=\sum_j (z_j - z_{ij})^2
+  expression_python: '(lambda np, Xt, yt, x, k: float(np.array(yt, float)[np.argsort(((np.array(Xt, float)-np.array(x, float))**2).sum(1), kind=''stable'')[:k]].mean()))(__import__(''numpy''), X_train, y_train, x_new, k)'
+  variables:
+  - symbol: X_train
+    meaning: Đặc trưng train đã chuẩn hóa (danh sách các hàng)
+    unit: z-score
+  - symbol: y_train
+    meaning: Nhãn train 0/1
+    unit: nhị phân
+  - symbol: x_new
+    meaning: Đặc trưng khách mới (cùng thang chuẩn hóa)
+    unit: z-score
+  - symbol: k
+    meaning: Số láng giềng
+    unit: số nguyên
+  when_to_use: Phân loại "giống ai thì cùng nhóm người đó" khi không muốn giả định dạng phân phối; k chọn bằng CV.
+  why_it_works: Khoảng cách Euclid bình phương trên đặc trưng đã chuẩn hóa tìm k khách giống nhất; tỉ lệ rời bỏ của họ là ước lượng xác suất.
+  assumptions:
+  - Đặc trưng đã chuẩn hóa bằng thống kê tập train (nếu không biến tiền át mọi biến)
+  - Số chiều không quá lớn (lời nguyền chiều cao)
+  pitfalls:
+  - k=1 khớp tuyệt đối dữ liệu train (nhiễu); k quá lớn mịn quá
+  - Chậm khi dự đoán (tính khoảng cách tới mọi điểm train)
+  - 'Nguồn CV: k=5 AUC 0,668; k=31 0,724; k=61/101 0,745'
+  interpretation: 'Chọn k bằng CV: nguồn cải thiện đến k=61-101 (0,745 ± 0,03-0,04); chênh 0,01 không có ý nghĩa.'
+  example:
+    inputs:
+      X_train:
+      - - 1.0
+      - - 2.0
+      - - 3.0
+      - - 10.0
+      - - 11.0
+      y_train:
+      - 0
+      - 0
+      - 1
+      - 1
+      - 1
+      x_new:
+      - 2.5
+      k: 3
+    steps:
+    - 'Bình phương khoảng cách tới 2,5: 2,25; 0,25; 0,25; 56,25; 72,25'
+    - '3 láng giềng gần nhất: điểm 2 (y=0), điểm 3 (y=1), điểm 1 (y=0)'
+    - p = (0+1+0)/3 = 0,3333
+    result: 0.3333 (ví dụ minh họa tự dựng)
+- id: m07_zscore
+  name_vi: Chuẩn hóa z-score (học trên train)
+  name_en: z-score standardization
+  expression_latex: z = \frac{x-\mu}{\sigma}
+  expression_python: (x-mu)/sd
+  excel: =STANDARDIZE(x,mu,sd)
+  variables:
+  - symbol: x
+    meaning: Giá trị đặc trưng
+    unit: đơn vị gốc
+  - symbol: mu
+    meaning: Trung bình của TẬP TRAIN
+    unit: đơn vị gốc
+  - symbol: sd
+    meaning: Độ lệch chuẩn của TẬP TRAIN
+    unit: đơn vị gốc
+  when_to_use: 'Trước k-NN, k-means, logistic có phạt L2: các thuật toán dùng khoảng cách hoặc phạt đều lên hệ số.'
+  why_it_works: Đưa mọi đặc trưng về cùng thang để biến có đơn vị lớn (nghìn VND) không át biến nhỏ (số đơn).
+  assumptions:
+  - mu và sd tính chỉ trên tập train rồi áp cho validation/test (chống rò rỉ)
+  pitfalls:
+  - Tính mu, sd trên toàn bộ dữ liệu gồm cả test gây rò rỉ
+  - Dữ liệu tiền lệch phải nên log trước (log1p) rồi mới chuẩn hóa (như bước phân cụm RFM)
+  interpretation: z = 0 là bằng trung bình train; |z| lớn là điểm bất thường.
+  example:
+    inputs:
+      x: 800.0
+      mu: 400.0
+      sd: 200.0
+    steps:
+    - z = (800 - 400)/200 = 2,0 (số giả định minh họa)
+    result: '2.0'
+- id: m07_kmeans_inertia
+  name_vi: Inertia (WCSS) của k-means
+  name_en: k-means inertia (within-cluster sum of squares)
+  expression_latex: \min \sum_{j=1}^{k}\sum_{x_i\in C_j}\lVert x_i-\mu_j\rVert^2
+  expression_python: '(lambda np, P, lab: sum(((P[lab == c] - P[lab == c].mean(0))**2).sum() for c in set(lab.tolist())))(__import__(''numpy''), __import__(''numpy'').array(points, float), __import__(''numpy'').array(labels))'
+  variables:
+  - symbol: points
+    meaning: Danh sách điểm (mỗi điểm là danh sách tọa độ đã chuẩn hóa)
+    unit: z-score
+  - symbol: labels
+    meaning: Danh sách nhãn cụm của từng điểm
+    unit: số nguyên
+  when_to_use: Mục tiêu tối ưu của k-means và trục tung của biểu đồ elbow khi chọn k.
+  why_it_works: Tổng bình phương khoảng cách từ mỗi điểm tới tâm cụm (trung bình cụm). Thuật toán Lloyd luân phiên gán điểm vào tâm gần nhất rồi cập nhật tâm = trung bình; mỗi bước không làm inertia tăng nên chắc chắn hội tụ (nhưng tới cực tiểu cục bộ).
+  assumptions:
+  - Cụm dạng cầu, cùng cỡ
+  - Đặc trưng đã log + chuẩn hóa
+  - Khởi tạo k-means++ và chạy nhiều lần (n_init=10) lấy inertia nhỏ nhất
+  pitfalls:
+  - Inertia luôn giảm khi tăng k (bằng 0 tại k=n) nên không dùng nó một mình để chọn k
+  - Nhạy ngoại lệ
+  - Nhãn cụm là giả thuyết kinh doanh, không phải sự thật
+  interpretation: 'Nguồn (1.300 khách RFM): k=1: 3.900; k=2: 1.865,2; k=3: 1.211,9; k=4: 878,9; k=5: 778,4: khuỷu tay quanh k=3-4.'
+  example:
+    inputs:
+      points:
+      - - 1.0
+      - - 2.0
+      - - 3.0
+      - - 10.0
+      - - 11.0
+      - - 12.0
+      labels:
+      - 0
+      - 0
+      - 0
+      - 1
+      - 1
+      - 1
+    steps:
+    - 'Cụm 0 = {1,2,3}, tâm 2: (1+0+1) = 2'
+    - 'Cụm 1 = {10,11,12}, tâm 11: (1+0+1) = 2'
+    - Inertia = 2 + 2 = 4 (tâm 2 và 11 không đổi nên đã hội tụ)
+    result: '4.0'
+- id: m07_silhouette_point
+  name_vi: Silhouette của một điểm
+  name_en: Silhouette coefficient (per point)
+  expression_latex: s = \frac{b-a}{\max(a,b)} \in [-1,1]
+  expression_python: (b-a)/max(a, b)
+  variables:
+  - symbol: a
+    meaning: Khoảng cách trung bình từ điểm tới các điểm cùng cụm
+    unit: z-score
+  - symbol: b
+    meaning: Khoảng cách trung bình từ điểm tới cụm gần nhất khác
+    unit: z-score
+  when_to_use: Đo "cụm có tách bạch không" bằng một con số (Rousseeuw 1987); lấy trung bình trên mọi điểm để so các k.
+  why_it_works: Nếu điểm gần đồng đội (a nhỏ) và xa cụm khác (b lớn) thì s gần 1; nếu a lớn hơn b thì điểm có thể bị gán nhầm cụm (s âm).
+  assumptions:
+  - Có ít nhất 2 cụm
+  - Khoảng cách Euclid trên đặc trưng đã chuẩn hóa
+  - Cụm chỉ có 1 điểm thì s = 0 theo quy ước của mã nguồn
+  pitfalls:
+  - 'Silhouette thiên về cụm cầu và có thể ủng hộ k=2 (nguồn: k=2 là 0,467 cao nhất nhưng k=4 là 0,428 mới cho 4 nhóm hành động)'
+  - Chỉ là gợi ý; tiêu chí cuối là hành động được
+  interpretation: 'Trung bình càng gần 1 càng tách bạch. Nguồn: k=2 0,467; k=3 0,399; k=4 0,428; k=5 0,363; k=6 0,324; k=7 0,307; k=8 0,259.'
+  example:
+    inputs:
+      a: 0.5
+      b: 1.5
+    steps:
+    - s = (1,5 - 0,5)/max(0,5; 1,5) = 1,0/1,5 = 0,6667 (số giả định minh họa)
+    result: '0.6667'
+- id: m07_cosine
+  name_vi: Độ tương đồng cosine
+  name_en: Cosine similarity
+  expression_latex: \cos(a,b) = \frac{a\cdot b}{\lVert a\rVert\,\lVert b\rVert}
+  expression_python: '(lambda np, a, b: float(np.dot(a, b)/(np.linalg.norm(a)*np.linalg.norm(b))))(__import__(''numpy''), a, b)'
+  excel: =SUMPRODUCT(a,b)/(SQRT(SUMSQ(a))*SQRT(SUMSQ(b)))
+  variables:
+  - symbol: a
+    meaning: Vector điểm/đơn hàng của khách (hoặc món) thứ nhất
+    unit: điểm
+  - symbol: b
+    meaning: Vector thứ hai (cùng chiều dài)
+    unit: điểm
+  when_to_use: Đo độ giống nhau giữa hai khách (user-based) hoặc hai món (item-based) trong hệ gợi ý, và giữa thuộc tính món trong content-based.
+  why_it_works: 'Coi mỗi khách/món là một vector và đo góc giữa chúng: chỉ quan tâm hướng (gu), không quan tâm độ lớn (khách mua nhiều hay ít). Với số liệu không âm giá trị trong [0,1].'
+  assumptions:
+  - Số liệu không âm (điểm, lượt mua)
+  - 0 nghĩa là chưa chấm; vector toàn 0 làm mẫu số bằng 0 (mã nguồn đặt chuẩn = 1)
+  pitfalls:
+  - 'Dữ liệu thưa: hai khách ít món chung cho cosine kém tin cậy'
+  - Cosine (Em, Chi) = 0 nên Chi không ảnh hưởng dự đoán dù có chấm món
+  interpretation: 'Càng gần 1 càng giống gu. Nguồn: cos(An,Bình)=0,964; cos(An,Chi)=0,096; cos(Em,An)=0,781; cos(Em,Bình)=0,617; item-based cos(Phin, Cold brew)=0,754; cos(Phin, Bánh flan)=0,151.'
+  example:
+    inputs:
+      a:
+      - 5
+      - 4
+      - 0
+      - 1
+      b:
+      - 4
+      - 5
+      - 1
+      - 0
+    steps:
+    - Tích vô hướng = 5*4+4*5+0*1+1*0 = 40
+    - '|a| = √(25+16+0+1) = √42; |b| = √(16+25+1+0) = √42'
+    - cos = 40/42 = 0,9524
+    result: '0.9524'
+- id: m07_user_based_prediction
+  name_vi: Dự đoán điểm theo CF user-based
+  name_en: User-based collaborative filtering prediction
+  expression_latex: \hat r_{uj} = \frac{\sum_v \mathrm{sim}(u,v)\,r_{vj}}{\sum_v \mathrm{sim}(u,v)}
+  expression_python: sum(s*r for s, r in zip(sims, ratings))/sum(sims)
+  variables:
+  - symbol: sims
+    meaning: Danh sách độ tương đồng sim(u,v) giữa khách u và các khách v đã đánh giá món j
+    unit: cosine 0-1
+  - symbol: ratings
+    meaning: Danh sách điểm r_vj của các khách v cho món j (cùng thứ tự)
+    unit: điểm
+  when_to_use: Đoán khách u (ít dữ liệu) sẽ thích món j bao nhiêu dựa trên khách giống u đã chấm món j.
+  why_it_works: 'Trung bình có trọng số: khách càng giống u thì điểm của họ càng được tính nhiều; khách không giống (sim = 0) không ảnh hưởng.'
+  assumptions:
+  - Chỉ tính trên khách v đã đánh giá món j
+  - Tổng sim > 0
+  pitfalls:
+  - Ma trận thưa; khách mới (cold-start) gần như không có láng giềng
+  - Tốn tính toán khi số khách lớn (lý do Amazon chuyển sang item-to-item)
+  interpretation: 'Nguồn: dự đoán Em-Cold brew = 4,441 (An 0,781 chấm 4; Bình 0,617 chấm 5; Chi 0 chấm 1).'
+  example:
+    inputs:
+      sims:
+      - 0.780869
+      - 0.617213
+      - 0.0
+      ratings:
+      - 4
+      - 5
+      - 1
+    steps:
+    - Tử số = 0,780869*4 + 0,617213*5 + 0*1 = 3,123476 + 3,086065 = 6,209541
+    - Mẫu số = 0,780869 + 0,617213 + 0 = 1,398082
+    - Điểm dự đoán = 6,209541/1,398082 = 4,4415
+    result: 4.4415 (~4,441)
+- id: m07_shapley_value
+  name_vi: Giá trị Shapley / SHAP của một đặc trưng
+  name_en: Shapley value of a feature
+  expression_latex: \phi_j = \sum_{S\subseteq N\setminus\{j\}} \frac{|S|!\,(d-|S|-1)!}{d!}\big[v(S\cup\{j\})-v(S)\big]
+  expression_python: '(lambda m, it, v, j, d: sum(m.factorial(len(S))*m.factorial(d-len(S)-1)/m.factorial(d)*(v[sum(1 << k for k in S) | (1 << j)] - v[sum(1 << k for k in S)]) for r in range(d) for S in it.combinations([k for k in range(d) if k != j], r)))(__import__(''math''), __import__(''itertools''), v, j, d)'
+  variables:
+  - symbol: v
+    meaning: Bảng giá trị v(S) cho mọi tập đặc trưng S, đánh chỉ số theo bitmask (bit k = đặc trưng k thuộc S); độ dài 2^d
+    unit: xác suất/điểm
+  - symbol: j
+    meaning: Chỉ số đặc trưng cần tính (0..d-1)
+    unit: số nguyên
+  - symbol: d
+    meaning: Số đặc trưng
+    unit: số nguyên
+  when_to_use: 'Giải thích đóng góp của từng đặc trưng vào dự đoán cho MỘT khách cụ thể (SHAP: Lundberg và Lee 2017); cần giải thích cho nhân viên hoặc theo yêu cầu minh bạch.'
+  why_it_works: 'Coi mỗi đặc trưng là một người chơi trong trò chơi hợp tác (Shapley 1953), "giải thưởng" là chênh lệch giữa dự đoán cho khách này và dự đoán trung bình; phần của j là trung bình đóng góp biên của nó qua mọi thứ tự thêm đặc trưng. v(S) = dự đoán trung bình khi cố định các đặc trưng trong S bằng giá trị của khách và lấy ngẫu nhiên phần còn lại từ khách nền (nguồn: 300 khách train).'
+  assumptions:
+  - 'Có thể tính v(S) cho mọi tập S (nguồn: enumeration chính xác với d = 6)'
+  - Giải thích theo tương quan trong mô hình, không phải nhân quả
+  pitfalls:
+  - Cần 2^d tổ hợp nên thư viện (SHAP) dùng xấp xỉ khi d lớn
+  - Kết quả phụ thuộc tập nền (background)
+  - Đặc trưng tương quan mạnh làm đóng góp bị chia sẻ khó diễn giải
+  interpretation: 'Cộng được: f(x) = E[f] + tổng các phi_j. Nguồn (khách xác suất cao nhất): E[f]=0,2078, f(x)=0,9543, recency +0,5606, complaint +0,1205, frequency +0,0636, tenure +0,0512, promo -0,0302, monetary -0,0192.'
+  example:
+    inputs:
+      v:
+      - 0.0
+      - 10.0
+      - 20.0
+      - 50.0
+      j: 0
+      d: 2
+    steps:
+    - d = 2, v(∅)=0, v({0})=10, v({1})=20, v({0,1})=50 (số giả định minh họa)
+    - phi_0 = (0!1!/2!)(v{0}-v∅) + (1!0!/2!)(v{0,1}-v{1}) = 0,5*10 + 0,5*30 = 20
+    - Kiểm tra phi_1 = 0,5*20 + 0,5*40 = 30; tổng 20+30 = 50 = v(N) - v(∅)
+    result: '20.0'
+- id: m07_shap_additivity
+  name_vi: Tính cộng được của SHAP
+  name_en: SHAP additivity (local accuracy)
+  expression_latex: f(x) = E[f(X)] + \sum_{j=1}^{d}\phi_j
+  expression_python: base + sum(phi)
+  variables:
+  - symbol: base
+    meaning: Dự đoán trung bình nền E[f]
+    unit: xác suất
+  - symbol: phi
+    meaning: Danh sách đóng góp phi_j của từng đặc trưng
+    unit: xác suất
+  when_to_use: Kiểm tra giải thích SHAP có khớp với dự đoán của mô hình hay không (sanity check).
+  why_it_works: Tổng đóng góp phải đúng bằng chênh lệch giữa dự đoán cho khách và dự đoán trung bình; nếu không khớp là có lỗi tính hoặc làm tròn.
+  assumptions:
+  - Đóng góp tính với cùng tập nền và cùng hàm dự đoán
+  pitfalls:
+  - 'Số làm tròn 4 chữ số có thể lệch 0,0001 so với tổng chưa làm tròn (nguồn: tổng chưa làm tròn 0,7466, đã làm tròn 0,7465)'
+  interpretation: 'Khách rủi ro cao nhất: 0,2078 + 0,7465 = 0,9543. Câu giải thích cho nhân viên: chỉ mua 4 đơn và 147 ngày chưa quay lại; khoảng im lặng đóng góp phần lớn khả năng rời bỏ, việc từng khiếu nại làm tăng thêm.'
+  example:
+    inputs:
+      base: 0.2078
+      phi:
+      - 0.5606
+      - 0.1205
+      - 0.0636
+      - 0.0512
+      - -0.0302
+      - -0.0192
+    steps:
+    - Tổng phi = 0,5606 + 0,1205 + 0,0636 + 0,0512 - 0,0302 - 0,0192 = 0,7465
+    - f(x) = 0,2078 + 0,7465 = 0,9543
+    result: '0.9543'
+- id: m07_permutation_importance
+  name_vi: Độ quan trọng theo hoán vị (ΔAUC)
+  name_en: Permutation importance
+  expression_latex: \text{Imp}_j = \text{AUC}_{gốc} - \frac{1}{R}\sum_{r=1}^{R}\text{AUC}^{(r)}_{j\ \text{xáo}}
+  expression_python: auc_base - sum(auc_perm)/len(auc_perm)
+  variables:
+  - symbol: auc_base
+    meaning: AUC gốc trên tập test
+    unit: AUC
+  - symbol: auc_perm
+    meaning: Danh sách AUC sau mỗi lần xáo ngẫu nhiên cột j trong test (R lần)
+    unit: AUC
+  when_to_use: Xếp hạng đặc trưng toàn cục của bất kỳ mô hình (đặc biệt "hộp đen" như rừng).
+  why_it_works: Xáo ngẫu nhiên một cột phá mối liên hệ cột đó với nhãn; AUC giảm bao nhiêu thì đặc trưng quan trọng bấy nhiêu (nguồn lặp 10 lần mỗi cột).
+  assumptions:
+  - Đo trên tập test hoặc validation, không phải train
+  - Đặc trưng không quá tương quan với nhau
+  pitfalls:
+  - 'Hai đặc trưng tương quan mạnh: xáo một cột, mô hình lấy thông tin từ cột kia, đánh giá thấp cả hai'
+  - Chỉ toàn cục, không nói về từng khách (dùng SHAP)
+  interpretation: 'Nguồn (rừng, AUC gốc 0,741): recency +0,152; frequency +0,054; complaint +0,027; promo +0,020; tenure +0,012; monetary +0,006: recency chi phối.'
+  example:
+    inputs:
+      auc_base: 0.741
+      auc_perm:
+      - 0.589
+    steps:
+    - Imp(recency) = 0,741 - 0,589 = 0,152 (AUC sau xáo suy ra từ kết quả nguồn, gom về một giá trị cho minh họa)
+    result: '0.152'
+- id: m07_lift_topk
+  name_vi: Lift trong top-K
+  name_en: Lift at top-K
+  expression_latex: \text{Lift@}K = \frac{\text{precision}_{top\text{-}K}}{\text{tỉ lệ nền}}
+  expression_python: prec_topk/base_rate
+  variables:
+  - symbol: prec_topk
+    meaning: Precision trong K khách điểm cao nhất
+    unit: tỉ lệ 0-1
+  - symbol: base_rate
+    meaning: Tỉ lệ nền của lớp dương trong tập đánh giá
+    unit: tỉ lệ 0-1
+  when_to_use: 'Nói bằng ngôn ngữ chiến dịch: với ngân sách chỉ liên hệ K khách, chọn theo mô hình bắt được gấp bao nhiêu lần so với chọn ngẫu nhiên.'
+  why_it_works: 'So tỉ lệ rời bỏ trong nhóm được chọn với tỉ lệ rời bỏ chung: lift 1 là không hơn ngẫu nhiên.'
+  assumptions:
+  - Tập đánh giá có tỉ lệ nền ổn định
+  pitfalls:
+  - Lift cao ở top rất nhỏ có thể do ít mẫu
+  - Lift không thay thế phép tính tiền
+  interpretation: 'Nguồn (top-100/720 khách, tỉ lệ nền 138/720 = 0,1917): logistic 51/100 -> lift 2,66; luật recency 45/100 -> lift 2,35.'
+  example:
+    inputs:
+      prec_topk: 0.51
+      base_rate: 0.191667
+    steps:
+    - Lift = 0,51/0,191667 = 2,661
+    result: 2.661 (~2,66)
+- id: m07_campaign_benefit
+  name_vi: Lợi ích kỳ vọng mỗi đợt chiến dịch voucher
+  name_en: Expected benefit per campaign wave
+  expression_latex: \text{Benefit} = N_{bắt}\cdot s\cdot V - K\cdot C
+  expression_python: n_caught*s*v - k*c
+  variables:
+  - symbol: n_caught
+    meaning: Số người thật sự rời bỏ nằm trong K khách được mời
+    unit: khách
+  - symbol: s
+    meaning: Xác suất giữ chân thành công
+    unit: tỉ lệ 0-1
+  - symbol: v
+    meaning: Giá trị giữ lại mỗi khách
+    unit: VND
+  - symbol: k
+    meaning: Số voucher gửi
+    unit: voucher
+  - symbol: c
+    meaning: Chi phí mỗi voucher
+    unit: VND
+  when_to_use: 'Quyết định ML bằng tiền: so lợi ích tăng thêm của mô hình so với baseline.'
+  why_it_works: Chỉ người rời bỏ được bắt trúng mới tạo lợi ích (nhân s và V); toàn bộ K voucher đều tốn chi phí dù trúng hay trượt.
+  assumptions:
+  - s, V, C ổn định; s đo bằng A/B test (m08)
+  - Dữ liệu SME giả lập (seed 7) chỉ mang tính minh họa
+  pitfalls:
+  - Dùng AUC thay cho tiền để quyết định thuê ML
+  - Quên chi phí xây + bảo trì
+  interpretation: 'Nguồn Hạt Núi (giả định minh họa): luật 45 -> 1.400.000 VND; logistic 51 -> 2.120.000 VND; chênh +720.000 VND/đợt.'
+  example:
+    inputs:
+      n_caught: 51
+      s: 0.4
+      v: 300000
+      k: 100
+      c: 40000
+    steps:
+    - 51*0,4*300.000 = 6.120.000
+    - 100*40.000 = 4.000.000
+    - 'Lợi ích = 6.120.000 - 4.000.000 = 2.120.000 VND (luật: 45 -> 5.400.000 - 4.000.000 = 1.400.000)'
+    result: '2120000.0'
+- id: m07_ml_scale_breakeven
+  name_vi: Bội số quy mô để ML hòa vốn so với baseline
+  name_en: ML break-even scale multiple
+  expression_latex: m = \frac{\text{Chi phí xây} + \text{Bảo trì/năm}}{\text{Lợi ích tăng thêm/đợt}\times\text{Số đợt/năm}}
+  expression_python: (build + maint_year)/(gain_per_wave*waves)
+  variables:
+  - symbol: build
+    meaning: Chi phí xây ban đầu (0 nếu tính từ năm thứ hai)
+    unit: VND
+  - symbol: maint_year
+    meaning: Chi phí bảo trì mỗi năm
+    unit: VND
+  - symbol: gain_per_wave
+    meaning: Lợi ích tăng thêm của ML so với baseline mỗi đợt
+    unit: VND
+  - symbol: waves
+    meaning: Số đợt chạy mỗi năm
+    unit: đợt/năm
+  when_to_use: Trả lời "có đáng thuê/làm mô hình ML không" và cần quy mô lớn gấp bao nhiêu lần mới hòa vốn (giả định lợi ích tuyến tính theo quy mô).
+  why_it_works: Hòa vốn khi lợi ích năm = chi phí năm; chia hai vế cho lợi ích năm hiện tại ra bội số quy mô cần thiết.
+  assumptions:
+  - Lợi ích tăng tuyến tính theo quy mô
+  - Chi phí xây là giả định (15 triệu) và bảo trì 1 triệu/tháng
+  pitfalls:
+  - Bỏ qua chi phí cơ hội và rủi ro pháp lý
+  - Không tính lợi ích phi tiền (học hỏi nội bộ)
+  interpretation: 'Nguồn: lợi ích năm = 8,64 triệu < chi phí 15+12 = 27 triệu: lỗ 18,36 triệu năm đầu; cần 3,1 lần quy mô (năm đầu) hoặc 1,4 lần từ năm thứ hai (chỉ còn bảo trì 12 triệu).'
+  example:
+    inputs:
+      build: 15000000
+      maint_year: 12000000
+      gain_per_wave: 720000
+      waves: 12
+    steps:
+    - Lợi ích năm = 720.000*12 = 8.640.000
+    - Chi phí năm đầu = 15.000.000 + 12.000.000 = 27.000.000
+    - 'Bội số = 27.000.000/8.640.000 = 3,125 (từ năm thứ hai: 12.000.000/8.640.000 = 1,389)'
+    result: '3.125'
+frameworks:
+- id: m07_crisp_dm
+  name_vi: Quy trình CRISP-DM
+  name_en: CRISP-DM
+  origin: Consortium nhiều công ty khởi xướng 1996, bản 1.0 khoảng 1999-2000 (Chapman và cộng sự 2000); sinh ra vì dự án phân tích hay thất bại do lao vào mô hình trước khi hiểu bài toán kinh doanh.
+  components:
+  - '1 Hiểu kinh doanh: quyết định nào đổi, chi phí sai lầm -> mục tiêu, chỉ số thành công bằng tiền'
+  - '2 Hiểu dữ liệu: có gì, thiếu gì, nhãn có đáng tin không -> báo cáo chất lượng dữ liệu'
+  - '3 Chuẩn bị: làm sạch, tạo đặc trưng, chia train/test -> bảng đặc trưng (cẩn thận rò rỉ, m03)'
+  - '4 Mô hình hóa: vài mô hình ứng viên + baseline (đừng chạy hàng chục thuật toán rồi chọn cái đẹp nhất trên test)'
+  - '5 Đánh giá: có thắng baseline, có lãi theo chi phí không -> quyết định làm tiếp/dừng'
+  - '6 Triển khai: ai dùng, theo dõi thế nào -> quy trình vận hành + giám sát (xong mô hình chưa phải xong dự án)'
+  when_to_use: Khung bao quát cho mọi dự án ML ở SME (dự đoán, phân cụm, hệ gợi ý), lặp vòng và quay về pha 1 khi bối cảnh đổi.
+  how_to_apply:
+  - Bắt đầu từ quyết định, không từ "muốn dùng AI"
+  - Viết chỉ số thành công bằng tiền ở pha 1
+  - Làm baseline trước ở pha 4
+  - Đánh giá bằng tiền ở pha 5
+  - Gán người sở hữu giám sát ở pha 6
+  how_to_read_results: Mỗi pha có sản phẩm bàn giao rõ; nếu pha 5 không thắng baseline đủ bù chi phí thì dừng hoặc quay về pha 1-3.
+  pitfalls:
+  - Bắt đầu từ "muốn dùng AI"
+  - Không kiểm tra nhãn
+  - Rò rỉ dữ liệu
+  - Chỉ nhìn accuracy, không nhìn tiền
+  - Xong mô hình là xong dự án
+  example: 'Hạt Núi (case SME): pha 1 quyết định "ai nhận 100 voucher/đợt"; pha 4 baseline luật recency vs logistic; pha 5 quyết định bằng tiền: không thuê ML ngay.'
+- id: m07_supervised_vs_unsupervised
+  name_vi: Phân loại các họ học máy
+  name_en: Supervised vs Unsupervised vs Reinforcement
+  origin: Phân loại kinh điển của lĩnh vực học máy (Samuel 1959 đặt thuật ngữ).
+  components:
+  - 'Có giám sát: dữ liệu có nhãn; phân loại (nhãn rời rạc), hồi quy (số liên tục); đánh giá so với đáp án trên dữ liệu kiểm tra'
+  - 'Không giám sát: không nhãn; phân cụm, giảm chiều, hệ gợi ý tương đồng; đánh giá bằng silhouette + hữu ích kinh doanh'
+  - 'Tăng cường: thưởng/phạt theo hành động; định giá động, quảng cáo thời gian thực; hiếm khi cần ở SME'
+  when_to_use: Xác định họ bài toán trước khi chọn thuật toán và cách đánh giá.
+  how_to_apply:
+  - Có nhãn không (đáp án đã biết)?
+  - Câu hỏi là "ai/giá trị nào" (giám sát) hay "tự nhiên chia mấy nhóm" (không giám sát)?
+  - 'Nếu không nhãn: định nghĩa tiêu chí hành động được của kết quả'
+  how_to_read_results: Họ giám sát cho điểm so được với đáp án; họ không giám sát cần phán đoán kinh doanh.
+  pitfalls:
+  - Dùng cụm như thể là nhãn thật
+  - Đánh giá phân cụm chỉ bằng silhouette
+  example: Dự đoán churn (giám sát) và phân khúc RFM (không giám sát) cho cùng một tệp khách của cửa hàng cà phê online.
+- id: m07_classifier_comparison
+  name_vi: Bảng so sánh năm thuật toán phân loại
+  name_en: Classifier comparison matrix
+  origin: Tổng hợp từ nguồn gốc từng thuật toán (logistic, CART 1984, rừng ngẫu nhiên 2001, k-NN 1951/1967, Naive Bayes từ định lý Bayes 1763).
+  components:
+  - 'Logistic: cần chuẩn hóa (nên); đọc được cao (hệ số); dữ liệu nhỏ tốt; rủi ro không bắt tương tác phi tuyến'
+  - 'Cây: không cần chuẩn hóa; đọc được rất cao; dữ liệu nhỏ trung bình; rủi ro quá khớp, không ổn định'
+  - 'Rừng: không cần chuẩn hóa; đọc được thấp (hộp đen); dữ liệu nhỏ trung bình; rủi ro quá khớp nhẹ hơn cây, khó giải thích'
+  - 'k-NN: cần chuẩn hóa (có); đọc được trung bình ("giống ai"); kém khi nhiều chiều; rủi ro chậm khi dự đoán, nhạy k'
+  - 'Naive Bayes: không cần chuẩn hóa; đọc được trung bình; dữ liệu nhỏ tốt; rủi ro xác suất lệch, giả định độc lập'
+  when_to_use: Chọn thuật toán khởi đầu và giải thích vì sao mô hình phức tạp hơn không tự động tốt hơn.
+  how_to_apply:
+  - Bắt đầu với logistic hoặc cây nông
+  - Chỉ chuyển sang rừng nếu vượt rõ rệt (kèm khoảng bất định)
+  - So AUC train và test để phát hiện quá khớp
+  how_to_read_results: 'Test AUC (mô phỏng seed 7, 720 khách, giả định minh họa, quy luật sinh dữ liệu là logistic nên logistic có lợi thế sân nhà): logistic 0,752; rừng 0,741; Naive Bayes 0,735; k-NN 0,711; cây depth 3 0,691. Chênh nhỏ so với nhiễu.'
+  pitfalls:
+  - Kết luận "logistic thắng rừng" từ chênh lệch nhỏ trên 720 khách
+  - Chọn mô hình theo test nhiều lần
+  example: 'Cây độ sâu 3 đọc như luật: khách im lặng quá 97 ngày và gắn bó chưa quá 25,6 tháng có xác suất rời 0,81; khách vừa mua trong 18 ngày chỉ 0,10.'
+- id: m07_kfold_cv
+  name_vi: Kiểm định chéo k-fold phân tầng
+  name_en: Stratified k-fold cross-validation
+  origin: 'Stone (1974), Geisser (1975): đánh giá công bằng khi dữ liệu ít mà không phí tập kiểm tra.'
+  components:
+  - Chia tập train thành k phần phân tầng theo nhãn
+  - 'Mỗi lượt: 1 phần kiểm định, k-1 phần học'
+  - Lấy trung bình và độ lệch chuẩn điểm (AUC) qua các lượt
+  - Tập test chỉ dùng một lần cuối
+  when_to_use: Chọn siêu tham số (độ sâu cây, k của k-NN, lambda) khi dữ liệu không đủ để giữ riêng tập validation lớn.
+  how_to_apply:
+  - 'Tạo fold phân tầng (nguồn: 5 fold, seed 3)'
+  - Với mỗi cấu hình tính AUC trung bình ± độ lệch chuẩn (ddof=1)
+  - Chọn cấu hình đơn giản nhất nằm trong 1 độ lệch chuẩn của cấu hình tốt nhất
+  - Huấn luyện lại trên toàn train, chấm test đúng một lần
+  how_to_read_results: 'Nguồn: cây depth 4: 0,725; depth 6: 0,728; depth 10: 0,699; k-NN k=61 và 101: 0,745; độ lệch chuẩn 0,03-0,05 nên chênh 0,01 vô nghĩa.'
+  pitfalls:
+  - Chọn mô hình theo kết quả test nhiều lần (quá khớp ngầm vào test)
+  - Xáo trộn dữ liệu chuỗi thời gian
+  example: Chọn độ sâu 4 thay vì 6 vì nằm trong 1 SD và đơn giản hơn.
+- id: m07_rfm_kmeans_segmentation
+  name_vi: Phân khúc khách hàng RFM bằng k-means
+  name_en: RFM segmentation with k-means
+  origin: RFM từ bán hàng trực tiếp (catalog) thập niên 1960-1980; k-means từ Lloyd 1957 / MacQueen 1967.
+  components:
+  - Tính R, F, M từ hóa đơn/POS (mã khách ẩn danh)
+  - Biến đổi log1p rồi chuẩn hóa z-score
+  - Chạy k-means với k-means++ và n_init=10
+  - Chọn k bằng elbow + silhouette + tính hành động được
+  - Lập hồ sơ cụm ở đơn vị gốc, đặt tên và gắn hành động
+  when_to_use: Cần đối xử khác nhau với các nhóm khách khi không có nhãn; dữ liệu 500-5.000 khách.
+  how_to_apply:
+  - Sinh/chuẩn bị dữ liệu RFM
+  - Z = chuẩn hóa(log1p(X))
+  - Lặp k = 1..8 ghi inertia và silhouette
+  - Chọn k, lập bảng R/F/M trung bình, % khách, % doanh thu của từng cụm
+  - Đặt tên nhóm và hành động với người bán hàng kiểm tra
+  how_to_read_results: 'Nguồn k=4 (giả lập): cụm Trung thành 23,3% khách, 50,5% doanh thu (Pareto); đơn lớn hiếm 12,3%/22,1%; thường xuyên vừa 34,0%/17,9%; ngủ đông 30,4%/9,6%.'
+  pitfalls:
+  - Không log/chuẩn hóa
+  - Coi nhãn cụm là sự thật
+  - Chọn k chỉ theo silhouette (k=2) bỏ qua tính hành động
+  example: 'Chiến dịch riêng: Trung thành chăm sóc riêng không giảm giá vô cớ; đơn lớn hiếm chào combo đúng dịp; thường xuyên vừa tăng giá trị đơn/đăng ký định kỳ; ngủ đông kéo quay lại có giới hạn ngân sách.'
+- id: m07_recommender_families
+  name_vi: Năm họ hệ gợi ý
+  name_en: Recommender system families
+  origin: Collaborative filtering từ hệ Tapestry (Goldberg và cộng sự 1992); item-to-item (Amazon 2003); phân rã ma trận nổi tiếng nhờ Netflix Prize (Koren, Bell, Volinsky 2009).
+  components:
+  - 'Phổ biến (popularity): cần chỉ đơn hàng; đơn giản, xử lý khách mới; độ phủ thấp'
+  - 'CF theo khách: ma trận khách-món; bắt gu; tốn khi nhiều khách, thưa'
+  - 'CF theo món: ma trận khách-món; mở rộng tốt, giải thích được ("mua X thì thường mua Y"); món mới là cold-start'
+  - 'Dựa trên nội dung: thuộc tính món; xử lý món mới; hẹp, cần tạo đặc trưng'
+  - 'Phân rã ma trận (SVD/ALS): mạnh khi nhiều dữ liệu; hộp đen'
+  when_to_use: Gợi ý sản phẩm/món để tăng giá trị đơn và độ gắn bó, đặc biệt dữ liệu ngầm từ POS.
+  how_to_apply:
+  - Bắt đầu bằng popularity làm dự phòng
+  - Thêm item-to-item "mua cùng nhau" trên đơn POS
+  - Thêm content-based cho món mới
+  - Thử SVD khi đủ dữ liệu
+  - Đánh giá offline bằng hit-rate@k, coverage rồi A/B test
+  how_to_read_results: 'Nguồn (400 khách x 24 món, giả lập seed 99, hit-rate@3 trên 347 khách): ngẫu nhiên 0,167; popularity 0,216; user-based 0,363; item-based 0,378; SVD hạng 3 0,438. Sai số chuẩn khoảng ±0,026 nên item-based hơn user-based chưa chắc, nhưng cả hai hơn popularity thì rõ.'
+  pitfalls:
+  - Hiểu offline hit-rate là bằng chứng cuối cùng
+  - Không có popularity dự phòng cho khách mới
+  - Phản hồi tự củng cố (chỉ thấy cái phổ biến)
+  example: 'Khách chỉ còn 1 món: popularity 0,172, item-based 0,287; khách >=3 món: 0,252 và 0,396; độ phủ popularity 6/24 món, item-based 24/24.'
+- id: m07_imbalance_options
+  name_vi: Các cách xử lý mất cân bằng lớp
+  name_en: Class imbalance remedies
+  origin: Thực hành phổ biến trong phân loại sự kiện hiếm (gian lận, churn khách VIP).
+  components:
+  - 'Đổi ngưỡng: AUC không đổi, rẻ nhất, thường đủ'
+  - 'Trọng số lớp: mẫu dương nặng hơn; xác suất bị đẩy lên, cần hiệu chỉnh'
+  - 'Undersampling: bỏ bớt mẫu âm; mất dữ liệu'
+  - 'Oversampling/SMOTE: nhân bản/tạo mẫu dương tổng hợp; dễ quá khớp, làm SAU khi chia train/test'
+  when_to_use: Sự kiện hiếm, accuracy cao nhưng recall thấp.
+  how_to_apply:
+  - Xem accuracy so với baseline "luôn đoán âm"
+  - Xem AUC, precision, recall
+  - Thử hạ ngưỡng về gần tỉ lệ dương
+  - Chọn cách theo chi phí FN/FP thật
+  how_to_read_results: 'Nguồn (6.000 khách, 4,1% dương, 73/1.800 dương ở test): AUC 0,857-0,858 cho cả bốn cách; không xử lý ngưỡng 0,5: P 0,78, R 0,10, Acc 0,962; trọng số lớp: P 0,13, R 0,78, Acc 0,784; ngưỡng 4,1%: P 0,14, R 0,82; undersampling: P 0,12, R 0,78; luôn đoán âm: Acc 0,959.'
+  pitfalls:
+  - Oversampling trước khi chia train/test
+  - Dùng accuracy
+  example: Chọn hạ ngưỡng thay vì trọng số lớp nếu cần giữ xác suất đúng để tính p*.
+- id: m07_ml_vs_rule_decision
+  name_vi: Bài kiểm tra "có cần ML không" (4 câu) và bảng tình huống
+  name_en: ML vs rule decision test
+  origin: 'Thực hành quản trị dự án phân tích: baseline đơn giản trước, ML chỉ khi vượt baseline đủ để bù chi phí.'
+  components:
+  - 'Câu 1: quyết định nào sẽ khác đi nếu có dự đoán?'
+  - 'Câu 2: lợi ích kinh doanh hằng năm so với chi phí xây + vận hành?'
+  - 'Câu 3: baseline đơn giản đạt bao nhiêu phần trăm lợi ích?'
+  - 'Câu 4: ai sở hữu việc giám sát mô hình sau triển khai?'
+  when_to_use: Trước khi bắt đầu mọi dự án ML ở SME.
+  how_to_apply:
+  - 'Quy tắc rõ, ổn định: dùng quy tắc/bảng tính'
+  - 'Quyết định hiếm, giá trị lớn, cần chịu trách nhiệm: phán đoán con người, ML hỗ trợ'
+  - 'Dữ liệu dưới vài trăm dòng hoặc ít nhãn: thống kê mô tả, quy tắc, hồi quy đơn giản (m06)'
+  - 'Mục tiêu hiểu nguyên nhân/tác động: A/B test (m08)'
+  - 'Một chỉ số đơn đã dự báo tốt (recency cho churn): xếp hạng theo chỉ số đó'
+  - 'Quy luật đổi liên tục không có nhãn mới: không tự động hóa'
+  - 'Không quyết định nào đổi: không làm'
+  how_to_read_results: Nếu lợi ích tăng thêm so với baseline nhỏ hơn chi phí xây + bảo trì thì dùng baseline.
+  pitfalls:
+  - Quyết định theo AUC thay vì tiền
+  example: 'Hạt Núi: logistic hơn luật 720.000 VND/đợt (8,64 triệu/năm) nhưng chi phí năm đầu 27 triệu: dùng luật.'
+- id: m07_minimal_mlops
+  name_vi: MLOps tối thiểu cho SME
+  name_en: Minimal MLOps
+  origin: Thực hành vận hành ML rút gọn cho SME (không cần nền tảng đắt tiền).
+  components:
+  - 'Phiên bản hóa: dữ liệu, mã, siêu tham số, ngày huấn luyện, seed (thư mục + file ghi chú/Git)'
+  - 'Tái lập: seed cố định, requirements.txt'
+  - 'Đánh giá trước khi bật: so baseline trên dữ liệu chưa thấy, theo chi phí (báo cáo 1 trang)'
+  - 'Giám sát: drift đầu vào, tỉ lệ dương dự đoán, kết quả thực khi có nhãn (bảng tính hằng tuần/tháng)'
+  - 'Huấn luyện lại: lịch cố định (hằng quý) hoặc khi chỉ số tụt quá ngưỡng (thủ công, có checklist)'
+  - 'Ngắt khẩn cấp: đường quay về quy tắc cũ (bắt buộc)'
+  - 'Trách nhiệm: một người sở hữu mô hình (bắt buộc)'
+  when_to_use: Mọi mô hình được đưa vào quyết định thật.
+  how_to_apply:
+  - Lập thư mục dự án và file ghi chú
+  - Ghi seed, phiên bản thư viện
+  - Làm báo cáo 1 trang so baseline
+  - Lập bảng giám sát
+  - Chỉ định chủ sở hữu và đường ngắt
+  how_to_read_results: Mô hình còn hiệu lực khi chỉ số giám sát nằm trong ngưỡng đã định; nếu tụt thì quay về quy tắc cũ.
+  pitfalls:
+  - Triển khai rồi bỏ
+  - Không có người sở hữu
+  example: 'Mô hình churn chạy hằng tháng: bảng giám sát tỉ lệ khách bị gắn cờ và PSI (m03) trên Google Sheets.'
+- id: m07_ethics_risk_matrix
+  name_vi: Ma trận rủi ro đạo đức và thiên kiến
+  name_en: ML ethics and bias risk matrix
+  origin: 'Tổng hợp thực hành về công bằng thuật toán; ví dụ công khai: công cụ chấm hồ sơ tuyển dụng của Amazon (Reuters, Dastin, 10/2018, đọc qua bản sao thứ cấp).'
+  components:
+  - 'Thiên kiến lịch sử: nhãn phản ánh quyết định thiên lệch -> kiểm tra tỉ lệ kết quả theo nhóm; đừng coi nhãn là chân lý'
+  - 'Proxy: đặc trưng tương quan với thuộc tính nhạy cảm -> rà soát, loại hoặc kiểm tra tác động'
+  - 'Phản hồi tự củng cố: gợi ý chỉ thấy cái phổ biến -> giữ phần khám phá có kiểm soát'
+  - 'Thiếu minh bạch: hộp đen ảnh hưởng quyền lợi -> giải thích, có người xem xét lại'
+  - 'Dữ liệu cá nhân: thu quá mức, dùng sai mục đích -> tối thiểu hóa, đồng ý, ẩn danh'
+  when_to_use: Trước khi dùng mô hình để chấm điểm khách/ứng viên hoặc ra quyết định ảnh hưởng quyền lợi cá nhân.
+  how_to_apply:
+  - Rà soát từng đặc trưng có là proxy không
+  - So tỉ lệ gắn cờ/FPR theo nhóm
+  - Có giải thích và kênh khiếu nại
+  - Đối chiếu Luật 91/2025/QH15, NĐ 356/2025/NĐ-CP (cần đối chiếu văn bản hiện hành)
+  how_to_read_results: 'Nếu tỉ lệ gắn cờ chênh lệch lớn giữa các nhóm cho cùng hành vi: dừng và xem xét lại đặc trưng/nhãn.'
+  pitfalls:
+  - Dùng tên, số điện thoại khi chỉ cần mã ẩn danh
+  - Dán dữ liệu khách vào công cụ AI bên ngoài
+  example: Phân cụm RFM chỉ cần mã khách hàng ẩn danh, không cần tên hay số điện thoại.
+- id: m07_llm_risk_matrix
+  name_vi: Ma trận rủi ro khi dùng LLM
+  name_en: LLM risk matrix
+  origin: Rủi ro riêng của ML sinh tạo (dự đoán từ tiếp theo), khác mô hình phân loại.
+  components:
+  - 'Ảo giác: sinh thông tin sai nhưng thuyết phục -> yêu cầu nguồn, kiểm chứng số liệu/điều luật, người duyệt'
+  - 'Rò rỉ dữ liệu: dán dữ liệu khách/hợp đồng vào dịch vụ ngoài -> chính sách dữ liệu, bản doanh nghiệp, ẩn danh'
+  - 'Tiêm lệnh (prompt injection): văn bản ngoài chứa lệnh -> không cho LLM quyền hành động tự động khi đọc nội dung không tin cậy'
+  - Thiên kiến, nội dung độc hại -> rà soát đầu ra trước khi công bố
+  - Bản quyền, trách nhiệm -> quy trình duyệt, ghi nhận nội dung do AI hỗ trợ
+  - 'Tính ổn định: cùng câu hỏi kết quả khác, phiên bản đổi -> không dùng cho tính toán chính xác, kiểm thử định kỳ'
+  when_to_use: Trước khi dùng LLM cho soạn nội dung, tóm tắt, phân loại văn bản, trích xuất thông tin.
+  how_to_apply:
+  - Phân loại việc theo hậu quả tiền bạc/pháp lý
+  - 'Việc có hậu quả: LLM đề xuất, người quyết định'
+  - 'Số liệu: tính bằng bảng tính/mã'
+  how_to_read_results: Rủi ro rơi vào việc không có người duyệt hoặc có dữ liệu cá nhân.
+  pitfalls:
+  - Dùng LLM cho tính toán chính xác
+  example: Không dán danh sách khách hàng có số điện thoại vào chatbot công cộng; ẩn danh trước.
+procedures:
+- id: m07_p_synthetic_customer_data
+  name: Tái lập dữ liệu khách hàng giả lập (common.py)
+  steps:
+  - 'Nguồn: mục 2.2 của 07-machine-learning-basics.md (file `common.py`, KHÔNG chép lại mã dài; dữ liệu là GIẢ ĐỊNH MINH HỌA).'
+  - 'make_customers(n=2400, seed=7, b0=-1.2): numpy default_rng(seed); recency ~ Gamma(shape 2; scale 20); frequency ~ Poisson(5)+1; monetary ~ Gamma(shape 2,5; scale 150); tenure ~ U(1,36); promo ~ Bernoulli(0,4); complaint ~ Bernoulli(0,12).'
+  - 'Nhãn: z = b0 + 0,03*recency - 0,22*frequency - 0,0008*monetary - 0,02*tenure + 0,7*promo + 1,0*complaint; p = sigmoid(z); y = (rand < p). Kết quả: tỉ lệ rời bỏ 0,20.'
+  - 'split(X, y, test=0,3, seed=11): hoán vị chỉ số rồi cắt 70/30 (train 1.680, test 720, test churn 0,192 = 138 người).'
+  - 'auc(y, s): AUC theo hạng Mann-Whitney có xử lý hòa (hạng trung bình); confusion/prf: TP, FP, FN, TN, precision, recall, F1, accuracy.'
+  - 'Quy luật sinh dữ liệu là logistic nên logistic có lợi thế sân nhà: ghi nhận điều này khi so sánh mô hình.'
+  - 'Đã kiểm tra lại trong phiên distill: chạy lại đúng mã nguồn cho AUC logistic 0,752 và luật recency 0,688, TP/FP/FN/TN ở ngưỡng 0,25 là 80/122/58/460.'
+  outputs: 'Dữ liệu X, y (6 cột: recency, frequency, monetary, tenure, promo, complaint), Xtr/ytr/Xte/yte, hàm auc/confusion/prf'
+- id: m07_p_models_from_scratch
+  name: Các mô hình tự cài đặt bằng numpy (models.py)
+  steps:
+  - 'Nguồn: mục 2.2 (file `models.py`), tóm tắt, không chép mã.'
+  - 'Cây (class Tree): max_depth, min_leaf; tách bằng ΔGini tại 20 ngưỡng từ phân vị 5%-95%; lá lưu P(rời bỏ) và n; có hàm show() in luật.'
+  - 'Rừng (class Forest): 60 cây, max_depth=6, min_leaf=8, bootstrap, mỗi tách xét ngẫu nhiên floor(sqrt(d)) đặc trưng; dự đoán = trung bình xác suất các cây.'
+  - 'k-NN (class KNN, k=15): chuẩn hóa bằng trung bình/độ lệch chuẩn của train; khoảng cách Euclid bình phương; xác suất = trung bình nhãn k láng giềng.'
+  - 'Naive Bayes Gaussian (class GNB): tiên nghiệm lớp; trung bình và phương sai mỗi đặc trưng theo lớp (cộng 1e-6); cộng log; softmax chuẩn hóa.'
+  - 'Logistic (class Logit): chuẩn hóa z-score trên train; IRLS/Newton tối đa 30 vòng; phạt L2 lam (không phạt hệ số chặn); hỗ trợ trọng số mẫu sw.'
+  outputs: Năm mô hình với giao diện fit/predict_proba dùng chung
+- id: m07_p_compare_classifiers
+  name: So sánh năm mô hình trên cùng dữ liệu và minh họa quá khớp
+  steps:
+  - 'Dữ liệu: make_customers() (n=2400, seed 7), split seed 11; train 1.680, test 720.'
+  - 'Huấn luyện: Logit(lam=1), Tree(3, 20), Forest(), KNN(15), GNB().'
+  - Với mỗi mô hình tính AUC train/test và precision, recall, F1, accuracy tại ngưỡng 0,5.
+  - 'Kết quả test (giả định minh họa): logistic AUC 0,752 (train 0,774; P 0,53 R 0,23 F1 0,32 Acc 0,814); cây depth 3 0,691 (train 0,732); rừng 0,741 (train 0,847); k-NN 0,711 (train 0,798); Naive Bayes 0,735 (train 0,754; P 0,42 R 0,38 F1 0,40 Acc 0,782).'
+  - 'Quét độ sâu cây Tree(d, 2), d = 1,2,3,5,8,12,20: AUC train/test = 0,637/0,639; 0,700/0,680; 0,732/0,691; 0,796/0,666; 0,899/0,593; 0,970/0,599; 0,990/0,587: quá khớp bằng số.'
+  - 'Diễn giải: chênh lệch logistic, Naive Bayes, rừng nhỏ so với nhiễu của 720 khách; thuật toán phức tạp hơn không tự động tốt hơn; ngưỡng 0,5 bắt rất ít người rời (recall 0,17-0,38) vì chỉ khoảng 20% khách rời bỏ.'
+  outputs: Bảng so sánh AUC train/test; cây độ sâu 3 đọc được như luật kinh doanh
+- id: m07_p_bias_variance_sim
+  name: Mô phỏng bias–variance và ridge
+  steps:
+  - 'Nguồn: mục 2.4.2; hàm thật f(x) = sin(2πx), σ = 0,3, n = 30 điểm, 300 bộ dữ liệu, seed 42 (rng thứ hai cũng seed 42 cho phần ridge); lưới đánh giá 50 điểm trong [0,1].'
+  - Khớp đa thức bậc d (chuẩn hóa x về [-1,1] bằng 2x-1, ma trận Vandermonde), đo bias² (trung bình bình phương lệch của dự đoán trung bình so với f) và phương sai (trung bình phương sai dự đoán).
+  - 'Kết quả bậc 1/3/5/9/12: bias² 0,2107/0,0053/0,0002/0,0000/0,0002; phương sai 0,0060/0,0114/0,0173/0,0282/0,0381; sai số kiểm định kỳ vọng 0,3067/0,1067/0,1075/0,1182/0,1282; train MSE 0,3049/0,0838/0,0724/0,0612/0,0519.'
+  - 'Ridge bậc 12 theo lambda 0/1e-4/1e-2/0,1/1/10: bias² 0,0000/0,0000/0,0015/0,0127/0,0753/0,2651; phương sai 0,0400/0,0264/0,0188/0,0148/0,0102/0,0054; tổng 0,0400/0,0264/0,0203/0,0275/0,0855/0,2705.'
+  - 'Kết luận: train MSE giảm đều nên không dùng để chọn mô hình; lambda=0,01 gần như giảm một nửa tổng (bias²+var); chọn lambda bằng CV.'
+  outputs: Bảng bias²/phương sai theo bậc và theo lambda; quy tắc không chọn mô hình theo train MSE
+- id: m07_p_cross_validation_and_threshold
+  name: CV 5-fold, quét ngưỡng và ROC (logistic)
+  steps:
+  - 'Fold phân tầng: với mỗi lớp 0/1 hoán vị chỉ số rồi chia vòng cho 5 fold (seed 3); cv_auc trả về AUC trung bình và độ lệch chuẩn (ddof=1).'
+  - 'Chọn độ sâu cây d = 1,2,3,4,6,10: AUC CV 0,635/0,687/0,713/0,725/0,728/0,699 (± 0,023-0,049). Chọn k của k-NN = 5,15,31,61,101: 0,668/0,703/0,724/0,745/0,745.'
+  - 'Logistic L2 (lam=1) trên test 720 khách (138 rời bỏ), quét ngưỡng: 0,50 -> TP32 FP28 FN106 TN554 (P0,53 R0,23 F1 0,32 Acc 0,814, 60 cờ); 0,35 -> 55/63/83/519 (0,47/0,40/0,43/0,797, 118 cờ); 0,25 -> 80/122/58/460 (0,40/0,58/0,47/0,750, 202 cờ); 0,20 -> 90/172/48/410 (0,34/0,65/0,45/0,694, 262 cờ); 0,15 -> 104/246/34/336 (0,30/0,75/0,43/0,611, 350 cờ).'
+  - 'Điểm ROC: ngưỡng 0,6 TPR 0,181 FPR 0,033; 0,4: 0,348/0,079; 0,3: 0,507/0,148; 0,2: 0,652/0,296; 0,1: 0,891/0,624.'
+  - 'Baseline "luôn đoán không rời bỏ" accuracy 0,808: mô hình ở ngưỡng 0,5 (0,814) chỉ ngang, ngưỡng thấp hơn có accuracy thấp hơn nhưng bắt được nhiều người rời hơn.'
+  - F1 cực đại quanh ngưỡng 0,25 nhưng ngưỡng đúng là ngưỡng theo chi phí p* = C/(sV).
+  outputs: Bảng CV chọn siêu tham số; bảng ngưỡng và điểm ROC
+- id: m07_p_class_imbalance_experiment
+  name: Thí nghiệm mất cân bằng lớp
+  steps:
+  - 'Dữ liệu: make_customers(n=6000, seed=21, b0=-3.3) -> tỉ lệ dương 0,041; split seed 5; test 1.800 khách với 73 dương.'
+  - 'Bốn cách với logistic (lam=1): (a) không xử lý ngưỡng 0,5: AUC 0,858, P 0,78, R 0,10, F1 0,17, Acc 0,962; (b) trọng số lớp w+ = (1-prev)/prev, ngưỡng 0,5: AUC 0,857, P 0,13, R 0,78, F1 0,23, Acc 0,784; (c) không xử lý nhưng ngưỡng = tỉ lệ dương 0,041: AUC 0,858, P 0,14, R 0,82, F1 0,23, Acc 0,783; (d) undersampling âm = dương (seed 1), ngưỡng 0,5: AUC 0,857, P 0,12, R 0,78, F1 0,22, Acc 0,769.'
+  - 'Baseline luôn đoán âm: Acc 0,959 (so với 0,962 của mô hình (a), chỉ bắt 10% dương).'
+  - 'Kết luận: AUC gần như không đổi nên cả bốn cách xếp hạng như nhau, chỉ khác điểm cắt; cách rẻ nhất (hạ ngưỡng) tương đương trọng số lớp; chọn theo chi phí FN/FP thật.'
+  outputs: Bảng so sánh bốn cách xử lý mất cân bằng
+- id: m07_p_permutation_and_shap
+  name: Permutation importance và Shapley chính xác (rừng/logistic)
+  steps:
+  - 'Permutation: với Forest (AUC test gốc 0,741) xáo từng cột trong test, lặp 10 lần (seed 5), lấy trung bình mức giảm AUC.'
+  - 'Kết quả: recency +0,152; frequency +0,054; complaint +0,027; promo +0,020; tenure +0,012; monetary +0,006.'
+  - 'Shapley chính xác cho logistic: nền = 300 khách train đầu tiên; v(S) = dự đoán trung bình khi gán đặc trưng thuộc S bằng giá trị của khách (khách có xác suất cao nhất trên test), còn lại lấy từ nền; duyệt mọi tập con S của các đặc trưng khác (d=6, 2^6 tổ hợp, có cache), trọng số |S|!(d-|S|-1)!/d!.'
+  - 'Kết quả: x = {recency 146,9; frequency 4; monetary 804,2; tenure 3,3; promo 0; complaint 1}; E[f]=0,2078; f(x)=0,9543; tổng phi=0,7466; phi: recency +0,5606, complaint +0,1205, frequency +0,0636, tenure +0,0512, promo -0,0302, monetary -0,0192.'
+  - 'Câu giải thích cho nhân viên: chỉ mua 4 đơn, 147 ngày chưa quay lại (đóng góp lớn nhất) và từng khiếu nại làm tăng thêm.'
+  outputs: Bảng độ quan trọng toàn cục và đóng góp cục bộ; câu giải thích bằng lời
+- id: m07_p_rfm_kmeans_run
+  name: Chạy phân khúc RFM bằng k-means (make_rfm, kmeans, silhouette)
+  steps:
+  - 'Nguồn: mục 2.9.3; dữ liệu giả định minh họa 1.300 khách, 4 nhóm ẩn với (n, recency TB ngày, lambda tần suất, monetary nghìn VND): (300; 12; 8,0; 3.500), (520; 45; 2,5; 900), (380; 160; 0,8; 500), (100; 35; 0,5; 4.000); hàm make_rfm(seed=2026): R, M log-chuẩn (sigma 0,45), F = 1 + Poisson.'
+  - 'Chuẩn hóa: Z = log1p(X) rồi z-score theo cột.'
+  - 'kmeans(Z, k, n_init=10, seed=0, iters=100): khởi tạo k-means++, Lloyd, chọn inertia nhỏ nhất; silhouette(Z, lab) tính trên ma trận khoảng cách đầy đủ.'
+  - 'Kết quả k=1..8 (inertia | silhouette): 3.900,0 | - ; 1.865,2 | 0,467; 1.211,9 | 0,399; 878,9 | 0,428; 778,4 | 0,363; 715,0 | 0,324; 659,5 | 0,307; 605,7 | 0,259.'
+  - 'Chọn k=4 (khuỷu tay quanh 3-4; silhouette cao nhất ở k=2 nhưng k=4 cho 4 nhóm hành động). Hồ sơ (đơn vị gốc): cụm 1: n=303 (23,3%), R 14,1 ngày, F 9,2 đơn, M 3.779 nghìn, 50,5% doanh thu; cụm 3: 160 (12,3%), R 38,2, F 1,6, M 3.138, 22,1%; cụm 2: 442 (34,0%), R 51,7, F 4,0, M 917, 17,9%; cụm 0: 395 (30,4%), R 171,0, F 1,7, M 549, 9,6%.'
+  - 'Cột "nhóm thật chiếm ưu thế" cho thấy k-means tìm lại gần đúng cấu trúc (297/303, 423/442, 361/395) nhưng nhóm "đơn lớn hiếm" lẫn 57 khách của nhóm thường xuyên vừa: nhãn cụm là giả thuyết kinh doanh.'
+  - 'Đã kiểm tra lại trong phiên distill: chạy lại mã nguồn cho inertia 3.900,0/1.865,2/878,9 và silhouette 0,467 (k=2), 0,428 (k=4).'
+  outputs: Bảng inertia/silhouette theo k; bảng hồ sơ 4 cụm kèm hành động
+- id: m07_p_recommender_eval
+  name: Đánh giá hệ gợi ý trên dữ liệu giả lập (hit-rate@3)
+  steps:
+  - 'Ví dụ tay (5 khách x 4 món: Cà phê phin, Cold brew, Bánh flan, Trà đào; An (5,4,0,0), Bình (4,5,1,0), Chi (0,1,5,4), Dung (1,0,4,5), Em (5,0,0,0)): cos(An,Bình)=0,964; cos(An,Chi)=0,096; cos(Em,An)=0,781; cos(Em,Bình)=0,617; cos(Em,Chi)=0; cos(Em,Dung)=0,154; user-based Em-Cold brew = (0,781*4+0,617*5)/(0,781+0,617) = 4,441; item-based cos(Phin,Cold brew)=0,754; (Phin,Bánh flan)=0,151; (Phin,Trà đào)=0,095.'
+  - 'Mô phỏng đơn hàng make_orders(seed=99, U=400, I=24): 3 gu ẩn, mỗi gu thích 8 món (xác suất 0,28 so với 0,04), độ phổ biến chung giảm đều từ 1,6 xuống 0,6 rồi xáo trộn; mật độ 0,13; 347 khách có >=2 món.'
+  - Giữ lại ngẫu nhiên 1 món mỗi khách (seed 5) làm đáp án; gợi ý 3 món từ phần còn lại; hit-rate@3 = tỉ lệ khách có món giữ lại nằm trong 3 gợi ý.
+  - 'Bốn bộ gợi ý: popularity (tổng cột), user-based cosine (k=20 láng giềng), item-based cosine (ma trận món x món, đường chéo = 0), SVD hạng 3 (điểm = (hàng khách @ V[:, :3]) @ V[:, :3].T); luôn loại món đã mua.'
+  - 'Kết quả: ngẫu nhiên 0,167; popularity 0,216; user-based 0,363; item-based 0,378; SVD hạng 3 0,438; ba thành phần đầu giải thích khoảng 32% phương sai.'
+  - 'Cold-start (còn 1 món, n=87): popularity 0,172, item-based 0,287; Warm (>=3 món, n=159): 0,252 và 0,396; độ phủ top-3: popularity 6/24 món, item-based 24/24.'
+  - 'Content-based (đặc trưng đắng, ngọt, béo, đồ ăn): khách mua Phin đen -> Cold brew cosine 0,987; Bạc xỉu 0,382; Trà đào 0,288; Bánh flan 0,239; Bánh mì que 0,106.'
+  - Đánh giá offline chỉ là proxy; chuẩn vàng là thử nghiệm A/B (m08).
+  outputs: Bảng hit-rate@3, cold-start, độ phủ; gợi ý content-based
+- id: m07_p_zillow_winners_curse_sim
+  name: 'Mô phỏng chọn lọc bất lợi (winner''s curse): mô hình không thiên lệch nhưng quyết định mua vẫn lỗ'
+  steps:
+  - GIẢ ĐỊNH MINH HỌA TỰ DỰNG, KHÔNG phải mô hình Zillow. Seed 2021, n = 200.000 đề nghị.
+  - Giá thật V = 400 (đơn vị tùy ý). Ước tính của mô hình = V*(1+e), e ~ N(0; 5%), kỳ vọng 0. Chào mua = 0,97*ước tính.
+  - Giá tối thiểu người bán = V*(1+u), u ~ N(0; 3%); người bán chấp nhận nếu chào >= 0,97*giá họ nghĩ. Bán lại thu 0,98V.
+  - 'Kết quả: tỉ lệ được chấp nhận 0,502; nếu mua mọi đề nghị: lãi +3,89 (+0,97% giá thật); chỉ các giao dịch được chấp nhận: lỗ -9,37 (-2,34%), sai số mô hình trung bình trong nhóm này +3,44% (mô hình định giá quá cao), 73,7% giao dịch lỗ.'
+  - 'Đã kiểm tra lại trong phiên distill: chạy lại mã nguồn cho đúng các con số trên.'
+  - 'Bài học: (1) đánh giá mô hình trên đúng tập giao dịch sẽ xảy ra, không phải tập ngẫu nhiên; (2) dự báo giá tương lai khi thị trường đổi chiều khác định giá hiện tại; (3) giới hạn vị thế và cơ chế ngắt khi sai số vượt ngưỡng; (4) cần thông tin mà mô hình không thấy từ con người.'
+  outputs: Bảng lãi/lỗ trung bình theo toàn bộ đề nghị và theo nhóm được chấp nhận
+- id: m07_p_ml_vs_rule_money_decision
+  name: Quyết định ML so với luật 1 dòng bằng tiền (Hạt Núi)
+  steps:
+  - 'Dữ liệu: make_customers() (seed 7), 1.680 train, 720 test (138 rời bỏ, 19,2%). Baseline: điểm = số ngày kể từ lần mua gần nhất (recency); mời 100 khách im lặng lâu nhất. Đối thủ: logistic, rừng, Naive Bayes.'
+  - 'AUC test: luật 0,688; logistic 0,752; Naive Bayes 0,735; rừng 0,741. Bootstrap 1.000 lần (seed 3): ΔAUC (logistic - luật) trung bình 0,063, KTC 95% [0,024; 0,105].'
+  - 'Ngân sách 100 voucher (C=40.000 VND, s=0,4, V=300.000 VND): ngẫu nhiên kỳ vọng bắt 19,2/138; luật bắt 45/138 (precision 0,45, lift 2,35); logistic 51/138 (precision 0,51, lift 2,66); rừng 50/138.'
+  - 'Lợi ích kỳ vọng mỗi đợt = số bắt được * 0,4 * 300.000 - 100*40.000: luật 45*120.000 - 4.000.000 = 1.400.000; logistic 51*120.000 - 4.000.000 = 2.120.000; chênh +720.000 VND/đợt.'
+  - Ngưỡng hòa vốn p* = 40/(0,4*300) = 0,333; luật không biết xác suất nên đợt nào cũng gửi đủ 100 voucher.
+  - '12 đợt/năm: tăng thêm 8,64 triệu < chi phí tự xây 15 triệu + 12 triệu bảo trì năm đầu (giả định): dùng luật recency + cờ "đã khiếu nại", "chỉ mua khi khuyến mãi" (rút từ cây độ sâu 3); chạy logistic tự làm nếu có nhân sự; chỉ thuê ML khi quy mô khách tăng ~10 lần hoặc ngân sách voucher/đợt lớn hơn; song song làm phân cụm RFM.'
+  - 'Chốt: tháng 1 chạy luật + cờ; tháng 4 đánh giá lại bằng A/B giữa nhóm mời theo luật và nhóm ngẫu nhiên (m08).'
+  - 'Đã kiểm tra lại trong phiên distill: AUC 0,688/0,752, bắt được 45 và 51 người rời bỏ, lợi ích 1.400.000 và 2.120.000 VND.'
+  outputs: Quyết định dùng luật; bảng lợi ích tiền; kế hoạch xem lại tháng 4
+- id: m07_p_one_page_project_decision
+  name: Hoàn thành trang quyết định dự án ML (template 5.3)
+  steps:
+  - 'Điền: quyết định sẽ đổi; baseline hiện tại và kết quả; chỉ số kinh doanh bằng tiền (lợi ích tăng thêm/đợt, chi phí xây, bảo trì/năm).'
+  - 'Dữ liệu: nguồn, số dòng, nguồn nhãn, cơ sở pháp lý xử lý dữ liệu cá nhân (đối chiếu văn bản hiện hành).'
+  - Chia dữ liệu (theo thời gian?), số fold CV, xác nhận test dùng 1 lần; kết quả AUC ± sai số, precision/recall tại ngưỡng, so với baseline.
+  - Ngưỡng theo chi phí p* = C/(sV); rà soát đạo đức/thiên kiến; có giải thích cho người dùng.
+  - 'Giám sát: chỉ số, tần suất, ngắt khẩn cấp; quyết định: làm / dừng / dùng luật; ngày xem lại.'
+  outputs: Một trang quyết định ký bởi người sở hữu mô hình
+- id: m07_p_adoption_roadmap
+  name: Lộ trình áp dụng ML theo quy mô dữ liệu SME
+  steps:
+  - 'Giai đoạn 0 (<500 khách): thống kê mô tả, RFM bằng bảng tính, quy tắc; Excel/Google Sheets.'
+  - 'Giai đoạn 1 (500-5.000 khách): phân khúc RFM (k-means), churn logistic hoặc cây nông, "mua cùng nhau"; Python (pandas + numpy), Orange.'
+  - 'Giai đoạn 2 (5.000-50.000): rừng/boosting, item-to-item, giám sát định kỳ; Python + scikit-learn, BI.'
+  - 'Giai đoạn 3 (>50.000, có đội dữ liệu): hệ gợi ý, mô hình thời gian thực; nền tảng ML đám mây.'
+  - Các ngưỡng quy mô là kinh nghiệm thực hành, ước tính, không phải quy tắc cứng; chất lượng nhãn và độ ổn định hành vi quan trọng hơn con số.
+  outputs: Lộ trình bốn giai đoạn theo quy mô
+- id: m07_p_sklearn_equivalent
+  name: Mã scikit-learn tương đương (CHƯA CHẠY THỬ, cần kiểm tra khi dùng)
+  steps:
+  - 'Nguồn mục 5.2: không có scikit-learn trong môi trường soạn thảo; phần lõi đã kiểm chứng bằng numpy; mã dưới là tham khảo.'
+  - make_pipeline(StandardScaler(), LogisticRegression(C=1.0, class_weight="balanced", max_iter=1000)); cross_val_score(pipe, Xtr, ytr, cv=StratifiedKFold(5, shuffle=True, random_state=3), scoring="roc_auc").mean().
+  - KMeans(n_clusters=4, n_init=10, random_state=0).fit(Z); silhouette_score(Z, km.labels_).
+  - Lưu ý nhãn "CHƯA CHẠY THỬ trong phiên soạn, cần kiểm tra khi dùng (scikit-learn 1.x)"; class_weight="balanced" làm xác suất bị đẩy lên nên cần hiệu chỉnh nếu dùng p* = C/(sV).
+  outputs: Pipeline tham khảo CV AUC và k-means + silhouette (chưa chạy thử)
+decision_rules:
+- Nếu chưa có baseline đơn giản (luật 1 dòng) với kết quả đo được thì CHƯA xây mô hình ML.
+- Nếu lợi ích tăng thêm hằng năm của ML so với baseline nhỏ hơn chi phí xây + bảo trì (m07_ml_scale_breakeven > 1) thì dùng baseline; chỉ làm ML khi quy mô tăng đủ.
+- 'Nếu AUC train cao hơn nhiều AUC test (ví dụ rừng 0,847 so với 0,741; cây sâu 20: 0,990 so với 0,587) thì là quá khớp: giảm độ phức tạp, tăng regularization, chọn siêu tham số bằng CV.'
+- Nếu hai cấu hình có AUC CV chênh nhỏ hơn 1 độ lệch chuẩn giữa các fold (0,03-0,05) thì chọn cấu hình đơn giản hơn.
+- Nếu tỉ lệ lớp dương thấp (ví dụ 4%) và accuracy không vượt "luôn đoán âm" thì không dùng accuracy; xem AUC, precision/recall và chi phí FN/FP.
+- Nếu cần chọn ngưỡng gắn cờ thì dùng p* = C/(s*V) với s đo bằng A/B test; không mặc định 0,5 và không chọn theo F1.
+- Nếu dùng k-NN hoặc k-means thì bắt buộc log (với dữ liệu tiền lệch phải) và chuẩn hóa z-score bằng thống kê tập train.
+- Nếu cần hiểu nguyên nhân hoặc tác động của một hành động thì dùng A/B test (m08), không dùng mô hình dự đoán hay SHAP.
+- Nếu dữ liệu dưới vài trăm dòng hoặc nhãn rất ít thì dùng thống kê mô tả, quy tắc, hồi quy đơn giản; ML sẽ quá khớp.
+- 'Nếu một chỉ số đơn (recency cho churn) đã dự báo gần bằng mô hình thì xếp hạng theo chỉ số đó (Hạt Núi: ΔAUC chỉ +0,063).'
+- Nếu không có nhãn thì dùng phân cụm; chọn k theo elbow + silhouette + tính hành động được (4 nhóm có chiến dịch riêng), không chỉ theo silhouette.
+- Nếu khách/món mới (cold-start) thì dùng popularity theo ngữ cảnh + hỏi nhanh 2-3 sở thích + content-based; chuyển sang CF khi có dữ liệu.
+- Nếu mô hình được dùng để ra quyết định mua/định giá thì đánh giá trên đúng tập giao dịch sẽ xảy ra (chọn lọc bất lợi), đặt giới hạn vị thế và cơ chế ngắt.
+- Nếu ảnh hưởng đến quyền lợi cá nhân (chấm điểm khách/ứng viên) thì phải có giải thích, rà soát proxy/thiên kiến, có người xem xét lại và đối chiếu luật dữ liệu cá nhân hiện hành.
+- Nếu dùng LLM cho việc có hậu quả tiền bạc/pháp lý thì LLM đề xuất, người quyết định; số liệu tính bằng bảng tính/mã; không dán dữ liệu khách vào dịch vụ ngoài khi chưa ẩn danh/được phép.
+- Nếu mô hình đã triển khai thì phải có người sở hữu, lịch giám sát/huấn luyện lại và đường quay về quy tắc cũ.
+- Nếu dữ liệu có thứ tự thời gian thì chia theo thời gian, không xáo trộn (xem m03).
+benchmarks:
+- metric: Phiên bản ổn định scikit-learn
+  value: Dòng 1.9.x (1.9.0 phát hành 02/06/2026); 1.10 còn bản thử; hỗ trợ Python 3.11-3.14
+  context: 'as_of 12/2026. Nguồn file: scikit-learn release notes (scikit-learn.org), tra 22/12/2026. Trạng thái: tra từ trang chính thức ở mức release notes, nhưng chưa đối chiếu trang chính thức về bản 1.9.1; kiểm tra lại trước khi dùng.'
+  confidence: medium
+- metric: Chi phí và gói công cụ (Python, scikit-learn, Orange, Weka)
+  value: Miễn phí, mã nguồn mở
+  context: 'as_of 12/2026. Nguồn file: mục 5.1 ghi "tham khảo, có thể thay đổi". Trạng thái: chưa kiểm chứng giá/chính sách trực tiếp từ trang chính thức.'
+  confidence: low
+- metric: Google Colab / Jupyter
+  value: Có gói miễn phí giới hạn; chưa tra giá hiện hành
+  context: 'as_of 12/2026. Nguồn file: mục 5.1. Trạng thái: chưa kiểm chứng (không tra trang giá chính thức).'
+  confidence: low
+- metric: Power BI, Tableau, Looker Studio hiển thị điểm rủi ro/cụm
+  value: Một số có nhóm/cụm tích hợp; giá xem m05, m09
+  context: 'as_of 12/2026. Nguồn file: mục 5.1 chỉ tham chiếu m05/m09, không nêu giá. Trạng thái: chưa kiểm chứng trong file này.'
+  confidence: low
+- metric: Ngưỡng quy mô dữ liệu theo giai đoạn ML cho SME
+  value: <500 khách; 500-5.000; 5.000-50.000; >50.000 (có đội dữ liệu)
+  context: 'as_of 12/2026. Nguồn file: mục 4.1, ghi rõ là kinh nghiệm thực hành, ước tính, không phải quy tắc cứng. Trạng thái: chưa kiểm chứng.'
+  confidence: low
+- metric: AUC test các mô hình churn (mô phỏng seed 7, 720 khách)
+  value: Logistic 0,752; rừng 0,741; Naive Bayes 0,735; k-NN 0,711; cây depth 3 0,691; luật recency 0,688
+  context: as_of 12/2026. Dữ liệu GIẢ LẬP (giả định minh họa), quy luật sinh dữ liệu là logistic nên logistic có lợi thế sân nhà; chạy lại trong phiên distill khớp (logistic 0,752, luật 0,688, cây 0,691). Không phải số liệu thật của doanh nghiệp.
+  confidence: low
+- metric: Hit-rate@3 hệ gợi ý (mô phỏng seed 99, 347 khách)
+  value: Ngẫu nhiên 0,167; popularity 0,216; user-based 0,363; item-based 0,378; SVD hạng 3 0,438
+  context: as_of 12/2026. Dữ liệu GIẢ LẬP (giả định minh họa); sai số chuẩn khoảng ±0,026. Offline proxy, cần A/B test để xác nhận.
+  confidence: low
+- metric: 'Amazon item-to-item CF: công bố'
+  value: Linden, Smith, York (2003), IEEE Internet Computing 7(1):76-80, DOI 10.1109/MIC.2003.1167344
+  context: 'as_of 12/2026. Nguồn file: thông tin theo tóm tắt công bố (nguồn thứ cấp); Amazon dùng từ khoảng 1998 là nguồn thứ cấp chưa kiểm chứng. Không có số liệu quy mô thật của Amazon trong file (các số 1 triệu khách, 10.000 món... là giả định minh họa).'
+  confidence: low
+- metric: 'Zillow Offers: khoản giảm giá trị hàng tồn kho'
+  value: 304,4 triệu USD Q3/2021; 407,9 triệu USD cả năm 2021; dự kiến cắt khoảng 25% nhân sự; đóng chương trình 11/2021
+  context: 'as_of 12/2026. Nguồn file: hồ sơ SEC và báo chí (Boston.com, Inman, KRDO 11/2021); chưa mở trực tiếp báo cáo SEC trong phiên soạn. Trạng thái: nguồn thứ cấp. Không có nguồn nào định lượng phần lỗ do sai số mô hình riêng.'
+  confidence: low
+- metric: Amazon công cụ chấm hồ sơ tuyển dụng ML
+  value: Thử từ 2014; bị báo cáo hạ điểm hồ sơ chứa "women's"; dự án ngừng
+  context: 'as_of 12/2026. Nguồn file: Reuters (Dastin, 10/2018), đọc qua bản sao thứ cấp; Amazon nói công cụ chưa bao giờ được tuyển dụng viên dùng để đánh giá ứng viên. Trạng thái: nguồn thứ cấp.'
+  confidence: low
+- metric: Luật dữ liệu cá nhân liên quan chấm điểm khách hàng
+  value: Luật 91/2025/QH15; Nghị định 356/2025/NĐ-CP (thay Nghị định 13/2023/NĐ-CP)
+  context: 'as_of 12/2026. CẦN ĐỐI CHIẾU VĂN BẢN HIỆN HÀNH; chi tiết xem 9-business-law-and-ethics/07-data-privacy.md. Trạng thái: chưa kiểm chứng trong file này.'
+  confidence: low
+pitfalls:
+- 'Không có baseline: không biết ML có giúp gì; luôn so với quy tắc 1 dòng.'
+- 'Chọn mô hình theo kết quả test nhiều lần: quá khớp ngầm vào test; dùng CV để chọn, test dùng 1 lần.'
+- 'Chỉ nhìn accuracy khi lớp lệch: mô hình vô dụng nhưng "chính xác 96%".'
+- 'Quên chuẩn hóa/log với k-NN, k-means: biến tiền át mọi thứ.'
+- 'Hiểu cụm là sự thật: hành động trên nhóm do máy gán mà không kiểm tra với người bán hàng.'
+- 'Triển khai rồi bỏ: mô hình lạc hậu; không giám sát, không lịch huấn luyện lại.'
+- 'Dán dữ liệu khách vào công cụ AI bên ngoài: rò rỉ, vi phạm bảo vệ dữ liệu.'
+- Dùng train MSE/AUC train để chọn mô hình hoặc mừng khi train cao.
+- Kết luận "A hơn B" từ chênh nhỏ trên tập test vài trăm mẫu; không kèm KTC/bootstrap/độ lệch chuẩn CV.
+- Dùng ngưỡng 0,5 mặc định cho dữ liệu lệch lớp hoặc chi phí sai lầm không đối xứng.
+- Diễn giải SHAP/permutation importance như nhân quả; hai đặc trưng tương quan mạnh làm permutation đánh giá thấp cả hai.
+- Oversampling/SMOTE trước khi chia train/test; trọng số lớp rồi dùng xác suất đã bị đẩy lên để tính ngưỡng tiền.
+- Chuẩn hóa/điền thiếu trên toàn bộ dữ liệu (rò rỉ); xáo ngẫu nhiên chuỗi thời gian.
+- Đánh giá mô hình định giá/mua trên tập ngẫu nhiên thay vì trên tập giao dịch thực sự được chấp nhận (chọn lọc bất lợi).
+- Đánh giá hệ gợi ý chỉ bằng hit-rate offline, không A/B; không có popularity dự phòng cho khách mới.
+- Dùng LLM cho tính toán chính xác hoặc đưa vào quyết định pháp lý/tiền bạc không có người duyệt.
+- Quyết định thuê ML theo AUC thay vì lợi ích bằng tiền trừ chi phí xây + bảo trì.
+sme_vn_guidance:
+- Bắt đầu bằng luật + RFM trong Excel/Google Sheets với <500 khách; chỉ lên Python (pandas + numpy, scikit-learn, Orange) khi 500-5.000 khách và có người làm được (ngưỡng quy mô là ước tính kinh nghiệm).
+- 'Dữ liệu sẵn có của SME Việt Nam: hóa đơn điện tử và POS (KiotViet, Sapo, iPOS...) cho mã khách, món, giá, thời gian đủ cho RFM, giỏ hàng, gợi ý, churn; sàn TMĐT cho đơn và hoàn hàng; Zalo OA/CRM cho tương tác; sổ công nợ cho rủi ro thanh toán (m03). Chưa tra giá các POS/CRM trong file này: xem cong-cu-quan-tri-doanh-nghiep-sme.md và kiểm tra trang chính thức.'
+- 'Churn cho shop vài nghìn khách: luật recency + cờ "đã khiếu nại", "chỉ mua khi khuyến mãi" (từ cây nông) thường đủ; ΔAUC của logistic so với luật chỉ +0,063 (giả định minh họa).'
+- '"Mua cùng nhau" (item-to-item) trên đơn POS bằng ma trận vài chục món x vài trăm khách là đủ; luôn có popularity dự phòng; đo bằng A/B (m08).'
+- Phân cụm RFM chỉ cần mã khách hàng ẩn danh; không cần tên hay số điện thoại.
+- 'Quyết định ML bằng tiền: lợi ích tăng thêm/đợt x số đợt trừ chi phí xây (ví dụ giả định 15 triệu) và bảo trì (ví dụ 1 triệu/tháng); với quy mô 100 voucher/đợt, ML chưa đáng trong năm đầu.'
+- 'Dữ liệu cá nhân: Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP (thay Nghị định 13/2023/NĐ-CP): CẦN ĐỐI CHIẾU VĂN BẢN HIỆN HÀNH; hồ sơ chấm điểm khách hàng/ra quyết định tự động cần cân nhắc pháp lý; ghi mục đích xử lý, tối thiểu hóa dữ liệu.'
+- 'Chính sách LLM nội bộ: không dán danh sách khách/hợp đồng vào chatbot công cộng; dùng bản doanh nghiệp hoặc ẩn danh; người duyệt đầu ra trước khi gửi khách.'
+- 'MLOps tối thiểu: một thư mục + Git/ghi chú phiên bản (dữ liệu, seed, ngày huấn luyện), bảng tính giám sát hằng tuần/tháng, lịch huấn luyện lại hằng quý, đường quay về quy tắc cũ, một người sở hữu.'
+case_lessons:
+- name: Amazon và gợi ý item-to-item (collaborative filtering theo món)
+  type: success
+  setup: '2003: Linden, Smith, York (Amazon) công bố item-to-item CF: tính tương đồng giữa các món (cosine giữa hai cột ma trận) ngoại tuyến, lưu bảng "món gần nhất"; lúc khách xem món A chỉ tra bảng và lọc món đã mua. Ưu điểm chính: phần tính toán trực tuyến không phụ thuộc số khách hay số món. (Việc Amazon dùng từ khoảng 1998 là nguồn thứ cấp, chưa kiểm chứng.)'
+  key_calculations:
+  - 'Quy mô (giả định minh họa, không phải số liệu Amazon): 400 khách x 24 món: 160.000 cặp khách so với 576 cặp món (tỉ lệ 278 lần)'
+  - '1 triệu khách, 10.000 món: 1,00e12 so với 1,00e8 cặp (10.000 lần)'
+  - '50 triệu khách, 1 triệu món: 2,50e15 so với 1,00e12 (2.500 lần)'
+  - 'Mô phỏng của ta (giả lập seed 99): item-based hit-rate@3 0,378 so với user-based 0,363 và popularity 0,216; item-based phủ 24/24 món, popularity 6/24'
+  lesson: 'Thành công đến từ kiến trúc phù hợp quy mô chứ không phải độ chính xác tuyệt đối: quan hệ giữa món ổn định hơn quan hệ giữa khách, dễ giải thích ("Khách mua A cũng mua B"), cập nhật theo lịch. SME bắt đầu bằng "mua cùng nhau" trên đơn POS, đo bằng A/B (m08), luôn có popularity dự phòng cho khách mới.'
+  data_reliability: unverified
+- name: 'Zillow Offers: mô hình định giá nhà và chọn lọc bất lợi (winner''s curse)'
+  type: failure
+  setup: 'Zillow dùng Zestimate và mở Zillow Offers (mua nhà bằng tiền mặt rồi bán lại); 11/2021 Hội đồng quản trị đóng chương trình; theo nguồn thứ cấp: giảm giá trị tồn kho 304,4 triệu USD Q3/2021 (407,9 triệu USD cả năm), cắt khoảng 25% nhân sự; chưa mở trực tiếp báo cáo SEC; không nguồn nào định lượng phần lỗ do sai số mô hình riêng nên không khẳng định nguyên nhân duy nhất. Phần mô phỏng là TỰ DỰNG (giả định minh họa), không phải mô hình Zillow.'
+  key_calculations:
+  - 'Mô phỏng seed 2021, 200.000 đề nghị: giá thật V=400, sai số mô hình e~N(0;5%) kỳ vọng 0, chào mua 0,97*ước tính, người bán chấp nhận nếu chào >= 0,97*giá họ nghĩ (u~N(0;3%)), bán lại 0,98V'
+  - 'Tỉ lệ được chấp nhận 0,502; mua mọi đề nghị: +3,89 (+0,97%)'
+  - 'Chỉ giao dịch được chấp nhận: -9,37 (-2,34%), sai số mô hình TB nhóm này +3,44%, 73,7% giao dịch lỗ'
+  lesson: 'Sai số "không thiên lệch" khi đo ngoại tuyến không bảo đảm lãi khi dùng mô hình để ra quyết định mua: bạn thắng đúng những giao dịch mô hình định giá cao hơn thực tế. Đánh giá trên đúng tập giao dịch sẽ xảy ra, đặt giới hạn vị thế, cơ chế ngắt khi sai số vượt ngưỡng, và dùng thông tin con người mà mô hình không thấy.'
+  data_reliability: illustrative
+- name: '"Hạt Núi": cà phê rang xay bán online, có cần ML để giữ chân khách?'
+  type: sme
+  setup: Cửa hàng rang xay ở Đà Lạt (tên giả định), 2.400 khách/12 tháng, nhãn rời bỏ = không quay lại trong 90 ngày (20%); 100 voucher/đợt (40.000 VND), giữ chân thành công 40%, giá trị giữ lại 300.000 VND; freelancer ML giả định 15 triệu + 1 triệu/tháng bảo trì. Dữ liệu giả lập seed 7.
+  key_calculations:
+  - 'AUC test: luật recency 0,688; logistic 0,752; Naive Bayes 0,735; rừng 0,741; ΔAUC 0,063, KTC95% [0,024; 0,105]'
+  - 'Top-100 bắt được: luật 45/138 (precision 0,45, lift 2,35), logistic 51/138 (0,51, lift 2,66), ngẫu nhiên kỳ vọng 19,2'
+  - 'Lợi ích/đợt: luật 45*120.000-4.000.000 = 1.400.000; logistic 51*120.000-4.000.000 = 2.120.000; chênh 720.000 VND'
+  - Ngưỡng p* = 40/(0,4*300) = 0,333
+  - '12 đợt/năm: +8,64 triệu < 15+12 = 27 triệu: lỗ 18,36 triệu năm đầu; cần 3,1 lần quy mô (năm đầu) hoặc 1,4 lần (từ năm hai)'
+  lesson: Quyết định ML bằng tiền, không bằng AUC. Dùng luật recency + cờ khiếu nại/khuyến mãi ngay, chạy logistic tự làm nếu có nhân sự, chỉ thuê ML khi quy mô tăng ~10 lần hoặc ngân sách voucher/đợt lớn hơn; song song phân cụm RFM; tháng 4 A/B giữa nhóm theo luật và nhóm ngẫu nhiên.
+  data_reliability: illustrative
+- name: Phân khúc RFM 1.300 khách bằng k-means
+  type: sme
+  setup: Dữ liệu giả lập seed 2026 với 4 nhóm ẩn; log1p + z-score; k-means++ n_init=10; chọn k=4 dù silhouette cao nhất ở k=2.
+  key_calculations:
+  - 'Inertia: 3.900,0 -> 1.865,2 -> 1.211,9 -> 878,9 -> 778,4 (khuỷu tay quanh k=3-4)'
+  - 'Silhouette: k=2 0,467; k=3 0,399; k=4 0,428'
+  - 'Cụm 1 (Trung thành): 23,3% khách nhưng 50,5% doanh thu (Pareto); cụm 3 (đơn lớn hiếm): 12,3%/22,1%; cụm 2: 34,0%/17,9%; cụm 0 (ngủ đông): 30,4%/9,6%'
+  - k-means tìm lại gần đúng nhóm thật (297/303, 423/442, 361/395); nhóm "đơn lớn hiếm" lẫn 57 khách
+  lesson: Chọn k theo hành động được; nhãn cụm là giả thuyết kinh doanh cần kiểm tra với người bán hàng; mỗi cụm có chiến dịch riêng (chăm sóc riêng, combo đúng dịp, tăng giá trị đơn/đăng ký, kéo quay lại có ngân sách).
+  data_reliability: illustrative
+- name: Hệ gợi ý 400 khách x 24 món (cà phê/bánh) và cold-start
+  type: sme
+  setup: Dữ liệu giả lập seed 99, 3 gu ẩn, 347 khách đủ điều kiện đánh giá; giữ lại 1 món/khách làm đáp án.
+  key_calculations:
+  - 'Hit-rate@3: ngẫu nhiên 0,167; popularity 0,216; user-based 0,363; item-based 0,378; SVD hạng 3 0,438 (sai số chuẩn ±0,026)'
+  - 'Cold-start (1 món): popularity 0,172; item-based 0,287; Warm (>=3 món): 0,252 và 0,396'
+  - 'Độ phủ: popularity 6/24; item-based 24/24'
+  lesson: Cả hai CF hơn popularity rõ rệt, item-based hơn user-based chưa chắc; cá nhân hóa khai thác đuôi dài; cần popularity dự phòng cho khách mới; kết quả offline cần A/B xác nhận.
+  data_reliability: illustrative
+- name: Công cụ chấm hồ sơ tuyển dụng ML của Amazon (thiên kiến lịch sử)
+  type: failure
+  setup: 'Theo Reuters (Dastin, 10/2018; đọc qua bản sao thứ cấp): Amazon thử công cụ chấm hồ sơ bằng ML từ 2014, học từ hồ sơ lịch sử vốn thiên về nam giới, bị báo cáo hạ điểm hồ sơ chứa "women''s"; dự án bị ngừng; Amazon nói công cụ chưa bao giờ được tuyển dụng viên dùng để đánh giá ứng viên.'
+  key_calculations:
+  - Không có phép tính định lượng trong nguồn
+  lesson: Mô hình tái tạo định kiến của lịch sử; đặc trưng gián tiếp (proxy) như trường học, sở thích có thể thay thế thuộc tính nhạy cảm; cần rà soát đặc trưng, kiểm tra tỉ lệ theo nhóm, có người xem xét lại.
+  data_reliability: unverified
+- name: 'Quá khớp bằng số: độ sâu cây quyết định'
+  type: sme
+  setup: Cây trên dữ liệu churn giả lập seed 7 (1.680 train, 720 test), độ sâu 1 đến 20.
+  key_calculations:
+  - 'AUC train/test: d=1: 0,637/0,639; d=3: 0,732/0,691; d=5: 0,796/0,666; d=8: 0,899/0,593; d=20: 0,990/0,587'
+  - CV 5-fold chọn depth 4-6 (0,725-0,728; SD ~0,05)
+  lesson: AUC train tăng đều nhưng test giảm khi cây quá sâu; chọn độ phức tạp bằng CV, không bằng train.
+  data_reliability: illustrative
+worked_examples:
+- name: Đọc ma trận nhầm lẫn và so với baseline "luôn đoán không" (logistic ngưỡng 0,25)
+  inputs:
+    TP: 80
+    FP: 122
+    FN: 58
+    TN: 460
+    n: 720
+    so_nguoi_roi_bo: 138
+  steps:
+  - Precision = 80/(80+122) = 0,396; Recall = 80/(80+58) = 0,580
+  - F1 = 2*80/(2*80+122+58) = 160/340 = 0,471
+  - Accuracy = (80+460)/720 = 0,750
+  - 'Baseline luôn đoán không: (460+122)/720 = 582/720 = 0,808 > 0,750'
+  - Số cờ = 80+122 = 202
+  result: 'Accuracy thấp hơn mô hình vô dụng (0,750 < 0,808) nhưng mô hình bắt 58% người rời bỏ còn baseline bắt 0%: dùng precision/recall/AUC và chi phí, không dùng accuracy.'
+- name: Chọn ngưỡng theo chi phí và so với quét F1
+  inputs:
+    C_nghin: 40
+    s: 0.4
+    V_nghin: 300
+  steps:
+  - p* = C/(s*V) = 40/(0,4*300) = 0,333
+  - 'Với voucher 60 nghìn: p* = 60/120 = 0,5'
+  - Bảng quét ngưỡng cho thấy F1 cực đại quanh 0,25 (F1 0,47) nhưng đó không phải ngưỡng hòa vốn tiền
+  - 'Chỉ gửi voucher cho khách có p > p*; số lượng cờ giảm khi p* tăng (ngưỡng 0,35: 118 cờ; 0,25: 202 cờ)'
+  result: p* = 0,333 (voucher 40 nghìn) hoặc 0,5 (voucher 60 nghìn); voucher đắt hơn thì chỉ gửi cho nhóm rất có khả năng rời bỏ.
+- name: Dự đoán user-based Em-Cold brew
+  inputs:
+    An:
+    - 5
+    - 4
+    - 0
+    - 0
+    Bình:
+    - 4
+    - 5
+    - 1
+    - 0
+    Chi:
+    - 0
+    - 1
+    - 5
+    - 4
+    Em:
+    - 5
+    - 0
+    - 0
+    - 0
+    mon_can_doan: Cold brew
+  steps:
+  - cos(Em,An) = 25/(5*√41) = 0,781; cos(Em,Bình) = 20/(5*√42) = 0,617; cos(Em,Chi) = 0
+  - 'Khách đã chấm Cold brew: An 4, Bình 5, Chi 1'
+  - Dự đoán = (0,781*4 + 0,617*5 + 0*1)/(0,781+0,617+0) = 6,209/1,398 = 4,441
+  result: 'Điểm dự đoán Em-Cold brew = 4,441: Chi có trọng số 0 nên không ảnh hưởng.'
+- name: Quyết định thuê ML hay dùng luật (Hạt Núi)
+  inputs:
+    gain_per_wave_VND: 720000
+    waves: 12
+    build_VND: 15000000
+    maintenance_month_VND: 1000000
+  steps:
+  - Lợi ích năm = 720.000*12 = 8.640.000 VND
+  - Chi phí năm đầu = 15.000.000 + 12*1.000.000 = 27.000.000 VND
+  - Lỗ năm đầu = 27.000.000 - 8.640.000 = 18.360.000 VND
+  - 'Bội số quy mô hòa vốn: năm đầu 27/8,64 = 3,125; từ năm hai 12/8,64 = 1,389'
+  result: 'Chưa đáng thuê ML: dùng luật recency + cờ khiếu nại/khuyến mãi; xem lại khi quy mô tăng ~10 lần hoặc ngân sách voucher/đợt lớn hơn.'
+- name: 'Chọn k cho phân khúc RFM: elbow và silhouette không đồng ý'
+  inputs:
+    inertia_k1_den_k5:
+    - 3900.0
+    - 1865.2
+    - 1211.9
+    - 878.9
+    - 778.4
+    silhouette_k2_k3_k4_k5:
+    - 0.467
+    - 0.399
+    - 0.428
+    - 0.363
+  steps:
+  - 'Giảm inertia k1->k2: 2.034,8; k2->k3: 653,3; k3->k4: 333,0; k4->k5: 100,5 (gãy rõ sau k=4)'
+  - Silhouette cao nhất ở k=2 (0,467) nhưng chỉ tách VIP với còn lại
+  - 'k=4 (0,428) cho bốn nhóm hành động: Trung thành, đơn lớn hiếm, thường xuyên vừa, ngủ đông'
+  result: Chọn k=4 theo tiêu chí hành động được; ghi rõ nhãn cụm là giả thuyết kinh doanh.
+- name: Chống rò rỉ khi chuẩn hóa cho k-NN (checklist hành động)
+  inputs:
+    train: 1680
+    test: 720
+  steps:
+  - Chia train/test trước
+  - Tính trung bình và độ lệch chuẩn từng cột CHỈ trên 1.680 khách train (KNN.fit lưu mu, sd)
+  - Áp (x - mu)/sd cho cả train và test bằng mu, sd của train
+  - Không dùng thống kê của test để điền thiếu hay chuẩn hóa
+  result: Test vẫn "chưa thấy" khi huấn luyện; AUC test phản ánh đúng khả năng khái quát.
+practice_questions:
+- q: 'Bài 1 (chỉ số phân loại). Mô hình churn trên 720 khách: TP=80, FP=122, FN=58, TN=460. Tính precision, recall, F1, accuracy; accuracy có cao hơn "luôn đoán không rời bỏ" (138 người rời bỏ trong 720) không?'
+  a: 'Precision = 80/202 = 0,396; recall = 80/138 = 0,580; F1 = 0,471; accuracy = 540/720 = 0,750. "Luôn đoán không" có accuracy 582/720 = 0,808 > 0,750: mô hình thấp hơn một mô hình vô dụng về accuracy nên accuracy không phù hợp; mô hình bắt 58% người rời bỏ còn baseline 0%.'
+- q: 'Bài 2 (Gini). Nút 100 khách, 40 rời bỏ. Tách theo "recency > 60 ngày": nhánh trái 50 khách (35 rời bỏ), nhánh phải 50 khách (5 rời bỏ). Tính Gini cha, hai nhánh và mức giảm.'
+  a: G_cha = 2*0,4*0,6 = 0,48; G_L = 2*0,7*0,3 = 0,42; G_R = 2*0,1*0,9 = 0,18; Gini sau tách = 0,5*0,42+0,5*0,18 = 0,30; giảm = 0,18. Cây chọn tách này nếu không có tách nào giảm hơn.
+- q: 'Bài 3 (AUC bằng tay). Điểm dự đoán của 3 khách dương: 0,9; 0,6; 0,4 và 4 khách âm: 0,7; 0,3; 0,2; 0,1. Tính AUC.'
+  a: '3*4 = 12 cặp. 0,9 thắng cả 4; 0,6 thắng 3 (thua 0,7); 0,4 thắng 3 (thua 0,7). Tổng 10/12: AUC = 0,833.'
+- q: Bài 4 (ngưỡng theo chi phí). Voucher 40.000 VND, giữ chân thành công 40%, giá trị giữ lại 300.000 VND. Ngưỡng xác suất rời bỏ để gửi voucher? Nếu voucher tăng lên 60.000?
+  a: 'p* = 40/(0,4*300) = 0,333; với 60.000: 60/120 = 0,5. Voucher đắt hơn thì chỉ nên gửi cho nhóm rất có khả năng rời bỏ.'
+- q: Bài 5 (cosine). An chấm 4 món (5, 4, 0, 1), Bình chấm (4, 5, 1, 0). Tính cosine.
+  a: Tích vô hướng = 20+20+0+0 = 40; |An| = √42; |Bình| = √42; cosine = 40/42 = 0,952.
+- q: 'Bài 6 (Naive Bayes). Tỉ lệ rời bỏ nền 20%. P(promo=1|rời)=0,6, P(promo=1|ở lại)=0,35; P(khiếu nại=1|rời)=0,3, P(khiếu nại=1|ở lại)=0,08. Khách mua theo khuyến mãi và từng khiếu nại: xác suất rời bỏ?'
+  a: Tử số = 0,2*0,6*0,3 = 0,036; mẫu số = 0,036 + 0,8*0,35*0,08 = 0,0584; hậu nghiệm = 0,616. Từ 20% nền lên 61,6%.
+- q: 'Bài 7 (k-means một bước). Sáu điểm 1 chiều: 1, 2, 3, 10, 11, 12; tâm ban đầu 2 và 11. Gán cụm, cập nhật tâm, tính inertia.'
+  a: Cụm 1 = {1,2,3}, cụm 2 = {10,11,12}; tâm mới 2 và 11 (không đổi, hội tụ); inertia = (1+0+1)+(1+0+1) = 4.
+- q: Bài 8 (mất cân bằng). Tỉ lệ gian lận 4%. Mô hình đạt accuracy 96%. Có tốt không?
+  a: 'Không biết: "luôn đoán không gian lận" cũng đạt 96%. Phải xem recall/precision/AUC và chi phí bỏ sót/báo nhầm.'
+- q: Bài 9 (SHAP cộng tính). Dự đoán trung bình nền 0,2078; một khách có dự đoán 0,9543. Tổng đóng góp SHAP phải bằng bao nhiêu? Nếu recency +0,5606, khiếu nại +0,1205, frequency +0,0636, tenure +0,0512, promo -0,0302, monetary -0,0192 có khớp không?
+  a: 'Tổng phải = 0,9543 - 0,2078 = 0,7465; cộng các đóng góp đã làm tròn = 0,7465 (tổng chưa làm tròn 0,7466): khớp, sai lệch do làm tròn.'
+- q: Bài 10 (quyết định kinh doanh). Mô hình tăng lợi ích 720.000 VND mỗi đợt so với luật, 12 đợt/năm, chi phí xây 15 triệu + bảo trì 1 triệu/tháng. Có đáng làm trong năm đầu? Cần tăng quy mô bao nhiêu lần để hòa vốn (lợi ích tuyến tính theo quy mô)?
+  a: 'Lợi ích năm = 8,64 triệu < chi phí 15 + 12 = 27 triệu: lỗ 18,36 triệu. Hòa vốn năm đầu cần gấp 27/8,64 = 3,1 lần quy mô; từ năm thứ hai (chỉ còn bảo trì 12 triệu) cần 12/8,64 = 1,4 lần.'
+checklist:
+- 'TRƯỚC KHI BẮT ĐẦU: Xác định quyết định sẽ thay đổi và chỉ số bằng tiền'
+- 'TRƯỚC KHI BẮT ĐẦU: Có baseline đơn giản và đã đo kết quả của nó'
+- 'TRƯỚC KHI BẮT ĐẦU: Qua bài kiểm tra 4 câu (2.11): lợi ích > chi phí xây + vận hành'
+- 'TRƯỚC KHI BẮT ĐẦU: Kiểm tra cơ sở pháp lý xử lý dữ liệu cá nhân (đối chiếu văn bản hiện hành)'
+- 'DỮ LIỆU VÀ ĐÁNH GIÁ: Chia train/test trước khi chuẩn hóa/điền thiếu (không rò rỉ); dữ liệu theo thời gian thì chia theo thời gian'
+- 'DỮ LIỆU VÀ ĐÁNH GIÁ: Chuẩn hóa/log cho k-NN, k-means'
+- 'DỮ LIỆU VÀ ĐÁNH GIÁ: Chọn siêu tham số bằng CV phân tầng, test dùng một lần'
+- 'DỮ LIỆU VÀ ĐÁNH GIÁ: Báo cáo AUC kèm độ không chắc chắn (độ lệch chuẩn CV hoặc bootstrap)'
+- 'DỮ LIỆU VÀ ĐÁNH GIÁ: Xem precision/recall/F1, không chỉ accuracy; xử lý lớp lệch (ngưỡng, trọng số)'
+- 'DỮ LIỆU VÀ ĐÁNH GIÁ: Chọn ngưỡng theo chi phí p* = C/(sV)'
+- 'CHỌN VÀ GIẢI THÍCH MÔ HÌNH: Đã thử logistic/cây nông trước rừng/mô hình phức tạp'
+- 'CHỌN VÀ GIẢI THÍCH MÔ HÌNH: So khoảng cách train-test (quá khớp)'
+- 'CHỌN VÀ GIẢI THÍCH MÔ HÌNH: Có giải thích (hệ số, permutation importance, SHAP) cho người dùng cuối'
+- 'CHỌN VÀ GIẢI THÍCH MÔ HÌNH: Phân cụm đã log + chuẩn hóa, chạy nhiều khởi tạo, kết hợp elbow + silhouette + tính hành động được'
+- 'CHỌN VÀ GIẢI THÍCH MÔ HÌNH: Hệ gợi ý có popularity dự phòng, xử lý cold-start, đánh giá bằng A/B'
+- 'VẬN HÀNH VÀ ĐẠO ĐỨC: Một người sở hữu mô hình; có ghi chú phiên bản, seed, ngày huấn luyện'
+- 'VẬN HÀNH VÀ ĐẠO ĐỨC: Giám sát drift, lịch huấn luyện lại, ngắt khẩn cấp về quy tắc cũ'
+- 'VẬN HÀNH VÀ ĐẠO ĐỨC: Rà soát thiên kiến/proxy; có người xem xét lại quyết định ảnh hưởng đến cá nhân'
+- 'VẬN HÀNH VÀ ĐẠO ĐỨC: LLM không dán dữ liệu khách; kiểm chứng đầu ra; người quyết định'
+excel_google_sheets_templates:
+- 'Công cụ (mục 5.1; tham khảo, có thể thay đổi, CHƯA tra giá/chính sách, cần kiểm tra trang chính thức): Python + numpy/pandas (miễn phí, mã nguồn mở); scikit-learn (mã nguồn mở; dòng 1.9.x tra 22/12/2026); Google Colab/Jupyter (gói miễn phí giới hạn, chưa tra giá); Orange, Weka (kéo-thả, mã nguồn mở); Excel/Google Sheets (RFM, bảng ngưỡng, giám sát; không có k-means sẵn trong bảng tính tiêu chuẩn); Power BI/Tableau/Looker Studio (hiển thị điểm rủi ro, cụm; xem m05, m09).'
+- 'Bảng tính RFM (Google Sheets/Excel; mô tả, KHÔNG phải mã đã chạy): từ sheet hóa đơn/POS (mã khách ẩn danh, ngày, số tiền) tính R = hôm nay - MAX(ngày mua theo khách), F = COUNTIFS đơn trong 12 tháng, M = SUMIFS chi tiêu; thêm cột log (=LN(1+x)) và z-score (=STANDARDIZE) rồi chia nhóm theo phân vị (QUARTILE) hoặc dán sang Python để chạy k-means. Công thức Sheets trong mô tả này chưa chạy thử.'
+- 'Bảng ngưỡng theo chi phí (Sheets): ô C (chi phí voucher), s (tỉ lệ giữ chân từ A/B), V (giá trị giữ lại); p* = C/(s*V); cột điểm rủi ro từng khách; cột cờ = IF(p > p*,"gửi","bỏ qua"); đếm số cờ và lợi ích kỳ vọng = số trúng*s*V - số cờ*C.'
+- 'Bảng giám sát mô hình (Sheets, hằng tuần/tháng): ngày chạy, tỉ lệ khách bị gắn cờ, phân phối đặc trưng đầu vào (PSI xem m03), AUC/precision khi có nhãn, so với ngưỡng cảnh báo, người sở hữu, ghi chú phiên bản/seed.'
+- 'Mã scikit-learn tương đương (CHƯA CHẠY THỬ trong phiên soạn, cần kiểm tra khi dùng; scikit-learn 1.x): `cv = StratifiedKFold(5, shuffle=True, random_state=3)`; `pipe = make_pipeline(StandardScaler(), LogisticRegression(C=1.0, class_weight="balanced", max_iter=1000))`; `cross_val_score(pipe, Xtr, ytr, cv=cv, scoring="roc_auc").mean()`; `km = KMeans(n_clusters=4, n_init=10, random_state=0).fit(Z)`; `silhouette_score(Z, km.labels_)`. Import: sklearn.pipeline.make_pipeline, sklearn.preprocessing.StandardScaler, sklearn.linear_model.LogisticRegression, sklearn.model_selection.StratifiedKFold/cross_val_score, sklearn.cluster.KMeans, sklearn.metrics.silhouette_score.'
+- 'Template một trang quyết định dự án ML (mục 5.3): TÊN DỰ ÁN / NGƯỜI SỞ HỮU / NGÀY; 1 Quyết định sẽ đổi; 2 Baseline hiện tại (luật/thủ công) và kết quả; 3 Chỉ số kinh doanh (tiền): lợi ích tăng thêm/đợt, chi phí xây, bảo trì/năm; 4 Dữ liệu: nguồn, số dòng, nhãn lấy từ, cơ sở pháp lý xử lý dữ liệu cá nhân; 5 Chia dữ liệu (theo thời gian?), CV bao nhiêu fold, test dùng 1 lần [ ]; 6 Kết quả: AUC ± sai số; precision/recall tại ngưỡng; so với baseline; 7 Ngưỡng theo chi phí p* = C/(s*V); 8 Rủi ro đạo đức/thiên kiến rà soát [ ], giải thích cho người dùng [ ]; 9 Giám sát: chỉ số, tần suất, ngắt khẩn cấp; 10 Quyết định: [ ] làm [ ] dừng [ ] dùng luật; ngày xem lại.'
+- 'Mã tái lập (không chép nguyên văn, xem procedures): common.py và models.py (mục 2.2, seed 7/11), bias–variance (seed 42), CV/ngưỡng/mất cân bằng/SHAP (mục 2.5, seed 3, 21, 5), RFM k-means (mục 2.9.3, seed 2026), hệ gợi ý (mục 2.10.3, seed 99, 5), mô phỏng chọn lọc bất lợi (mục III.2, seed 2021), run_e.py (mục III.3, bootstrap seed 3). Môi trường kiểm tra trong phiên này: numpy (venv stock-analysist); các mã numpy đã được chạy lại khớp kết quả nguồn cho các mục đã nêu trong procedures.'
+source_file: 07-machine-learning-basics.md

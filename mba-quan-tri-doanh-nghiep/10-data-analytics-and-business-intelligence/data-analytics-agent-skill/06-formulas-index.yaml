@@ -1,0 +1,2755 @@
+# 06-formulas-index.yaml — SINH TỰ ĐỘNG bởi tools/build_and_validate.py từ modules/*.yaml. Không sửa tay.
+total: 223
+formulas:
+- id: m01_mean
+  module: m01
+  name_vi: Trung bình cộng
+  name_en: Arithmetic Mean
+  expression_latex: \bar{x} = \dfrac{1}{n}\sum_{i=1}^{n} x_i
+  expression_python: sum(x) / len(x)
+  excel: =AVERAGE(D:D)
+  variables:
+  - x
+  when_to_use: Dữ liệu đối xứng, hoặc khi cần nhân với số lượng để ra tổng.
+- id: m01_median
+  module: m01
+  name_vi: Trung vị
+  name_en: Median
+  expression_latex: \text{Median} = P_{50}\ (\text{gia tri o giua khi sap xep})
+  expression_python: __import__('numpy').median(x)
+  excel: =MEDIAN(D:D)
+  variables:
+  - x
+  when_to_use: Dữ liệu lệch phải (thu nhập, giá trị đơn, số lần mua).
+- id: m01_weighted_avg
+  module: m01
+  name_vi: Trung bình gộp có trọng số (tổng chia tổng)
+  name_en: Pooled (weighted) average
+  expression_latex: \overline{AOV} = \dfrac{\sum_k \text{Doanh thu}_k}{\sum_k \text{So don}_k}
+  expression_python: sum(revenue) / sum(orders)
+  excel: =SUM(DoanhThu)/SUM(SoDon)
+  variables:
+  - revenue
+  - orders
+  when_to_use: Tính giá trị đơn trung bình toàn chuỗi hoặc bất kỳ trung bình gộp từ các nhóm có quy mô khác nhau.
+- id: m01_percentile
+  module: m01
+  name_vi: Phân vị
+  name_en: Percentile (Q1, median, Q3)
+  expression_latex: P_k:\ k\%\ \text{quan sat} \le P_k;\quad Q_1 = P_{25},\ Q_3 = P_{75}
+  expression_python: __import__('numpy').percentile(x, k)
+  excel: =PERCENTILE.INC(D:D, 0.95); =QUARTILE.INC(D:D, 1)
+  variables:
+  - x
+  - k
+  when_to_use: Mô tả phân phối (P5, Q1, P50, Q3, P95, P99), dựng rào Tukey.
+- id: m01_sample_sd
+  module: m01
+  name_vi: Độ lệch chuẩn mẫu
+  name_en: Sample Standard Deviation
+  expression_latex: s = \sqrt{\dfrac{\sum_{i=1}^{n}(x_i-\bar{x})^2}{n-1}}
+  expression_python: __import__('numpy').std(x, ddof=1)
+  excel: '=STDEV.S(D:D)  (Google Sheets: =STDEV)'
+  variables:
+  - x
+  when_to_use: Đo độ phân tán quanh trung bình khi dữ liệu là một mẫu.
+- id: m01_cv
+  module: m01
+  name_vi: Hệ số biến thiên
+  name_en: Coefficient of Variation
+  expression_latex: CV = \dfrac{s}{\bar{x}} \times 100\%
+  expression_python: s / xbar * 100
+  excel: =STDEV.S(D:D)/AVERAGE(D:D)
+  variables:
+  - s
+  - xbar
+  when_to_use: So sánh độ dao động giữa các chỉ số khác đơn vị hoặc khác quy mô (đơn hàng vs doanh thu tháng).
+- id: m01_iqr
+  module: m01
+  name_vi: Khoảng tứ phân vị
+  name_en: Interquartile Range (IQR)
+  expression_latex: IQR = Q_3 - Q_1
+  expression_python: __import__('numpy').percentile(x, 75) - __import__('numpy').percentile(x, 25)
+  excel: =QUARTILE.INC(D:D,3)-QUARTILE.INC(D:D,1)
+  variables:
+  - x
+  when_to_use: Đo phân tán bền với ngoại lai; nền tảng cho rào Tukey; thích hợp cho dữ liệu lệch phải.
+- id: m01_tukey_fence
+  module: m01
+  name_vi: Rào ngoại lai Tukey
+  name_en: Tukey Fences
+  expression_latex: '[\,Q_1 - 1{,}5\cdot IQR,\; Q_3 + 1{,}5\cdot IQR\,]'
+  expression_python: (q1 - k * (q3 - q1), q3 + k * (q3 - q1))
+  excel: =Q1-1.5*(Q3-Q1) ; =Q3+1.5*(Q3-Q1)
+  variables:
+  - q1
+  - q3
+  - k
+  when_to_use: Phát hiện ngoại lai trên dữ liệu lệch/nhiễu; John Tukey, Exploratory Data Analysis (1977).
+- id: m01_zscore
+  module: m01
+  name_vi: Điểm z
+  name_en: z-score
+  expression_latex: z_i = \dfrac{x_i - \bar{x}}{s}
+  expression_python: (x_i - xbar) / s
+  excel: =STANDARDIZE(x, AVERAGE(D:D), STDEV.S(D:D))
+  variables:
+  - x_i
+  - xbar
+  - s
+  when_to_use: Đo một giá trị cách trung bình bao nhiêu độ lệch chuẩn; thường nghi ngờ khi |z| > 3.
+- id: m01_skewness
+  module: m01
+  name_vi: Độ lệch (skewness)
+  name_en: Skewness g1
+  expression_latex: g_1 = \dfrac{\frac{1}{n}\sum (x_i-\bar{x})^3}{s^3}
+  expression_python: '(lambda a: ((a - a.mean()) ** 3).mean() / a.std(ddof=1) ** 3)(__import__(''numpy'').array(x, dtype=float))'
+  excel: =SKEW(D:D)  (Excel dùng hiệu chỉnh mẫu, lệch nhẹ so với công thức này)
+  variables:
+  - x
+  when_to_use: 'Mô tả hình dạng: lệch phải (g1 > 0, thường gặp với tiền) hay lệch trái.'
+- id: m01_excess_kurtosis
+  module: m01
+  name_vi: Độ nhọn dư
+  name_en: Excess Kurtosis g2
+  expression_latex: g_2 = \dfrac{\frac{1}{n}\sum (x_i-\bar{x})^4}{s^4} - 3
+  expression_python: '(lambda a: ((a - a.mean()) ** 4).mean() / a.std(ddof=1) ** 4 - 3)(__import__(''numpy'').array(x, dtype=float))'
+  excel: =KURT(D:D)  (có hiệu chỉnh mẫu)
+  variables:
+  - x
+  when_to_use: Đánh giá đuôi dày/mỏng so với phân phối chuẩn (nhiều giá trị cực đoan hơn dự kiến).
+- id: m01_growth_rate
+  module: m01
+  name_vi: Tốc độ tăng trưởng kỳ (MoM/WoW/YoY)
+  name_en: Period-over-period growth (MoM, WoW, YoY)
+  expression_latex: \text{MoM}=\dfrac{X_t}{X_{t-1}}-1;\quad \text{YoY}=\dfrac{X_t}{X_{t-12}}-1
+  expression_python: x_t / x_base - 1
+  excel: =C3/C2-1 (MoM); =C14/C2-1 (YoY, cách 12 tháng)
+  variables:
+  - x_t
+  - x_base
+  when_to_use: 'Đặt con số tuyệt đối vào mốc so sánh. MoM: đà ngắn hạn; WoW: nhịp tuần; YoY: tăng trưởng đã loại mùa vụ.'
+- id: m01_cagr
+  module: m01
+  name_vi: Tốc độ tăng trưởng kép bình quân năm
+  name_en: Compound Annual Growth Rate (CAGR)
+  expression_latex: CAGR = \left(\dfrac{X_{cuoi}}{X_{dau}}\right)^{1/n} - 1
+  expression_python: (x_end / x_start) ** (1 / n) - 1
+  excel: =(B5/B2)^(1/3)-1  (3 năm giữa B2 và B5)
+  variables:
+  - x_end
+  - x_start
+  - n
+  when_to_use: Tốc độ tăng trưởng bình quân nhiều năm cho một chỉ số.
+- id: m01_moving_average
+  module: m01
+  name_vi: Trung bình trượt k kỳ
+  name_en: Moving Average (k periods)
+  expression_latex: MA_k(t) = \dfrac{1}{k}\sum_{j=t-k+1}^{t} X_j
+  expression_python: sum(x[-k:]) / k
+  excel: =AVERAGE(C2:C4)  (kéo xuống)
+  variables:
+  - x
+  - k
+  when_to_use: Lọc nhiễu để thấy xu hướng (TBT3 trên biểu đồ tháng).
+- id: m01_running_total
+  module: m01
+  name_vi: Lũy kế (YTD)
+  name_en: Running total / Year-to-date
+  expression_latex: C_t = \sum_{j \le t} x_j
+  expression_python: list(__import__('numpy').cumsum(x))
+  excel: =SUM($C$2:C2)  (kéo xuống)
+  variables:
+  - x
+  when_to_use: Theo dõi tiến độ so với mục tiêu năm.
+- id: m01_seasonal_index
+  module: m01
+  name_vi: Chỉ số mùa vụ (tỷ số với trung bình trượt trung tâm 2x12)
+  name_en: Seasonal index - ratio to centered 2x12 moving average
+  expression_latex: S_t \approx \dfrac{X_t}{TBT_{2\times 12}(t)},\quad TBT_{2\times12}(t)=\dfrac{\tfrac12 X_{t-6}+X_{t-5}+\dots+X_{t+5}+\tfrac12
+    X_{t+6}}{12}
+  expression_python: x[6] / ((0.5 * x[0] + sum(x[1:12]) + 0.5 * x[12]) / 12)
+  excel: =C8/AVERAGE(AVERAGE(C2:C13),AVERAGE(C3:C14))  (TBT 2x12 kéo xuống)
+  variables:
+  - x
+  when_to_use: Tách mùa vụ khỏi xu hướng để đọc tháng cao/thấp hơn xu hướng bao nhiêu (mô tả, chưa dự báo).
+- id: m01_share
+  module: m01
+  name_vi: Tỷ trọng
+  name_en: Share of total
+  expression_latex: w_i = \dfrac{x_i}{\sum_j x_j}
+  expression_python: x_i / sum(x)
+  excel: =C2/SUM($C$2:$C$4)
+  variables:
+  - x_i
+  - x
+  when_to_use: Cơ cấu doanh thu theo kênh/chi nhánh/nhóm món.
+- id: m01_cumulative_share
+  module: m01
+  name_vi: Tỷ trọng lũy kế (Pareto/ABC)
+  name_en: Cumulative share (Pareto / ABC)
+  expression_latex: CS_i = \dfrac{\sum_{j \le i} x_{(j)}}{\sum x},\ x\ \text{sap giam dan}
+  expression_python: list(__import__('numpy').cumsum(sorted(x, reverse=True)) / sum(x))
+  excel: =SUM($C$2:C2)/SUM($C$2:$C$6)  (sau khi sắp giảm dần)
+  variables:
+  - x
+  when_to_use: 'Pareto/ABC: tìm nhóm ít mục đóng góp phần lớn giá trị.'
+- id: m01_gini
+  module: m01
+  name_vi: Hệ số Gini
+  name_en: Gini coefficient
+  expression_latex: G = \dfrac{\sum_{i=1}^{n}(2i-n-1)\,x_{(i)}}{n\sum_{i=1}^{n} x_i},\ x_{(i)}\ \text{sap tang dan}
+  expression_python: '(lambda a: ((2 * __import__(''numpy'').arange(1, len(a) + 1) - len(a) - 1) * a).sum() / (len(a) * a.sum()))(__import__(''numpy'').sort(__import__(''numpy'').array(x,
+    dtype=float)))'
+  excel: '(không có hàm sẵn; dựng bằng cột thứ hạng: =SUMPRODUCT((2*rank-n-1)*x)/(n*SUM(x)) sau khi sắp tăng dần)'
+  variables:
+  - x
+  when_to_use: Tóm tắt mức độ dồn giá trị vào ít khách bằng một số.
+- id: m01_rfm_score_fm
+  module: m01
+  name_vi: Điểm RFM cho F hoặc M (ngũ phân vị theo thứ hạng)
+  name_en: RFM quintile score for F or M
+  expression_latex: score_{F,M} = \left\lfloor \dfrac{5\,(rank-1)}{n} \right\rfloor + 1,\quad rank=1..n\ (\text{tang dan,
+    method=first})
+  expression_python: (rank - 1) * 5 // n + 1
+  excel: =ROUNDUP(5*PERCENTRANK.INC(range,x),0) (xấp xỉ, chưa chạy thử; kiểm tra khi dùng)
+  variables:
+  - rank
+  - n
+  when_to_use: 'Chấm điểm F và M (nhiều = điểm cao). Điểm R đảo chiều: ít ngày kể từ lần mua cuối = điểm 5 (6 - điểm theo
+    thứ hạng R tăng dần).'
+- id: m01_retention
+  module: m01
+  name_vi: Tỷ lệ giữ chân theo cohort (tháng k)
+  name_en: Cohort retention rate (month k)
+  expression_latex: Retention_k = \dfrac{\text{so khach cua cohort co mua trong thang } k}{\text{quy mo cohort}}\times 100\%
+  expression_python: active_k / cohort_size * 100
+  excel: =COUNTIFS(...)/quy_mo_cohort (đếm khách duy nhất bằng PivotTable/UNIQUE)
+  variables:
+  - active_k
+  - cohort_size
+  when_to_use: Biết khách có quay lại không; so các cohort cùng tuổi.
+- id: m01_pearson_r
+  module: m01
+  name_vi: Hệ số tương quan Pearson (dùng trong bộ tứ Anscombe)
+  name_en: Pearson correlation
+  expression_latex: r = \dfrac{\sum (x_i-\bar{x})(y_i-\bar{y})}{\sqrt{\sum (x_i-\bar{x})^2\sum (y_i-\bar{y})^2}}
+  expression_python: __import__('numpy').corrcoef(x, y)[0, 1]
+  excel: =CORREL(A:A, B:B)
+  variables:
+  - x
+  - y
+  when_to_use: Tóm tắt mức tuyến tính giữa hai biến; minh họa vì sao phải vẽ biểu đồ.
+- id: m01_cleaning_log
+  module: m01
+  name_vi: Dòng còn lại sau làm sạch (nhật ký làm sạch)
+  name_en: Rows retained after cleaning (cleaning log)
+  expression_latex: N_{sach} = N_{tho} - N_{trung} - N_{thieu} - N_{ngoai\ nguong}
+  expression_python: raw - dup - missing - invalid
+  excel: =B2-C2-D2-E2
+  variables:
+  - raw
+  - dup
+  - missing
+  - invalid
+  when_to_use: 'Ghi log mọi bước làm sạch: loại bao nhiêu dòng, vì lý do gì.'
+- id: m02_change_pct
+  module: m02
+  name_vi: Biến động tuyệt đối và tương đối so với kỳ gốc
+  name_en: Absolute and relative change
+  expression_latex: \Delta R = R_1 - R_0, \qquad \Delta\% = \dfrac{R_1 - R_0}{R_0}\times 100
+  expression_python: (r1 - r0, (r1 - r0) / r0 * 100)
+  excel: =R1-R0 và =(R1-R0)/R0
+  variables:
+  - r0
+  - r1
+  when_to_use: 'Bước 1 của quy trình chẩn đoán: mô tả biến động trước khi phân rã.'
+- id: m02_pvm_decomposition
+  module: m02
+  name_vi: Phân rã Giá - Lượng - Cơ cấu (PVM)
+  name_en: Price-Volume-Mix decomposition
+  expression_latex: \Delta R = \underbrace{(Q_1-Q_0)\,\bar p_0}_{\text{Luong (Volume)}} + \underbrace{\sum_i (s_{1i}-s_{0i})\,Q_1\,p_{0i}}_{\text{Co
+    cau (Mix)}} + \underbrace{\sum_i q_{1i}\,(p_{1i}-p_{0i})}_{\text{Gia (Price)}}, \quad Q=\sum_i q_i,\; s_i=\dfrac{q_i}{Q},\;
+    \bar p_0=\dfrac{R_0}{Q_0}
+  expression_python: ((sum(q1) - sum(q0)) * (sum(a*b for a, b in zip(q0, p0)) / sum(q0)), sum(a*b for a, b in zip(q1, p0))
+    - sum(q1) * (sum(a*b for a, b in zip(q0, p0)) / sum(q0)), sum(a * (b - c) for a, b, c in zip(q1, p1, p0)))
+  excel: 'Lượng: =(SUM(q1)-SUM(q0))*SUMPRODUCT(q0,p0)/SUM(q0); Cơ cấu: =SUMPRODUCT(q1,p0)-SUM(q1)*SUMPRODUCT(q0,p0)/SUM(q0);
+    Giá: =SUMPRODUCT(q1,p1-p0)'
+  variables:
+  - q0
+  - p0
+  - q1
+  - p1
+  when_to_use: Khi doanh thu đổi và cần biết do lượng, cơ cấu bán hay giá; trước khi quyết định giảm giá hay tăng quảng cáo;
+    danh mục i có thể là cửa hàng-kênh, sản phẩm.
+- id: m02_contribution_share
+  module: m02
+  name_vi: Đóng góp vào thay đổi và tỷ suất thay đổi nội bộ
+  name_en: Contribution to change and internal rate of change
+  expression_latex: \text{Dong gop}_i=\dfrac{\Delta R_i}{\Delta R_{\text{tong}}}\times100, \qquad \text{Doi noi bo}_i=\dfrac{\Delta
+    R_i}{R_{0i}}\times100
+  expression_python: (delta_i / delta_total * 100, delta_i / base_i * 100)
+  excel: =D2/SUM(D$2:D$4) và =D2/B2
+  variables:
+  - delta_i
+  - delta_total
+  - base_i
+  when_to_use: Drill-down theo cửa hàng, kênh, sản phẩm để chọn nhóm đào tiếp.
+- id: m02_zscore
+  module: m02
+  name_vi: Điểm chuẩn hóa z (z-score)
+  name_en: z-score
+  expression_latex: z=\dfrac{x-\mu}{\sigma}
+  expression_python: (x - mu) / sigma
+  excel: '=(B30-AVERAGE(B2:B29))/STDEV.S(B2:B29)  (Sheets: STDEV)'
+  variables:
+  - x
+  - mu
+  - sigma
+  when_to_use: Cờ báo điểm lệch so với kỳ gốc khi dữ liệu gần chuẩn và kỳ gốc sạch.
+- id: m02_iqr_fence
+  module: m02
+  name_vi: Hàng rào IQR của Tukey
+  name_en: Tukey IQR fences
+  expression_latex: '[\,Q_1-1{,}5\,\mathrm{IQR},\;Q_3+1{,}5\,\mathrm{IQR}\,],\qquad \mathrm{IQR}=Q_3-Q_1'
+  expression_python: '(lambda q: (q[0] - 1.5*(q[1]-q[0]), q[1] + 1.5*(q[1]-q[0])))(__import__(''numpy'').percentile(data,
+    [25, 75]))'
+  excel: =QUARTILE.INC(range,1)-1.5*(QUARTILE.INC(range,3)-QUARTILE.INC(range,1))
+  variables:
+  - data
+  when_to_use: Phát hiện ngoại lệ bền, không cần giả định chuẩn; kiểm tra chéo khi nghi z-score bị masking.
+- id: m02_shewhart_limits
+  module: m02
+  name_vi: Giới hạn kiểm soát Shewhart
+  name_en: Shewhart control limits
+  expression_latex: \mathrm{LCL},\mathrm{UCL}=\bar x \mp k\,\sigma, \quad k=3
+  expression_python: (mu - k * sigma, mu + k * sigma)
+  excel: =AVERAGE(range)+3*STDEV.S(range) và =AVERAGE(range)-3*STDEV.S(range)
+  variables:
+  - mu
+  - sigma
+  - k
+  when_to_use: Phân biệt biến thiên thường (nhiễu tự nhiên) với biến thiên đặc biệt (có nguyên nhân gán được); dựng cảnh báo
+    ngày.
+- id: m02_sigma_tail_prob
+  module: m02
+  name_vi: Xác suất ngoài +/- k sigma (phân phối chuẩn)
+  name_en: Two-sided tail probability beyond k sigma
+  expression_latex: P(\lvert Z\rvert>k)=2\,[1-\Phi(k)]
+  expression_python: 2 * (1 - __import__('scipy.stats', fromlist=['norm']).norm.cdf(k))
+  excel: =2*(1-NORM.S.DIST(k,TRUE))
+  variables:
+  - k
+  when_to_use: Giải thích vì sao chọn 3 sigma và ước tính tần suất báo động giả.
+- id: m02_welch_t
+  module: m02
+  name_vi: Kiểm định t Welch (hai trung bình, phương sai khác nhau)
+  name_en: Welch two-sample t-test
+  expression_latex: t=\dfrac{\bar x_1-\bar x_2}{\sqrt{s_1^2/n_1+s_2^2/n_2}}
+  expression_python: '(lambda r: (float(r.statistic), float(r.pvalue)))(__import__(''scipy.stats'', fromlist=[''ttest_ind'']).ttest_ind(a,
+    b, equal_var=False))'
+  excel: =T.TEST(range1,range2,2,3)
+  variables:
+  - a
+  - b
+  when_to_use: Doanh thu/đơn trung bình hai kỳ khác nhau thật không (dữ liệu liên tục, hai nhóm); kiểm tra điểm gãy trước/sau.
+- id: m02_aggregate_rate
+  module: m02
+  name_vi: Tỷ lệ gộp là trung bình có trọng số của tỷ lệ theo nhóm
+  name_en: Aggregate rate as weighted average
+  expression_latex: r_{\text{gop}}=\sum_k w_k\,r_k,\qquad w_k=\dfrac{n_k}{N}
+  expression_python: sum(w * r for w, r in zip(weights, rates))
+  excel: =SUMPRODUCT(weights,rates)
+  variables:
+  - weights
+  - rates
+  when_to_use: Hiểu vì sao so tỷ lệ gộp giữa hai đối tượng có thể ngược với so từng nhóm (Simpson).
+- id: m02_standardized_rate
+  module: m02
+  name_vi: Tỷ lệ chuẩn hóa trực tiếp (cùng trọng số chuẩn)
+  name_en: Direct standardization
+  expression_latex: r^{\text{chuan}}=\dfrac{\sum_k W_k\,r_k}{\sum_k W_k}
+  expression_python: sum(w * r for w, r in zip(std_weights, rates)) / sum(std_weights)
+  excel: =SUMPRODUCT(std_weights,rates)/SUM(std_weights)
+  variables:
+  - std_weights
+  - rates
+  when_to_use: So hai đối tượng 'táo với táo' khi cơ cấu nhóm khác nhau.
+- id: m02_kitagawa_decomposition
+  module: m02
+  name_vi: Phân rã chênh lệch hai nhóm (Kitagawa/Oaxaca-style)
+  name_en: Two-group Kitagawa decomposition
+  expression_latex: r_A-r_B=\underbrace{\sum_k (s_{kA}-s_{kB})\,\tfrac{r_{kA}+r_{kB}}{2}}_{\text{Khac co cau (explained)}}+\underbrace{\sum_k
+    \tfrac{s_{kA}+s_{kB}}{2}\,(r_{kA}-r_{kB})}_{\text{Khac ty le trong nhom (unexplained)}}
+  expression_python: (sum(x*y for x, y in zip(sA, rA)) - sum(x*y for x, y in zip(sB, rB)), sum((a - b) * (c + d) / 2 for a,
+    b, c, d in zip(sA, sB, rA, rB)), sum((a + b) / 2 * (c - d) for a, b, c, d in zip(sA, sB, rA, rB)))
+  excel: 'Explained: =SUMPRODUCT(sA-sB,(rA+rB)/2); Unexplained: =SUMPRODUCT((sA+sB)/2,rA-rB)'
+  variables:
+  - sA
+  - rA
+  - sB
+  - rB
+  when_to_use: 'Chi nhánh A chuyển đổi cao hơn B: do khác cơ cấu khách hay khác hiệu quả bán trên từng loại khách.'
+- id: m02_funnel_conversion
+  module: m02
+  name_vi: Tỷ lệ chuyển và tỷ lệ rơi của phễu
+  name_en: Funnel step conversion and drop-off
+  expression_latex: c_k=\dfrac{n_k}{n_{k-1}},\qquad d_k=1-c_k
+  expression_python: '[b / a for a, b in zip(counts[:-1], counts[1:])]'
+  excel: =C3/C2 (tỷ lệ chuyển), =1-C3/C2 (tỷ lệ rơi)
+  variables:
+  - counts
+  when_to_use: Biết mất khách ở bước nào; so cùng bước giữa hai kỳ.
+- id: m02_shapley_contribution
+  module: m02
+  name_vi: Đóng góp Shapley của từng yếu tố trong tích
+  name_en: Shapley value contribution for a multiplicative driver
+  expression_latex: \phi_i=\dfrac{1}{n!}\sum_{\pi}\bigl[v(S_\pi\cup\{i\})-v(S_\pi)\bigr],\qquad v=\prod_j x_j
+  expression_python: '(lambda base, new, it, m: [sum(m.prod([new[j] if (j == i or j in p[:p.index(i)]) else base[j] for j
+    in range(len(base))]) - m.prod([new[j] if j in p[:p.index(i)] else base[j] for j in range(len(base))]) for p in it.permutations(range(len(base))))
+    / m.factorial(len(base)) for i in range(len(base))])(base, new, __import__(''itertools''), __import__(''math''))'
+  excel: Không có hàm sẵn; với 3 yếu tố lập bảng 6 thứ tự và lấy trung bình mức đóng góp biên của từng yếu tố
+  variables:
+  - base
+  - new
+  when_to_use: Chia thay đổi của Y = T x E x B (lưu lượng x tỷ lệ vào x tỷ lệ mua) cho từng yếu tố khi nhiều yếu tố đổi cùng
+    lúc.
+- id: m02_sequential_contribution
+  module: m02
+  name_vi: Đóng góp theo cách thay lần lượt
+  name_en: Sequential substitution contribution
+  expression_latex: \Delta_i=\prod_{j\le i}x_{1j}\prod_{j>i}x_{0j}-\prod_{j<i}x_{1j}\prod_{j\ge i}x_{0j}
+  expression_python: '(lambda base, new, m: [m.prod(list(new[:i + 1]) + list(base[i + 1:])) - m.prod(list(new[:i]) + list(base[i:]))
+    for i in range(len(base))])(base, new, __import__(''math''))'
+  excel: Lần lượt thay từng yếu tố từ gốc sang sau theo thứ tự cột và lấy hiệu hai dòng liên tiếp
+  variables:
+  - base
+  - new
+  when_to_use: Cách đơn giản để chia đóng góp khi có quy ước thứ tự thay cố định (kế toán quản trị).
+- id: m02_rate_ratio
+  module: m02
+  name_vi: Tỷ lệ chuẩn hóa theo quy mô và tỷ số tỷ lệ (kiểu John Snow)
+  name_en: Normalized rate and rate ratio
+  expression_latex: r_g=\dfrac{d_g}{n_g}\times\text{per},\qquad RR=\dfrac{r_1}{r_2}
+  expression_python: (d1 / n1 * per, d2 / n2 * per, (d1 / n1) / (d2 / n2))
+  excel: =B2/C2*10000 và =D2/D3
+  variables:
+  - d1
+  - n1
+  - d2
+  - n2
+  - per
+  when_to_use: So hai nhóm có quy mô khác nhau trước khi kết luận; hình mẫu chẩn đoán so sánh nhóm.
+- id: m02_cohort_retention
+  module: m02
+  name_vi: Tỷ lệ giữ chân theo cohort
+  name_en: Cohort retention rate
+  expression_latex: \text{Giu chan}_{c,t}=\dfrac{\text{so khach cohort } c \text{ con mua o thang } +t}{\text{quy mo cohort
+    } c}\times 100
+  expression_python: retained / cohort_size * 100
+  excel: =C2/B2 (so cột tháng +t với quy mô cohort)
+  variables:
+  - retained
+  - cohort_size
+  when_to_use: Tách khách mới dồn dập pha loãng tỷ lệ quay lại khỏi chất lượng giữ chân thật sự suy giảm.
+- id: m02_attribution_rules
+  module: m02
+  name_vi: Ba quy tắc phân bổ đóng góp kênh cơ bản
+  name_en: Basic attribution rules (last-touch, first-touch, linear)
+  expression_latex: \text{Last}(c)=\sum_j \mathbb{1}[\text{cuoi}_j=c],\;\; \text{First}(c)=\sum_j \mathbb{1}[\text{dau}_j=c],\;\;
+    \text{Linear}(c)=\sum_j \dfrac{\#c_j}{L_j}
+  expression_python: '(lambda journeys, ch: {''last'': {c: sum(1 for j in journeys if j[-1] == c) for c in ch}, ''first'':
+    {c: sum(1 for j in journeys if j[0] == c) for c in ch}, ''linear'': {c: round(sum(j.count(c) / len(j) for j in journeys),
+    2) for c in ch}})(journeys, sorted({c for j in journeys for c in j}))'
+  excel: 'Last-touch: COUNTIF cột điểm chạm cuối; First-touch: COUNTIF cột điểm chạm đầu; Linear: SUMPRODUCT số lần xuất hiện
+    / độ dài hành trình'
+  variables:
+  - journeys
+  when_to_use: Chia công cho kênh khi một đơn đi qua nhiều điểm chạm (Facebook -> Zalo -> tại quán).
+- id: m02_chi2_two_groups
+  module: m02
+  name_vi: Kiểm định chi-bình phương 2x2 (hai tỷ lệ)
+  name_en: Chi-square test for 2x2 table
+  expression_latex: \chi^2=\sum \dfrac{(O-E)^2}{E}
+  expression_python: '(lambda r: (float(r[0]), float(r[1])))(__import__(''scipy.stats'', fromlist=[''chi2_contingency'']).chi2_contingency([[a_yes,
+    a_no], [b_yes, b_no]], correction=False))'
+  excel: =CHISQ.TEST(observed,expected)
+  variables:
+  - a_yes
+  - a_no
+  - b_yes
+  - b_no
+  when_to_use: Tỷ lệ chuyển đổi hai kênh khác nhau thật không; cơ cấu khách thay đổi giữa hai kỳ.
+- id: m02_false_positive_prob
+  module: m02
+  name_vi: Xác suất có ít nhất một dương tính giả khi thử nhiều lần
+  name_en: Family-wise false positive probability
+  expression_latex: P(\ge 1\text{ FP})=1-(1-\alpha)^m
+  expression_python: 1 - (1 - alpha) ** m
+  excel: =1-(1-alpha)^m
+  variables:
+  - alpha
+  - m
+  when_to_use: Khi soi nhiều lát cắt/phân khúc/chỉ số; cảnh báo p-hacking.
+- id: m02_bonferroni
+  module: m02
+  name_vi: Ngưỡng Bonferroni và số dương tính giả kỳ vọng
+  name_en: Bonferroni threshold
+  expression_latex: \alpha_{\text{Bonf}}=\dfrac{\alpha}{m},\qquad E[\text{FP}]=m\,\alpha
+  expression_python: (alpha / m, m * alpha)
+  excel: =alpha/m và =m*alpha
+  variables:
+  - alpha
+  - m
+  when_to_use: Hiệu chỉnh đa so sánh khi soi nhiều lát cắt.
+- id: m03_logit_probability
+  module: m03
+  name_vi: Xác suất từ logit (lead scoring, churn)
+  name_en: Logistic probability from baseline rate and coefficients
+  expression_latex: p = \dfrac{1}{1+e^{-z}},\quad z = \ln\dfrac{p_0}{1-p_0} + \sum_j \beta_j x_j
+  expression_python: '(lambda m, base_rate, betas, xs: 1/(1+m.exp(-(m.log(base_rate/(1-base_rate)) + sum(b*x for b, x in zip(betas,
+    xs))))))(__import__(''math''), base_rate, betas, xs)'
+  excel: =1/(1+EXP(-(LN(p0/(1-p0))+b1*x1+b2*x2)))
+  variables:
+  - base_rate
+  - betas
+  - xs
+  when_to_use: Chấm điểm xác suất chuyển đổi/rời bỏ khi đã có hệ số logistic; ví dụ thủ công lead scoring.
+- id: m03_logit_cold_lead
+  module: m03
+  name_vi: Xác suất lead nguồn lạnh (cùng công thức, thêm tín hiệu âm)
+  name_en: Logistic probability with negative signal
+  expression_latex: z = \ln\dfrac{p_0}{1-p_0} + \sum_j \beta_j x_j
+  expression_python: '(lambda m, base_rate, betas, xs: 1/(1+m.exp(-(m.log(base_rate/(1-base_rate)) + sum(b*x for b, x in zip(betas,
+    xs))))))(__import__(''math''), base_rate, betas, xs)'
+  excel: null
+  variables:
+  - base_rate
+  - betas
+  - xs
+  when_to_use: Minh họa tín hiệu âm làm giảm xác suất.
+- id: m03_odds_ratio
+  module: m03
+  name_vi: Odds ratio từ hệ số logistic
+  name_en: Odds ratio
+  expression_latex: OR_j = e^{\beta_j}
+  expression_python: __import__('math').exp(beta)
+  excel: =EXP(b)
+  variables:
+  - beta
+  when_to_use: Phát biểu ảnh hưởng của một đặc trưng cho người không chuyên và kiểm tra tính hợp lý của dấu/độ lớn.
+- id: m03_logit
+  module: m03
+  name_vi: Logit (log-odds) của xác suất
+  name_en: Logit
+  expression_latex: \mathrm{logit}(p) = \ln\dfrac{p}{1-p}
+  expression_python: __import__('math').log(p/(1-p))
+  excel: =LN(p/(1-p))
+  variables:
+  - p
+  when_to_use: Chuyển xác suất nền thành logit khởi điểm.
+- id: m03_logloss_l2
+  module: m03
+  name_vi: Log-loss có phạt L2
+  name_en: Penalised log-loss
+  expression_latex: \mathcal{L}(\beta) = -\sum_i \left[y_i \ln p_i + (1-y_i)\ln(1-p_i)\right] + \dfrac{\lambda}{2}\sum_{j\ge
+    1}\beta_j^2
+  expression_python: '(lambda m, y, p, lam, betas: -sum(a*m.log(b) + (1-a)*m.log(1-b) for a, b in zip(y, p)) + lam/2*sum(c*c
+    for c in betas))(__import__(''math''), y, p, lam, betas)'
+  excel: null
+  variables:
+  - y
+  - p
+  - lam
+  - betas
+  when_to_use: Hàm mục tiêu khi ước lượng logistic có phạt; so sánh các cấu hình.
+- id: m03_newton_step
+  module: m03
+  name_vi: Một bước Newton-Raphson (IRLS) cho logistic có phạt L2
+  name_en: One Newton-Raphson (IRLS) step
+  expression_latex: \beta \leftarrow \beta - H^{-1} g,\; g = X^\top (p-y) + R\beta,\; H = X^\top W X + R,\; W=\mathrm{diag}(p_i(1-p_i)),\;
+    R=\lambda\,\mathrm{diag}(0,1,\dots,1)
+  expression_python: '(lambda np, X, y, w, lam: (lambda X, y, w, R: (lambda p: (w - np.linalg.solve((X*(p*(1-p))[:, None]).T
+    @ X + R, X.T @ (p-y) + R @ w)).tolist())(1/(1+np.exp(-X @ w))))(np.array(X, dtype=float), np.array(y, dtype=float), np.array(w,
+    dtype=float), lam*np.diag([0.0]+[1.0]*(len(w)-1))))(__import__(''numpy''), X, y, w, lam)'
+  excel: null
+  variables:
+  - X
+  - y
+  - w
+  - lam
+  when_to_use: Tự cài logistic bằng numpy khi không có scikit-learn; hiểu cách mô hình học.
+- id: m03_precision
+  module: m03
+  name_vi: Precision (độ chính xác của cờ)
+  name_en: Precision
+  expression_latex: \mathrm{Precision} = \dfrac{TP}{TP+FP}
+  expression_python: tp/(tp+fp)
+  excel: =TP/(TP+FP)
+  variables:
+  - tp
+  - fp
+  when_to_use: 'Đo chi phí hành động lãng phí: trong số bị gắn cờ, bao nhiêu thật sự đúng.'
+- id: m03_recall
+  module: m03
+  name_vi: Recall (độ bao phủ)
+  name_en: Recall
+  expression_latex: \mathrm{Recall} = \dfrac{TP}{TP+FN}
+  expression_python: tp/(tp+fn)
+  excel: =TP/(TP+FN)
+  variables:
+  - tp
+  - fn
+  when_to_use: 'Đo cơ hội bị bỏ lỡ: trong số thật sự rời, bắt được bao nhiêu.'
+- id: m03_f1
+  module: m03
+  name_vi: Điểm F1
+  name_en: F1 score
+  expression_latex: F_1 = \dfrac{2TP}{2TP+FP+FN}
+  expression_python: 2*tp/(2*tp+fp+fn)
+  excel: null
+  variables:
+  - tp
+  - fp
+  - fn
+  when_to_use: Một con số cân bằng precision và recall khi hai loại sai có chi phí tương đương.
+- id: m03_accuracy
+  module: m03
+  name_vi: Độ chính xác tổng (accuracy)
+  name_en: Accuracy
+  expression_latex: \mathrm{Accuracy} = \dfrac{TP+TN}{TP+TN+FP+FN}
+  expression_python: (tp+tn)/(tp+tn+fp+fn)
+  excel: null
+  variables:
+  - tp
+  - tn
+  - fp
+  - fn
+  when_to_use: Chỉ để chỉ ra vì sao accuracy che giấu vấn đề khi dữ liệu mất cân bằng.
+- id: m03_auc_rank
+  module: m03
+  name_vi: AUC qua hạng (Mann-Whitney)
+  name_en: AUC via ranks
+  expression_latex: AUC = \dfrac{\sum_{i:y_i=1} r_i - n_1(n_1+1)/2}{n_1 n_0}
+  expression_python: '(lambda np, t, s: (lambda t, s: (lambda r, n1: (r[t == 1].sum() - n1*(n1+1)/2)/(n1*(len(t)-n1)))(s.argsort().argsort()+1,
+    t.sum()))(np.array(t), np.array(s)))(__import__(''numpy''), t, s)'
+  excel: null
+  variables:
+  - t
+  - s
+  when_to_use: Đo độ phân biệt không phụ thuộc ngưỡng của mô hình phân loại.
+- id: m03_brier
+  module: m03
+  name_vi: Điểm Brier
+  name_en: Brier score
+  expression_latex: \mathrm{Brier} = \dfrac{1}{N}\sum_i (p_i - y_i)^2
+  expression_python: sum((a-b)**2 for a, b in zip(p, y))/len(y)
+  excel: =SUMXMY2(p,y)/COUNT(y)
+  variables:
+  - p
+  - y
+  when_to_use: So mô hình với baseline tỷ lệ nền; kiểm tra gộp phân biệt và calibration.
+- id: m03_calibration_gap
+  module: m03
+  name_vi: Chênh lệch calibration theo nhóm
+  name_en: Calibration gap
+  expression_latex: \text{gap} = \bar p - \bar y
+  expression_python: pred_mean - actual_rate
+  excel: null
+  variables:
+  - pred_mean
+  - actual_rate
+  when_to_use: Kiểm tra xem xác suất mô hình có đáng tin để tính tiền không (chia 5 nhóm đều số lượng).
+- id: m03_lift
+  module: m03
+  name_vi: Lift của một nhóm decile
+  name_en: Lift
+  expression_latex: \mathrm{Lift} = \dfrac{\text{tỷ lệ rời của nhóm}}{\text{tỷ lệ rời chung}}
+  expression_python: segment_rate/base_rate
+  excel: null
+  variables:
+  - segment_rate
+  - base_rate
+  when_to_use: 'Nói bằng ngôn ngữ chiến dịch: nhóm đầu bắt rời gấp bao nhiêu lần ngẫu nhiên.'
+- id: m03_gain
+  module: m03
+  name_vi: Gain tích lũy
+  name_en: Cumulative gain
+  expression_latex: \mathrm{Gain}_k = \dfrac{\text{số người rời trong }k\text{ nhóm đầu}}{\text{tổng số người rời}}
+  expression_python: cum_events/total_events
+  excel: null
+  variables:
+  - cum_events
+  - total_events
+  when_to_use: Cho biết nếu chỉ liên hệ top-k thì bắt được bao nhiêu phần người rời.
+- id: m03_mae
+  module: m03
+  name_vi: Sai số tuyệt đối trung bình (MAE)
+  name_en: Mean Absolute Error
+  expression_latex: \mathrm{MAE} = \dfrac{1}{N}\sum |e_t|
+  expression_python: '(lambda np, actual, forecast: float(np.abs(np.array(actual)-np.array(forecast)).mean()))(__import__(''numpy''),
+    actual, forecast)'
+  excel: =AVERAGE(E:E)
+  variables:
+  - actual
+  - forecast
+  when_to_use: So mô hình trên cùng một chuỗi, đơn vị gốc dễ hiểu.
+- id: m03_rmse
+  module: m03
+  name_vi: Căn sai số bình phương trung bình (RMSE)
+  name_en: Root Mean Squared Error
+  expression_latex: \mathrm{RMSE} = \sqrt{\dfrac{1}{N}\sum e_t^2}
+  expression_python: '(lambda np, actual, forecast: float(np.sqrt(((np.array(actual)-np.array(forecast))**2).mean())))(__import__(''numpy''),
+    actual, forecast)'
+  excel: =SQRT(SUMSQ(D:D)/COUNT(D:D))
+  variables:
+  - actual
+  - forecast
+  when_to_use: Khi sai số lớn đặc biệt tốn kém.
+- id: m03_mape
+  module: m03
+  name_vi: Sai số phần trăm tuyệt đối trung bình (MAPE)
+  name_en: Mean Absolute Percentage Error
+  expression_latex: \mathrm{MAPE} = \dfrac{100}{N}\sum \left|\dfrac{e_t}{y_t}\right|
+  expression_python: '(lambda np, actual, forecast: float(np.mean(np.abs((np.array(actual)-np.array(forecast))/np.array(actual)))*100))(__import__(''numpy''),
+    actual, forecast)'
+  excel: null
+  variables:
+  - actual
+  - forecast
+  when_to_use: Khi mọi giá trị thực tế đều xa 0 và muốn thang phần trăm.
+- id: m03_wape
+  module: m03
+  name_vi: Sai số phần trăm có trọng số (WAPE)
+  name_en: Weighted Absolute Percentage Error
+  expression_latex: \mathrm{WAPE} = \dfrac{\sum |e_t|}{\sum y_t}\times 100
+  expression_python: '(lambda np, actual, forecast: float(np.abs(np.array(actual)-np.array(forecast)).sum()/np.array(actual).sum()*100))(__import__(''numpy''),
+    actual, forecast)'
+  excel: =SUM(E:E)/SUM(B:B)
+  variables:
+  - actual
+  - forecast
+  when_to_use: 'Bán lẻ, nhiều mặt hàng quy mô khác nhau: phản ánh đúng thiệt hại tiền.'
+- id: m03_hw_update
+  module: m03
+  name_vi: Cập nhật Holt-Winters cộng tính một bước
+  name_en: Additive Holt-Winters one-step update
+  expression_latex: \hat y_t=\ell_{t-1}+b_{t-1}+s_{t-L};\ e_t=y_t-\hat y_t;\ \ell_t=\ell_{t-1}+b_{t-1}+\alpha e_t;\ b_t=b_{t-1}+\alpha\beta
+    e_t;\ s_t=s_{t-L}+\gamma(1-\alpha)e_t
+  expression_python: '(lambda y_t, level, trend, season_old, alpha, beta, gamma: (lambda pred: (level + trend + alpha*(y_t-pred),
+    trend + alpha*beta*(y_t-pred), season_old + gamma*(1-alpha)*(y_t-pred)))(level + trend + season_old))(y_t, level, trend,
+    season_old, alpha, beta, gamma)'
+  excel: null
+  variables:
+  - y_t
+  - level
+  - trend
+  - season_old
+  - alpha
+  - beta
+  - gamma
+  when_to_use: Dự báo doanh số tuần/tháng có xu hướng và mùa vụ khi có từ 2 chu kỳ dữ liệu.
+- id: m03_hw_forecast
+  module: m03
+  name_vi: Dự báo Holt-Winters h kỳ
+  name_en: Holt-Winters h-step forecast
+  expression_latex: \hat y_{t+h}=\ell_t+h\,b_t+s_{t+h-L}
+  expression_python: level + h*trend + season
+  excel: null
+  variables:
+  - level
+  - trend
+  - h
+  - season
+  when_to_use: Sau khi cập nhật trạng thái, dự báo các kỳ tới.
+- id: m03_threshold
+  module: m03
+  name_vi: Ngưỡng liên hệ theo chi phí
+  name_en: Cost-based contact threshold
+  expression_latex: p^{*}=\dfrac{C}{s\cdot V}
+  expression_python: c/(s*v)
+  excel: =C/(s*V)
+  variables:
+  - c
+  - s
+  - v
+  when_to_use: Chọn ngưỡng gắn cờ thay cho 0.5 mặc định.
+- id: m03_expected_net_benefit
+  module: m03
+  name_vi: Lợi ích ròng kỳ vọng của một lần liên hệ
+  name_en: Expected net benefit of one contact
+  expression_latex: \mathbb{E}[\text{lợi ích ròng}] = p\cdot s\cdot V - C
+  expression_python: p*s*v - c
+  excel: null
+  variables:
+  - p
+  - s
+  - v
+  - c
+  when_to_use: Sắp khách theo điểm giảm dần, mời cho tới khi lợi ích biên hết dương.
+- id: m03_total_error_cost
+  module: m03
+  name_vi: Tổng chi phí sai lầm theo ngưỡng
+  name_en: Total misclassification cost
+  expression_latex: \text{Chi phí} = FP\cdot c_{FP} + FN\cdot c_{FN}
+  expression_python: fp*c_fp + fn*c_fn
+  excel: null
+  variables:
+  - fp
+  - fn
+  - c_fp
+  - c_fn
+  when_to_use: Quét ngưỡng trên tập test để so mô hình với 'không làm gì' và 'liên hệ tất cả'.
+- id: m03_segment_net
+  module: m03
+  name_vi: Lợi ích ròng theo nhóm hành động
+  name_en: Segment net benefit
+  expression_latex: \text{Ròng} = (\text{rời}\cdot s)\cdot V - n\cdot c
+  expression_python: leavers*s*v - n*c
+  excel: null
+  variables:
+  - n
+  - leavers
+  - s
+  - v
+  - c
+  when_to_use: So phân tầng nhóm đỏ/vàng với 'làm cùng một việc cho tất cả'.
+- id: m03_psi
+  module: m03
+  name_vi: Chỉ số ổn định quần thể (PSI)
+  name_en: Population Stability Index
+  expression_latex: \mathrm{PSI}=\sum_i (b_i-a_i)\ln\dfrac{b_i}{a_i}
+  expression_python: '(lambda m, a, b: sum((y-x)*m.log(y/x) for x, y in zip(a, b)))(__import__(''math''), a, b)'
+  excel: null
+  variables:
+  - a
+  - b
+  when_to_use: Cảnh báo sớm drift đầu vào khi chưa có nhãn.
+- id: m03_expected_lifetime
+  module: m03
+  name_vi: Vòng đời kỳ vọng theo churn
+  name_en: Expected lifetime from churn
+  expression_latex: E[T]=\dfrac{1}{c}
+  expression_python: 1/c
+  excel: =1/c
+  variables:
+  - c
+  when_to_use: Đánh giá giá trị của cải thiện nhỏ về giữ chân (thuê bao).
+- id: m03_lifetime_gain
+  module: m03
+  name_vi: Mức tăng vòng đời khi giảm churn
+  name_en: Lifetime gain
+  expression_latex: \dfrac{1/c_{mới}}{1/c_{cũ}}-1
+  expression_python: (1/c_new)/(1/c_old) - 1
+  excel: null
+  variables:
+  - c_old
+  - c_new
+  when_to_use: Biện luận vì sao cải thiện 0,1 điểm phần trăm vẫn đáng giá ở quy mô lớn.
+- id: m03_lead_points
+  module: m03
+  name_vi: Điểm lead theo PDO
+  name_en: Lead scorecard points
+  expression_latex: \text{điểm}=\dfrac{\beta\cdot PDO}{\ln 2}
+  expression_python: beta*pdo/__import__('math').log(2)
+  excel: null
+  variables:
+  - beta
+  - pdo
+  when_to_use: Chuyển hệ số logistic thành bảng điểm dễ giải thích cho đội sales.
+- id: m03_buy_profit
+  module: m03
+  name_vi: Lãi một thương vụ mua theo mô hình (lời nguyền người thắng)
+  name_en: Profit per purchase under model estimate
+  expression_latex: \pi = V - \hat V(1-d) - k\,V
+  expression_python: v_true - model_est*(1-disc) - cost_pct*v_true
+  excel: null
+  variables:
+  - v_true
+  - model_est
+  - disc
+  - cost_pct
+  when_to_use: Minh họa vì sao lãi thực nhỏ hơn biên mặc cả danh nghĩa khi có thiên lệch lựa chọn.
+- id: m03_epv
+  module: m03
+  name_vi: Số sự kiện trên mỗi đặc trưng (EPV)
+  name_en: Events per variable
+  expression_latex: EPV=\dfrac{\text{sự kiện}}{\text{số đặc trưng}}
+  expression_python: events/n_features
+  excel: null
+  variables:
+  - events
+  - n_features
+  when_to_use: Kiểm tra dữ liệu đủ cho mô hình hay chỉ nên dùng quy tắc chuyên gia.
+- id: m04_ev
+  module: m04
+  name_vi: Giá trị kỳ vọng của phương án
+  name_en: Expected Value (EV)
+  expression_latex: EV(a)=\sum_{s}P(s)\,\text{Payoff}(a,s)
+  expression_python: sum(pi * x for pi, x in zip(p, payoff))
+  excel: =SUMPRODUCT(p_range, payoff_range)
+  variables:
+  - p
+  - payoff
+  when_to_use: So sánh các phương án khi tương lai có nhiều trạng thái với xác suất ước lượng (mở quán, kiosk, không làm).
+- id: m04_evpi
+  module: m04
+  name_vi: Giá trị thông tin hoàn hảo
+  name_en: Expected Value of Perfect Information (EVPI)
+  expression_latex: EVPI=\sum_s P(s)\max_a \text{Payoff}(a,s)-\max_a EV(a)
+  expression_python: '(lambda p, pay: sum(p[j] * max(row[j] for row in pay) for j in range(len(p))) - max(sum(p[j] * row[j]
+    for j in range(len(p))) for row in pay))(p, pay)'
+  excel: =SUMPRODUCT(p_range, MAX_theo_cot) - MAX(EV_range)
+  variables:
+  - p
+  - pay
+  when_to_use: 'Trước khi thuê khảo sát/nghiên cứu thị trường: xác định trần chi phí thông tin đáng bỏ ra.'
+- id: m04_evsi
+  module: m04
+  name_vi: Giá trị thông tin mẫu (khảo sát không hoàn hảo)
+  name_en: Expected Value of Sample Information (EVSI)
+  expression_latex: EVSI=\sum_j \max_a \sum_i P(s_i)\,L_{ij}\,\text{Payoff}(a,s_i)-\max_a EV(a)
+  expression_python: '(lambda p, pay, L: sum(max(sum(row[i] * p[i] * L[i][j] for i in range(len(p))) for row in pay) for j
+    in range(len(L[0]))) - max(sum(p[i] * row[i] for i in range(len(p))) for row in pay))(p, pay, L)'
+  excel: ''
+  variables:
+  - p
+  - pay
+  - L
+  when_to_use: Quyết định có nên thuê khảo sát/pilot có độ chính xác hữu hạn (ví dụ đoán đúng 80%).
+- id: m04_critical_ratio
+  module: m04
+  name_vi: Tỷ lệ tới hạn newsvendor
+  name_en: Critical ratio
+  expression_latex: P(D\le Q^*)=\dfrac{C_u}{C_u+C_o}
+  expression_python: cu / (cu + co)
+  excel: =cu/(cu+co)
+  variables:
+  - cu
+  - co
+  when_to_use: Xác định xác suất đáp ứng cầu mục tiêu cho hàng hao hụt nhanh (bánh mì nướng sáng).
+- id: m04_newsvendor_q
+  module: m04
+  name_vi: Lượng tối ưu newsvendor (cầu chuẩn)
+  name_en: Newsvendor optimal quantity (normal demand)
+  expression_latex: Q^*=\mu+z\sigma,\quad z=\Phi^{-1}\!\left(\dfrac{C_u}{C_u+C_o}\right)
+  expression_python: mu + __import__('scipy.stats', fromlist=['norm']).norm.ppf(cu / (cu + co)) * sigma
+  excel: =NORM.INV(cu/(cu+co), mu, sigma)
+  variables:
+  - mu
+  - sigma
+  - cu
+  - co
+  when_to_use: Chọn lượng nướng/nhập mỗi ngày khi có dự báo mu, sigma (từ m03/Forecasting).
+- id: m04_optimal_price
+  module: m04
+  name_vi: Giá tối ưu theo độ co giãn (markup)
+  name_en: Optimal price under constant elasticity
+  expression_latex: p^*=c\cdot\dfrac{e}{1+e}\quad (e<-1)
+  expression_python: c * e / (1 + e)
+  excel: =c*e/(1+e)
+  variables:
+  - c
+  - e
+  when_to_use: Biến một độ co giãn đã ước lượng thành giá khuyến nghị; so sánh giá hiện tại với giá tối ưu lý thuyết.
+- id: m04_profit_const_elasticity
+  module: m04
+  name_vi: Lợi nhuận tuần theo giá (cầu co giãn không đổi)
+  name_en: Profit as a function of price (constant elasticity)
+  expression_latex: \pi(p)=(p-c)\,q_0\left(\dfrac{p}{p_0}\right)^{e}
+  expression_python: (p - c) * q0 * (p / p0) ** e
+  excel: =(p-c)*q0*(p/p0)^e
+  variables:
+  - p
+  - c
+  - q0
+  - p0
+  - e
+  when_to_use: Vẽ đường lợi nhuận theo giá và so sánh giá hiện tại với giá thử.
+- id: m04_promo_delta_profit
+  module: m04
+  name_vi: Thay đổi lợi nhuận do khuyến mãi giảm giá
+  name_en: Promotion profit change
+  expression_latex: \Delta\pi=\big(p(1-d)-c\big)\,q_0(1-d)^{e}-(p-c)\,q_0
+  expression_python: (p * (1 - d) - c) * q0 * (1 - d) ** e - (p - c) * q0
+  excel: =(p*(1-d)-c)*q0*(1-d)^e-(p-c)*q0
+  variables:
+  - p
+  - c
+  - q0
+  - d
+  - e
+  when_to_use: 'Kiểm tra khuyến mãi có lãi không: lượng tăng có bù được biên bị cắt.'
+- id: m04_saturation_response
+  module: m04
+  name_vi: Đường phản hồi bão hòa của kênh quảng cáo
+  name_en: Saturation response curve
+  expression_latex: R(x)=a\left(1-e^{-x/k}\right)
+  expression_python: a * (1 - __import__('math').exp(-x / k))
+  excel: =a*(1-EXP(-x/k))
+  variables:
+  - a
+  - k
+  - x
+  when_to_use: Mô hình hóa lợi suất giảm dần của kênh quảng cáo (dạng dùng trong marketing mix model).
+- id: m04_marginal_roi
+  module: m04
+  name_vi: Lợi suất biên của kênh
+  name_en: Marginal ROI
+  expression_latex: R'(x)=\dfrac{a}{k}e^{-x/k}
+  expression_python: a / k * __import__('math').exp(-x / k)
+  excel: =a/k*EXP(-x/k)
+  variables:
+  - a
+  - k
+  - x
+  when_to_use: Mỗi bước nhỏ ngân sách cấp cho kênh có lợi suất biên cao nhất (thuật toán tham lam đúng với hàm lõm).
+- id: m04_profit_per_resource
+  module: m04
+  name_vi: Lợi nhuận trên một đơn vị nguồn lực khan hiếm
+  name_en: Profit per scarce resource unit
+  expression_latex: \dfrac{\text{Loi nhuan moi san pham}}{\text{Tieu hao nguon luc moi san pham}}
+  expression_python: margin / usage
+  excel: =margin/usage
+  variables:
+  - margin
+  - usage
+  when_to_use: Kiểm tra nhanh trực giác 'món lãi/cái cao nhất nên làm nhiều nhất' trước khi chạy LP.
+- id: m04_resource_net_gain
+  module: m04
+  name_vi: Lợi ích ròng khi mua thêm nguồn lực theo giá bóng
+  name_en: Net gain of extra resource at shadow price
+  expression_latex: (\lambda-\text{cost})\,\Delta b
+  expression_python: (shadow - cost) * delta
+  excel: =(shadow-cost)*delta
+  variables:
+  - shadow
+  - cost
+  - delta
+  when_to_use: 'Quyết định thuê thêm giờ thợ/mua thêm nguyên liệu: lời khi chi phí nhỏ hơn giá bóng.'
+- id: m04_project_npv
+  module: m04
+  name_vi: NPV dự án mở quán (mô hình mô phỏng)
+  name_en: Project NPV model for Monte Carlo
+  expression_latex: NPV=-I+\sum_{t=1}^{5}\dfrac{12\cdot R\cdot m\,(1+g)^{t-1}(1-\tau)}{(1+r)^t}
+  expression_python: -von + sum(rev * 12 * margin * (1 + g) ** (t - 1) * (1 - tax) / (1 + r) ** t for t in range(1, years
+    + 1))
+  excel: =-von+NPV(r, dong_tien_5_nam)
+  variables:
+  - rev
+  - margin
+  - g
+  - von
+  - r
+  - tax
+  - years
+  when_to_use: Hàm NPV để rút ngẫu nhiên (Monte Carlo), quét độ nhạy (tornado), tìm ngưỡng hòa vốn.
+- id: m04_breakeven_margin
+  module: m04
+  name_vi: Biên EBITDA hòa vốn (NPV = 0)
+  name_en: Break-even EBITDA margin
+  expression_latex: m^*=\dfrac{I}{12R(1-\tau)\sum_{t=1}^{5}(1+g)^{t-1}/(1+r)^t}
+  expression_python: von / (rev * 12 * (1 - tax) * sum((1 + g) ** (t - 1) / (1 + r) ** t for t in range(1, years + 1)))
+  excel: ''
+  variables:
+  - von
+  - rev
+  - tax
+  - g
+  - r
+  - years
+  when_to_use: 'Chuyển NPV sang ngưỡng dễ trao đổi: biên lợi nhuận tối thiểu để dự án không lỗ.'
+- id: m04_prob_loss
+  module: m04
+  name_vi: Xác suất lỗ từ mô phỏng
+  name_en: Probability of loss (Monte Carlo)
+  expression_latex: P(NPV<0)\approx\dfrac{\#\{NPV_i<0\}}{N}
+  expression_python: sum(1 for v in npv if v < 0) / len(npv)
+  excel: =COUNTIF(npv_range,"<0")/COUNT(npv_range)
+  variables:
+  - npv
+  when_to_use: Đọc rủi ro từ phân phối kết quả mô phỏng.
+- id: m04_permutations
+  module: m04
+  name_vi: Số thứ tự ghé khả dĩ của n điểm giao
+  name_en: Number of delivery orderings
+  expression_latex: n!
+  expression_python: __import__('math').factorial(n)
+  excel: =FACT(n)
+  variables:
+  - n
+  when_to_use: 'Giải thích vì sao tối ưu tuyến cần heuristic: vét cạn chỉ dùng cho bài toán nhỏ.'
+- id: m05_data_ink_ratio
+  module: m05
+  name_vi: Tỉ lệ mực-dữ liệu (Tufte)
+  name_en: Data-ink ratio
+  expression_latex: \text{Data-ink ratio} = \dfrac{\text{Muc dung de hien thi du lieu}}{\text{Tong luong muc dung trong bieu
+    do}}
+  expression_python: data_ink / total_ink
+  excel: =data_ink/total_ink
+  variables:
+  - data_ink
+  - total_ink
+  when_to_use: Khi rà soát biểu đồ mặc định của Excel có lưới đậm, viền, nền, bóng, 3D và cần quyết định xóa gì.
+- id: m05_real_growth
+  module: m05
+  name_vi: Tăng trưởng thực giữa hai kỳ
+  name_en: Real growth (period-over-period)
+  expression_latex: g = \dfrac{b}{a} - 1
+  expression_python: b / a - 1
+  excel: =b/a-1
+  variables:
+  - a
+  - b
+  when_to_use: So sánh hai kỳ để có mức tăng thực làm mẫu số cho Lie Factor và tiêu đề kể chuyện.
+- id: m05_displayed_effect_truncated
+  module: m05
+  name_vi: Hiệu ứng hiển thị khi trục cột cắt tại a0
+  name_en: Displayed effect with truncated axis
+  expression_latex: g_{shown} = \dfrac{b-a_0}{a-a_0} - 1
+  expression_python: (b - a0) / (a - a0) - 1
+  excel: =(b-a0)/(a-a0)-1
+  variables:
+  - a
+  - b
+  - a0
+  when_to_use: Tính mức tăng mà mắt người xem THẤY trên biểu đồ cột khi trục Y bắt đầu ở a0 > 0.
+- id: m05_lie_factor
+  module: m05
+  name_vi: Hệ số nói dối (Lie Factor)
+  name_en: Lie Factor (Tufte)
+  expression_latex: LF = \dfrac{\text{Hieu ung the hien tren hinh}}{\text{Hieu ung trong du lieu}}
+  expression_python: shown_effect / data_effect
+  excel: =shown_effect/data_effect
+  variables:
+  - shown_effect
+  - data_effect
+  when_to_use: Đo mức phóng đại/thu nhỏ của biểu đồ so với dữ liệu thật; kiểm tra biểu đồ trục cắt, 3D, diện tích.
+- id: m05_lie_factor_truncated_axis
+  module: m05
+  name_vi: Lie Factor của cột cắt trục (gộp)
+  name_en: Lie Factor for truncated bar axis
+  expression_latex: LF = \dfrac{\dfrac{b-a_0}{a-a_0}-1}{\dfrac{b}{a}-1}
+  expression_python: ((b - a0) / (a - a0) - 1) / (b / a - 1)
+  excel: =((b-a0)/(a-a0)-1)/(b/a-1)
+  variables:
+  - a
+  - b
+  - a0
+  when_to_use: Tính nhanh Lie Factor cho biểu đồ cột có trục Y bắt đầu tại a0 (đáp án Bài 1 và Bước 1 của case SME).
+- id: m05_area_ratio
+  module: m05
+  name_vi: Tỉ lệ diện tích khi nhân bán kính
+  name_en: Area ratio when scaling radius
+  expression_latex: \dfrac{A_2}{A_1} = \left(\dfrac{r_2}{r_1}\right)^2
+  expression_python: (r2 / r1) ** 2
+  excel: =(r2/r1)^2
+  variables:
+  - r1
+  - r2
+  when_to_use: Kiểm tra lỗi mã hóa bằng diện tích/kích thước thay vì độ dài (bong bóng, biểu tượng phóng to).
+- id: m05_share
+  module: m05
+  name_vi: Tỉ trọng (cơ cấu)
+  name_en: Share of total
+  expression_latex: p_i = \dfrac{x_i}{\sum x}
+  expression_python: x_i / total
+  excel: =x_i/SUM(x)
+  variables:
+  - x_i
+  - total
+  when_to_use: Tính cơ cấu doanh thu theo chi nhánh/kênh/nhóm hàng; so % số đơn với % doanh thu.
+- id: m05_pie_angle
+  module: m05
+  name_vi: Góc lát tròn bánh
+  name_en: Pie slice angle
+  expression_latex: \theta_i = 360^\circ \times p_i
+  expression_python: 360 * share
+  excel: =360*share
+  variables:
+  - share
+  when_to_use: 'Phản biện biểu đồ tròn bánh: hai lát chênh nhau vài độ rất khó phân biệt bằng mắt.'
+- id: m05_aov
+  module: m05
+  name_vi: Giá trị đơn trung bình (AOV)
+  name_en: Average Order Value
+  expression_latex: AOV = \dfrac{\text{Doanh thu}}{\text{So don}}
+  expression_python: revenue / orders
+  excel: =DIVIDE(revenue,orders) (DAX) / =revenue/orders
+  variables:
+  - revenue
+  - orders
+  when_to_use: 'So sánh nhóm hàng theo giá trị đơn: khóa học có AOV cao gấp ~4,9 lần cà phê hạt.'
+- id: m05_cumulative_share
+  module: m05
+  name_vi: Tỉ trọng cộng dồn của k thành phần lớn nhất (Pareto)
+  name_en: Cumulative share of top-k components
+  expression_latex: S_k = \dfrac{\sum_{i=1}^{k} x_{(i)}}{\sum_{i} x_i}, \quad x_{(1)} \ge x_{(2)} \ge \dots
+  expression_python: sum(sorted(values, reverse=True)[:k]) / sum(values)
+  excel: =SUM(LARGE(range,{1..k}))/SUM(range)
+  variables:
+  - values
+  - k
+  when_to_use: Kiểm tra mức tập trung (80/20) và dựng biểu đồ Pareto (cột giảm dần + đường % cộng dồn).
+- id: m05_license_cost
+  module: m05
+  name_vi: Chi phí giấy phép hàng tháng cho nhóm dựng + xem
+  name_en: Monthly license cost for creators and viewers
+  expression_latex: C = n_c \cdot p_c + n_v \cdot p_v
+  expression_python: n_creators * price_creator + n_viewers * price_viewer
+  excel: =n_c*p_c+n_v*p_v
+  variables:
+  - n_creators
+  - price_creator
+  - n_viewers
+  - price_viewer
+  when_to_use: 'Ước tính chi phí khi chọn công cụ: Tableau Standard (1 Creator 75 + 5 Viewer x 15) so với Power BI Pro (6
+    x 14).'
+- id: m05_mom_pct
+  module: m05
+  name_vi: Tăng giảm so với tháng trước (MoM %)
+  name_en: Month-over-month percent
+  expression_latex: MoM = \dfrac{R_t - R_{t-1}}{R_{t-1}}
+  expression_python: (current - previous) / previous
+  excel: '=(cur-prev)/prev; DAX: DIVIDE([Total Revenue]-[Revenue PM],[Revenue PM])'
+  variables:
+  - current
+  - previous
+  when_to_use: Thẻ KPI so với kỳ trước trên báo cáo bán hàng một trang.
+- id: m05_period_avg_growth
+  module: m05
+  name_vi: Tăng so với trung bình giai đoạn nền (mùa cuối năm)
+  name_en: Average-period uplift
+  expression_latex: u = \dfrac{\overline{R}_{11-12}}{\overline{R}_{1-10}} - 1
+  expression_python: mean_peak / mean_base - 1
+  excel: =AVERAGE(peak)/AVERAGE(base)-1
+  variables:
+  - mean_peak
+  - mean_base
+  when_to_use: Viết tiêu đề kể chuyện cho hiệu ứng mùa vụ (Bài 6 và Bước 2 case SME).
+- id: m06_binomial_tail
+  module: m06
+  name_vi: 'Xác suất đếm thành công từ nhị thức: P(X ≥ k)'
+  name_en: Binomial tail probability
+  expression_latex: P(X \ge k)=\sum_{j=k}^{n}\binom{n}{j}p^{j}(1-p)^{n-j};\quad E=np;\ \mathrm{Var}=np(1-p)
+  expression_python: '(lambda np, st, m, n, p, k: st.binom.sf(k-1, n, p))(__import__(''numpy''), __import__(''scipy.stats'',
+    fromlist=[''x'']), __import__(''math''), n, p, k)'
+  excel: null
+  variables:
+  - n
+  - p
+  - k
+  when_to_use: Đánh giá một ngày có k đơn chốt (hoặc k đơn bị trả lại) là bình thường hay bất thường, khi mỗi đơn độc lập
+    và cùng xác suất p.
+- id: m06_poisson_tail
+  module: m06
+  name_vi: 'Xác suất đếm sự kiện rải ngẫu nhiên từ Poisson: P(X ≥ k)'
+  name_en: Poisson tail probability
+  expression_latex: P(X=k)=\frac{\lambda^{k}e^{-\lambda}}{k!};\quad P(X\ge k)=1-\sum_{j<k}P(X=j);\ E=\mathrm{Var}=\lambda
+  expression_python: '(lambda np, st, m, lam, k: st.poisson.sf(k-1, lam))(__import__(''numpy''), __import__(''scipy.stats'',
+    fromlist=[''x'']), __import__(''math''), lam, k)'
+  excel: null
+  variables:
+  - lam
+  - k
+  when_to_use: 'Đếm khách vào mỗi giờ, cuộc gọi mỗi ngày, lỗi mỗi lô: sự kiện rải ngẫu nhiên theo thời gian. Quyết định có
+    tăng ca khi một giờ đông bất thường hay không.'
+- id: m06_normal_tail
+  module: m06
+  name_vi: 'Xác suất đuôi phân phối chuẩn: P(X > x)'
+  name_en: Normal tail probability
+  expression_latex: P(X>x)=1-\Phi\!\left(\frac{x-\mu}{\sigma}\right);\quad z=\frac{x-\mu}{\sigma}
+  expression_python: '(lambda np, st, m, mu, sd, x: st.norm.sf(x, mu, sd))(__import__(''numpy''), __import__(''scipy.stats'',
+    fromlist=[''x'']), __import__(''math''), mu, sd, x)'
+  excel: null
+  variables:
+  - mu
+  - sd
+  - x
+  when_to_use: 'Doanh thu ngày, sai số đo: đại lượng liên tục là tổng của nhiều yếu tố nhỏ độc lập. Tính xác suất vượt một
+    mức mục tiêu hoặc rơi dưới mức báo động.'
+- id: m06_normal_coverage
+  module: m06
+  name_vi: 'Độ phủ quy tắc 68-95-99,7: P(|Z| < k)'
+  name_en: Normal coverage within k sigma
+  expression_latex: P(|Z|<k)=\Phi(k)-\Phi(-k)
+  expression_python: '(lambda np, st, m, k: st.norm.cdf(k) - st.norm.cdf(-k))(__import__(''numpy''), __import__(''scipy.stats'',
+    fromlist=[''x'']), __import__(''math''), k)'
+  excel: null
+  variables:
+  - k
+  when_to_use: Nhớ nhanh mức rộng của khoảng quanh trung bình; hiểu vì sao 1,96 xuất hiện khắp nơi.
+- id: m06_bayes_posterior
+  module: m06
+  name_vi: 'Định lý Bayes: xác suất sau khi có tín hiệu'
+  name_en: Bayes posterior probability
+  expression_latex: P(A\mid B)=\frac{P(B\mid A)P(A)}{P(B\mid A)P(A)+P(B\mid\bar A)P(\bar A)}
+  expression_python: '(lambda np, st, m, prior, sens, fpr: sens*prior/(sens*prior + fpr*(1-prior)))(__import__(''numpy''),
+    __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), prior, sens, fpr)'
+  excel: null
+  variables:
+  - prior
+  - sens
+  - fpr
+  when_to_use: 'Đọc kết quả của một hệ thống cảnh báo (gian lận, rời bỏ, kiểm tra y tế/chất lượng): khi một mục bị báo, xác
+    suất nó thật sự là sự kiện cần tìm.'
+- id: m06_standard_error_mean
+  module: m06
+  name_vi: Sai số chuẩn của trung bình
+  name_en: Standard error of the mean
+  expression_latex: SE(\bar x)=\frac{\sigma}{\sqrt n}\approx\frac{s}{\sqrt n}
+  expression_python: '(lambda np, st, m, s, n: s/m.sqrt(n))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']),
+    __import__(''math''), s, n)'
+  excel: null
+  variables:
+  - s
+  - n
+  when_to_use: Đo độ bất định của một trung bình mẫu; là đầu vào của mọi khoảng tin cậy và kiểm định t.
+- id: m06_ci_mean_t
+  module: m06
+  name_vi: Khoảng tin cậy cho trung bình (phân phối t)
+  name_en: t confidence interval for a mean
+  expression_latex: \bar x\pm t^{*}_{n-1}\frac{s}{\sqrt n}
+  expression_python: '(lambda np, st, m, xbar, s, n, conf: [xbar + sg*st.t.ppf(1-(1-conf)/2, n-1)*s/m.sqrt(n) for sg in (-1,
+    1)])(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), xbar, s, n, conf)'
+  excel: null
+  variables:
+  - xbar
+  - s
+  - n
+  - conf
+  when_to_use: 'Báo cáo một con số trung bình kèm khoảng thay vì chỉ một điểm: giá trị đơn trung bình, thời gian giao hàng
+    trung bình.'
+- id: m06_ci_proportion_wald
+  module: m06
+  name_vi: Khoảng tin cậy cho tỷ lệ (Wald)
+  name_en: Wald confidence interval for a proportion
+  expression_latex: \hat p\pm z\sqrt{\frac{\hat p(1-\hat p)}{n}}
+  expression_python: '(lambda np, st, m, x, n, z: [x/n + sg*z*m.sqrt((x/n)*(1-x/n)/n) for sg in (-1, 1)])(__import__(''numpy''),
+    __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), x, n, z)'
+  excel: null
+  variables:
+  - x
+  - n
+  - z
+  when_to_use: Ước lượng nhanh tỷ lệ khi n lớn và p không gần 0 hoặc 1.
+- id: m06_ci_proportion_wilson
+  module: m06
+  name_vi: Khoảng tin cậy cho tỷ lệ (Wilson)
+  name_en: Wilson score interval
+  expression_latex: \frac{\hat p+\frac{z^{2}}{2n}\pm z\sqrt{\frac{\hat p(1-\hat p)}{n}+\frac{z^{2}}{4n^{2}}}}{1+\frac{z^{2}}{n}}
+  expression_python: '(lambda np, st, m, x, n, z: [((x/n) + z*z/(2*n) + sg*z*m.sqrt((x/n)*(1-x/n)/n + z*z/(4*n*n)))/(1 + z*z/n)
+    for sg in (-1, 1)])(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), x, n,
+    z)'
+  excel: null
+  variables:
+  - x
+  - n
+  - z
+  when_to_use: Khoảng cho tỷ lệ khi n nhỏ hoặc p gần 0 hoặc 1 (E. B. Wilson, 1927); mặc định nên dùng thay Wald.
+- id: m06_sample_size_proportion
+  module: m06
+  name_vi: Cỡ mẫu để ước lượng tỷ lệ với sai số biên E
+  name_en: Sample size for a proportion margin of error
+  expression_latex: n=\frac{z^{2}p(1-p)}{E^{2}}
+  expression_python: '(lambda np, st, m, z, p, E: z*z*p*(1-p)/(E*E))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']),
+    __import__(''math''), z, p, E)'
+  excel: null
+  variables:
+  - z
+  - p
+  - E
+  when_to_use: 'Khảo sát tỷ lệ hài lòng/quay lại: cần bao nhiêu phản hồi để sai số +/-3 điểm %.'
+- id: m06_fwer
+  module: m06
+  name_vi: Xác suất có ít nhất một dương tính giả khi kiểm nhiều lần (FWER)
+  name_en: Family-wise error rate for m independent tests
+  expression_latex: P(\ge 1\ \text{dương tính giả})=1-(1-\alpha)^{m}
+  expression_python: '(lambda np, st, m, alpha, n_tests: 1 - (1 - alpha)**n_tests)(__import__(''numpy''), __import__(''scipy.stats'',
+    fromlist=[''x'']), __import__(''math''), alpha, n_tests)'
+  excel: null
+  variables:
+  - alpha
+  - n_tests
+  when_to_use: 'Dashboard nhiều chỉ số, nhiều phân khúc: ước lượng rủi ro ''nhìn đủ nhiều thì thế nào cũng thấy gì đó'' (nền
+    tảng của p-hacking).'
+- id: m06_t_one_sample
+  module: m06
+  name_vi: Kiểm định t một mẫu
+  name_en: One-sample t-test
+  expression_latex: t=\frac{\bar x-\mu_0}{s/\sqrt n},\quad df=n-1
+  expression_python: '(lambda np, st, m, xbar, mu0, s, n: (lambda t: [t, 2*st.t.sf(abs(t), n-1)])((xbar-mu0)/(s/m.sqrt(n))))(__import__(''numpy''),
+    __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), xbar, mu0, s, n)'
+  excel: null
+  variables:
+  - xbar
+  - mu0
+  - s
+  - n
+  when_to_use: 'So trung bình với một giá trị cho trước (mục tiêu, tiêu chuẩn): thời gian giao hàng có đạt 30 phút không.'
+- id: m06_welch_t
+  module: m06
+  name_vi: Kiểm định Welch t cho hai nhóm độc lập (kèm CI và df Welch-Satterthwaite)
+  name_en: Welch two-sample t-test with CI
+  expression_latex: SE=\sqrt{\frac{s_1^{2}}{n_1}+\frac{s_2^{2}}{n_2}},\ t=\frac{\bar x_1-\bar x_2}{SE},\ df=\frac{(s_1^2/n_1+s_2^2/n_2)^2}{\frac{(s_1^2/n_1)^2}{n_1-1}+\frac{(s_2^2/n_2)^2}{n_2-1}}
+  expression_python: '(lambda np, st, m, mean1, s1, n1, mean2, s2, n2, conf: (lambda d, se, df: [d, se, d/se, df, 2*st.t.sf(abs(d/se),
+    df), d - st.t.ppf(1-(1-conf)/2, df)*se, d + st.t.ppf(1-(1-conf)/2, df)*se])(mean1-mean2, m.sqrt(s1**2/n1 + s2**2/n2),
+    (s1**2/n1 + s2**2/n2)**2/((s1**2/n1)**2/(n1-1) + (s2**2/n2)**2/(n2-1))))(__import__(''numpy''), __import__(''scipy.stats'',
+    fromlist=[''x'']), __import__(''math''), mean1, s1, n1, mean2, s2, n2, conf)'
+  excel: null
+  variables:
+  - mean1
+  - s1
+  - n1
+  - mean2
+  - s2
+  - n2
+  - conf
+  when_to_use: So trung bình của hai nhóm độc lập (hai chi nhánh, hai kênh, hai phiên bản). Mặc định thay cho Student t.
+- id: m06_cohens_d
+  module: m06
+  name_vi: Cohen d (độ lớn hiệu ứng cho hai trung bình)
+  name_en: Cohen's d with pooled SD
+  expression_latex: d=\frac{\bar x_1-\bar x_2}{s_p},\quad s_p=\sqrt{\frac{(n_1-1)s_1^2+(n_2-1)s_2^2}{n_1+n_2-2}}
+  expression_python: '(lambda np, st, m, mean1, s1, n1, mean2, s2, n2: (mean1-mean2)/m.sqrt(((n1-1)*s1**2 + (n2-1)*s2**2)/(n1+n2-2)))(__import__(''numpy''),
+    __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), mean1, s1, n1, mean2, s2, n2)'
+  excel: null
+  variables:
+  - mean1
+  - s1
+  - n1
+  - mean2
+  - s2
+  - n2
+  when_to_use: Đo 'ý nghĩa thực chất' độc lập với cỡ mẫu, đi kèm p-value.
+- id: m06_paired_t
+  module: m06
+  name_vi: Kiểm định t ghép cặp (từ danh sách hiệu từng cặp)
+  name_en: Paired t-test from per-pair differences
+  expression_latex: t=\frac{\bar d}{s_d/\sqrt n},\quad d_z=\frac{\bar d}{s_d},\quad df=n-1
+  expression_python: '(lambda np, st, m, diffs, conf: (lambda a, n: (lambda dbar, sd: [dbar, sd, dbar/(sd/m.sqrt(n)), 2*st.t.sf(abs(dbar/(sd/m.sqrt(n))),
+    n-1), dbar - st.t.ppf(1-(1-conf)/2, n-1)*sd/m.sqrt(n), dbar + st.t.ppf(1-(1-conf)/2, n-1)*sd/m.sqrt(n), dbar/sd])(a.mean(),
+    a.std(ddof=1)))(np.array(diffs, dtype=float), len(diffs)))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']),
+    __import__(''math''), diffs, conf)'
+  excel: null
+  variables:
+  - diffs
+  - conf
+  when_to_use: Cùng đối tượng đo hai lần (nhân viên trước/sau đào tạo, cửa hàng trước/sau đổi quy trình).
+- id: m06_two_proportion_z
+  module: m06
+  name_vi: Kiểm định z hai tỷ lệ (kèm CI chênh và Cohen h)
+  name_en: Two-proportion z-test
+  expression_latex: z=\frac{\hat p_1-\hat p_2}{\sqrt{\hat p(1-\hat p)\left(\frac1{n_1}+\frac1{n_2}\right)}},\ \hat p=\frac{x_1+x_2}{n_1+n_2}
+  expression_python: '(lambda np, st, m, x1, n1, x2, n2: (lambda p1, p2, pp: [(p1-p2)/m.sqrt(pp*(1-pp)*(1/n1+1/n2)), 2*st.norm.sf(abs((p1-p2)/m.sqrt(pp*(1-pp)*(1/n1+1/n2)))),
+    p1-p2-1.96*m.sqrt(p1*(1-p1)/n1+p2*(1-p2)/n2), p1-p2+1.96*m.sqrt(p1*(1-p1)/n1+p2*(1-p2)/n2), 2*m.asin(m.sqrt(p1))-2*m.asin(m.sqrt(p2))])(x1/n1,
+    x2/n2, (x1+x2)/(n1+n2)))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), x1,
+    n1, x2, n2)'
+  excel: null
+  variables:
+  - x1
+  - n1
+  - x2
+  - n2
+  when_to_use: So tỷ lệ giữa hai kênh/hai chiến dịch/hai phiên bản (quay lại, phản hồi, chuyển đổi).
+- id: m06_chi_square_independence
+  module: m06
+  name_vi: Kiểm định chi-bình phương độc lập (kèm Cramér V)
+  name_en: Chi-square test of independence with Cramér's V
+  expression_latex: \chi^{2}=\sum\frac{(O-E)^{2}}{E},\ E=\frac{\text{tổng hàng}\times\text{tổng cột}}{N},\ df=(r-1)(c-1),\
+    V=\sqrt{\frac{\chi^{2}}{N\min(r-1,c-1)}}
+  expression_python: '(lambda np, st, m, obs: (lambda r: [r[0], r[1], r[2], m.sqrt(r[0]/(np.sum(obs)*(min(len(obs), len(obs[0]))-1)))])(st.chi2_contingency(np.array(obs),
+    correction=False)))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), obs)'
+  excel: null
+  variables:
+  - obs
+  when_to_use: Kiểm tra quan hệ giữa hai biến phân loại (kênh x quay lại, ca x loại lỗi).
+- id: m06_anova_f_summary
+  module: m06
+  name_vi: ANOVA một yếu tố từ thống kê tóm tắt (F, p, eta bình phương)
+  name_en: One-way ANOVA from summary statistics
+  expression_latex: F=\frac{MS_{giữa}}{MS_{trong}}=\frac{SS_{giữa}/(k-1)}{SS_{trong}/(N-k)},\ \eta^2=\frac{SS_{giữa}}{SS_{tổng}}
+  expression_python: '(lambda np, st, m, means, sds, ns: (lambda k, N, gm: (lambda ssb, ssw: [(ssb/(k-1))/(ssw/(N-k)), st.f.sf((ssb/(k-1))/(ssw/(N-k)),
+    k-1, N-k), ssb/(ssb+ssw)])(sum(n*(mu-gm)**2 for n, mu in zip(ns, means)), sum((n-1)*s**2 for n, s in zip(ns, sds))))(len(means),
+    sum(ns), sum(n*mu for n, mu in zip(ns, means))/sum(ns)))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']),
+    __import__(''math''), means, sds, ns)'
+  excel: null
+  variables:
+  - means
+  - sds
+  - ns
+  when_to_use: 'So từ 3 trung bình trở lên (3 chi nhánh): một phép F thay vì nhiều t cặp.'
+- id: m06_eta_squared
+  module: m06
+  name_vi: Eta bình phương (độ lớn hiệu ứng cho ANOVA)
+  name_en: Eta squared
+  expression_latex: \eta^{2}=\frac{SS_{giữa}}{SS_{tổng}}
+  expression_python: '(lambda np, st, m, ss_between, ss_total: ss_between/ss_total)(__import__(''numpy''), __import__(''scipy.stats'',
+    fromlist=[''x'']), __import__(''math''), ss_between, ss_total)'
+  excel: null
+  variables:
+  - ss_between
+  - ss_total
+  when_to_use: Đo phần biến thiên được giải thích bởi nhóm.
+- id: m06_cohens_h
+  module: m06
+  name_vi: Cohen h (độ lớn hiệu ứng cho hai tỷ lệ)
+  name_en: Cohen's h
+  expression_latex: h=2\arcsin\sqrt{p_1}-2\arcsin\sqrt{p_2}
+  expression_python: '(lambda np, st, m, p1, p2: 2*m.asin(m.sqrt(p1)) - 2*m.asin(m.sqrt(p2)))(__import__(''numpy''), __import__(''scipy.stats'',
+    fromlist=[''x'']), __import__(''math''), p1, p2)'
+  excel: null
+  variables:
+  - p1
+  - p2
+  when_to_use: Effect size khi so hai tỷ lệ.
+- id: m06_mann_whitney_superiority
+  module: m06
+  name_vi: 'Xác suất vượt trội từ Mann-Whitney: P(Y > X) = U/(n1 n2)'
+  name_en: Probability of superiority from Mann-Whitney U
+  expression_latex: P(Y>X)\approx\frac{U}{n_1n_2}
+  expression_python: '(lambda np, st, m, U, n1, n2: U/(n1*n2))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']),
+    __import__(''math''), U, n1, n2)'
+  excel: null
+  variables:
+  - U
+  - n1
+  - n2
+  when_to_use: Effect size của phép kiểm hạng khi dữ liệu lệch/có ngoại lệ (thời gian giao hàng, thang 1-5).
+- id: m06_power_two_sample_t
+  module: m06
+  name_vi: Power của kiểm định t hai mẫu (phân phối không trung tâm)
+  name_en: Power of two-sample t-test
+  expression_latex: \text{power}=P(|T|>t^{*}_{1-\alpha/2,\,2n-2})\ \text{với}\ T\sim t_{2n-2}(\delta),\ \delta=d\sqrt{n/2}
+  expression_python: '(lambda np, st, m, d, n, alpha: (lambda df, nc, tc: st.nct.sf(tc, df, nc) + st.nct.cdf(-tc, df, nc))(2*n-2,
+    d*m.sqrt(n/2), st.t.ppf(1-alpha/2, 2*n-2)))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''),
+    d, n, alpha)'
+  excel: null
+  variables:
+  - d
+  - n
+  - alpha
+  when_to_use: Biết xác suất phát hiện hiệu ứng thật với cỡ mẫu hiện có, trước hoặc sau thử nghiệm.
+- id: m06_required_n_t
+  module: m06
+  name_vi: Cỡ mẫu mỗi nhóm cho power cho trước (t hai mẫu)
+  name_en: Required per-group n for a two-sample t-test
+  expression_latex: n=\min\{n:\ \text{power}(d,n,\alpha)\ge 1-\beta\}
+  expression_python: '(lambda np, st, m, d, alpha, target_power: next(n for n in range(2, 20000) if (lambda df, nc, tc: st.nct.sf(tc,
+    df, nc) + st.nct.cdf(-tc, df, nc))(2*n-2, d*m.sqrt(n/2), st.t.ppf(1-alpha/2, 2*n-2)) >= target_power))(__import__(''numpy''),
+    __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), d, alpha, target_power)'
+  excel: null
+  variables:
+  - d
+  - alpha
+  - target_power
+  when_to_use: 'Lập kế hoạch thu thập dữ liệu: cần bao nhiêu quan sát mỗi nhóm.'
+- id: m06_sample_size_two_proportions
+  module: m06
+  name_vi: Cỡ mẫu mỗi nhóm để phát hiện chênh hai tỷ lệ (xấp xỉ chuẩn)
+  name_en: Per-group n for two proportions
+  expression_latex: n=\frac{\left(z_{1-\alpha/2}\sqrt{2\bar p(1-\bar p)}+z_{1-\beta}\sqrt{p_1(1-p_1)+p_2(1-p_2)}\right)^{2}}{(p_2-p_1)^{2}}
+  expression_python: '(lambda np, st, m, p1, p2, alpha, target_power: (lambda pb: (st.norm.ppf(1-alpha/2)*m.sqrt(2*pb*(1-pb))
+    + st.norm.ppf(target_power)*m.sqrt(p1*(1-p1)+p2*(1-p2)))**2/(p2-p1)**2)((p1+p2)/2))(__import__(''numpy''), __import__(''scipy.stats'',
+    fromlist=[''x'']), __import__(''math''), p1, p2, alpha, target_power)'
+  excel: null
+  variables:
+  - p1
+  - p2
+  - alpha
+  - target_power
+  when_to_use: 'Muốn phát hiện chuyển đổi tăng từ 10% lên 12%: cần bao nhiêu khách mỗi nhóm.'
+- id: m06_power_two_proportions
+  module: m06
+  name_vi: Power xấp xỉ của kiểm định hai tỷ lệ với n cho trước
+  name_en: Approximate power for two proportions at given n
+  expression_latex: \text{power}\approx\Phi\!\left(\frac{|p_2-p_1|-z_{1-\alpha/2}\sqrt{2\bar p(1-\bar p)/n}}{\sqrt{(p_1(1-p_1)+p_2(1-p_2))/n}}\right)
+  expression_python: '(lambda np, st, m, p1, p2, n, alpha: st.norm.cdf((abs(p2-p1) - st.norm.ppf(1-alpha/2)*m.sqrt(2*((p1+p2)/2)*(1-(p1+p2)/2)/n))/m.sqrt((p1*(1-p1)+p2*(1-p2))/n)))(__import__(''numpy''),
+    __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), p1, p2, n, alpha)'
+  excel: null
+  variables:
+  - p1
+  - p2
+  - n
+  - alpha
+  when_to_use: Đánh giá thử nghiệm đã có n cho trước (ví dụ 500 khách/nhóm).
+- id: m06_bonferroni
+  module: m06
+  name_vi: Hiệu chỉnh Bonferroni
+  name_en: Bonferroni adjusted p-values
+  expression_latex: p^{adj}_i=\min(1,\ m\,p_i)
+  expression_python: '(lambda np, st, m, ps: [min(1.0, p*len(ps)) for p in ps])(__import__(''numpy''), __import__(''scipy.stats'',
+    fromlist=[''x'']), __import__(''math''), ps)'
+  excel: null
+  variables:
+  - ps
+  when_to_use: 'Ít phép kiểm, hậu quả báo giả rất đắt: kiểm soát FWER bằng cách nhân p với m.'
+- id: m06_holm
+  module: m06
+  name_vi: Hiệu chỉnh Holm
+  name_en: Holm step-down adjusted p-values
+  expression_latex: p^{adj}_{(i)}=\min\!\left(1,\ \max_{j\le i}(m-j+1)\,p_{(j)}\right)
+  expression_python: '(lambda np, st, m, ps: (lambda mm, o: [min(1.0, max((mm-j)*ps[o[j]] for j in range(o.index(i)+1))) for
+    i in range(mm)])(len(ps), sorted(range(len(ps)), key=lambda i: ps[i])))(__import__(''numpy''), __import__(''scipy.stats'',
+    fromlist=[''x'']), __import__(''math''), ps)'
+  excel: null
+  variables:
+  - ps
+  when_to_use: 'Thay thế Bonferroni: kiểm soát FWER nhưng ít bảo thủ hơn.'
+- id: m06_benjamini_hochberg
+  module: m06
+  name_vi: Hiệu chỉnh Benjamini-Hochberg (kiểm soát FDR)
+  name_en: Benjamini-Hochberg adjusted p-values
+  expression_latex: p^{adj}_{(i)}=\min\!\left(1,\ \min_{j\ge i}\frac{m}{j}\,p_{(j)}\right)
+  expression_python: '(lambda np, st, m, ps: (lambda mm, o: [min(1.0, min(mm*ps[o[j]]/(j+1) for j in range(o.index(i), mm)))
+    for i in range(mm)])(len(ps), sorted(range(len(ps)), key=lambda i: ps[i])))(__import__(''numpy''), __import__(''scipy.stats'',
+    fromlist=[''x'']), __import__(''math''), ps)'
+  excel: null
+  variables:
+  - ps
+  when_to_use: Khám phá nhiều chỉ số/phân khúc, chấp nhận vài phát hiện sai để không bỏ sót.
+- id: m06_ols_coefficients
+  module: m06
+  name_vi: Hệ số hồi quy OLS (bình phương tối thiểu)
+  name_en: OLS coefficients (normal equations)
+  expression_latex: \hat{\boldsymbol\beta}=(\mathbf X^{\top}\mathbf X)^{-1}\mathbf X^{\top}\mathbf y
+  expression_python: '(lambda np, st, m, X, y: np.linalg.solve(np.array(X, dtype=float).T @ np.array(X, dtype=float), np.array(X,
+    dtype=float).T @ np.array(y, dtype=float)).tolist())(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']),
+    __import__(''math''), X, y)'
+  excel: null
+  variables:
+  - X
+  - y
+  when_to_use: Tách đóng góp của nhiều yếu tố cùng lúc (quảng cáo, cuối tuần, khuyến mãi, giá) lên doanh thu; mỗi hệ số là
+    thay đổi kỳ vọng của y khi x_j tăng 1 đơn vị, các biến khác trong mô hình giữ nguyên.
+- id: m06_ols_summary
+  module: m06
+  name_vi: 'Tóm tắt mô hình OLS: R², R² hiệu chỉnh, s, F, SE hệ số'
+  name_en: 'OLS model summary: R2, adjusted R2, residual SE, F, coefficient SEs'
+  expression_latex: R^2=1-\frac{SSE}{SST},\ s^2=\frac{SSE}{n-k},\ \widehat{\mathrm{Var}}(\hat\beta)=s^2(\mathbf X^\top\mathbf
+    X)^{-1},\ F=\frac{(SST-SSE)/(k-1)}{SSE/(n-k)}
+  expression_python: '(lambda np, st, m, X, y: (lambda A, b: (lambda XtXi, n, k: (lambda beta: (lambda e: (lambda sse, sst:
+    [1-sse/sst, 1-(sse/sst)*(n-1)/(n-k), m.sqrt(sse/(n-k)), ((sst-sse)/(k-1))/(sse/(n-k))] + np.sqrt(np.diag(XtXi)*sse/(n-k)).tolist())(float(e@e),
+    float(((b-b.mean())**2).sum())))(b - A@beta))(XtXi@A.T@b))(np.linalg.inv(A.T@A), A.shape[0], A.shape[1]))(np.array(X,
+    dtype=float), np.array(y, dtype=float)))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''),
+    X, y)'
+  excel: null
+  variables:
+  - X
+  - y
+  when_to_use: 'Đánh giá mô hình hồi quy: giải thích bao nhiêu biến thiên, sai số điển hình của dự đoán theo đơn vị kinh doanh,
+    từng hệ số chắc đến đâu.'
+- id: m06_r2_adjusted
+  module: m06
+  name_vi: R² hiệu chỉnh
+  name_en: Adjusted R-squared
+  expression_latex: R^2_{adj}=1-(1-R^2)\frac{n-1}{n-k}
+  expression_python: '(lambda np, st, m, r2, n, k: 1 - (1 - r2)*(n-1)/(n-k))(__import__(''numpy''), __import__(''scipy.stats'',
+    fromlist=[''x'']), __import__(''math''), r2, n, k)'
+  excel: null
+  variables:
+  - r2
+  - n
+  - k
+  when_to_use: So mô hình có số biến khác nhau; phạt thêm biến không đáng.
+- id: m06_f_overall
+  module: m06
+  name_vi: Kiểm định F toàn mô hình từ R²
+  name_en: Overall F-test from R-squared
+  expression_latex: F=\frac{R^2/(k-1)}{(1-R^2)/(n-k)}
+  expression_python: '(lambda np, st, m, r2, n, k: [(r2/(k-1))/((1-r2)/(n-k)), st.f.sf((r2/(k-1))/((1-r2)/(n-k)), k-1, n-k)])(__import__(''numpy''),
+    __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), r2, n, k)'
+  excel: null
+  variables:
+  - r2
+  - n
+  - k
+  when_to_use: 'Kiểm H0: mọi hệ số (trừ hằng số) bằng 0.'
+- id: m06_f_nested
+  module: m06
+  name_vi: F lồng nhau (có đáng thêm q biến không)
+  name_en: Nested-model F-test
+  expression_latex: F=\frac{(SSE_{nhỏ}-SSE_{lớn})/q}{SSE_{lớn}/(n-k)}
+  expression_python: '(lambda np, st, m, sse_small, sse_big, q, n, k_big: [((sse_small-sse_big)/q)/(sse_big/(n-k_big)), st.f.sf(((sse_small-sse_big)/q)/(sse_big/(n-k_big)),
+    q, n-k_big)])(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), sse_small, sse_big,
+    q, n, k_big)'
+  excel: null
+  variables:
+  - sse_small
+  - sse_big
+  - q
+  - n
+  - k_big
+  when_to_use: Kiểm hệ số tương tác hoặc nhóm biến có đáng thêm.
+- id: m06_vif
+  module: m06
+  name_vi: VIF (hệ số phình phương sai) và độ phình SE
+  name_en: Variance Inflation Factor
+  expression_latex: VIF_j=\frac{1}{1-R_j^2},\quad SE\ \text{nở khoảng}\ \sqrt{VIF_j}\ \text{lần}
+  expression_python: '(lambda np, st, m, r2_j: [1/(1-r2_j), m.sqrt(1/(1-r2_j))])(__import__(''numpy''), __import__(''scipy.stats'',
+    fromlist=[''x'']), __import__(''math''), r2_j)'
+  excel: null
+  variables:
+  - r2_j
+  when_to_use: 'Phát hiện đa cộng tuyến: hai biến chứa gần như cùng thông tin (quảng cáo và lượt tiếp cận).'
+- id: m06_prediction_interval
+  module: m06
+  name_vi: CI trung bình và khoảng dự báo cho một quan sát mới
+  name_en: Confidence interval for mean vs prediction interval
+  expression_latex: \hat y\pm t^{*}s\sqrt{\mathbf x_0^\top(\mathbf X^\top\mathbf X)^{-1}\mathbf x_0}\ \ (\text{CI TB});\ \
+    \hat y\pm t^{*}s\sqrt{1+\mathbf x_0^\top(\mathbf X^\top\mathbf X)^{-1}\mathbf x_0}\ \ (\text{dự báo})
+  expression_python: '(lambda np, st, m, yhat, s, h0, n, k, conf: (lambda tc: [yhat - tc*s*m.sqrt(h0), yhat + tc*s*m.sqrt(h0),
+    yhat - tc*s*m.sqrt(1+h0), yhat + tc*s*m.sqrt(1+h0)])(st.t.ppf(1-(1-conf)/2, n-k)))(__import__(''numpy''), __import__(''scipy.stats'',
+    fromlist=[''x'']), __import__(''math''), yhat, s, h0, n, k, conf)'
+  excel: null
+  variables:
+  - yhat
+  - s
+  - h0
+  - n
+  - k
+  - conf
+  when_to_use: Lập kế hoạch tồn kho/nhân sự theo khoảng chứ không theo điểm.
+- id: m06_breusch_pagan
+  module: m06
+  name_vi: Kiểm định Breusch-Pagan (LM) cho phương sai không đổi
+  name_en: Breusch-Pagan LM test
+  expression_latex: LM=n\,R^2_{aux}\sim\chi^2_{k-1}
+  expression_python: '(lambda np, st, m, n, r2_aux, df: [n*r2_aux, st.chi2.sf(n*r2_aux, df)])(__import__(''numpy''), __import__(''scipy.stats'',
+    fromlist=[''x'']), __import__(''math''), n, r2_aux, df)'
+  excel: null
+  variables:
+  - n
+  - r2_aux
+  - df
+  when_to_use: Phát hiện phương sai phần dư không đổi bị vi phạm (cuối tuần dao động mạnh hơn).
+- id: m06_durbin_watson
+  module: m06
+  name_vi: Thống kê Durbin-Watson
+  name_en: Durbin-Watson statistic
+  expression_latex: DW=\frac{\sum_{t=2}^{n}(e_t-e_{t-1})^2}{\sum_{t=1}^{n}e_t^2}
+  expression_python: '(lambda np, st, m, e: float(np.sum(np.diff(np.array(e, dtype=float))**2)/np.sum(np.array(e, dtype=float)**2)))(__import__(''numpy''),
+    __import__(''scipy.stats'', fromlist=[''x'']), __import__(''math''), e)'
+  excel: null
+  variables:
+  - e
+  when_to_use: Kiểm tra phần dư của chuỗi thời gian có tự tương quan không (vi phạm giả định I).
+- id: m06_odds_to_probability
+  module: m06
+  name_vi: Xác suất mới từ tỷ số odds
+  name_en: Probability after applying an odds ratio
+  expression_latex: p_{new}=\frac{OR\cdot\frac{p_0}{1-p_0}}{1+OR\cdot\frac{p_0}{1-p_0}},\quad OR=e^{\beta}
+  expression_python: '(lambda np, st, m, p0, orr: (lambda o: o/(1+o))(orr*p0/(1-p0)))(__import__(''numpy''), __import__(''scipy.stats'',
+    fromlist=[''x'']), __import__(''math''), p0, orr)'
+  excel: null
+  variables:
+  - p0
+  - orr
+  when_to_use: 'Đọc hệ số hồi quy logistic: yếu tố làm tăng odds lên OR lần thì xác suất mới là bao nhiêu.'
+- id: m06_logit
+  module: m06
+  name_vi: Logit (log-odds) của xác suất
+  name_en: Logit / log-odds
+  expression_latex: \mathrm{logit}(p)=\ln\frac{p}{1-p}
+  expression_python: '(lambda np, st, m, p: m.log(p/(1-p)))(__import__(''numpy''), __import__(''scipy.stats'', fromlist=[''x'']),
+    __import__(''math''), p)'
+  excel: null
+  variables:
+  - p
+  when_to_use: Chuyển xác suất sang thang vô hạn để mô hình tuyến tính.
+- id: m06_bootstrap_ci
+  module: m06
+  name_vi: Khoảng tin cậy bootstrap percentile cho trung bình
+  name_en: Bootstrap percentile CI (mean)
+  expression_latex: '[\ P_{2{,}5}(\hat\theta^*_1..\hat\theta^*_B),\ P_{97{,}5}(\hat\theta^*_1..\hat\theta^*_B)\ ]'
+  expression_python: '(lambda np, st, m, data, B, seed: (lambda rng: np.percentile([np.mean(rng.choice(data, len(data))) for
+    _ in range(B)], [2.5, 97.5]).tolist())(np.random.default_rng(seed)))(__import__(''numpy''), __import__(''scipy.stats'',
+    fromlist=[''x'']), __import__(''math''), data, B, seed)'
+  excel: null
+  variables:
+  - data
+  - B
+  - seed
+  when_to_use: Thống kê không có công thức SE đơn giản (trung vị, chênh trung vị, tương quan) hoặc dữ liệu lệch/mẫu nhỏ.
+- id: m06_type_m_inflation
+  module: m06
+  name_vi: Hệ số thổi phồng hiệu ứng (lời nguyền người thắng, Type M)
+  name_en: Winner's curse / Type M exaggeration ratio
+  expression_latex: \text{hệ số thổi phồng}=\frac{E[\hat\theta\mid p<0{,}05]}{\theta_{thật}}
+  expression_python: '(lambda np, st, m, est_sig_mean, true_effect: est_sig_mean/true_effect)(__import__(''numpy''), __import__(''scipy.stats'',
+    fromlist=[''x'']), __import__(''math''), est_sig_mean, true_effect)'
+  excel: null
+  variables:
+  - est_sig_mean
+  - true_effect
+  when_to_use: Đánh giá việc thí điểm nhỏ cho kết quả 'đẹp' rồi nhân rộng thì co lại.
+- id: m07_gini_node
+  module: m07
+  name_vi: Độ tạp Gini của nút (cây quyết định)
+  name_en: Gini impurity of a node
+  expression_latex: G = 2p(1-p)
+  expression_python: 2*p*(1-p)
+  excel: =2*p*(1-p)
+  variables:
+  - p
+  when_to_use: Đo mức "lẫn" của một nút trong cây quyết định nhị phân để chọn câu hỏi tách.
+- id: m07_gini_gain
+  module: m07
+  name_vi: Mức giảm Gini khi tách nút
+  name_en: Gini gain (impurity decrease) of a split
+  expression_latex: \Delta G = G_{cha} - \left(\frac{n_L}{n}G_L + \frac{n_R}{n}G_R\right), \quad n=n_L+n_R
+  expression_python: 2*p_parent*(1-p_parent) - (n_l*2*p_l*(1-p_l) + n_r*2*p_r*(1-p_r))/(n_l+n_r)
+  excel: null
+  variables:
+  - p_parent
+  - n_l
+  - p_l
+  - n_r
+  - p_r
+  when_to_use: Tại mỗi nút, thử nhiều ngưỡng trên nhiều đặc trưng và chọn ngưỡng có ΔG lớn nhất (thuật toán tham lam).
+- id: m07_bias_variance
+  module: m07
+  name_vi: 'Phân rã sai số: bias² + phương sai + nhiễu'
+  name_en: Bias-variance decomposition
+  expression_latex: E[(y-\hat f(x))^2] = \underbrace{(E[\hat f(x)]-f(x))^2}_{\text{bias}^2} + \underbrace{\operatorname{Var}[\hat
+    f(x)]}_{\text{phương sai}} + \sigma^2
+  expression_python: bias2 + var + sigma2
+  excel: null
+  variables:
+  - bias2
+  - var
+  - sigma2
+  when_to_use: Giải thích vì sao mô hình phức tạp hơn chưa chắc dự đoán tốt hơn và vì sao cần regularization/chọn độ phức
+    tạp bằng cross-validation.
+- id: m07_ridge_closed_form
+  module: m07
+  name_vi: Hồi quy Ridge (nghiệm đóng)
+  name_en: Ridge regression closed form
+  expression_latex: \hat\beta_{ridge} = (X^\top X + \lambda I)^{-1} X^\top y
+  expression_python: '(lambda np, X, y, lam: (lambda A, b: np.linalg.solve(A.T@A + lam*np.eye(A.shape[1]), A.T@b).tolist())(np.array(X,
+    float), np.array(y, float)))(__import__(''numpy''), X, y, lam)'
+  excel: =MMULT(MINVERSE(MMULT(TRANSPOSE(X),X)+lam*IDENTITY),MMULT(TRANSPOSE(X),y))
+  variables:
+  - X
+  - y
+  - lam
+  when_to_use: Ổn định hồi quy khi đặc trưng tương quan hoặc quá nhiều tham số so với dữ liệu (Hoerl và Kennard 1970); chọn
+    lambda bằng cross-validation.
+- id: m07_precision
+  module: m07
+  name_vi: Precision (độ chính xác của cờ)
+  name_en: Precision
+  expression_latex: \text{Precision} = \frac{TP}{TP+FP}
+  expression_python: tp/(tp+fp)
+  excel: =TP/(TP+FP)
+  variables:
+  - tp
+  - fp
+  when_to_use: Trả lời "trong số khách tôi gắn cờ, bao nhiêu thật sự rời bỏ" (tiền voucher không phí).
+- id: m07_recall
+  module: m07
+  name_vi: Recall (độ phủ người rời bỏ thật)
+  name_en: Recall / TPR
+  expression_latex: \text{Recall} = \frac{TP}{TP+FN}
+  expression_python: tp/(tp+fn)
+  excel: =TP/(TP+FN)
+  variables:
+  - tp
+  - fn
+  when_to_use: Trả lời "trong số khách thật sự rời bỏ, tôi bắt được bao nhiêu" (doanh thu không mất); cũng là TPR trên trục
+    ROC.
+- id: m07_f1
+  module: m07
+  name_vi: Điểm F1
+  name_en: F1 score
+  expression_latex: F_1 = \frac{2PR}{P+R} = \frac{2TP}{2TP+FP+FN}
+  expression_python: 2*tp/(2*tp+fp+fn)
+  excel: null
+  variables:
+  - tp
+  - fp
+  - fn
+  when_to_use: Gộp precision và recall thành một con số khi cần so nhanh các ngưỡng/mô hình.
+- id: m07_accuracy
+  module: m07
+  name_vi: Accuracy (độ chính xác tổng) và baseline "luôn đoán âm"
+  name_en: Accuracy
+  expression_latex: \text{Accuracy} = \frac{TP+TN}{n}
+  expression_python: (tp+tn)/(tp+tn+fp+fn)
+  excel: null
+  variables:
+  - tp
+  - tn
+  - fp
+  - fn
+  when_to_use: Chỉ dùng khi lớp cân bằng; luôn so với accuracy của mô hình ngu "luôn đoán âm" = 1 - tỉ lệ dương.
+- id: m07_fpr
+  module: m07
+  name_vi: Tỉ lệ dương giả (FPR)
+  name_en: False Positive Rate
+  expression_latex: \text{FPR} = \frac{FP}{FP+TN}
+  expression_python: fp/(fp+tn)
+  excel: null
+  variables:
+  - fp
+  - tn
+  when_to_use: Trục hoành của đường ROC; theo dõi tỉ lệ khách không rời bị gắn cờ nhầm.
+- id: m07_auc_rank
+  module: m07
+  name_vi: ROC-AUC theo hạng (Mann-Whitney)
+  name_en: ROC-AUC via ranks
+  expression_latex: \text{AUC} = \frac{\sum \text{rank}_{+} - n_1(n_1+1)/2}{n_1 n_0} = P(s_+ > s_-)
+  expression_python: '(lambda np, rd, t, s: (rd(s)[np.array(t) == 1].sum() - sum(t)*(sum(t)+1)/2)/(sum(t)*(len(t)-sum(t))))(__import__(''numpy''),
+    __import__(''scipy.stats'', fromlist=[''rankdata'']).rankdata, t, s)'
+  excel: null
+  variables:
+  - t
+  - s
+  when_to_use: Đo độ phân biệt của mô hình không phụ thuộc ngưỡng; so các mô hình hoặc mô hình với luật.
+- id: m07_cost_threshold
+  module: m07
+  name_vi: Ngưỡng xác suất hòa vốn theo chi phí
+  name_en: Cost-based decision threshold p*
+  expression_latex: p\, s\, V > C \iff p > p^{*} = \frac{C}{s\,V}
+  expression_python: c/(s*v)
+  excel: null
+  variables:
+  - c
+  - s
+  - v
+  when_to_use: Chọn ngưỡng gắn cờ cho chiến dịch giữ chân/ưu đãi thay vì mặc định 0,5.
+- id: m07_class_weight_pos
+  module: m07
+  name_vi: Trọng số lớp dương (xử lý mất cân bằng)
+  name_en: Positive class weight
+  expression_latex: w_{+} = \frac{1-\bar y}{\bar y}, \quad w_{-}=1
+  expression_python: (1-prev)/prev
+  excel: null
+  variables:
+  - prev
+  when_to_use: Làm mẫu dương hiếm "nặng" hơn trong hàm mất mát khi huấn luyện (ví dụ tham số sw của Logit).
+- id: m07_naive_bayes_posterior
+  module: m07
+  name_vi: Xác suất hậu nghiệm Naive Bayes (nhị phân)
+  name_en: Naive Bayes posterior (binary)
+  expression_latex: P(y=1\mid x) = \frac{P(1)\prod_j P(x_j\mid 1)}{P(1)\prod_j P(x_j\mid 1) + P(0)\prod_j P(x_j\mid 0)}
+  expression_python: '(lambda m, p, lp, ln: p*m.prod(lp)/(p*m.prod(lp) + (1-p)*m.prod(ln)))(__import__(''math''), prior, lik_pos,
+    lik_neg)'
+  excel: null
+  variables:
+  - prior
+  - lik_pos
+  - lik_neg
+  when_to_use: Cập nhật niềm tin về nhãn khi có bằng chứng từ nhiều đặc trưng, ít dữ liệu; lọc thư rác, phân loại văn bản.
+- id: m07_knn_proba
+  module: m07
+  name_vi: Xác suất k-NN (tỉ lệ nhãn của k láng giềng)
+  name_en: k-NN predicted probability
+  expression_latex: \hat p(x) = \frac{1}{k}\sum_{i\in N_k(x)} y_i, \quad d^2(x,x_i)=\sum_j (z_j - z_{ij})^2
+  expression_python: '(lambda np, Xt, yt, x, k: float(np.array(yt, float)[np.argsort(((np.array(Xt, float)-np.array(x, float))**2).sum(1),
+    kind=''stable'')[:k]].mean()))(__import__(''numpy''), X_train, y_train, x_new, k)'
+  excel: null
+  variables:
+  - X_train
+  - y_train
+  - x_new
+  - k
+  when_to_use: Phân loại "giống ai thì cùng nhóm người đó" khi không muốn giả định dạng phân phối; k chọn bằng CV.
+- id: m07_zscore
+  module: m07
+  name_vi: Chuẩn hóa z-score (học trên train)
+  name_en: z-score standardization
+  expression_latex: z = \frac{x-\mu}{\sigma}
+  expression_python: (x-mu)/sd
+  excel: =STANDARDIZE(x,mu,sd)
+  variables:
+  - x
+  - mu
+  - sd
+  when_to_use: 'Trước k-NN, k-means, logistic có phạt L2: các thuật toán dùng khoảng cách hoặc phạt đều lên hệ số.'
+- id: m07_kmeans_inertia
+  module: m07
+  name_vi: Inertia (WCSS) của k-means
+  name_en: k-means inertia (within-cluster sum of squares)
+  expression_latex: \min \sum_{j=1}^{k}\sum_{x_i\in C_j}\lVert x_i-\mu_j\rVert^2
+  expression_python: '(lambda np, P, lab: sum(((P[lab == c] - P[lab == c].mean(0))**2).sum() for c in set(lab.tolist())))(__import__(''numpy''),
+    __import__(''numpy'').array(points, float), __import__(''numpy'').array(labels))'
+  excel: null
+  variables:
+  - points
+  - labels
+  when_to_use: Mục tiêu tối ưu của k-means và trục tung của biểu đồ elbow khi chọn k.
+- id: m07_silhouette_point
+  module: m07
+  name_vi: Silhouette của một điểm
+  name_en: Silhouette coefficient (per point)
+  expression_latex: s = \frac{b-a}{\max(a,b)} \in [-1,1]
+  expression_python: (b-a)/max(a, b)
+  excel: null
+  variables:
+  - a
+  - b
+  when_to_use: Đo "cụm có tách bạch không" bằng một con số (Rousseeuw 1987); lấy trung bình trên mọi điểm để so các k.
+- id: m07_cosine
+  module: m07
+  name_vi: Độ tương đồng cosine
+  name_en: Cosine similarity
+  expression_latex: \cos(a,b) = \frac{a\cdot b}{\lVert a\rVert\,\lVert b\rVert}
+  expression_python: '(lambda np, a, b: float(np.dot(a, b)/(np.linalg.norm(a)*np.linalg.norm(b))))(__import__(''numpy''),
+    a, b)'
+  excel: =SUMPRODUCT(a,b)/(SQRT(SUMSQ(a))*SQRT(SUMSQ(b)))
+  variables:
+  - a
+  - b
+  when_to_use: Đo độ giống nhau giữa hai khách (user-based) hoặc hai món (item-based) trong hệ gợi ý, và giữa thuộc tính món
+    trong content-based.
+- id: m07_user_based_prediction
+  module: m07
+  name_vi: Dự đoán điểm theo CF user-based
+  name_en: User-based collaborative filtering prediction
+  expression_latex: \hat r_{uj} = \frac{\sum_v \mathrm{sim}(u,v)\,r_{vj}}{\sum_v \mathrm{sim}(u,v)}
+  expression_python: sum(s*r for s, r in zip(sims, ratings))/sum(sims)
+  excel: null
+  variables:
+  - sims
+  - ratings
+  when_to_use: Đoán khách u (ít dữ liệu) sẽ thích món j bao nhiêu dựa trên khách giống u đã chấm món j.
+- id: m07_shapley_value
+  module: m07
+  name_vi: Giá trị Shapley / SHAP của một đặc trưng
+  name_en: Shapley value of a feature
+  expression_latex: \phi_j = \sum_{S\subseteq N\setminus\{j\}} \frac{|S|!\,(d-|S|-1)!}{d!}\big[v(S\cup\{j\})-v(S)\big]
+  expression_python: '(lambda m, it, v, j, d: sum(m.factorial(len(S))*m.factorial(d-len(S)-1)/m.factorial(d)*(v[sum(1 << k
+    for k in S) | (1 << j)] - v[sum(1 << k for k in S)]) for r in range(d) for S in it.combinations([k for k in range(d) if
+    k != j], r)))(__import__(''math''), __import__(''itertools''), v, j, d)'
+  excel: null
+  variables:
+  - v
+  - j
+  - d
+  when_to_use: 'Giải thích đóng góp của từng đặc trưng vào dự đoán cho MỘT khách cụ thể (SHAP: Lundberg và Lee 2017); cần
+    giải thích cho nhân viên hoặc theo yêu cầu minh bạch.'
+- id: m07_shap_additivity
+  module: m07
+  name_vi: Tính cộng được của SHAP
+  name_en: SHAP additivity (local accuracy)
+  expression_latex: f(x) = E[f(X)] + \sum_{j=1}^{d}\phi_j
+  expression_python: base + sum(phi)
+  excel: null
+  variables:
+  - base
+  - phi
+  when_to_use: Kiểm tra giải thích SHAP có khớp với dự đoán của mô hình hay không (sanity check).
+- id: m07_permutation_importance
+  module: m07
+  name_vi: Độ quan trọng theo hoán vị (ΔAUC)
+  name_en: Permutation importance
+  expression_latex: \text{Imp}_j = \text{AUC}_{gốc} - \frac{1}{R}\sum_{r=1}^{R}\text{AUC}^{(r)}_{j\ \text{xáo}}
+  expression_python: auc_base - sum(auc_perm)/len(auc_perm)
+  excel: null
+  variables:
+  - auc_base
+  - auc_perm
+  when_to_use: Xếp hạng đặc trưng toàn cục của bất kỳ mô hình (đặc biệt "hộp đen" như rừng).
+- id: m07_lift_topk
+  module: m07
+  name_vi: Lift trong top-K
+  name_en: Lift at top-K
+  expression_latex: \text{Lift@}K = \frac{\text{precision}_{top\text{-}K}}{\text{tỉ lệ nền}}
+  expression_python: prec_topk/base_rate
+  excel: null
+  variables:
+  - prec_topk
+  - base_rate
+  when_to_use: 'Nói bằng ngôn ngữ chiến dịch: với ngân sách chỉ liên hệ K khách, chọn theo mô hình bắt được gấp bao nhiêu
+    lần so với chọn ngẫu nhiên.'
+- id: m07_campaign_benefit
+  module: m07
+  name_vi: Lợi ích kỳ vọng mỗi đợt chiến dịch voucher
+  name_en: Expected benefit per campaign wave
+  expression_latex: \text{Benefit} = N_{bắt}\cdot s\cdot V - K\cdot C
+  expression_python: n_caught*s*v - k*c
+  excel: null
+  variables:
+  - n_caught
+  - s
+  - v
+  - k
+  - c
+  when_to_use: 'Quyết định ML bằng tiền: so lợi ích tăng thêm của mô hình so với baseline.'
+- id: m07_ml_scale_breakeven
+  module: m07
+  name_vi: Bội số quy mô để ML hòa vốn so với baseline
+  name_en: ML break-even scale multiple
+  expression_latex: m = \frac{\text{Chi phí xây} + \text{Bảo trì/năm}}{\text{Lợi ích tăng thêm/đợt}\times\text{Số đợt/năm}}
+  expression_python: (build + maint_year)/(gain_per_wave*waves)
+  excel: null
+  variables:
+  - build
+  - maint_year
+  - gain_per_wave
+  - waves
+  when_to_use: Trả lời "có đáng thuê/làm mô hình ML không" và cần quy mô lớn gấp bao nhiêu lần mới hòa vốn (giả định lợi ích
+    tuyến tính theo quy mô).
+- id: m08_n_per_arm_prop
+  module: m08
+  name_vi: Cỡ mẫu mỗi nhóm cho hai tỷ lệ
+  name_en: Sample size per arm (two proportions)
+  expression_latex: n = \dfrac{\left(z_{1-\alpha/2}\sqrt{2\bar p(1-\bar p)} + z_{1-\beta}\sqrt{p_1(1-p_1)+p_2(1-p_2)}\right)^2}{(p_2-p_1)^2},\quad
+    \bar p = \dfrac{p_1+p_2}{2}
+  expression_python: '(lambda p1, p2, alpha, power: (lambda st, m: (st.norm.ppf(1-alpha/2)*m.sqrt(2*((p1+p2)/2)*(1-(p1+p2)/2))
+    + st.norm.ppf(power)*m.sqrt(p1*(1-p1)+p2*(1-p2)))**2/(p2-p1)**2)(__import__(''scipy.stats'', fromlist=[''norm'']), __import__(''math'')))(p1,
+    p2, alpha, power)'
+  excel: =((NORM.S.INV(1-alpha/2)*SQRT(2*pbar*(1-pbar))+NORM.S.INV(power)*SQRT(p1*(1-p1)+p2*(1-p2)))^2)/(p2-p1)^2
+  variables:
+  - p1
+  - p2
+  - alpha
+  - power
+  when_to_use: 'Trước khi chạy A/B test trên chỉ số tỷ lệ (chuyển đổi, nhấp, mở email): biết cần bao nhiêu khách MỖI nhóm.'
+- id: m08_n_per_arm_mean
+  module: m08
+  name_vi: Cỡ mẫu mỗi nhóm cho trung bình
+  name_en: Sample size per arm (means)
+  expression_latex: n = \dfrac{2\,(z_{1-\alpha/2}+z_{1-\beta})^2\,\sigma^2}{\delta^2}
+  expression_python: '(lambda sd, delta, alpha, power: (lambda st: 2*(st.norm.ppf(1-alpha/2)+st.norm.ppf(power))**2*sd**2/delta**2)(__import__(''scipy.stats'',
+    fromlist=[''norm''])))(sd, delta, alpha, power)'
+  excel: =2*(NORM.S.INV(1-alpha/2)+NORM.S.INV(power))^2*sd^2/delta^2
+  variables:
+  - sd
+  - delta
+  - alpha
+  - power
+  when_to_use: Chỉ số liên tục như giá trị đơn hàng (AOV), doanh thu/khách.
+- id: m08_n_rule_of_thumb
+  module: m08
+  name_vi: Quy tắc nhanh n ~ 16 sigma^2/delta^2
+  name_en: Rule of thumb sample size
+  expression_latex: n \approx \dfrac{16\,\sigma^2}{\delta^2}
+  expression_python: 16*sigma2/delta**2
+  excel: =16*sigma2/delta^2
+  variables:
+  - sigma2
+  - delta
+  when_to_use: Ước nhanh khi cần con số bậc độ lớn (alpha 5%, power 80%).
+- id: m08_duration_days
+  module: m08
+  name_vi: Số ngày chạy thí nghiệm (làm tròn tuần nguyên)
+  name_en: Experiment duration in days (whole weeks)
+  expression_latex: \text{Ngày} = 7\left\lceil \dfrac{2n}{7\cdot u\cdot s}\right\rceil,\quad u=\text{đơn vị đủ điều kiện/ngày},\
+    s=\text{tỷ lệ lưu lượng vào test}
+  expression_python: __import__('math').ceil(2*n/(units_per_day*traffic_share)/7)*7
+  excel: =ROUNDUP(2*n/(units_per_day*traffic_share)/7,0)*7
+  variables:
+  - n
+  - units_per_day
+  - traffic_share
+  when_to_use: Quy cỡ mẫu ra thời gian và kiểm tra tính khả thi.
+- id: m08_power_given_n
+  module: m08
+  name_vi: Power khi đã biết cỡ mẫu
+  name_en: Power for given sample size
+  expression_latex: 1-\beta = \Phi\!\left(\dfrac{|p_2-p_1|\sqrt{n} - z_{1-\alpha/2}\sqrt{2\bar p(1-\bar p)}}{\sqrt{p_1(1-p_1)+p_2(1-p_2)}}\right)
+  expression_python: '(lambda p1, p2, n, alpha: (lambda st, m: st.norm.cdf((abs(p2-p1)*m.sqrt(n) - st.norm.ppf(1-alpha/2)*m.sqrt(2*((p1+p2)/2)*(1-(p1+p2)/2)))/m.sqrt(p1*(1-p1)+p2*(1-p2))))(__import__(''scipy.stats'',
+    fromlist=[''norm'']), __import__(''math'')))(p1, p2, n, alpha)'
+  excel: null
+  variables:
+  - p1
+  - p2
+  - n
+  - alpha
+  when_to_use: 'Khi mẫu đã bị giới hạn: test này có đủ sức không? (đảo ngược công thức cỡ mẫu).'
+- id: m08_mde_relative
+  module: m08
+  name_vi: MDE tương đối phát hiện được với cỡ mẫu cho trước
+  name_en: Achievable relative MDE for a given sample
+  expression_latex: \text{MDE}_{rel}:\ n(p_1,\ p_1(1+\text{MDE}_{rel})) = n_{arm}\ (\text{giải số bằng chia đôi})
+  expression_python: '(lambda p1, n_per_arm, alpha, power: (lambda st, m, so: so.brentq(lambda r: (st.norm.ppf(1-alpha/2)*m.sqrt(2*(p1*(1+r/2))*(1-p1*(1+r/2)))
+    + st.norm.ppf(power)*m.sqrt(p1*(1-p1)+p1*(1+r)*(1-p1*(1+r))))**2/(p1*r)**2 - n_per_arm, 1e-4, 5.0))(__import__(''scipy.stats'',
+    fromlist=[''norm'']), __import__(''math''), __import__(''scipy.optimize'', fromlist=[''brentq''])))(p1, n_per_arm, alpha,
+    power)'
+  excel: null
+  variables:
+  - p1
+  - n_per_arm
+  - alpha
+  - power
+  when_to_use: 'SME lưu lượng thấp: biết thay đổi phải có sức mạnh tối thiểu bao nhiêu mới đáng test trong khung thời gian.'
+- id: m08_p2_from_mde
+  module: m08
+  name_vi: Tỷ lệ mục tiêu từ MDE tương đối
+  name_en: Target rate from relative MDE
+  expression_latex: p_2 = p_1(1+\text{MDE}_{rel})
+  expression_python: p1*(1+mde_rel)
+  excel: =p1*(1+mde_rel)
+  variables:
+  - p1
+  - mde_rel
+  when_to_use: Bước chuẩn bị trước khi tính cỡ mẫu.
+- id: m08_z_two_prop
+  module: m08
+  name_vi: Kiểm định z hai tỷ lệ
+  name_en: Two-proportion z-test
+  expression_latex: z = \dfrac{\hat p_B-\hat p_A}{\sqrt{\hat p(1-\hat p)\left(\frac{1}{n_A}+\frac{1}{n_B}\right)}},\quad \hat
+    p = \dfrac{x_A+x_B}{n_A+n_B}
+  expression_python: '(lambda x_a, n_a, x_b, n_b: (lambda m: ((x_b/n_b - x_a/n_a)/m.sqrt(((x_a+x_b)/(n_a+n_b))*(1-(x_a+x_b)/(n_a+n_b))*(1/n_a+1/n_b))))(__import__(''math'')))(x_a,
+    n_a, x_b, n_b)'
+  excel: =(D3-D2)/SQRT(E2*(1-E2)*(1/B2+1/B3))
+  variables:
+  - x_a
+  - n_a
+  - x_b
+  - n_b
+  when_to_use: Phân tích A/B trên tỷ lệ sau khi SRM đạt và đủ mẫu.
+- id: m08_p_value_two_sided
+  module: m08
+  name_vi: p-value hai phía từ z
+  name_en: Two-sided p-value from z
+  expression_latex: p = 2\,[1-\Phi(|z|)]
+  expression_python: 2*__import__('scipy.stats', fromlist=['norm']).norm.sf(abs(z))
+  excel: =2*(1-NORM.S.DIST(ABS(z),TRUE))
+  variables:
+  - z
+  when_to_use: Đổi z sang p-value.
+- id: m08_ci_diff_prop
+  module: m08
+  name_vi: Khoảng tin cậy 95% của hiệu hai tỷ lệ
+  name_en: 95% CI for difference of proportions
+  expression_latex: (\hat p_B-\hat p_A)\pm 1{,}96\sqrt{\dfrac{\hat p_A(1-\hat p_A)}{n_A}+\dfrac{\hat p_B(1-\hat p_B)}{n_B}}
+  expression_python: '(lambda x_a, n_a, x_b, n_b: (lambda m: [(x_b/n_b - x_a/n_a) - 1.96*m.sqrt((x_a/n_a)*(1-x_a/n_a)/n_a
+    + (x_b/n_b)*(1-x_b/n_b)/n_b), (x_b/n_b - x_a/n_a) + 1.96*m.sqrt((x_a/n_a)*(1-x_a/n_a)/n_a + (x_b/n_b)*(1-x_b/n_b)/n_b)])(__import__(''math'')))(x_a,
+    n_a, x_b, n_b)'
+  excel: =D3-D2-1.96*E6 ; =D3-D2+1.96*E6
+  variables:
+  - x_a
+  - n_a
+  - x_b
+  - n_b
+  when_to_use: Báo cáo hiệu ứng tuyệt đối có biên sai số.
+- id: m08_uplift_relative
+  module: m08
+  name_vi: Uplift tương đối
+  name_en: Relative uplift (lift)
+  expression_latex: \text{uplift} = \dfrac{\hat p_B-\hat p_A}{\hat p_A}
+  expression_python: (p_b - p_a)/p_a
+  excel: =(D3-D2)/D2
+  variables:
+  - p_a
+  - p_b
+  when_to_use: Báo cáo hiệu ứng dạng phần trăm.
+- id: m08_ci_uplift_log
+  module: m08
+  name_vi: Khoảng tin cậy 95% của uplift tương đối (theo log)
+  name_en: 95% CI for relative uplift (log ratio, delta method)
+  expression_latex: \exp\!\big(\ln r\pm1{,}96\,\mathrm{SE}(\ln r)\big)-1,\quad \mathrm{SE}(\ln r)=\sqrt{\dfrac{1-\hat p_B}{n_B\hat
+    p_B}+\dfrac{1-\hat p_A}{n_A\hat p_A}},\ r=\dfrac{\hat p_B}{\hat p_A}
+  expression_python: '(lambda x_a, n_a, x_b, n_b: (lambda m: [m.exp(m.log((x_b/n_b)/(x_a/n_a)) - 1.96*m.sqrt((1-x_b/n_b)/(n_b*(x_b/n_b))
+    + (1-x_a/n_a)/(n_a*(x_a/n_a)))) - 1, m.exp(m.log((x_b/n_b)/(x_a/n_a)) + 1.96*m.sqrt((1-x_b/n_b)/(n_b*(x_b/n_b)) + (1-x_a/n_a)/(n_a*(x_a/n_a))))
+    - 1])(__import__(''math'')))(x_a, n_a, x_b, n_b)'
+  excel: null
+  variables:
+  - x_a
+  - n_a
+  - x_b
+  - n_b
+  when_to_use: Khoảng tin cậy cho tỷ số pB/pA (uplift tương đối).
+- id: m08_welch_t
+  module: m08
+  name_vi: Kiểm định t Welch cho trung bình
+  name_en: Welch t-statistic
+  expression_latex: t=\dfrac{\bar y_B-\bar y_A}{\sqrt{s_A^2/n_A+s_B^2/n_B}}
+  expression_python: (mean_b - mean_a)/__import__('math').sqrt(sd_a**2/n_a + sd_b**2/n_b)
+  excel: =(mean_b-mean_a)/SQRT(sd_a^2/n_a+sd_b^2/n_b)
+  variables:
+  - mean_a
+  - mean_b
+  - sd_a
+  - sd_b
+  - n_a
+  - n_b
+  when_to_use: Chỉ số liên tục (AOV, doanh thu/khách).
+- id: m08_srm_chi2
+  module: m08
+  name_vi: Thống kê chi-bình phương SRM
+  name_en: SRM chi-square statistic (1:1 design)
+  expression_latex: \chi^2=\sum\dfrac{(O-E)^2}{E},\ E=\dfrac{n_A+n_B}{2}
+  expression_python: ((n_a-(n_a+n_b)/2)**2 + (n_b-(n_a+n_b)/2)**2)/((n_a+n_b)/2)
+  excel: =((B2-(B2+B3)/2)^2+(B3-(B2+B3)/2)^2)/((B2+B3)/2)
+  variables:
+  - n_a
+  - n_b
+  when_to_use: Kiểm tra SRM trước khi xem kết quả (thiết kế 50/50).
+- id: m08_srm_p
+  module: m08
+  name_vi: p-value SRM
+  name_en: SRM p-value
+  expression_latex: p = P(\chi^2_1 \ge \chi^2)
+  expression_python: __import__('scipy.stats', fromlist=['chisquare']).chisquare([n_a, n_b]).pvalue
+  excel: =CHISQ.DIST.RT(chi2,1)
+  variables:
+  - n_a
+  - n_b
+  when_to_use: Cùng bước kiểm tra SRM.
+- id: m08_fwer
+  module: m08
+  name_vi: FWER - xác suất có ít nhất một dương tính giả
+  name_en: Family-wise error rate
+  expression_latex: \text{FWER}=1-(1-\alpha)^k
+  expression_python: 1-(1-alpha)**k
+  excel: =1-(1-alpha)^k
+  variables:
+  - alpha
+  - k
+  when_to_use: Đánh giá rủi ro khi so nhiều biến thể/chỉ số.
+- id: m08_bonferroni
+  module: m08
+  name_vi: p hiệu chỉnh Bonferroni
+  name_en: Bonferroni adjusted p
+  expression_latex: p^{adj}=\min(1,k\,p)
+  expression_python: min(1, k*p)
+  excel: =MIN(1,k*p)
+  variables:
+  - p
+  - k
+  when_to_use: Ít so sánh, cần bảo thủ tối đa (kiểm soát FWER).
+- id: m08_holm
+  module: m08
+  name_vi: p hiệu chỉnh Holm
+  name_en: Holm step-down adjusted p-values
+  expression_latex: p^{adj}_{(i)}=\max_{j\le i}\min\{1,(k-j+1)\,p_{(j)}\}
+  expression_python: '(lambda p: (lambda np: (lambda o, k: np.minimum(1, np.maximum.accumulate((k - np.arange(k))*np.array(p)[o]))[np.argsort(o)].tolist())(np.argsort(p),
+    len(p)))(__import__(''numpy'')))(p)'
+  excel: null
+  variables:
+  - p
+  when_to_use: Nhiều chỉ số/biến thể, kiểm soát FWER nhưng ít bảo thủ hơn Bonferroni.
+- id: m08_bh
+  module: m08
+  name_vi: p hiệu chỉnh Benjamini-Hochberg
+  name_en: Benjamini-Hochberg adjusted p-values (FDR)
+  expression_latex: p^{adj}_{(i)}=\min_{j\ge i}\left\{p_{(j)}\,\dfrac{k}{j}\right\}
+  expression_python: '(lambda p: (lambda np: (lambda o, k: np.minimum(1, np.minimum.accumulate((np.array(p)[o]*k/np.arange(1,
+    k+1))[::-1])[::-1])[np.argsort(o)].tolist())(np.argsort(p), len(p)))(__import__(''numpy'')))(p)'
+  excel: null
+  variables:
+  - p
+  when_to_use: Nhiều chỉ số phụ khám phá, chấp nhận vài dương tính giả (kiểm soát FDR).
+- id: m08_sprt_bounds
+  module: m08
+  name_vi: Biên SPRT của Wald
+  name_en: Wald SPRT boundaries (log-likelihood ratio)
+  expression_latex: A=\ln\dfrac{1-\beta}{\alpha},\quad B=\ln\dfrac{\beta}{1-\alpha}
+  expression_python: '[__import__(''math'').log((1-beta)/alpha), __import__(''math'').log(beta/(1-alpha))]'
+  excel: null
+  variables:
+  - alpha
+  - beta
+  when_to_use: 'Kiểm định tuần tự: dừng khi tỷ số hợp lý tích lũy vượt biên.'
+- id: m08_obf_boundary_approx
+  module: m08
+  name_vi: Ngưỡng O'Brien-Fleming (gần đúng minh họa)
+  name_en: O'Brien-Fleming boundary (approximation)
+  expression_latex: z_k \approx c\sqrt{K/k},\ c\approx 2{,}04\ (\text{gần đúng})
+  expression_python: c*__import__('math').sqrt(K/k)
+  excel: =c*SQRT(K/k)
+  variables:
+  - c
+  - K
+  - k
+  when_to_use: Minh họa nguyên lý ngưỡng rất cao ở đầu, hạ dần về cuối.
+- id: m08_bayes_prob_b_beats_a
+  module: m08
+  name_vi: Xác suất B tốt hơn A (Beta-binomial)
+  name_en: Bayesian P(pB > pA) via Beta posteriors (Monte Carlo)
+  expression_latex: p_A\sim\mathrm{Beta}(a_0+x_A,\ b_0+n_A-x_A),\ p_B\sim\mathrm{Beta}(a_0+x_B,\ b_0+n_B-x_B);\ P(p_B>p_A)\approx\overline{\mathbb{1}[s_B>s_A]}
+  expression_python: '(lambda x_a, n_a, x_b, n_b, a0, b0, n_draws, seed: (lambda np: (lambda r: (lambda sa, sb: float((sb
+    > sa).mean()))(r.beta(a0 + x_a, b0 + n_a - x_a, n_draws), r.beta(a0 + x_b, b0 + n_b - x_b, n_draws)))(np.random.default_rng(seed)))(__import__(''numpy'')))(x_a,
+    n_a, x_b, n_b, a0, b0, n_draws, seed)'
+  excel: null
+  variables:
+  - x_a
+  - n_a
+  - x_b
+  - n_b
+  - a0
+  - b0
+  - n_draws
+  - seed
+  when_to_use: Lưu lượng thấp, cần quyết định rủi ro thay vì 'có ý nghĩa hay không'.
+- id: m08_bayes_expected_loss
+  module: m08
+  name_vi: Tổn thất kỳ vọng (điểm %) khi chọn B hoặc A
+  name_en: Bayesian expected loss (percentage points)
+  expression_latex: L_B=100\,E[\max(p_A-p_B,0)],\quad L_A=100\,E[\max(p_B-p_A,0)]
+  expression_python: '(lambda x_a, n_a, x_b, n_b, a0, b0, n_draws, seed: (lambda np: (lambda r: (lambda sa, sb: [float(100*np.maximum(sa
+    - sb, 0).mean()), float(100*np.maximum(sb - sa, 0).mean())])(r.beta(a0 + x_a, b0 + n_a - x_a, n_draws), r.beta(a0 + x_b,
+    b0 + n_b - x_b, n_draws)))(np.random.default_rng(seed)))(__import__(''numpy'')))(x_a, n_a, x_b, n_b, a0, b0, n_draws,
+    seed)'
+  excel: null
+  variables:
+  - x_a
+  - n_a
+  - x_b
+  - n_b
+  - a0
+  - b0
+  - n_draws
+  - seed
+  when_to_use: 'Cho chủ SME biết: nếu chọn B và sai thì mất trung bình bao nhiêu điểm % chuyển đổi.'
+- id: m08_did_log
+  module: m08
+  name_vi: Khác biệt trong khác biệt (DiD) trên log
+  name_en: Difference-in-Differences on log revenue
+  expression_latex: \hat\tau=\bar d_{thu}-\bar d_{chung},\ d_i=\ln(y_i^{sau}/y_i^{truoc});\quad \text{hiệu ứng}\approx e^{\hat\tau}-1
+  expression_python: '(lambda pre_t, post_t, pre_c, post_c: (lambda m: m.exp(sum(m.log(a/b) for a, b in zip(post_t, pre_t))/len(post_t)
+    - sum(m.log(a/b) for a, b in zip(post_c, pre_c))/len(post_c)) - 1)(__import__(''math'')))(pre_t, post_t, pre_c, post_c)'
+  excel: =EXP(AVERAGE(d_thu)-AVERAGE(d_chung))-1
+  variables:
+  - pre_t
+  - post_t
+  - pre_c
+  - post_c
+  when_to_use: Thí nghiệm theo cửa hàng, ít đơn vị, quy mô lệch.
+- id: m08_permutation_p
+  module: m08
+  name_vi: p-value hoán vị chính xác
+  name_en: Exact permutation p-value
+  expression_latex: p=\dfrac{\#\{\text{cách chia có }|\Delta|\ge|\Delta_{obs}|\}}{\binom{N}{k}}
+  expression_python: '(lambda d_treat, d_control: (lambda it, np: (lambda d, k: (lambda n: float((np.abs(np.array([np.mean([d[i]
+    for i in c]) - np.mean([d[i] for i in range(n) if i not in c]) for c in it.combinations(range(n), k)])) >= abs(np.mean(d[:k])
+    - np.mean(d[k:])) - 1e-12).mean()))(len(d)))(list(d_treat) + list(d_control), len(d_treat)))(__import__(''itertools''),
+    __import__(''numpy'')))(d_treat, d_control)'
+  excel: null
+  variables:
+  - d_treat
+  - d_control
+  when_to_use: 'Ít đơn vị (cửa hàng): p-value không cần giả định chuẩn.'
+- id: m08_lady_tasting_tea
+  module: m08
+  name_vi: Xác suất đoán mò đúng toàn bộ (cô gái nếm trà)
+  name_en: Lady tasting tea probability
+  expression_latex: P=\dfrac{1}{\binom{n}{k}}
+  expression_python: 1/__import__('math').comb(n, k)
+  excel: =1/COMBIN(n,k)
+  variables:
+  - n
+  - k
+  when_to_use: 'Minh họa logic kiểm định hoán vị: phân phối dưới H0 suy ra từ chính cách ngẫu nhiên hóa.'
+- id: m08_ate_estimate
+  module: m08
+  name_vi: Ước lượng hiệu ứng nhân quả trung bình (ATE)
+  name_en: ATE estimate
+  expression_latex: \widehat{ATE}=\bar Y_B-\bar Y_A\ (\text{ước lượng không chệch nếu ngẫu nhiên hóa})
+  expression_python: mean_b - mean_a
+  excel: =AVERAGE(B)-AVERAGE(A)
+  variables:
+  - mean_a
+  - mean_b
+  when_to_use: Định nghĩa đại lượng A/B ước lượng.
+- id: m08_wald_itt
+  module: m08
+  name_vi: Ước lượng kiểu Wald từ ITT
+  name_en: Wald estimator from ITT
+  expression_latex: \hat\tau_{CACE}=\dfrac{ITT}{\text{tỷ lệ tuân thủ}}
+  expression_python: itt/compliance
+  excel: =itt/compliance
+  variables:
+  - itt
+  - compliance
+  when_to_use: Tuân thủ không hoàn toàn (không phải ai được gán cũng dùng tính năng).
+- id: m08_annual_incremental_profit
+  module: m08
+  name_vi: Lợi nhuận gộp tăng thêm hằng năm từ hiệu ứng A/B
+  name_en: Annualized incremental gross profit
+  expression_latex: \Pi = s\cdot 365\cdot\Delta p\cdot \text{AOV}\cdot m
+  expression_python: sessions_per_day*365*delta_p*aov*margin/1e6
+  excel: =sessions*365*delta_p*aov*margin/1e6
+  variables:
+  - sessions_per_day
+  - delta_p
+  - aov
+  - margin
+  when_to_use: Quy hiệu ứng thống kê ra tiền để quyết định ra mắt (dùng cận dưới CI).
+- id: m08_ice_score
+  module: m08
+  name_vi: Điểm ưu tiên ICE
+  name_en: ICE score
+  expression_latex: ICE=\dfrac{I+C+E}{3}
+  expression_python: (impact + confidence + ease)/3
+  excel: =AVERAGE(I,C,E)
+  variables:
+  - impact
+  - confidence
+  - ease
+  when_to_use: Xếp hạng ý tưởng thử nghiệm.
+- id: m09_target_attainment_high
+  module: m09
+  name_vi: Tỷ lệ đạt mục tiêu (chỉ số càng cao càng tốt)
+  name_en: Target attainment (higher is better)
+  expression_latex: \text{Dat muc tieu}=\dfrac{\text{Thuc te}}{\text{Muc tieu}}
+  expression_python: actual/target
+  excel: =actual/target
+  variables:
+  - actual
+  - target
+  when_to_use: Thẻ KPI có chỉ số 'cao là tốt' (doanh thu, lợi nhuận đóng góp, số đơn).
+- id: m09_target_attainment_low
+  module: m09
+  name_vi: Tỷ lệ đạt mục tiêu (chỉ số càng thấp càng tốt)
+  name_en: Target attainment (lower is better)
+  expression_latex: \text{Dat muc tieu}=\dfrac{\text{Muc tieu}}{\text{Thuc te}}
+  expression_python: target/actual
+  excel: =target/actual
+  variables:
+  - target
+  - actual
+  when_to_use: Thẻ KPI có chỉ số 'thấp là tốt' (tỷ lệ hoàn, CAC, DIO, DSO).
+- id: m09_period_change
+  module: m09
+  name_vi: Thay đổi so kỳ trước
+  name_en: Period-over-period change
+  expression_latex: \text{So ky truoc}=\dfrac{\text{Ky nay}}{\text{Ky truoc}}-1
+  expression_python: current/previous - 1
+  excel: =current/previous-1
+  variables:
+  - current
+  - previous
+  when_to_use: Phần 'so kỳ trước' (±%) trên thẻ KPI.
+- id: m09_seasonal_uplift
+  module: m09
+  name_vi: Mức vượt so với trung bình nhiều kỳ trước
+  name_en: Uplift vs multi-period average
+  expression_latex: \dfrac{x_t}{\bar{x}_{\text{ky truoc}}}-1
+  expression_python: current/(sum(prev_periods)/len(prev_periods)) - 1
+  excel: =current/AVERAGE(prev_periods)-1
+  variables:
+  - current
+  - prev_periods
+  when_to_use: Khi chưa đủ 13 tháng để so cùng kỳ; so một kỳ cao điểm với trung bình các kỳ thường.
+- id: m09_control_limit_lcl
+  module: m09
+  name_vi: Giới hạn kiểm soát dưới 3σ
+  name_en: Lower control limit (mu - 3 sigma)
+  expression_latex: \text{LCL}=\mu-3\sigma
+  expression_python: mu - 3*sigma
+  excel: =mu-3*sigma
+  variables:
+  - mu
+  - sigma
+  when_to_use: Đặt ngưỡng đỏ cho chỉ số theo ngày/tuần (số đơn/ngày...) thay cho ngưỡng cố định.
+- id: m09_control_limit_ucl
+  module: m09
+  name_vi: Giới hạn kiểm soát trên 3σ
+  name_en: Upper control limit (mu + 3 sigma)
+  expression_latex: \text{UCL}=\mu+3\sigma
+  expression_python: mu + 3*sigma
+  excel: =mu+3*sigma
+  variables:
+  - mu
+  - sigma
+  when_to_use: Chỉ số 'thấp là tốt' (tỷ lệ hoàn, độ trễ) hoặc cần bắt đột biến tăng bất thường.
+- id: m09_net_revenue
+  module: m09
+  name_vi: Doanh thu thuần (đơn không hoàn)
+  name_en: Net revenue (kept orders)
+  expression_latex: \sum(\text{gross}-\text{discount})\ \text{cua don khong hoan}
+  expression_python: sum(g - d for g, d, r in zip(gross, discount, returned) if not r)
+  excel: =SUMIFS(gross-discount, returned, FALSE)
+  variables:
+  - gross
+  - discount
+  - returned
+  when_to_use: KPI doanh thu thuần trên trang CEO/bán hàng; theo ngày tạo đơn.
+- id: m09_aov
+  module: m09
+  name_vi: Giá trị đơn trung bình (AOV)
+  name_en: Average Order Value
+  expression_latex: \text{AOV}=\dfrac{\text{Doanh thu thuan}}{\text{So don khong hoan}}
+  expression_python: net_revenue/(orders - returned_orders)
+  excel: =net_revenue/(orders-returned_orders)
+  variables:
+  - net_revenue
+  - orders
+  - returned_orders
+  when_to_use: Theo dõi giá trị trung bình mỗi đơn (chỉ số dẫn dắt của bán hàng).
+- id: m09_return_rate
+  module: m09
+  name_vi: Tỷ lệ hoàn
+  name_en: Return rate
+  expression_latex: \dfrac{\text{Don hoan}}{\text{Tong don}}
+  expression_python: returned_orders/orders
+  excel: =returned_orders/orders
+  variables:
+  - returned_orders
+  - orders
+  when_to_use: KPI chất lượng đối trọng với doanh thu; theo kênh.
+- id: m09_gross_margin
+  module: m09
+  name_vi: Biên lợi nhuận gộp
+  name_en: Gross margin
+  expression_latex: 1-\dfrac{\text{COGS}}{\text{Doanh thu thuan}}
+  expression_python: 1 - cogs/net_revenue
+  excel: =1-cogs/net_revenue
+  variables:
+  - cogs
+  - net_revenue
+  when_to_use: Theo dõi sức khỏe giá/giá vốn.
+- id: m09_cac
+  module: m09
+  name_vi: Chi phí thu hút khách hàng (CAC)
+  name_en: Customer Acquisition Cost
+  expression_latex: \text{CAC}=\dfrac{\text{Chi QC}}{\text{Khach moi}}
+  expression_python: ad_spend/new_customers
+  excel: =ad_spend/new_customers
+  variables:
+  - ad_spend
+  - new_customers
+  when_to_use: Đánh giá hiệu quả chi quảng cáo theo kênh (chỉ số dẫn dắt của marketing).
+- id: m09_roas
+  module: m09
+  name_vi: Doanh thu trên đồng quảng cáo (ROAS)
+  name_en: Return on Ad Spend
+  expression_latex: \text{ROAS}=\dfrac{\text{Doanh thu thuan}}{\text{Chi QC}}
+  expression_python: net_revenue/ad_spend
+  excel: =net_revenue/ad_spend
+  variables:
+  - net_revenue
+  - ad_spend
+  when_to_use: So sánh hiệu quả quảng cáo giữa các kênh.
+- id: m09_contribution_profit
+  module: m09
+  name_vi: Lợi nhuận đóng góp
+  name_en: Contribution profit
+  expression_latex: \text{LN dong gop}=\text{DT thuan}-\text{COGS}-\text{Phi san}-\text{Chi QC}
+  expression_python: net_revenue - cogs - platform_fee - ad_spend
+  excel: =net_revenue-cogs-platform_fee-ad_spend
+  variables:
+  - net_revenue
+  - cogs
+  - platform_fee
+  - ad_spend
+  when_to_use: KPI đầu ra của CEO theo kênh; quyết định phân bổ ngân sách quảng cáo.
+- id: m09_contribution_margin_pct
+  module: m09
+  name_vi: Tỷ suất lợi nhuận đóng góp
+  name_en: Contribution margin %
+  expression_latex: \dfrac{\text{LN dong gop}}{\text{DT thuan}}
+  expression_python: contribution/net_revenue
+  excel: =contribution/net_revenue
+  variables:
+  - contribution
+  - net_revenue
+  when_to_use: So sánh chất lượng lợi nhuận giữa các kênh có quy mô khác nhau.
+- id: m09_ltv_provisional
+  module: m09
+  name_vi: LTV tạm tính
+  name_en: Provisional customer lifetime value
+  expression_latex: \text{LTV}=\text{Lai gop sau phi/don}\times\text{Don/khach}
+  expression_python: margin_per_order*orders_per_customer
+  excel: =margin_per_order*orders_per_customer
+  variables:
+  - margin_per_order
+  - orders_per_customer
+  when_to_use: Ước lượng nhanh để so với CAC; phiên bản chuẩn ở file CLV (02-marketing).
+- id: m09_ltv_cac
+  module: m09
+  name_vi: Tỷ số LTV/CAC
+  name_en: LTV to CAC ratio
+  expression_latex: \dfrac{\text{LTV}}{\text{CAC}}
+  expression_python: ltv/cac
+  excel: =ltv/cac
+  variables:
+  - ltv
+  - cac
+  when_to_use: Quyết định có tăng ngân sách quảng cáo kênh nào không.
+- id: m09_repeat_rate
+  module: m09
+  name_vi: Tỷ lệ mua lại
+  name_en: Repeat purchase rate
+  expression_latex: \dfrac{\text{Khach mua}\ge 2\text{ lan}}{\text{Tong khach}}
+  expression_python: repeat_customers/customers
+  excel: =repeat_customers/customers
+  variables:
+  - repeat_customers
+  - customers
+  when_to_use: Đối trọng của CAC; điều kiện trước khi mở rộng quảng cáo.
+- id: m09_inventory_turnover
+  module: m09
+  name_vi: Vòng quay tồn kho
+  name_en: Inventory turnover
+  expression_latex: \dfrac{\text{COGS nam (quy doi)}}{\text{Ton kho binh quan}}
+  expression_python: cogs_period*(12/months)/avg_inventory
+  excel: =cogs_period*12/months/avg_inventory
+  variables:
+  - cogs_period
+  - months
+  - avg_inventory
+  when_to_use: KPI vận hành/kho hằng tháng.
+- id: m09_dio
+  module: m09
+  name_vi: Số ngày tồn kho (DIO)
+  name_en: Days Inventory Outstanding
+  expression_latex: \text{DIO}=\dfrac{365}{\text{Vong quay ton kho}}
+  expression_python: 365/turnover
+  excel: =365/turnover
+  variables:
+  - turnover
+  when_to_use: Hiển thị tồn kho theo số ngày giữ hàng trên dashboard.
+- id: m09_dso
+  module: m09
+  name_vi: Số ngày thu tiền (DSO)
+  name_en: Days Sales Outstanding
+  expression_latex: \text{DSO}=\dfrac{\text{Phai thu}}{\text{Doanh thu tin dung}}\times N
+  expression_python: receivable/credit_revenue*days
+  excel: =receivable/credit_revenue*days
+  variables:
+  - receivable
+  - credit_revenue
+  - days
+  when_to_use: KPI tài chính/thu tiền.
+- id: m09_dso_target_receivable
+  module: m09
+  name_vi: Phải thu mục tiêu theo DSO mục tiêu
+  name_en: Receivable at target DSO
+  expression_latex: \text{Phai thu muc tieu}=\dfrac{\text{DSO muc tieu}}{N}\times \text{Doanh thu tin dung}
+  expression_python: target_dso/days*credit_revenue
+  excel: =target_dso/days*credit_revenue
+  variables:
+  - target_dso
+  - days
+  - credit_revenue
+  when_to_use: Tính cần giảm bao nhiêu phải thu để đạt DSO mục tiêu (bài 5).
+- id: m09_adoption
+  module: m09
+  name_vi: Mức sử dụng dashboard
+  name_en: Dashboard adoption
+  expression_latex: \dfrac{\text{Nguoi mo}\ge1\text{ lan/tuan}}{\text{Nguoi duoc cap quyen}}
+  expression_python: active_users/authorized_users
+  excel: =active_users/authorized_users
+  variables:
+  - active_users
+  - authorized_users
+  when_to_use: Đo xem dashboard có sống không; rà soát hàng quý.
+- id: m09_true_resolved_tickets
+  module: m09
+  name_vi: Tỷ lệ ticket giải quyết thật
+  name_en: True resolution rate (tickets)
+  expression_latex: \dfrac{\text{Dong}-\text{Mo lai}}{\text{Tong ticket}}
+  expression_python: (closed - round(reopen_rate*closed))/total
+  excel: =(closed-ROUND(reopen_rate*closed,0))/total
+  variables:
+  - closed
+  - reopen_rate
+  - total
+  when_to_use: Phát hiện KPI tốc độ bị tối ưu méo (Goodhart).
+- id: m09_reconciliation_gap
+  module: m09
+  name_vi: Độ lệch đối soát
+  name_en: Reconciliation gap %
+  expression_latex: \dfrac{\text{So ke toan}-\text{He thong}}{\text{He thong}}
+  expression_python: (ledger - system)/system
+  excel: =(ledger-system)/system
+  variables:
+  - ledger
+  - system
+  when_to_use: Đối soát cuối kỳ giữa dashboard và sổ kế toán.

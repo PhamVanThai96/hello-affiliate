@@ -1,0 +1,1074 @@
+id: "m01"
+name_vi: "Phân tích mô tả"
+name_en: "Descriptive Analytics"
+source_file: "01-descriptive-analytics.md"
+purpose: >
+  Biến dữ liệu thô của SME (POS, hóa đơn, CRM, quảng cáo) thành bức tranh trung thực về quá khứ, trả lời "chuyện gì đã xảy ra?":
+  làm sạch dữ liệu, thống kê mô tả (trung tâm, phân tán, hình dạng), tổng hợp/pivot, so sánh kỳ (MoM, YoY, CAGR), phân nhóm
+  (Pareto, ABC, RFM), cohort/retention, xu hướng - mùa vụ, báo cáo một trang và các bẫy khiến "số đúng nhưng kết luận sai"
+  (trung bình lừa dối, Simpson, survivorship, cherry-picking, kỳ chưa trọn).
+when_to_use:
+  - "Chủ SME có file xuất từ POS/CRM và hỏi 'số liệu có đáng tin không', 'doanh thu thật sự tăng bao nhiêu'"
+  - "Cần làm sạch dữ liệu: đơn trùng, thiếu tiền, ngoại lai, nhãn không nhất quán, đơn hoàn"
+  - "Cần tóm tắt một cột số (giá trị đơn, lương, số lần mua): trung bình vs trung vị, SD, CV, phân vị, độ lệch"
+  - "So sánh kỳ: MoM, YoY, WoW, CAGR, lũy kế, trung bình trượt; nghi ngờ mùa vụ hoặc kỳ chưa trọn"
+  - "Tìm 'ít mà quan trọng': Pareto/ABC cho khách hoặc sản phẩm; chấm RFM để chọn nhóm chăm sóc"
+  - "Khách có quay lại không: cohort/retention theo tháng bắt đầu"
+  - "Nghi ngờ kết luận bị gộp số liệu (Simpson), chỉ khảo sát người còn lại (survivorship) hoặc chọn mốc có lợi (cherry-picking)"
+  - "Thiết kế báo cáo mô tả một trang, nhật ký làm sạch dữ liệu, bộ chỉ số tối thiểu cho SME F&B"
+prerequisites: []
+related_modules:
+  - "m02: Phân tích chẩn đoán - trả lời 'vì sao' (nguyên nhân giảm doanh thu, vì sao khách At risk bỏ đi); module này chỉ mô tả, không kết luận nhân quả"
+  - "m03: Phân tích dự đoán - dự báo, churn, ai sẽ rời trong 30 ngày tới; dự báo nhu cầu vận hành xem 6-operations-management/07-forecasting.md"
+  - "m04: Phân tích đề xuất - nên làm gì (chi phí Grab/phí sàn, tối ưu)"
+  - "m05: Trực quan hóa dữ liệu - cách vẽ histogram/boxplot/biểu đồ đúng"
+  - "m06: Thống kê phân tích - kiểm định ý nghĩa khi chênh lệch cohort/nhóm nhỏ có thể là nhiễu"
+  - "m08: A/B testing - thiết kế thí nghiệm ngẫu nhiên thay vì so sánh số gộp (Simpson)"
+  - "m09: Thiết kế dashboard KPI - nguyên tắc dashboard và bộ KPI"
+  - "2-marketing-management/03-customer-life-time-value.md: CLV; 8-ECONOMICS/02-elasticity.md: độ co giãn; 7-human-resource-management/06-hr-analytics.md: phân tích nhân sự; 9-business-law-and-ethics/07-data-privacy.md: dữ liệu cá nhân"
+
+concepts:
+  - term_vi: "Phân tích mô tả và bốn tầng phân tích"
+    term_en: "Descriptive Analytics and the four analytics tiers"
+    definition: "Tầng đầu trong bốn tầng (mô tả - chẩn đoán - dự đoán - đề xuất), trả lời năm câu: bao nhiêu, điển hình và phân tán ra sao, so với kỳ trước/cùng kỳ thế nào, ai/cái gì đóng góp nhiều nhất, khách có quay lại không. Thay trực giác ('tháng này ế') bằng con số có kiểm chứng về quá khứ."
+    why_it_matters: "Không nên nhảy vào AI/dự báo bỏ qua tầng mô tả vì 'rác vào, rác ra' (Garbage In, Garbage Out): mô hình xây trên dữ liệu trùng/thiếu/nhập sai cho kết quả sai rất tự tin. Cách chia bốn tầng được Gartner phổ biến hóa (cần đối chiếu nguồn gốc nếu trích học thuật). Nhiều tài liệu nghề nghiệp nêu chuẩn bị dữ liệu chiếm khoảng 60-80% thời gian dự án (ước lượng phổ biến, không phải số đo chính thức)."
+  - term_vi: "Vòng đời dữ liệu"
+    term_en: "Data lifecycle"
+    definition: "Sự kiện (khách mua) -> thu thập (POS, hóa đơn, CRM, Ads, GA) -> lưu trữ -> làm sạch -> phân tích -> trình bày -> quyết định, rồi quyết định tạo ra dữ liệu mới (vòng phản hồi)."
+    why_it_matters: "Bốn điểm SME hay bỏ quên: (1) định nghĩa ('doanh thu' trước/sau thuế, có tính hoàn không); (2) người chịu trách nhiệm từng nguồn; (3) tần suất cập nhật; (4) lưu trữ lịch sử (POS cho xóa/sửa đơn không để dấu vết thì phân tích kỳ trước mất nền, hỏng YoY)."
+  - term_vi: "Sáu chiều chất lượng dữ liệu"
+    term_en: "Six data quality dimensions: Completeness, Uniqueness, Validity, Accuracy, Consistency, Timeliness"
+    definition: "Đầy đủ (có ô trống không), Duy nhất (một sự kiện bị ghi hai lần), Hợp lệ (trong miền cho phép: số tiền âm, ngày tương lai), Chính xác (khớp thực tế: gõ 58.000.000 thay vì 58.000), Nhất quán (Q1 / quan 1 / Quận 1 là 3 nhãn), Kịp thời (đã đủ kỳ chưa: tuần hiện tại mới có 2 ngày)."
+    why_it_matters: "Kiểm sáu chiều là bước bắt buộc đầu tiên; phân tích đúng trên dữ liệu bẩn vẫn cho kết luận sai."
+  - term_vi: "Trùng lặp: xóa theo khóa nghiệp vụ"
+    term_en: "Duplicates - de-duplicate on business key"
+    definition: "Loại bản ghi trùng theo mã đơn (khóa nghiệp vụ), không theo 'hai dòng giống nhau'."
+    why_it_matters: "Trùng làm tổng doanh thu đếm đôi và lệch mọi trung bình/tỷ trọng. Hai khách khác nhau có thể mua cùng món, cùng giờ, cùng giá nên so dòng giống nhau sẽ xóa nhầm đơn thật (máy POS gửi lại đơn khi mất mạng sinh trùng)."
+  - term_vi: "Cơ chế dữ liệu thiếu (MCAR, MAR, MNAR)"
+    term_en: "Missing data mechanisms - Rubin (1976)"
+    definition: "MCAR: thiếu hoàn toàn ngẫu nhiên (lỗi mạng ngẫu nhiên), bỏ dòng thường ít thiên lệch. MAR: thiếu phụ thuộc biến khác đã quan sát (đơn Grab hay thiếu hơn đơn tại quán), cần xử lý theo nhóm. MNAR: thiếu phụ thuộc chính giá trị bị thiếu (khách thu nhập cao không khai thu nhập), bỏ hoặc điền đều thiên lệch, phải ghi rõ giả định."
+    why_it_matters: "Cách xử lý phụ thuộc cơ chế. Quy tắc thực dụng: tỷ lệ thiếu nhỏ (dưới vài %) và gần ngẫu nhiên thì loại khỏi phép tính tiền NHƯNG vẫn đếm và báo cáo số dòng bị loại. Điền trung vị theo nhóm là phương án tạm; điền trung bình toàn bộ làm 'co' phân tán."
+  - term_vi: "Ngoại lai và hai quy tắc Tukey, z"
+    term_en: "Outliers - Tukey fences vs z-score"
+    definition: "Rào Tukey [Q1 - 1,5 IQR; Q3 + 1,5 IQR] với IQR = Q3 - Q1; điểm z = (x - trung bình)/s, nghi ngờ khi |z| > 3. Ngoại lai chưa chắc là lỗi: phân loại (1) lỗi nhập -> sửa/loại, (2) hiếm nhưng thật -> giữ, báo cáo riêng, (3) khác bản chất (tiệc công ty) -> tách nhóm."
+    why_it_matters: "Tukey bền hơn z vì trung bình và độ lệch chuẩn bị chính ngoại lai kéo lệch (một đơn 58 triệu làm s phình ra, khiến chính nó khó bị bắt), còn tứ phân vị ít bị ảnh hưởng. Đơn 234.000đ có thể là bàn 6 người thật. Tukey (1977, Exploratory Data Analysis) khuyến khích 'nhìn dữ liệu trước khi mô hình hóa'."
+  - term_vi: "Nguyên tắc vàng: không sửa dữ liệu gốc"
+    term_en: "Never modify raw data"
+    definition: "Giữ bảng thô (raw) nguyên vẹn; tạo bảng sạch (clean) bằng các bước chạy lại được và ghi log 'loại bao nhiêu dòng, vì lý do gì'."
+    why_it_matters: "Cho phép kiểm toán, tái lập và đổi quy tắc làm sạch mà không mất dữ liệu; log là phần bắt buộc của báo cáo mô tả."
+  - term_vi: "Ba thước đo trung tâm"
+    term_en: "Mean, Median, Mode"
+    definition: "Trung bình (cộng gộp được, nhạy ngoại lai/đuôi dài), Trung vị (bền với lệch phải như thu nhập, giá trị đơn, số lần mua; không cộng gộp được), Mốt (dữ liệu rời rạc/danh mục: món bán chạy, size phổ biến; có thể nhiều mốt hoặc không có)."
+    why_it_matters: "Không thể đọc 22.000 đơn hàng; cần vài con số đại diện và vài con số cho biết độ tin cậy của đại diện. Quy tắc đọc nhanh: trung bình > trung vị rõ rệt -> phân phối lệch phải; báo cáo cả hai. Chủ trả 9 nhân viên 10 triệu và bản thân 100 triệu: trung bình 19 triệu, trung vị 10 triệu, không ai nhận 19 triệu."
+  - term_vi: "Phân vị, độ lệch chuẩn mẫu và hệ số biến thiên"
+    term_en: "Percentiles, sample standard deviation, coefficient of variation"
+    definition: "Phân vị P_k: giá trị mà k% quan sát nhỏ hơn hoặc bằng (Q1 = P25, trung vị = P50, Q3 = P75). Độ lệch chuẩn mẫu s = sqrt(tổng (x - trung bình)^2 / (n-1)). CV = s / trung bình x 100%."
+    why_it_matters: "Chia n-1 (hiệu chỉnh Bessel) vì trung bình được tính từ chính mẫu nên các độ lệch bị 'ép' gần nhau hơn so với lệch so với trung bình thật; chia n-1 bù để không ước lượng thấp phương sai. CV cần vì SD mang đơn vị (đồng) nên không so được 'dao động đơn hàng' (SD 22.513đ) với 'dao động doanh thu tháng' (hàng chục triệu); CV là số thuần so được giữa các chỉ số khác đơn vị. Quy ước thực dụng (không phải chuẩn khoa học): CV dưới ~15-20% ổn định; trên ~50% rất phân tán."
+  - term_vi: "Hình dạng phân phối: độ lệch và độ nhọn"
+    term_en: "Skewness and excess kurtosis (Karl Pearson)"
+    definition: "g1 = [(1/n) tổng (x - trung bình)^3] / s^3 (độ lệch): g1 > 0 đuôi dài bên phải (thường gặp với tiền). g2 = [(1/n) tổng (x - trung bình)^4] / s^4 - 3 (độ nhọn dư): g2 > 0 đuôi dày hơn phân phối chuẩn. Log của dữ liệu tiền thường kéo độ lệch về gần 0 (dữ liệu giả lập: skew của ln(số tiền) khoảng -0,01), dấu hiệu xấp xỉ log-chuẩn."
+    why_it_matters: "Mô tả hình dạng quyết định dùng trung bình hay trung vị và có nên dùng thang log khi mô hình hóa. pandas dùng công thức có hiệu chỉnh mẫu nên lệch rất ít so với công thức trên khi n nhỏ."
+  - term_vi: "Bộ tứ Anscombe"
+    term_en: "Anscombe's quartet (1973)"
+    definition: "Bốn bộ dữ liệu có cùng trung bình x (9,0), trung bình y (7,5), phương sai y (khoảng 4,12), tương quan (khoảng 0,816) và đường hồi quy y = 3 + 0,5x, nhưng đồ thị khác hẳn: tuyến tính bình thường; đường cong; một ngoại lai kéo lệch đường thẳng; một điểm đòn bẩy duy nhất."
+    why_it_matters: "Thống kê tóm tắt là nén mất thông tin; luôn vẽ biểu đồ trước khi tin (chi tiết vẽ xem m05)."
+  - term_vi: "Chiều và số đo (tổng hợp, pivot)"
+    term_en: "Dimensions and measures; GROUP BY; Pivot Table"
+    definition: "Mọi báo cáo mô tả là nhóm theo chiều (chi nhánh, kênh, tháng, nhóm khách) rồi tính số đo (SUM, COUNT, COUNT DISTINCT, AVG, MEDIAN). Pivot Table là giao diện kéo-thả của GROUP BY hai chiều."
+    why_it_matters: "Ba bẫy khi tổng hợp: (1) COUNT vs COUNT DISTINCT (số đơn khác số khách); (2) trung bình của trung bình (phải tính lại từ tổng/tổng vì mỗi nhóm khác quy mô); (3) cộng các tỷ lệ (cộng tỷ lệ chuyển đổi các kênh là vô nghĩa)."
+  - term_vi: "Các chỉ số so sánh kỳ"
+    term_en: "MoM, WoW, YoY, CAGR, share, running total (YTD), moving average"
+    definition: "MoM = X_t/X_(t-1) - 1; WoW tương tự theo tuần; YoY = X_t/X_(t-12) - 1; CAGR = (X_cuoi/X_dau)^(1/n) - 1; tỷ trọng = x_i/tổng x; lũy kế (YTD, running total) = tổng đến kỳ t; trung bình trượt k kỳ = trung bình k kỳ gần nhất (luôn trễ so với thực tế)."
+    why_it_matters: "'Doanh thu tháng 11 là 56,5 triệu' tốt hay xấu cần mốc: MoM cho đà ngắn hạn (dính mùa vụ, số ngày khác nhau), WoW cho nhịp tuần, YoY là tăng trưởng đã loại mùa vụ vì cùng tháng hai năm có cùng điều kiện (Tết, mưa, nghỉ hè); cần >= 13 tháng dữ liệu. YoY đặc biệt hữu ích với ngành có mùa vụ."
+  - term_vi: "Vì sao dùng CAGR chứ không dùng trung bình cộng tốc độ tăng"
+    term_en: "CAGR vs arithmetic mean of growth rates"
+    definition: "Tốc độ tăng liên tiếp nhân với nhau (lãi kép) nên phải dùng trung bình nhân. Ví dụ tăng 50% năm 1 rồi giảm 33,3% năm 2: trung bình cộng +8,3% nhưng 100 -> 150 -> 100 không tăng gì; CAGR = sqrt(1,5 x 2/3) - 1 = 0%."
+    why_it_matters: "Dùng trung bình cộng sẽ thổi phồng tăng trưởng khi dao động lớn. Doanh thu chi nhánh 300 triệu (2022) lên 456 triệu (2026), n = 4 năm: CAGR = (456/300)^(1/4) - 1 khoảng 11,04%/năm."
+  - term_vi: "Pareto, ABC và hệ số Gini"
+    term_en: "Pareto principle (1896), ABC analysis, Gini coefficient"
+    definition: "Pareto 80/20 (Vilfredo Pareto, 1896, phân bố đất đai ở Ý; Joseph Juran phổ biến hóa trong quản lý chất lượng). ABC gắn với H. Ford Dickie (General Electric, thập niên 1950, cần đối chiếu): sắp mục theo doanh thu giảm dần, tính tỷ trọng lũy kế, cắt hạng A (đến khoảng 70-80%), B (đến 90-95%), C (còn lại); ngưỡng là quy ước. Gini G = tổng (2i - n - 1) x_(i) / (n x tổng x), x sắp tăng dần: 0 là đều tuyệt đối, gần 1 là dồn vào một người."
+    why_it_matters: "Nguồn lực hữu hạn nên không thể chăm 800 khách hay 60 món như nhau. '80/20' là hình mẫu, không phải quy luật tự nhiên: dữ liệu giả lập cho thấy top 20% khách chỉ đóng góp 62,5% doanh thu và cần 37,6% khách mới đủ 80% (Gini 0,576). Phải tính, đừng giả định."
+  - term_vi: "RFM"
+    term_en: "Recency - Frequency - Monetary"
+    definition: "Chấm điểm khách bằng ba hành vi: R (lần mua gần nhất cách đây bao nhiêu ngày), F (số đơn trong kỳ), M (tổng tiền). Mỗi chiều chia 5 nhóm theo ngũ phân vị (R: ít ngày = điểm cao; F, M: nhiều = điểm cao), dùng rank(method='first') trước khi chia để tránh lỗi trùng giá trị (rất hay gặp ở F). Xuất phát từ ngành direct mail/catalog, thường gắn với Arthur Hughes (1994) (cần đối chiếu)."
+    why_it_matters: "Tổng chi tiêu không phân biệt 'khách chi nhiều nhưng 8 tháng chưa quay lại' với 'khách mới mua đều'. Quy tắc phân khúc trong tài liệu do tác giả tự thiết kế để minh họa; mỗi doanh nghiệp cần chỉnh theo chu kỳ mua (cà phê vài ngày/lần khác với nội thất vài năm/lần). RFM xử lý dữ liệu cá nhân nên phải theo luật bảo vệ dữ liệu cá nhân."
+  - term_vi: "Cohort và retention"
+    term_en: "Cohort analysis and retention"
+    definition: "Cohort nhóm khách theo thời điểm bắt đầu (tháng mua đầu tiên), theo dõi từng nhóm qua các tháng sau. Retention theo kỳ (bracket) = có mua TRONG tháng k; retention không giới hạn (rolling) = có mua TỪ tháng k trở đi. Đọc theo hàng = đường cong bỏ đi của một nhóm; theo cột = so các nhóm cùng 'tuổi'. Khái niệm có gốc từ dịch tễ học/nhân khẩu học."
+    why_it_matters: "Tổng khách hoạt động vẫn tăng dù khách cũ bỏ đi hết nếu mỗi tháng đều có khách mới (xô thủng đang được rót thêm). Retention khác churn; dự đoán rời bỏ thuộc m03, CLV theo module marketing."
+  - term_vi: "Xu hướng và mùa vụ"
+    term_en: "Trend, seasonality, residual; ratio-to-moving-average"
+    definition: "Chuỗi X_t = T_t x S_t x R_t (dạng nhân). Chỉ số mùa S_t xấp xỉ X_t / TBT_2x12(t), với TBT_2x12 là trung bình trượt trung tâm 2x12 tháng."
+    why_it_matters: "Trung bình của đúng một chu kỳ mùa (12 tháng) triệt tiêu hiệu ứng mùa, chỉ còn xu hướng; chia X_t cho nó thì còn mùa vụ. Cần ít nhất 2-3 chu kỳ để chỉ số đáng tin. Mùa vụ theo tuần: dữ liệu giả lập T2-T6 khoảng 29 đơn/ngày, T7 36,2, CN 36,6 (chỉ số 0,93; 1,16; 1,18), nên so thứ Hai với thứ Bảy là không công bằng. Mô tả chỉ tách để nhìn, chưa dự báo."
+  - term_vi: "Nghịch lý Simpson"
+    term_en: "Simpson's paradox (Edward Simpson 1951; named by Colin Blyth 1972)"
+    definition: "Xu hướng ở từng nhóm đảo chiều khi gộp nhóm, do tỷ lệ phân bổ giữa các nhóm khác nhau (biến gây nhiễu)."
+    why_it_matters: "Số gộp đúng nhưng kết luận sai. Trong kinh doanh, so sánh chi nhánh (khác cơ cấu khách), kênh bán (Grab khác tại quán), nhân viên (ca đông/ca vắng) mà không phân tầng sẽ đổ lỗi hoặc khen thưởng sai người. Kết luận nên theo phân tầng và cần thí nghiệm ngẫu nhiên (m08)."
+  - term_vi: "Thiên lệch sống sót"
+    term_en: "Survivorship bias (Abraham Wald, WWII)"
+    definition: "Chỉ phân tích những gì còn lại (khách còn mua, cửa hàng còn mở) khiến bỏ qua nguyên nhân khiến phần còn lại biến mất."
+    why_it_matters: "Vùng ít vết đạn ở máy bay trở về chính là vùng chí tử. Phòng: luôn hỏi 'ai/cái gì đã biến mất khỏi tập dữ liệu?'; kèm nhóm Lost/At risk, khảo sát 'vì sao ngừng mua'."
+  - term_vi: "Cherry-picking (chọn kỳ có lợi)"
+    term_en: "Cherry-picking / period selection"
+    definition: "Chọn mốc so sánh có lợi cho câu chuyện muốn kể. Dữ liệu giả lập: tháng 1 -> 7/2026 tăng 50,5%; tháng 7 -> 11 giảm 26,7%; cả tháng 1 -> 11 chỉ tăng 10,3%."
+    why_it_matters: "Phòng: nêu quy tắc chọn kỳ TRƯỚC khi xem số; báo cáo cả YoY (loại mùa vụ) lẫn xu hướng dài."
+  - term_vi: "Kỳ chưa trọn, gốc nhỏ, mẫu nhỏ, đổi định nghĩa, tương quan khác nhân quả"
+    term_en: "Incomplete periods, small base, small samples, definition drift, correlation vs causation"
+    definition: "Bốn bẫy phụ: kỳ chưa trọn (WoW -66,9% do tuần cuối chỉ có 2 ngày), mẫu nhỏ (cohort 12 khách retention 50%), đổi định nghĩa giữa chừng ('khách active' từ 30 lên 60 ngày), tương quan không phải nhân quả (chạy Ads nhiều -> doanh thu tăng vì cùng do mùa cao điểm). Thêm: tăng trưởng trên gốc nhỏ gây ảo giác (tăng 300% từ 1 lên 4 triệu)."
+    why_it_matters: "So kỳ cùng độ dài (MTD với MTD) hoặc loại kỳ chưa trọn; ghi cỡ mẫu; ghi phiên bản định nghĩa; chuyển câu hỏi nhân quả sang m02/m06/m08."
+  - term_vi: "Báo cáo mô tả một trang"
+    term_en: "One-page descriptive report"
+    definition: "Cấu trúc: tiêu đề là kết luận (câu trả lời, không phải tên báo cáo); 3-4 KPI chính (số + so kỳ); biểu đồ xu hướng (đường + TBT3); bảng so sánh/phân nhóm (kênh, chi nhánh, RFM); khối định nghĩa & phạm vi (kỳ, nguồn, dòng bị loại, giả định); hành động đề xuất."
+    why_it_matters: "Quy tắc viết: kết luận trước, bằng chứng sau; mỗi con số có mốc so sánh và định nghĩa; ghi phạm vi; phân biệt mô tả ('doanh thu giảm 8% MoM') với nguyên nhân ('do mưa') vì nguyên nhân cần chẩn đoán (m02) và kiểm định (m06)."
+  - term_vi: "Nguồn dữ liệu của SME Việt Nam"
+    term_en: "SME data sources (POS, e-invoice, CRM, Ads, GA4, marketplaces)"
+    definition: "POS (KiotViet, Sapo, iPOS): đơn, món, giờ, nhân viên, thanh toán; cảnh báo sửa/xóa đơn, đơn hoàn, đồng bộ lỗi sinh trùng, khách vãng lai không có ID. Hóa đơn điện tử: chỉ phản ánh đơn có xuất hóa đơn, có thể khác POS. CRM/Zalo OA: trùng người, SĐT sai định dạng. Meta Ads: attribution do nền tảng tự báo khác POS, múi giờ tài khoản. GA4: chặn cookie/đồng ý làm thiếu dữ liệu, mẫu hóa ở báo cáo lớn. Sàn/giao đồ ăn (Grab, Shopee): đối soát khác kỳ, thiếu thông tin khách."
+    why_it_matters: "Mỗi nguồn có khóa nối riêng (mã đơn, SĐT chuẩn hóa, UTM). Nên thiết kế quy trình đối soát POS <-> hóa đơn hằng tháng và đừng tin hoàn toàn số báo cáo của Meta Ads/Grab mà không đối soát với POS."
+  - term_vi: "Dữ liệu cá nhân khi phân tích khách hàng"
+    term_en: "Personal data in customer analytics"
+    definition: "RFM, cohort và CRM xử lý họ tên, số điện thoại, lịch sử mua - là dữ liệu cá nhân. Khung pháp lý theo thông tin dự án: Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP thay thế Nghị định 13/2023/NĐ-CP (cần đối chiếu văn bản hiện hành trước khi áp dụng)."
+    why_it_matters: "Thực hành an toàn cho SME: thu thập tối thiểu và nêu mục đích; có căn cứ pháp lý phù hợp; giả danh hóa mã khách (mã nội bộ thay SĐT trong báo cáo chung); phân quyền Sheets; xóa/ẩn danh khi hết mục đích; kiểm tra điều khoản xử lý dữ liệu khi dùng công cụ nước ngoài (Meta, Google). Dữ liệu giả lập trong nguồn không chứa dữ liệu cá nhân thật."
+
+formulas:
+  - id: "m01_mean"
+    name_vi: "Trung bình cộng"
+    name_en: "Arithmetic Mean"
+    expression_latex: '\bar{x} = \dfrac{1}{n}\sum_{i=1}^{n} x_i'
+    expression_python: "sum(x) / len(x)"
+    excel: "=AVERAGE(D:D)"
+    variables:
+      - {symbol: "x", meaning: "Danh sách các quan sát (ví dụ doanh thu ngày)", unit: "cùng đơn vị với dữ liệu (ví dụ triệu đồng)"}
+    when_to_use: "Dữ liệu đối xứng, hoặc khi cần nhân với số lượng để ra tổng."
+    why_it_works: "Tổng chia số lượng là điểm cân bằng của dữ liệu; cộng gộp được nên nhân lại với n ra tổng."
+    assumptions: ["Không có ngoại lai/đuôi dài chi phối", "Các quan sát cùng định nghĩa và cùng đơn vị"]
+    pitfalls: ["Bị ngoại lai kéo lệch: một ngày 120 trong 8 ngày làm trung bình 38,1 trong khi 7 ngày còn lại quanh 26", "Không báo cáo kèm trung vị khi dữ liệu lệch phải", "Trung bình của các trung bình nhóm (xem m01_weighted_avg)"]
+    interpretation: "Trung bình lớn hơn trung vị rõ rệt cho thấy phân phối lệch phải; báo cáo cả hai."
+    example:
+      inputs: {x: [20, 22, 25, 25, 28, 30, 35, 120]}
+      steps: ["Tổng = 20+22+25+25+28+30+35+120 = 305", "Trung bình = 305/8 = 38,125"]
+      result: "38.125"
+
+  - id: "m01_median"
+    name_vi: "Trung vị"
+    name_en: "Median"
+    expression_latex: '\text{Median} = P_{50}\ (\text{gia tri o giua khi sap xep})'
+    expression_python: "__import__('numpy').median(x)"
+    excel: "=MEDIAN(D:D)"
+    variables:
+      - {symbol: "x", meaning: "Danh sách các quan sát", unit: "cùng đơn vị với dữ liệu"}
+    when_to_use: "Dữ liệu lệch phải (thu nhập, giá trị đơn, số lần mua)."
+    why_it_works: "Chỉ phụ thuộc thứ hạng nên không bị ngoại lai kéo lệch; khi làm sạch 6 đơn gõ nhầm 58 triệu trung bình đổi nhưng trung vị gần như không đổi (57.000đ)."
+    assumptions: ["Dữ liệu có thứ tự"]
+    pitfalls: ["Không cộng gộp được (trung vị của trung vị nhóm không bằng trung vị toàn thể)"]
+    interpretation: "Nửa số quan sát nhỏ hơn trung vị. Một khách điển hình mua 2 lần (trung vị) chứ không phải 4,61 lần (trung bình)."
+    example:
+      inputs: {x: [20, 22, 25, 25, 28, 30, 35, 120]}
+      steps: ["Sắp xếp đã có thứ tự; n = 8 chẵn nên lấy trung bình hai giá trị giữa: (25 + 28)/2 = 26,5"]
+      result: "26.5"
+
+  - id: "m01_weighted_avg"
+    name_vi: "Trung bình gộp có trọng số (tổng chia tổng)"
+    name_en: "Pooled (weighted) average"
+    expression_latex: '\overline{AOV} = \dfrac{\sum_k \text{Doanh thu}_k}{\sum_k \text{So don}_k}'
+    expression_python: "sum(revenue) / sum(orders)"
+    excel: "=SUM(DoanhThu)/SUM(SoDon)"
+    variables:
+      - {symbol: "revenue", meaning: "Doanh thu của từng nhóm/kênh", unit: "đồng"}
+      - {symbol: "orders", meaning: "Số đơn của từng nhóm/kênh (cùng thứ tự)", unit: "đơn"}
+    when_to_use: "Tính giá trị đơn trung bình toàn chuỗi hoặc bất kỳ trung bình gộp từ các nhóm có quy mô khác nhau."
+    why_it_works: "Mỗi nhóm có quy mô khác nhau; trung bình đúng phải tính lại từ tổng doanh thu chia tổng số đơn, không phải trung bình ba mức trung bình của ba kênh."
+    assumptions: ["Doanh thu và số đơn cùng kỳ, cùng định nghĩa (đã loại trùng/lỗi)"]
+    pitfalls: ["Trung bình của trung bình", "Cộng các tỷ lệ (tỷ lệ chuyển đổi các kênh)"]
+    interpretation: "Case Cà phê Nhà Mình: tổng 1.341,4 triệu / 22.224 đơn = 60.359đ (giả định minh họa)."
+    example:
+      inputs: {revenue: [684033000, 345360000, 312033000], orders: [11129, 6663, 4432]}
+      steps: ["Tổng doanh thu = 684.033.000 + 345.360.000 + 312.033.000 = 1.341.426.000", "Tổng đơn = 11.129 + 6.663 + 4.432 = 22.224", "AOV = 1.341.426.000 / 22.224 = 60.359,3đ"]
+      result: "60359.34"
+
+  - id: "m01_percentile"
+    name_vi: "Phân vị"
+    name_en: "Percentile (Q1, median, Q3)"
+    expression_latex: 'P_k:\ k\%\ \text{quan sat} \le P_k;\quad Q_1 = P_{25},\ Q_3 = P_{75}'
+    expression_python: "__import__('numpy').percentile(x, k)"
+    excel: "=PERCENTILE.INC(D:D, 0.95); =QUARTILE.INC(D:D, 1)"
+    variables:
+      - {symbol: "x", meaning: "Danh sách quan sát", unit: "cùng đơn vị với dữ liệu"}
+      - {symbol: "k", meaning: "Phân vị cần tìm (0-100)", unit: "%"}
+    when_to_use: "Mô tả phân phối (P5, Q1, P50, Q3, P95, P99), dựng rào Tukey."
+    why_it_works: "Chia dữ liệu theo thứ hạng nên bền với ngoại lai; nội suy tuyến tính giữa hai giá trị liền kề (khớp pandas quantile mặc định và Excel .INC)."
+    assumptions: ["Cách nội suy phân vị khác nhau giữa phần mềm (Excel .INC vs .EXC)"]
+    pitfalls: ["Đổi phương pháp tính phân vị giữa các báo cáo làm lệch IQR/rào Tukey"]
+    interpretation: "Với dữ liệu giả lập giá trị đơn: P5 = 31.000, Q1 = 44.000, trung vị = 57.000, Q3 = 72.000, P95 = 102.000, P99 = 131.000."
+    example:
+      inputs: {x: [20, 22, 25, 25, 28, 30, 35, 120], k: 75}
+      steps: ["n = 8; vị trí P75 (nội suy tuyến tính) = 0,75 x 7 = 5,25 (đếm từ 0)", "Giá trị tại chỉ số 5 = 30, chỉ số 6 = 35; Q3 = 30 + 0,25 x (35 - 30) = 31,25"]
+      result: "31.25"
+
+  - id: "m01_sample_sd"
+    name_vi: "Độ lệch chuẩn mẫu"
+    name_en: "Sample Standard Deviation"
+    expression_latex: 's = \sqrt{\dfrac{\sum_{i=1}^{n}(x_i-\bar{x})^2}{n-1}}'
+    expression_python: "__import__('numpy').std(x, ddof=1)"
+    excel: "=STDEV.S(D:D)  (Google Sheets: =STDEV)"
+    variables:
+      - {symbol: "x", meaning: "Danh sách quan sát", unit: "cùng đơn vị với dữ liệu"}
+    when_to_use: "Đo độ phân tán quanh trung bình khi dữ liệu là một mẫu."
+    why_it_works: "Chia n-1 (hiệu chỉnh Bessel) vì trung bình tính từ chính mẫu nên các độ lệch bị ép gần nhau hơn so với lệch từ trung bình thật; chia n-1 bù để không ước lượng thấp phương sai."
+    assumptions: ["Dữ liệu là mẫu từ tổng thể lớn hơn", "n >= 2"]
+    pitfalls: ["Nhạy ngoại lai (ngày 120 làm SD 33,4; bỏ ngày 120 chỉ còn 5,06)", "Không so sánh được giữa chỉ số khác đơn vị (dùng CV)"]
+    interpretation: "SD cho biết độ rộng điển hình quanh trung bình; luôn đọc cùng trung bình (CV)."
+    example:
+      inputs: {x: [20, 22, 25, 25, 28, 30, 35, 120]}
+      steps: ["Trung bình = 38,125", "Tổng bình phương lệch = 7.814,875 (tính bằng numpy)", "s = sqrt(7.814,875/7) = 33,41"]
+      result: "33.4127"
+
+  - id: "m01_cv"
+    name_vi: "Hệ số biến thiên"
+    name_en: "Coefficient of Variation"
+    expression_latex: 'CV = \dfrac{s}{\bar{x}} \times 100\%'
+    expression_python: "s / xbar * 100"
+    excel: "=STDEV.S(D:D)/AVERAGE(D:D)"
+    variables:
+      - {symbol: "s", meaning: "Độ lệch chuẩn mẫu", unit: "cùng đơn vị với dữ liệu"}
+      - {symbol: "xbar", meaning: "Trung bình", unit: "cùng đơn vị với dữ liệu"}
+    when_to_use: "So sánh độ dao động giữa các chỉ số khác đơn vị hoặc khác quy mô (đơn hàng vs doanh thu tháng)."
+    why_it_works: "SD mang đơn vị (đồng) nên không so sánh được giữa các thang đo; chia cho trung bình để thành số thuần."
+    assumptions: ["Trung bình dương và khác 0", "Dữ liệu ở thang tỷ lệ (có số 0 tuyệt đối)"]
+    pitfalls: ["CV không ổn định khi trung bình gần 0", "Ngưỡng 15-20% / 50% chỉ là quy ước thực dụng, không phải chuẩn khoa học"]
+    interpretation: "Dưới khoảng 15-20% ổn định; trên khoảng 50% rất phân tán. Case giá trị đơn: 37,3% = phân tán trung bình-cao."
+    example:
+      inputs: {s: 22513, xbar: 60359}
+      steps: ["CV = 22.513 / 60.359 x 100 = 37,30%"]
+      result: "37.30"
+
+  - id: "m01_iqr"
+    name_vi: "Khoảng tứ phân vị"
+    name_en: "Interquartile Range (IQR)"
+    expression_latex: 'IQR = Q_3 - Q_1'
+    expression_python: "__import__('numpy').percentile(x, 75) - __import__('numpy').percentile(x, 25)"
+    excel: "=QUARTILE.INC(D:D,3)-QUARTILE.INC(D:D,1)"
+    variables:
+      - {symbol: "x", meaning: "Danh sách quan sát", unit: "cùng đơn vị với dữ liệu"}
+    when_to_use: "Đo phân tán bền với ngoại lai; nền tảng cho rào Tukey; thích hợp cho dữ liệu lệch phải."
+    why_it_works: "Đo độ rộng của 50% quan sát ở giữa nên không bị đuôi chi phối."
+    assumptions: ["Dùng cùng phương pháp phân vị với báo cáo trước"]
+    pitfalls: ["Khoảng biến thiên max-min rất nhạy ngoại lai; không dùng thay IQR"]
+    interpretation: "Case giá trị đơn: Q1 = 44.000, Q3 = 72.000, IQR = 28.000đ."
+    example:
+      inputs: {x: [20, 22, 25, 25, 28, 30, 35, 120]}
+      steps: ["Q1 = 24,25; Q3 = 31,25", "IQR = 31,25 - 24,25 = 7"]
+      result: "7.0"
+
+  - id: "m01_tukey_fence"
+    name_vi: "Rào ngoại lai Tukey"
+    name_en: "Tukey Fences"
+    expression_latex: '[\,Q_1 - 1{,}5\cdot IQR,\; Q_3 + 1{,}5\cdot IQR\,]'
+    expression_python: "(q1 - k * (q3 - q1), q3 + k * (q3 - q1))"
+    excel: "=Q1-1.5*(Q3-Q1) ; =Q3+1.5*(Q3-Q1)"
+    variables:
+      - {symbol: "q1", meaning: "Tứ phân vị thứ nhất", unit: "cùng đơn vị với dữ liệu"}
+      - {symbol: "q3", meaning: "Tứ phân vị thứ ba", unit: "cùng đơn vị với dữ liệu"}
+      - {symbol: "k", meaning: "Hệ số rào (quy ước 1,5)", unit: "lần IQR"}
+    when_to_use: "Phát hiện ngoại lai trên dữ liệu lệch/nhiễu; John Tukey, Exploratory Data Analysis (1977)."
+    why_it_works: "Dựa vào tứ phân vị vốn không bị ngoại lai kéo lệch, nên bền hơn điểm z (trung bình và s tự bị ngoại lai làm phình)."
+    assumptions: ["k = 1,5 là quy ước"]
+    pitfalls: ["Vượt rào chưa chắc là lỗi: có thể là đơn nhóm/bàn đông thật (case: 591 đơn = 2,7% vượt rào 114.000đ, giữ lại và theo dõi riêng)", "Tự động loại ngoại lai mà không phân loại lỗi / hiếm nhưng thật / khác bản chất"]
+    interpretation: "Giá trị ngoài rào là ứng viên kiểm tra. Bài 1: rào trên 41,75 nên ngày 120 là ngoại lai; case: rào trên = 72.000 + 1,5 x 28.000 = 114.000đ."
+    example:
+      inputs: {q1: 24.25, q3: 31.25, k: 1.5}
+      steps: ["IQR = 31,25 - 24,25 = 7", "Rào dưới = 24,25 - 1,5 x 7 = 13,75", "Rào trên = 31,25 + 1,5 x 7 = 41,75"]
+      result: "(13.75, 41.75)"
+
+  - id: "m01_zscore"
+    name_vi: "Điểm z"
+    name_en: "z-score"
+    expression_latex: 'z_i = \dfrac{x_i - \bar{x}}{s}'
+    expression_python: "(x_i - xbar) / s"
+    excel: "=STANDARDIZE(x, AVERAGE(D:D), STDEV.S(D:D))"
+    variables:
+      - {symbol: "x_i", meaning: "Giá trị cần kiểm tra", unit: "cùng đơn vị với dữ liệu"}
+      - {symbol: "xbar", meaning: "Trung bình mẫu", unit: "cùng đơn vị với dữ liệu"}
+      - {symbol: "s", meaning: "Độ lệch chuẩn mẫu", unit: "cùng đơn vị với dữ liệu"}
+    when_to_use: "Đo một giá trị cách trung bình bao nhiêu độ lệch chuẩn; thường nghi ngờ khi |z| > 3."
+    why_it_works: "Chuẩn hóa về thang không đơn vị."
+    assumptions: ["Dữ liệu gần đối xứng; trung bình và s không bị một vài điểm chi phối"]
+    pitfalls: ["Trung bình và s bị ngoại lai làm lệch nên z che giấu chính ngoại lai (Bài 1: ngày 120 chỉ có z khoảng 2,45 < 3 dù là ngoại lai theo Tukey; với n = 8, z tối đa chỉ (n-1)/sqrt(n) khoảng 2,47)", "Case: |z|>3 bắt được 272 đơn so với 591 của Tukey vì s bị đuôi phải kéo lớn"]
+    interpretation: "|z| > 3 là dấu hiệu nghi ngờ, không phải kết luận lỗi."
+    example:
+      inputs: {x_i: 120, xbar: 38.125, s: 33.4127}
+      steps: ["z = (120 - 38,125) / 33,4127 = 2,4504"]
+      result: "z = 2.4504 (< 3, trong khi Tukey vẫn bắt được)"
+
+  - id: "m01_skewness"
+    name_vi: "Độ lệch (skewness)"
+    name_en: "Skewness g1"
+    expression_latex: 'g_1 = \dfrac{\frac{1}{n}\sum (x_i-\bar{x})^3}{s^3}'
+    expression_python: "(lambda a: ((a - a.mean()) ** 3).mean() / a.std(ddof=1) ** 3)(__import__('numpy').array(x, dtype=float))"
+    excel: "=SKEW(D:D)  (Excel dùng hiệu chỉnh mẫu, lệch nhẹ so với công thức này)"
+    variables:
+      - {symbol: "x", meaning: "Danh sách quan sát", unit: "cùng đơn vị với dữ liệu"}
+    when_to_use: "Mô tả hình dạng: lệch phải (g1 > 0, thường gặp với tiền) hay lệch trái."
+    why_it_works: "Moment bậc ba quanh trung bình nhạy với đuôi một phía; chia s^3 để thành số thuần."
+    assumptions: ["Cài đặt này dùng s là SD mẫu (n-1) đúng như nguồn viết; bản moment thuần dùng SD tổng thể (ddof=0)"]
+    pitfalls: ["pandas dùng công thức hiệu chỉnh mẫu nên số lệch ít so với công thức này khi n nhỏ", "Kết quả phụ thuộc cách chọn s"]
+    interpretation: "g1 > 0 đuôi dài bên phải. Giá trị đơn giả lập: skew 1,13; skew của ln(số tiền) khoảng -0,01 (xấp xỉ log-chuẩn)."
+    example:
+      inputs: {x: [10, 10, 10, 10, 10, 10, 10, 10, 10, 100]}
+      steps: ["Trung bình = 19; s = 28,4605 (n-1)", "Moment bậc ba/ s^3 = 2,2768"]
+      result: "2.2768"
+
+  - id: "m01_excess_kurtosis"
+    name_vi: "Độ nhọn dư"
+    name_en: "Excess Kurtosis g2"
+    expression_latex: 'g_2 = \dfrac{\frac{1}{n}\sum (x_i-\bar{x})^4}{s^4} - 3'
+    expression_python: "(lambda a: ((a - a.mean()) ** 4).mean() / a.std(ddof=1) ** 4 - 3)(__import__('numpy').array(x, dtype=float))"
+    excel: "=KURT(D:D)  (có hiệu chỉnh mẫu)"
+    variables:
+      - {symbol: "x", meaning: "Danh sách quan sát", unit: "cùng đơn vị với dữ liệu"}
+    when_to_use: "Đánh giá đuôi dày/mỏng so với phân phối chuẩn (nhiều giá trị cực đoan hơn dự kiến)."
+    why_it_works: "Moment bậc bốn khuếch đại giá trị cực đoan; trừ 3 để phân phối chuẩn có g2 = 0."
+    assumptions: ["Cài đặt dùng s mẫu (n-1) như nguồn"]
+    pitfalls: ["Rất nhạy ngoại lai; hiệu chỉnh mẫu của pandas/Excel khác nhẹ"]
+    interpretation: "g2 > 0 đuôi dày. Giá trị đơn giả lập: độ nhọn dư 2,24."
+    example:
+      inputs: {x: [10, 10, 10, 10, 10, 10, 10, 10, 10, 100]}
+      steps: ["Moment bậc bốn/ s^4 = 6,57; trừ 3 = 3,57"]
+      result: "3.57"
+
+  - id: "m01_growth_rate"
+    name_vi: "Tốc độ tăng trưởng kỳ (MoM/WoW/YoY)"
+    name_en: "Period-over-period growth (MoM, WoW, YoY)"
+    expression_latex: '\text{MoM}=\dfrac{X_t}{X_{t-1}}-1;\quad \text{YoY}=\dfrac{X_t}{X_{t-12}}-1'
+    expression_python: "x_t / x_base - 1"
+    excel: "=C3/C2-1 (MoM); =C14/C2-1 (YoY, cách 12 tháng)"
+    variables:
+      - {symbol: "x_t", meaning: "Giá trị kỳ hiện tại", unit: "cùng đơn vị với dữ liệu (ví dụ triệu đồng)"}
+      - {symbol: "x_base", meaning: "Giá trị kỳ gốc (tháng trước cho MoM, cùng tháng năm trước cho YoY, tuần trước cho WoW)", unit: "cùng đơn vị với x_t"}
+    when_to_use: "Đặt con số tuyệt đối vào mốc so sánh. MoM: đà ngắn hạn; WoW: nhịp tuần; YoY: tăng trưởng đã loại mùa vụ."
+    why_it_works: "Cùng tháng của hai năm có cùng điều kiện mùa (Tết, mưa, nghỉ hè), nên YoY loại gần hết hiệu ứng mùa mà MoM không làm được."
+    assumptions: ["So kỳ cùng độ dài (MTD với MTD)", "YoY cần ít nhất 13 tháng dữ liệu"]
+    pitfalls: ["Kỳ chưa trọn gây báo động giả (tuần kết thúc 20/12 chỉ có 2 ngày: WoW -66,9%)", "Tăng trưởng trên gốc nhỏ gây ảo giác (tăng 300% từ 1 lên 4 triệu)", "MoM dính mùa vụ và số ngày khác nhau", "Kỳ gốc bất thường làm YoY sai"]
+    interpretation: "Tháng 11/2026: MoM -7,9% (giảm do mùa vụ) nhưng YoY +25,2% (vẫn tăng mạnh so cùng kỳ)."
+    example:
+      inputs: {x_t: 56.454, x_base: 45.101}
+      steps: ["YoY tháng 11/2026 = 56,454 / 45,101 - 1 = 0,2517 (+25,2%)"]
+      result: "0.2517"
+
+  - id: "m01_cagr"
+    name_vi: "Tốc độ tăng trưởng kép bình quân năm"
+    name_en: "Compound Annual Growth Rate (CAGR)"
+    expression_latex: 'CAGR = \left(\dfrac{X_{cuoi}}{X_{dau}}\right)^{1/n} - 1'
+    expression_python: "(x_end / x_start) ** (1 / n) - 1"
+    excel: "=(B5/B2)^(1/3)-1  (3 năm giữa B2 và B5)"
+    variables:
+      - {symbol: "x_end", meaning: "Giá trị cuối kỳ", unit: "cùng đơn vị"}
+      - {symbol: "x_start", meaning: "Giá trị đầu kỳ", unit: "cùng đơn vị"}
+      - {symbol: "n", meaning: "Số năm (số khoảng giữa hai mốc)", unit: "năm"}
+    when_to_use: "Tốc độ tăng trưởng bình quân nhiều năm cho một chỉ số."
+    why_it_works: "Tốc độ tăng liên tiếp nhân với nhau (lãi kép) nên phải dùng trung bình nhân; trung bình cộng thổi phồng khi dao động lớn (50% rồi -33,3% cho trung bình cộng +8,3% nhưng CAGR 0%)."
+    assumptions: ["n là số khoảng giữa hai mốc (2022 -> 2026 là 4)"]
+    pitfalls: ["Che dao động giữa kỳ", "Ngoại suy CAGR không phải dự báo (xem m03)"]
+    interpretation: "300 -> 456 triệu trong 4 năm: CAGR 11,04%/năm; ngoại suy 2028 khoảng 562,2 triệu."
+    example:
+      inputs: {x_end: 456, x_start: 300, n: 4}
+      steps: ["456/300 = 1,52", "1,52^(1/4) = 1,1104", "CAGR = 11,04%/năm"]
+      result: "0.1104"
+
+  - id: "m01_moving_average"
+    name_vi: "Trung bình trượt k kỳ"
+    name_en: "Moving Average (k periods)"
+    expression_latex: 'MA_k(t) = \dfrac{1}{k}\sum_{j=t-k+1}^{t} X_j'
+    expression_python: "sum(x[-k:]) / k"
+    excel: "=AVERAGE(C2:C4)  (kéo xuống)"
+    variables:
+      - {symbol: "x", meaning: "Chuỗi giá trị theo thời gian, kỳ gần nhất cuối danh sách", unit: "cùng đơn vị với dữ liệu"}
+      - {symbol: "k", meaning: "Số kỳ trong cửa sổ", unit: "kỳ"}
+    when_to_use: "Lọc nhiễu để thấy xu hướng (TBT3 trên biểu đồ tháng)."
+    why_it_works: "Trung bình k kỳ gần nhất làm mượt dao động ngẫu nhiên."
+    assumptions: ["Các kỳ cùng độ dài"]
+    pitfalls: ["Luôn trễ so với thực tế", "Cửa sổ không trùng độ dài chu kỳ mùa vẫn còn mùa vụ"]
+    interpretation: "TBT3 tháng 3/2026 = (51,2 + 51,5 + 59,4)/3 = 54,0 triệu."
+    example:
+      inputs: {x: [51.2, 51.5, 59.4], k: 3}
+      steps: ["(51,2 + 51,5 + 59,4)/3 = 162,1/3 = 54,03"]
+      result: "54.0333"
+
+  - id: "m01_running_total"
+    name_vi: "Lũy kế (YTD)"
+    name_en: "Running total / Year-to-date"
+    expression_latex: 'C_t = \sum_{j \le t} x_j'
+    expression_python: "list(__import__('numpy').cumsum(x))"
+    excel: "=SUM($C$2:C2)  (kéo xuống)"
+    variables:
+      - {symbol: "x", meaning: "Chuỗi giá trị theo kỳ", unit: "cùng đơn vị với dữ liệu"}
+    when_to_use: "Theo dõi tiến độ so với mục tiêu năm."
+    why_it_works: "Cộng dồn các kỳ cho biết đã đạt bao nhiêu so với cả năm."
+    assumptions: ["Điểm bắt đầu lũy kế được ghi rõ (từ 1/2026 khác từ 1/2025)"]
+    pitfalls: ["Che chuyển biến gần đây (lũy kế vẫn tăng khi tháng đã giảm)"]
+    interpretation: "Lũy kế 2026 đến tháng 3 là 162,1 triệu."
+    example:
+      inputs: {x: [51.2, 51.5, 59.4]}
+      steps: ["51,2; 51,2 + 51,5 = 102,7; 102,7 + 59,4 = 162,1"]
+      result: "[51.2, 102.7, 162.1]"
+
+  - id: "m01_seasonal_index"
+    name_vi: "Chỉ số mùa vụ (tỷ số với trung bình trượt trung tâm 2x12)"
+    name_en: "Seasonal index - ratio to centered 2x12 moving average"
+    expression_latex: 'S_t \approx \dfrac{X_t}{TBT_{2\times 12}(t)},\quad TBT_{2\times12}(t)=\dfrac{\tfrac12 X_{t-6}+X_{t-5}+\dots+X_{t+5}+\tfrac12 X_{t+6}}{12}'
+    expression_python: "x[6] / ((0.5 * x[0] + sum(x[1:12]) + 0.5 * x[12]) / 12)"
+    excel: "=C8/AVERAGE(AVERAGE(C2:C13),AVERAGE(C3:C14))  (TBT 2x12 kéo xuống)"
+    variables:
+      - {symbol: "x", meaning: "13 giá trị tháng liên tiếp, x[6] là tháng cần tính chỉ số (cửa sổ t-6 .. t+6)", unit: "cùng đơn vị với dữ liệu"}
+    when_to_use: "Tách mùa vụ khỏi xu hướng để đọc tháng cao/thấp hơn xu hướng bao nhiêu (mô tả, chưa dự báo)."
+    why_it_works: "Trung bình của đúng một chu kỳ mùa (12 tháng) triệt tiêu hiệu ứng mùa, chỉ còn xu hướng; chia X_t cho nó thì còn mùa vụ."
+    assumptions: ["Mô hình nhân X = T x S x R", "Cần ít nhất 2-3 chu kỳ để chỉ số đáng tin (nguồn chỉ có một quan sát mỗi tháng nên chỉ minh họa)"]
+    pitfalls: ["Mất 6 tháng đầu và 6 tháng cuối do cửa sổ trung tâm", "Một năm dữ liệu chưa tách được mùa vụ khỏi cú sốc đơn lẻ"]
+    interpretation: "Tháng 7/2025 cao hơn xu hướng khoảng 19% (S = 1,19); tháng 11-12/2025 thấp hơn khoảng 19% (S = 0,81). Chạy lại bằng mã nguồn cho tháng 1/2026 = 0,88 (nguồn bảng ghi 0,89) và 3/2026 = 0,98 (nguồn ghi 0,99): chênh 0,01 do làm tròn."
+    example:
+      inputs: {x: [48, 50, 55, 62, 66, 70, 76, 72, 64, 60, 52, 50, 55]}
+      steps: ["(Số minh họa tự đặt, không phải số của nguồn)", "TBT = (0,5 x 48 + (50+55+62+66+70+76+72+64+60+52+50) + 0,5 x 55)/12 = 60,7083", "S = 76 / 60,7083 = 1,2519"]
+      result: "1.2519"
+
+  - id: "m01_share"
+    name_vi: "Tỷ trọng"
+    name_en: "Share of total"
+    expression_latex: 'w_i = \dfrac{x_i}{\sum_j x_j}'
+    expression_python: "x_i / sum(x)"
+    excel: "=C2/SUM($C$2:$C$4)"
+    variables:
+      - {symbol: "x_i", meaning: "Giá trị của mục cần tính tỷ trọng", unit: "cùng đơn vị với x"}
+      - {symbol: "x", meaning: "Danh sách giá trị toàn bộ các mục", unit: "cùng đơn vị"}
+    when_to_use: "Cơ cấu doanh thu theo kênh/chi nhánh/nhóm món."
+    why_it_works: "Chuẩn hóa thành phần trăm của tổng để so cơ cấu giữa kỳ/nhóm."
+    assumptions: ["Các mục loại trừ nhau và đủ toàn bộ tổng"]
+    pitfalls: ["Tỷ trọng tăng chưa chắc giá trị tuyệt đối tăng"]
+    interpretation: "Case: Tại quán chiếm 684,0/1.341,4 = 51,0% doanh thu."
+    example:
+      inputs: {x_i: 684.0, x: [684.0, 345.4, 312.0]}
+      steps: ["Tổng = 684,0 + 345,4 + 312,0 = 1.341,4", "684,0/1.341,4 = 50,99%"]
+      result: "0.5099"
+
+  - id: "m01_cumulative_share"
+    name_vi: "Tỷ trọng lũy kế (Pareto/ABC)"
+    name_en: "Cumulative share (Pareto / ABC)"
+    expression_latex: 'CS_i = \dfrac{\sum_{j \le i} x_{(j)}}{\sum x},\ x\ \text{sap giam dan}'
+    expression_python: "list(__import__('numpy').cumsum(sorted(x, reverse=True)) / sum(x))"
+    excel: "=SUM($C$2:C2)/SUM($C$2:$C$6)  (sau khi sắp giảm dần)"
+    variables:
+      - {symbol: "x", meaning: "Doanh thu theo mục (khách/sản phẩm)", unit: "cùng đơn vị"}
+    when_to_use: "Pareto/ABC: tìm nhóm ít mục đóng góp phần lớn giá trị."
+    why_it_works: "Sắp giảm dần rồi cộng dồn cho thấy nhóm nhỏ đầu bảng chiếm bao nhiêu phần tổng."
+    assumptions: ["Ngưỡng A đến khoảng 70-80%, B đến 90-95% là quy ước, chọn rõ và giữ nhất quán"]
+    pitfalls: ["Giả định 80/20 mà không tính (dữ liệu giả lập là 20/62,5)", "Với số mục nhỏ, ranh giới ABC nhạy với quy ước"]
+    interpretation: "Bài 4: lũy kế 50%, 75%, 87%, 95%, 100% -> SP1-SP2 hạng A, SP3 hạng B, SP4-SP5 hạng C (đưa vào hạng khi lũy kế đạt/vượt ngưỡng)."
+    example:
+      inputs: {x: [500, 250, 120, 80, 50]}
+      steps: ["Tổng = 1.000", "Lũy kế: 500, 750, 870, 950, 1.000 -> 50%, 75%, 87%, 95%, 100%"]
+      result: "[0.5, 0.75, 0.87, 0.95, 1.0]"
+
+  - id: "m01_gini"
+    name_vi: "Hệ số Gini"
+    name_en: "Gini coefficient"
+    expression_latex: 'G = \dfrac{\sum_{i=1}^{n}(2i-n-1)\,x_{(i)}}{n\sum_{i=1}^{n} x_i},\ x_{(i)}\ \text{sap tang dan}'
+    expression_python: "(lambda a: ((2 * __import__('numpy').arange(1, len(a) + 1) - len(a) - 1) * a).sum() / (len(a) * a.sum()))(__import__('numpy').sort(__import__('numpy').array(x, dtype=float)))"
+    excel: "(không có hàm sẵn; dựng bằng cột thứ hạng: =SUMPRODUCT((2*rank-n-1)*x)/(n*SUM(x)) sau khi sắp tăng dần)"
+    variables:
+      - {symbol: "x", meaning: "Giá trị (chi tiêu) của từng khách/mục", unit: "cùng đơn vị"}
+    when_to_use: "Tóm tắt mức độ dồn giá trị vào ít khách bằng một số."
+    why_it_works: "So đường lũy kế thực tế với đường đều tuyệt đối; 0 là đều, gần 1 là dồn vào một người."
+    assumptions: ["x không âm", "Sắp tăng dần trước khi tính"]
+    pitfalls: ["Không cho biết khách nào chiếm bao nhiêu (dùng Pareto)"]
+    interpretation: "Dữ liệu CRM giả lập: G = 0,576 (nguồn ghi 0,58). Bài 4 (5 sản phẩm): G = 0,428."
+    example:
+      inputs: {x: [500, 250, 120, 80, 50]}
+      steps: ["Sắp tăng: 50, 80, 120, 250, 500; n = 5; tổng = 1.000", "Tử số = (-4)(50) + (-2)(80) + 0 + 2(250) + 4(500) = -200 - 160 + 500 + 2.000 = 2.140", "G = 2.140 / (5 x 1.000) = 0,428"]
+      result: "0.428"
+
+  - id: "m01_rfm_score_fm"
+    name_vi: "Điểm RFM cho F hoặc M (ngũ phân vị theo thứ hạng)"
+    name_en: "RFM quintile score for F or M"
+    expression_latex: 'score_{F,M} = \left\lfloor \dfrac{5\,(rank-1)}{n} \right\rfloor + 1,\quad rank=1..n\ (\text{tang dan, method=first})'
+    expression_python: "(rank - 1) * 5 // n + 1"
+    excel: "=ROUNDUP(5*PERCENTRANK.INC(range,x),0) (xấp xỉ, chưa chạy thử; kiểm tra khi dùng)"
+    variables:
+      - {symbol: "rank", meaning: "Thứ hạng tăng dần của khách theo F hoặc M (1..n), đã xử lý trùng bằng rank(method='first')", unit: "thứ hạng"}
+      - {symbol: "n", meaning: "Số khách (giả định chia hết cho 5 để khớp qcut)", unit: "khách"}
+    when_to_use: "Chấm điểm F và M (nhiều = điểm cao). Điểm R đảo chiều: ít ngày kể từ lần mua cuối = điểm 5 (6 - điểm theo thứ hạng R tăng dần)."
+    why_it_works: "Chia thứ hạng thành 5 nhóm bằng nhau; dùng thứ hạng thay giá trị để tránh nhiều khách trùng F (qcut lỗi biên)."
+    assumptions: ["n chia hết cho 5 cho kết quả khớp qcut trong code nguồn", "Quy tắc phân khúc RFM do tác giả tự thiết kế để minh họa"]
+    pitfalls: ["Chia qcut trực tiếp trên F có nhiều giá trị trùng gây lỗi", "Ngưỡng phân khúc phải hợp chu kỳ mua của doanh nghiệp"]
+    interpretation: "Phân khúc: Champions R>=4 và F>=4; Loyal R>=3 và F>=3; New/Promising R>=4 và F<=2; At risk R<=2 và F>=4; Lost R<=2 và F<=2; còn lại Need attention."
+    example:
+      inputs: {rank: 161, n: 800}
+      steps: ["(161 - 1) x 5 = 800; 800 // 800 = 1; điểm = 1 + 1 = 2 (rank 160 vẫn là điểm 1)"]
+      result: "2"
+
+  - id: "m01_retention"
+    name_vi: "Tỷ lệ giữ chân theo cohort (tháng k)"
+    name_en: "Cohort retention rate (month k)"
+    expression_latex: 'Retention_k = \dfrac{\text{so khach cua cohort co mua trong thang } k}{\text{quy mo cohort}}\times 100\%'
+    expression_python: "active_k / cohort_size * 100"
+    excel: "=COUNTIFS(...)/quy_mo_cohort (đếm khách duy nhất bằng PivotTable/UNIQUE)"
+    variables:
+      - {symbol: "active_k", meaning: "Số khách của cohort có mua trong tháng k kể từ tháng bắt đầu", unit: "khách"}
+      - {symbol: "cohort_size", meaning: "Quy mô cohort (số khách ở tháng 0)", unit: "khách"}
+    when_to_use: "Biết khách có quay lại không; so các cohort cùng tuổi."
+    why_it_works: "Theo dõi từng nhóm cùng thời điểm bắt đầu nên không bị che bởi dòng khách mới."
+    assumptions: ["Định nghĩa theo kỳ (có mua TRONG tháng k) phù hợp nhịp mua thường xuyên; hàng nối đuôi nhau không đơn điệu giảm", "Cỡ mẫu đủ lớn"]
+    pitfalls: ["Cohort nhỏ (12 khách retention 50%) gây ngộ nhận", "Chênh vài điểm % giữa các cohort ~100 khách có thể chỉ là nhiễu (chưa kiểm định, xem m06)"]
+    interpretation: "Case: khoảng 35-45% quay lại tháng +1, giảm còn khoảng 10-15% sau 5-6 tháng."
+    example:
+      inputs: {active_k: 30, cohort_size: 120}
+      steps: ["Tháng +1: 30/120 = 25%", "(Tháng +2: 21/120 = 17,5%)"]
+      result: "25.0"
+
+  - id: "m01_pearson_r"
+    name_vi: "Hệ số tương quan Pearson (dùng trong bộ tứ Anscombe)"
+    name_en: "Pearson correlation"
+    expression_latex: 'r = \dfrac{\sum (x_i-\bar{x})(y_i-\bar{y})}{\sqrt{\sum (x_i-\bar{x})^2\sum (y_i-\bar{y})^2}}'
+    expression_python: "__import__('numpy').corrcoef(x, y)[0, 1]"
+    excel: "=CORREL(A:A, B:B)"
+    variables:
+      - {symbol: "x", meaning: "Biến thứ nhất", unit: "tùy dữ liệu"}
+      - {symbol: "y", meaning: "Biến thứ hai (cùng độ dài)", unit: "tùy dữ liệu"}
+    when_to_use: "Tóm tắt mức tuyến tính giữa hai biến; minh họa vì sao phải vẽ biểu đồ."
+    why_it_works: "Anscombe (1973): bốn bộ dữ liệu cùng r khoảng 0,816 và hồi quy y = 3 + 0,5x nhưng hình khác hẳn, nên r đơn lẻ không đủ."
+    assumptions: ["Quan hệ xấp xỉ tuyến tính, không bị ngoại lai/đòn bẩy chi phối"]
+    pitfalls: ["Tương quan không phải nhân quả", "Ngoại lai/điểm đòn bẩy tạo hay phá r"]
+    interpretation: "Bộ 1 Anscombe: r = 0,816."
+    example:
+      inputs: {x: [10, 8, 13, 9, 11, 14, 6, 4, 12, 7, 5], y: [8.04, 6.95, 7.58, 8.81, 8.33, 9.96, 7.24, 4.26, 10.84, 4.82, 5.68]}
+      steps: ["numpy.corrcoef cho r = 0,8164"]
+      result: "0.8164"
+
+  - id: "m01_cleaning_log"
+    name_vi: "Dòng còn lại sau làm sạch (nhật ký làm sạch)"
+    name_en: "Rows retained after cleaning (cleaning log)"
+    expression_latex: 'N_{sach} = N_{tho} - N_{trung} - N_{thieu} - N_{ngoai\ nguong}'
+    expression_python: "raw - dup - missing - invalid"
+    excel: "=B2-C2-D2-E2"
+    variables:
+      - {symbol: "raw", meaning: "Số dòng thô", unit: "dòng"}
+      - {symbol: "dup", meaning: "Số dòng trùng theo khóa nghiệp vụ", unit: "dòng"}
+      - {symbol: "missing", meaning: "Số dòng thiếu tiền (đếm sau khi loại trùng)", unit: "dòng"}
+      - {symbol: "invalid", meaning: "Số dòng ngoài ngưỡng hợp lệ (âm hoặc >= 10 triệu)", unit: "dòng"}
+    when_to_use: "Ghi log mọi bước làm sạch: loại bao nhiêu dòng, vì lý do gì."
+    why_it_works: "Báo cáo trung thực nêu số dòng loại; cho phép đối chiếu và tái lập."
+    assumptions: ["Thứ tự: loại trùng trước, rồi thiếu, rồi ngoài ngưỡng", "Không có dòng bị loại hai lần"]
+    pitfalls: ["Đếm thiếu tiền trước khi loại trùng cho 55 thay vì 53", "Xóa dữ liệu gốc thay vì tạo bảng clean"]
+    interpretation: "Case Cà phê Nhà Mình: 22.332 - 40 - 53 - 15 = 22.224. Tác động: trung bình giá trị đơn từ 75.943đ (thô) xuống 60.359đ (sạch); trung vị gần như không đổi (57.000đ); số thô cao hơn thực tế khoảng 26%."
+    example:
+      inputs: {raw: 22332, dup: 40, missing: 53, invalid: 15}
+      steps: ["22.332 - 40 = 22.292", "22.292 - 53 = 22.239", "22.239 - 15 = 22.224"]
+      result: "22224"
+
+frameworks:
+  - id: "m01_four_tier_analytics"
+    name_vi: "Bốn tầng phân tích"
+    name_en: "Four analytics tiers (Descriptive - Diagnostic - Predictive - Prescriptive)"
+    origin: "Cách chia bốn tầng được Gartner phổ biến hóa (cần đối chiếu nguồn gốc cụ thể nếu trích học thuật)."
+    components: ["Descriptive: chuyện gì đã xảy ra? (file/module này)", "Diagnostic: tại sao xảy ra? (m02)", "Predictive: chuyện gì sẽ xảy ra? (m03)", "Prescriptive: nên làm gì? (m04)"]
+    when_to_use: "Xác định đang ở tầng nào và chuyển câu hỏi 'vì sao/sẽ/nên' sang module phù hợp."
+    how_to_apply: ["Trả lời đầy đủ tầng mô tả (làm sạch, thống kê, so kỳ, phân nhóm)", "Ghi rõ điểm cần chẩn đoán tiếp ở cuối báo cáo", "Chuyển câu hỏi nhân quả sang m02/m06/m08, dự báo sang m03"]
+    how_to_read_results: "Độ khó và giá trị tăng dần theo tầng nhưng mỗi tầng dựa trên tầng dưới; mô tả sai thì tầng trên sai theo."
+    pitfalls: ["Bỏ qua tầng mô tả để nhảy vào AI", "Viết nguyên nhân như đã chứng minh trong báo cáo mô tả"]
+    example: "Case Cà phê Nhà Mình: 'At risk bỏ đi vì sao' -> m02; 'ai sẽ rời trong 30 ngày tới' -> m03."
+
+  - id: "m01_data_lifecycle"
+    name_vi: "Vòng đời dữ liệu"
+    name_en: "Data lifecycle"
+    origin: "Khung quy trình dữ liệu thông dụng; nguồn không nêu tác giả."
+    components: ["Sự kiện kinh doanh", "Thu thập (POS, hóa đơn, CRM, Ads, GA)", "Lưu trữ (Sheets/DB/kho dữ liệu)", "Làm sạch (trùng, thiếu, sai, ngoại lai)", "Phân tích (tổng hợp, so sánh, RFM)", "Trình bày (báo cáo, dashboard)", "Quyết định (đổi giá, nhập hàng) rồi phản hồi sang dữ liệu mới"]
+    when_to_use: "Rà soát quy trình dữ liệu của SME trước khi làm báo cáo."
+    how_to_apply: ["Chốt định nghĩa chỉ số", "Chỉ định người chịu trách nhiệm từng nguồn", "Đặt tần suất cập nhật", "Lưu lịch sử, không xóa/sửa đơn không dấu vết"]
+    how_to_read_results: "Điểm yếu thường ở định nghĩa, trách nhiệm, tần suất, lịch sử."
+    pitfalls: ["POS cho sửa/xóa đơn mà không để dấu vết làm hỏng YoY"]
+    example: "'Doanh thu' trước hay sau thuế, có tính hoàn không: mỗi người hiểu một kiểu nên báo cáo lệch nhau."
+
+  - id: "m01_data_quality_cleaning"
+    name_vi: "Chất lượng dữ liệu và bốn thao tác làm sạch"
+    name_en: "Data quality (6 dimensions) and 4 cleaning operations"
+    origin: "Sáu chiều chất lượng dữ liệu thông dụng; cơ chế thiếu dữ liệu theo Rubin (1976); rào ngoại lai theo Tukey (1977)."
+    components: ["Sáu chiều: Đầy đủ, Duy nhất, Hợp lệ, Chính xác, Nhất quán, Kịp thời", "(a) Trùng lặp: xóa theo khóa nghiệp vụ (mã đơn)", "(b) Giá trị thiếu: phân biệt MCAR/MAR/MNAR", "(c) Ngoại lai: Tukey vs z, phân loại lỗi/hiếm nhưng thật/khác bản chất", "(d) Chuẩn hóa & nhất quán: gộp nhãn, đồng nhất múi giờ/định dạng ngày, tách đơn hoàn"]
+    when_to_use: "Mọi dự án phân tích mô tả, trước khi tính bất kỳ chỉ số nào."
+    how_to_apply: ["Kiểm sáu chiều", "Giữ bảng raw, tạo bảng clean", "Loại trùng theo mã đơn", "Xử lý thiếu theo cơ chế; vẫn báo cáo số dòng loại", "Phân loại ngoại lai trước khi loại", "Ghi log số dòng loại và lý do"]
+    how_to_read_results: "So số liệu trước/sau làm sạch (trung bình đổi nhiều, trung vị ít đổi chứng tỏ có ngoại lai/lỗi)."
+    pitfalls: ["Xóa 'hai dòng giống nhau' thay vì theo mã đơn", "Điền trung bình toàn bộ làm co phân tán", "Tự động xóa mọi ngoại lai"]
+    example: "Case: 6 đơn gõ nhầm 58 triệu làm trung bình 75.943đ thay vì 60.359đ."
+
+  - id: "m01_pareto_abc"
+    name_vi: "Pareto và phân nhóm ABC"
+    name_en: "Pareto / ABC analysis"
+    origin: "Vilfredo Pareto (1896, phân bố đất đai ở Ý); Joseph Juran phổ biến hóa trong quản lý chất lượng; ABC gắn với H. Ford Dickie (General Electric, thập niên 1950, cần đối chiếu) trong quản lý tồn kho."
+    components: ["Sắp mục theo doanh thu giảm dần", "Tỷ trọng lũy kế", "Cắt hạng A (~70-80%), B (~90-95%), C (còn lại)", "Gini để tóm bất bình đẳng"]
+    when_to_use: "Phân bổ nguồn lực hữu hạn: chương trình VIP, quản lý tồn kho/menu."
+    how_to_apply: ["Sắp giảm dần", "Cộng dồn tỷ trọng", "Chọn và ghi rõ ngưỡng", "Tính Gini", "Gắn hành động cho từng hạng"]
+    how_to_read_results: "Dữ liệu giả lập: top 10% = 43,8%, top 20% = 62,5%, top 50% = 87,3% doanh thu; cần 301/800 khách (37,6%) để đạt 80%; ABC theo 70%/90%: A 208, B 243, C 349 khách; Gini 0,576. Không đúng 80/20."
+    pitfalls: ["Giả định 80/20 mà không tính", "Ngưỡng ABC không nhất quán giữa các kỳ"]
+    example: "Chương trình VIP nên dành cho khoảng 200 khách hạng A chứ không phải vài chục."
+
+  - id: "m01_rfm"
+    name_vi: "RFM"
+    name_en: "Recency - Frequency - Monetary segmentation"
+    origin: "Từ ngành direct mail/catalog; thường gắn với Arthur Hughes (1994) (cần đối chiếu)."
+    components: ["R: ngày từ lần mua cuối đến ngày tham chiếu", "F: số đơn trong kỳ", "M: tổng tiền", "Điểm 1-5 theo ngũ phân vị (R đảo chiều)", "Phân khúc: Champions, Loyal, New/Promising, At risk, Lost, Need attention"]
+    when_to_use: "Chọn nhóm khách chăm sóc/kích hoạt/giành lại."
+    how_to_apply: ["Chọn ngày tham chiếu", "Tính R, F, M theo khách", "rank(method='first') rồi qcut 5 nhóm", "Gán phân khúc theo quy tắc (R, F)", "Gắn hành động cho từng phân khúc", "Chỉnh quy tắc theo chu kỳ mua của doanh nghiệp"]
+    how_to_read_results: "Quy tắc: Champions (R>=4, F>=4): ưu đãi sớm, nhờ giới thiệu, đừng giảm giá thừa. Loyal (R>=3, F>=3): tích điểm, upsell. New/Promising (R>=4, F<=2): voucher quay lại trong 14 ngày. At risk (R<=2, F>=4): chiến dịch 'nhớ bạn', gọi/nhắn cá nhân. Lost (R<=2, F<=2): thử một lần giành lại rồi ngừng chi phí. Need attention: theo dõi, kích hoạt nhẹ. Quy tắc do tài liệu tự thiết kế để minh họa."
+    pitfalls: ["Dùng cùng ngưỡng cho mọi ngành", "Thiếu căn cứ pháp lý/giả danh hóa khi dùng dữ liệu cá nhân", "qcut trực tiếp trên F bị lỗi do nhiều giá trị trùng"]
+    example: "Case: Champions 143 khách (17,9%) mang 38,9% doanh thu; At risk 110 khách (13,8%) vẫn chiếm 23,3% doanh thu lịch sử nhưng R trung bình khoảng 482 ngày."
+
+  - id: "m01_cohort_retention"
+    name_vi: "Cohort và retention"
+    name_en: "Cohort analysis"
+    origin: "Có gốc dịch tễ học/nhân khẩu học, sau đó vào marketing/sản phẩm."
+    components: ["Nhóm khách theo tháng/quý bắt đầu", "Chỉ số tuổi (tháng thứ k kể từ tháng bắt đầu)", "Retention theo kỳ vs không giới hạn", "Đọc hàng (đường cong một nhóm) và cột (so các nhóm cùng tuổi)"]
+    when_to_use: "Kiểm tra khách có quay lại và so chất lượng cohort sau khi đổi sản phẩm/giá."
+    how_to_apply: ["Xác định tháng đầu tiên của mỗi khách (coh)", "idx = tháng - coh", "Đếm khách duy nhất theo (cohort, idx)", "Chia cho quy mô cohort", "Đọc theo hàng rồi theo cột"]
+    how_to_read_results: "Hàng: khoảng 35-45% quay lại tháng kế tiếp, còn 10-15% sau 5-6 tháng. Cột: 2025Q3 và 2026Q2 thấp hơn ở tháng +3 (17%, 16% so với 25-27%) nhưng mỗi nhóm ~100 khách nên có thể là nhiễu."
+    pitfalls: ["Đọc % trên n nhỏ", "Nhầm retention với churn"]
+    example: "Bài 6: 30/120 = 25%; 21/120 = 17,5%."
+
+  - id: "m01_trend_seasonality"
+    name_vi: "Phân rã xu hướng - mùa vụ"
+    name_en: "Trend / seasonality / residual decomposition"
+    origin: "Phương pháp tỷ số với trung bình trượt (ratio-to-moving-average) trong phân tích chuỗi thời gian cổ điển."
+    components: ["Xu hướng T", "Mùa vụ S (tuần, tháng, năm)", "Phần dư R", "Mô hình nhân X = T x S x R"]
+    when_to_use: "Đọc chuỗi doanh thu có mùa; kiểm tra MoM âm có phải mùa vụ."
+    how_to_apply: ["Tính TBT 2x12 trung tâm", "Chia X_t cho TBT", "Đối chiếu YoY để xác nhận", "Tính chỉ số theo thứ trong tuần"]
+    how_to_read_results: "S > 1: cao hơn xu hướng; S < 1: thấp hơn. Chỉ số theo thứ: T2-T6 khoảng 0,93; T7 1,16; CN 1,18."
+    pitfalls: ["Chỉ có một năm dữ liệu", "So thứ Hai với thứ Bảy"]
+    example: "MoM âm 4 tháng liên tiếp (8-11/2026) là hiệu ứng mùa vụ; YoY tháng 11 vẫn +25,2%."
+
+  - id: "m01_simpson_paradox"
+    name_vi: "Nghịch lý Simpson và phân tầng"
+    name_en: "Simpson's paradox and stratification"
+    origin: "Edward Simpson (1951); tên 'Simpson's paradox' do Colin Blyth (1972); ví dụ lịch sử Berkeley 1973 (Bickel, Hammel, O'Connell, Science 1975)."
+    components: ["Số gộp", "Biến gây nhiễu (nhóm)", "Tỷ lệ phân bổ giữa các nhóm", "Phân tầng"]
+    when_to_use: "Mỗi khi so sánh hai phương án/chi nhánh/kênh/nhân viên có cơ cấu khách khác nhau."
+    how_to_apply: ["Hỏi A và B có cùng cơ cấu khách/mặt hàng/thời điểm không", "Tính tỷ lệ theo từng nhóm", "So gộp với phân tầng", "Nếu đảo chiều, tin phân tầng; ưu tiên A/B ngẫu nhiên (m08)"]
+    how_to_read_results: "Ví dụ giả định: Y thắng cả khách mới (11,25% vs 10%) lẫn khách cũ (33% vs 30%) nhưng X thắng gộp (22% vs 15,6%) vì X phục vụ nhiều khách cũ hơn (60% so với 20%)."
+    pitfalls: ["Đổ lỗi/khen thưởng sai chi nhánh, kênh, nhân viên", "Kết luận nhân quả từ số gộp"]
+    example: "Mẫu quảng cáo X và Y (số tự thiết kế, giả định minh họa)."
+
+  - id: "m01_survivorship_bias"
+    name_vi: "Thiên lệch sống sót"
+    name_en: "Survivorship bias"
+    origin: "Abraham Wald, nhóm Statistical Research Group, Đại học Columbia, Thế chiến II; thường dẫn qua Mangel & Samaniego (1984) (cần đối chiếu)."
+    components: ["Tập dữ liệu chỉ gồm 'người sống sót'", "Phần biến mất khỏi dữ liệu", "Đối chiếu bằng mô phỏng"]
+    when_to_use: "Khảo sát khách hàng, phân tích cửa hàng/công ty thành công, phỏng vấn nhân viên."
+    how_to_apply: ["Hỏi ai/cái gì đã biến mất khỏi tập dữ liệu", "Kèm nhóm Lost/At risk", "Khảo sát lý do ngừng mua (có đồng ý theo luật)"]
+    how_to_read_results: "Vùng ít vết đạn ở máy bay về là vùng chí tử; khảo sát khách còn ghé quán bỏ lỡ lý do khách đã bỏ đi."
+    pitfalls: ["Chỉ khảo sát người đang ở quán rồi kết luận dịch vụ tốt"]
+    example: "Bài 7: khảo sát 92% hài lòng chỉ từ khách đang ở quán."
+
+  - id: "m01_one_page_report"
+    name_vi: "Báo cáo mô tả một trang"
+    name_en: "One-page descriptive report"
+    origin: "Thực hành báo cáo quản trị; dashboard KPI xem m09, trực quan hóa xem m05."
+    components: ["Tiêu đề kết luận", "3-4 KPI chính (số + so kỳ)", "Biểu đồ xu hướng (đường + TBT3)", "Bảng so sánh/phân nhóm (kênh, chi nhánh, RFM)", "Định nghĩa & phạm vi (kỳ, nguồn, dòng bị loại, giả định)", "Hành động đề xuất"]
+    when_to_use: "Báo cáo tuần/tháng cho chủ SME."
+    how_to_apply: ["Kết luận trước, bằng chứng sau", "Mỗi số có mốc so sánh và định nghĩa", "Ghi phạm vi", "Phân biệt mô tả với nguyên nhân", "Nhắc cần chẩn đoán gì tiếp"]
+    how_to_read_results: "Ví dụ tiêu đề: 'Doanh thu 11 tháng 2026 tăng 25,0% YoY nhưng đà đang chậm'."
+    pitfalls: ["Quá nhiều chỉ số, không ra quyết định"]
+    example: "Template mục 5.3 nguồn (xem excel_google_sheets_templates)."
+
+  - id: "m01_sme_rollout"
+    name_vi: "Lộ trình triển khai 4 giai đoạn cho SME"
+    name_en: "4-stage SME rollout"
+    origin: "Đề xuất của nguồn."
+    components: ["1. Nền tảng (tuần 1-2): định nghĩa 5-7 chỉ số, xuất POS về Sheets", "2. Sạch & ổn định (tháng 1): quy trình làm sạch, bảng log", "3. Báo cáo định kỳ (tháng 2-3): báo cáo tuần/tháng, YoY/MoM, Pareto, RFM, pivot, Looker Studio/Power BI", "4. Chuyên sâu (quý 2): cohort, mùa vụ, tự động hóa bằng SQL/Python/BI"]
+    when_to_use: "SME bắt đầu xây năng lực phân tích mô tả."
+    how_to_apply: ["Làm lần lượt từng giai đoạn", "Giai đoạn 1-2 chỉ cần POS + Google Sheets"]
+    how_to_read_results: "Mỗi giai đoạn có công cụ và thời gian tham khảo (1-2 tuần; 2-4 tuần; 4-8 tuần; liên tục)."
+    pitfalls: ["Nhảy sang BI/AI khi chưa có định nghĩa và dữ liệu sạch"]
+    example: "Case Cà phê Nhà Mình sau phân tích: đặt quy trình tự động loại trùng/chặn nhập số tiền > 5 triệu."
+
+procedures:
+  - id: "m01_proc_clean_data"
+    name: "Làm sạch dữ liệu POS và lập nhật ký"
+    steps:
+      - "Giữ bảng raw; tạo bảng clean bằng các bước chạy lại được"
+      - "Kiểm sáu chiều chất lượng (đầy đủ, duy nhất, hợp lệ, chính xác, nhất quán, kịp thời)"
+      - "Loại trùng theo khóa nghiệp vụ (mã đơn), không theo dòng giống nhau (pandas: drop_duplicates('order_id'))"
+      - "Đếm giá trị thiếu (sau khi loại trùng); xác định cơ chế MCAR/MAR/MNAR; loại khỏi phép tính tiền nếu nhỏ và gần ngẫu nhiên nhưng vẫn báo cáo số dòng"
+      - "Loại giá trị ngoài ngưỡng hợp lệ (số tiền âm hoặc >= 10 triệu: đơn hoàn/gõ nhầm); đơn hoàn xử lý ở báo cáo riêng"
+      - "Phân loại ngoại lai (lỗi nhập / hiếm nhưng thật / khác bản chất) trước khi loại; đơn nhóm/bàn đông giữ lại và theo dõi riêng"
+      - "Chuẩn hóa nhãn và định dạng (Q1/quan 1/Quận 1), múi giờ/ngày; tách đơn hoàn"
+      - "Ghi nhật ký: ngày, nguồn, dòng thô, trùng loại, thiếu loại, ngoài ngưỡng loại, dòng còn, người phụ trách"
+    outputs: "Bảng clean và nhật ký làm sạch. Case: 22.332 -> loại 40 trùng -> 53 thiếu -> 15 ngoài ngưỡng -> 22.224 dòng."
+
+  - id: "m01_proc_descriptive_stats"
+    name: "Thống kê mô tả một cột số"
+    steps:
+      - "Tính n, trung bình, trung vị, mốt"
+      - "Tính SD mẫu, CV, phân vị P5/Q1/P50/Q3/P95/P99, IQR"
+      - "Tính độ lệch và độ nhọn dư; nếu trung bình > trung vị rõ rệt thì kết luận lệch phải và báo cáo cả hai"
+      - "Tính rào Tukey; đếm số quan sát vượt rào và so với |z| > 3"
+      - "Thử log: nếu skew của ln gần 0 thì xấp xỉ log-chuẩn, mô hình hóa trên thang log"
+      - "Vẽ histogram/boxplot trước khi tin tóm tắt (bộ tứ Anscombe; xem m05)"
+      - "Phân tách theo kênh/chi nhánh bằng groupby và pivot"
+    outputs: "Bảng thống kê mô tả + phân bố theo nhóm. Case: trung bình 60.359đ, trung vị 57.000đ, mốt 48.000đ, SD 22.513đ, CV 37,3%, Q1/Q3 44.000/72.000đ, rào trên 114.000đ (591 đơn = 2,7%), |z|>3 là 272 đơn, skew 1,13, kurt dư 2,24."
+
+  - id: "m01_proc_aggregation"
+    name: "Tổng hợp theo chiều và pivot đúng cách"
+    steps:
+      - "Xác định số đo (SUM/COUNT/COUNT DISTINCT/AVG/MEDIAN) và chiều (chi nhánh, kênh, tháng, nhóm khách)"
+      - "Dùng GROUP BY hoặc Pivot Table hai chiều (chi nhánh x kênh)"
+      - "Phân biệt COUNT (số đơn) với COUNT DISTINCT (số khách)"
+      - "Tính trung bình gộp bằng tổng/tổng, không trung bình của các trung bình; không cộng tỷ lệ"
+    outputs: "Bảng chéo. Case doanh thu (triệu đ): Q1 608,5 (Grab 141,1; Mang về 157,9; Tại quán 309,5); Q7 442,9 (104,3; 111,3; 227,3); Thủ Đức 290,1 (66,7; 76,2; 147,2). Theo kênh: Tại quán 11.129 đơn, TB 61.464, trung vị 58.000, 684,0 triệu (51,0%); Mang về 6.663 đơn, TB 51.833, 345,4 triệu (25,7%); Grab 4.432 đơn, TB 70.405, 312,0 triệu (23,3%); tổng 1.341,4 triệu. Chi nhánh: Q1 45,4%, Q7 33,0%, Thủ Đức 21,6%."
+
+  - id: "m01_proc_period_comparison"
+    name: "So sánh kỳ không bị ngộ nhận"
+    steps:
+      - "Chọn mốc theo câu hỏi: MoM (đà ngắn hạn), WoW (nhịp tuần), YoY (tăng trưởng loại mùa vụ), CAGR (nhiều năm), lũy kế/YTD (tiến độ), TBT (xu hướng)"
+      - "Loại kỳ chưa trọn hoặc so MTD với MTD (tháng 12/2026 mới có đến 15/12; tuần kết thúc 20/12 chỉ có 2 ngày)"
+      - "Nêu quy tắc chọn kỳ TRƯỚC khi xem số (chống cherry-picking); báo cáo cả YoY lẫn xu hướng dài"
+      - "Ghi kèm số tuyệt đối khi gốc nhỏ"
+      - "Đối chiếu MoM âm với chỉ số mùa/YoY trước khi kết luận kinh doanh xấu đi"
+    outputs: "Bảng tháng + MoM + TBT3 + lũy kế. Case 2026 (triệu đ): T1 51,2; T2 51,5; T3 59,4; T4 66,5; T5 71,5; T6 72,5; T7 77,0; T8 71,9; T9 64,9; T10 61,3; T11 56,5. YoY T1-T11 = 563,4 -> 704,1 triệu = +25,0%; YoY từng tháng từ 14,2% (T5) đến 42,9% (T2); T10 16,4%, T11 25,2%."
+
+  - id: "m01_proc_pareto_abc_rfm"
+    name: "Pareto, ABC và RFM trên dữ liệu khách"
+    steps:
+      - "Tổng hợp theo khách: lần mua cuối (last), F = số đơn, M = tổng tiền; R = ngày tham chiếu - last"
+      - "Sắp M giảm dần, tính tỷ trọng lũy kế, đếm khách để đạt 80%, chia hạng ABC theo ngưỡng 70%/90%, tính Gini"
+      - "Chấm R (đảo chiều), F, M bằng rank(method='first') rồi qcut 5 nhóm"
+      - "Gán phân khúc theo quy tắc (R,F) và tổng hợp số khách, doanh thu, R TB, F TB mỗi phân khúc"
+      - "Gắn hành động cho từng phân khúc; ưu tiên At risk và New/Promising"
+      - "Kiểm tra căn cứ pháp lý/giả danh hóa trước khi dùng dữ liệu cá nhân"
+    outputs: "Phân khúc RFM + hạng ABC + Gini. Case (CRM giả lập 800 khách, 3.689 đơn, ngày tham chiếu 15/12/2026): Champions 143 khách (17,9%) 84,3 triệu (38,9%) R 71,9 F 9,9; Loyal 161 (20,1%) 52,1 triệu (24,1%) R 196,6 F 5,6; At risk 110 (13,8%) 50,4 triệu (23,3%) R 481,8 F 7,9; Need attention 133 (16,6%) 13,3 triệu (6,2%) R 387,1 F 1,7; Lost 144 (18,0%) 9,2 triệu (4,2%) R 532,6 F 1,1; New/Promising 109 (13,6%) 7,0 triệu (3,3%) R 96,5 F 1,1. Top 10%/20%/50% khách = 43,8%/62,5%/87,3% doanh thu; 301 khách đạt 80%; ABC 208/243/349; Gini 0,576."
+
+  - id: "m01_proc_cohort"
+    name: "Lập bảng cohort theo quý và đọc retention"
+    steps:
+      - "Gắn mỗi khách vào tháng mua đầu tiên (coh) và tính idx = tháng đơn - coh"
+      - "Gộp cohort theo quý bắt đầu"
+      - "Đếm khách duy nhất theo (cohort, idx); chia cho quy mô cohort (cột idx = 0)"
+      - "Đọc theo hàng (đường cong một nhóm) rồi theo cột (so nhóm cùng tuổi); ghi cỡ mẫu"
+      - "Không kết luận chất lượng khách giảm khi chênh vài điểm % trên nhóm khoảng 100 khách; chuyển sang kiểm định (m06) và chẩn đoán (m02)"
+    outputs: "Bảng retention. Case (quy mô: 2025Q1 92, Q2 114, Q3 99, Q4 96, 2026Q1 95, Q2 108): 2025Q1 +1..+6: 45/35/25/17/11/12%; 2025Q2: 39/36/26/22/15/15; 2025Q3: 41/27/17/11/9/7; 2025Q4: 35/35/27/20/17/9; 2026Q1: 42/31/23/18/15/14; 2026Q2: 42/28/16/16/7/8."
+
+  - id: "m01_proc_seasonality"
+    name: "Ước lượng chỉ số mùa vụ tháng và tuần"
+    steps:
+      - "Cần chuỗi tháng (ít nhất 13 tháng; 2-3 chu kỳ để đáng tin)"
+      - "Tính TBT 2x12 trung tâm: rolling(12).mean().rolling(2).mean().shift(-6)"
+      - "Chỉ số mùa = X_t / TBT"
+      - "Mùa vụ theo tuần: số đơn/ngày trung bình theo thứ so với trung bình tuần"
+      - "So WoW cùng cấu trúc thứ trong tuần; không so thứ Hai với thứ Bảy"
+    outputs: "Chỉ số mùa (dữ liệu giả lập, một quan sát mỗi tháng nên chỉ minh họa): 7/25 1,19; 8/25 1,10; 9/25 0,97; 10/25 0,96; 11/25 0,81; 12/25 0,81; 1/26 0,89 (code nguồn chạy lại 0,88); 2/26 0,87; 3/26 0,99 (chạy lại 0,98); 4/26 1,09; 5/26 1,15. Theo tuần: T2-T6 khoảng 29 đơn/ngày; T7 36,2; CN 36,6; chỉ số 0,93/1,16/1,18."
+
+  - id: "m01_proc_simpson_check"
+    name: "Kiểm tra Simpson trước khi kết luận A tốt hơn B"
+    steps:
+      - "Hỏi A và B có cùng cơ cấu khách/mặt hàng/thời điểm không"
+      - "Tính tỷ lệ chuyển đổi theo từng nhóm (mới/cũ) và gộp"
+      - "Nếu đảo chiều, so theo nhóm (phân tầng); chạy A/B ngẫu nhiên (m08)"
+      - "Kiểm tra cỡ mẫu và ý nghĩa thống kê (m06)"
+    outputs: "Kết luận theo phân tầng: Y > X ở cả hai nhóm (11,25% vs 10%; 33% vs 30%) dù gộp X 22,0% > Y 15,6%."
+
+  - id: "m01_proc_survivorship_check"
+    name: "Kiểm tra thiên lệch sống sót"
+    steps:
+      - "Hỏi dữ liệu này đến từ đâu và ai/cái gì đã biến mất khỏi tập dữ liệu"
+      - "Đưa nhóm đã rời (Lost/At risk) vào phân tích"
+      - "Khảo sát/phỏng vấn lý do ngừng mua (với sự đồng ý, theo luật dữ liệu cá nhân)"
+      - "So mức hài lòng giữa các nhóm RFM"
+      - "Tái hiện logic bằng mô phỏng: seed 1943 (rng.integers(0,4,3000); xác suất mất máy bay p_lost = [0,50; 0,15; 0,05; 0,10] cho động cơ/thân/cánh/đuôi)"
+    outputs: "Mô phỏng (giả định minh họa, không phải số lịch sử): phát trúng thực tế [718 | 742 | 813 | 727]; ở máy bay về [359 | 628 | 756 | 648]; tỷ trọng quan sát 15,0% | 26,3% | 31,6% | 27,1% (động cơ | thân | cánh | đuôi). Vùng ít vết đạn là vùng chí tử."
+
+  - id: "m01_proc_one_page_report"
+    name: "Viết báo cáo mô tả một trang"
+    steps:
+      - "Viết tiêu đề là kết luận (một câu)"
+      - "Chọn 4 KPI: giá trị, so MoM, so YoY"
+      - "Biểu đồ xu hướng + TBT3"
+      - "Bảng cơ cấu theo kênh/chi nhánh"
+      - "Phân khúc RFM và hành động"
+      - "Ghi chú dữ liệu: kỳ, phạm vi, dòng loại, định nghĩa"
+      - "Phân biệt mô tả với nguyên nhân; ghi điểm cần chẩn đoán tiếp (m02)"
+    outputs: "Báo cáo một trang. Ví dụ kết luận: 'Doanh thu 11 tháng 2026 tăng 25,0% YoY nhưng đà đang chậm'."
+
+  - id: "m01_proc_reproduce_simulation"
+    name: "Tái lập dữ liệu giả lập của nguồn (không chép mã dài)"
+    steps:
+      - "Môi trường nguồn: numpy 1.26, pandas 2.3, scipy 1.17; nguồn chạy khối A-F tuần tự trong cùng một phiên (biến dùng chung); mục 2.10.1 file 01-descriptive-analytics.md"
+      - "Khối A (seed 2026, rng = default_rng(2026)): 600 khách; ngày 2025-01-01 đến 2026-12-15; lam = 22 x mùa x tăng trưởng x 1,25 (cuối tuần), mùa = 1 + 0,18 sin((tháng-3)/12 x 2 pi), tăng trưởng = 1 + 0,0009 x số ngày; số đơn mỗi ngày Poisson(lam); chi nhánh p = [0,45; 0,33; 0,22]; kênh p = [0,5; 0,3; 0,2]; 62% có customer_id còn lại 0 (vãng lai); số tiền = giá cơ sở (tại quán 58.000, mang về 49.000, Grab 66.000) x lognormal(0; 0,35) làm tròn nghìn đồng; chèn lỗi cố ý: 40 trùng (random_state=1), 55 thiếu tiền (2), 6 gõ nhầm 58 triệu (3), 9 đơn hoàn âm (4); N = 22.292, sau chèn trùng 22.332"
+      - "Khối B: loại trùng theo order_id, loại thiếu và số tiền không trong (0; 10 triệu), tính thống kê mô tả, groupby theo kênh, pivot chi nhánh x kênh"
+      - "Khối C: doanh thu tháng, pct_change, rolling(3), cumsum, YoY T1-T11, chỉ số mùa 2x12, resample tuần W-SUN, CAGR"
+      - "Khối D (seed 7, rng2 = default_rng(7)): 800 khách; signup ngẫu nhiên trong 700 ngày; rate ~ gamma(0,8; 0,05); life ~ exponential(110); spend ~ lognormal(ln 55.000; 0,25); mỗi khách k = poisson(rate x horizon) + 1 đơn; sau đó 3.689 đơn/800 khách; RFM, Pareto, ABC, Gini"
+      - "Khối E: cohort theo quý (idx = số tháng kể từ tháng đầu); Khối F: ví dụ trung bình lừa dối, Simpson, Anscombe, mô phỏng Wald (seed 1943), cherry-picking"
+      - "Chạy lại toàn bộ khối A-F trong phiên kiểm tra này (numpy/pandas hiện có) tái lập đúng: 22.332 dòng thô, 22.224 sau làm sạch, mean 60.359, median 57.000, 800 khách/3.689 đơn, Gini 0,576, cohort và các con số Wald khớp nguồn"
+    outputs: "Có thể tái lập mọi con số 'Cà phê Nhà Mình' (giả định minh họa, không phải số liệu của doanh nghiệp thật)."
+
+  - id: "m01_proc_reconcile_pos_invoice"
+    name: "Đối soát POS với hóa đơn điện tử hằng tháng"
+    steps:
+      - "Xuất doanh thu POS theo tháng và doanh thu hóa đơn điện tử cùng kỳ"
+      - "So khóa nối (mã đơn, mã hóa đơn); liệt kê đơn có trong POS không có hóa đơn và ngược lại"
+      - "Ghi chênh lệch và nguyên nhân (đơn hoàn, đơn không xuất hóa đơn, lệch kỳ)"
+      - "Đối soát số Meta Ads/Grab với POS (attribution và kỳ đối soát khác nhau)"
+    outputs: "Bảng đối soát hằng tháng. Cơ sở pháp lý (hóa đơn từ máy tính tiền) cần đối chiếu văn bản hiện hành, xem benchmarks."
+
+  - id: "m01_proc_sql_templates"
+    name: "Truy vấn SQL cơ bản cho báo cáo mô tả (đã chạy thử trên SQLite trong phiên soạn nguồn)"
+    steps:
+      - "Bảng đã làm sạch: orders(order_id, date, branch, channel, customer_id, amount)"
+      - "Doanh thu theo tháng + MoM + lũy kế: WITH m AS (SELECT substr(date,1,7) AS ym, SUM(amount) AS rev FROM orders GROUP BY 1) SELECT ym, rev, ROUND(100.0*(rev - LAG(rev) OVER (ORDER BY ym)) / LAG(rev) OVER (ORDER BY ym), 1) AS mom_pct, SUM(rev) OVER (ORDER BY ym) AS running_total FROM m ORDER BY ym;"
+      - "Giá trị đơn trung bình theo kênh (loại dòng lỗi): SELECT channel, COUNT(*) AS n_orders, ROUND(AVG(amount)) AS avg_amount, SUM(amount) AS rev FROM orders WHERE amount > 0 AND amount < 10000000 GROUP BY channel;"
+      - "Pareto tỷ trọng lũy kế theo khách: WITH c AS (SELECT customer_id, SUM(amount) AS m FROM orders WHERE customer_id <> 0 GROUP BY 1) SELECT customer_id, m, ROUND(1.0*SUM(m) OVER (ORDER BY m DESC) / SUM(m) OVER (), 3) AS cum_share FROM c ORDER BY m DESC;"
+      - "Hàm cửa sổ (LAG, SUM() OVER) chạy được trong SQLite >= 3.25 và PostgreSQL, MySQL 8, SQL Server, BigQuery; với CSDL khác cần kiểm tra hàm ngày/chuỗi"
+    outputs: "Ba truy vấn mẫu; đã chạy thử trên SQLite trong phiên soạn nguồn, các CSDL khác chưa chạy thử."
+
+decision_rules:
+  - "Nếu trung bình lớn hơn trung vị rõ rệt (dữ liệu tiền, số lần mua) thì phân phối lệch phải: báo cáo cả trung bình và trung vị, kèm phân vị/IQR, không dùng riêng trung bình"
+  - "Nếu dữ liệu đối xứng và không có ngoại lai thì báo cáo trung bình + SD/CV; nếu danh mục (món, kênh) thì dùng mốt và tỷ trọng, Pareto; nếu chuỗi thời gian có mùa thì dùng YoY, TBT và chỉ số mùa"
+  - "Nếu cần phát hiện ngoại lai trên dữ liệu lệch thì dùng rào Tukey (bền hơn |z| > 3); nếu giá trị vượt rào thì phân loại (lỗi nhập / hiếm nhưng thật / khác bản chất) rồi mới loại, không tự động xóa"
+  - "Nếu loại trùng thì dùng khóa nghiệp vụ (mã đơn), không dùng 'hai dòng giống nhau'"
+  - "Nếu tỷ lệ thiếu nhỏ (dưới vài %) và gần ngẫu nhiên thì loại khỏi phép tính tiền nhưng vẫn đếm và báo cáo số dòng; nếu thiếu có cơ chế MNAR thì ghi rõ giả định, không điền đều"
+  - "Nếu so sánh tăng trưởng nhiều kỳ liên tiếp thì dùng CAGR (trung bình nhân), không dùng trung bình cộng tốc độ tăng"
+  - "Nếu ngành có mùa vụ thì so YoY thay MoM; nếu MoM âm nhiều tháng thì kiểm tra chỉ số mùa/YoY trước khi kết luận kinh doanh xấu đi"
+  - "Nếu kỳ chưa trọn (tuần/tháng hiện tại thiếu ngày) thì loại hoặc so MTD với MTD, không báo WoW/MoM trên kỳ chưa đủ"
+  - "Nếu so sánh A với B mà cơ cấu khách/kênh/thời điểm khác nhau thì phân tầng theo biến gây nhiễu trước khi kết luận (Simpson); cần chắc chắn nhân quả thì chạy A/B ngẫu nhiên (m08)"
+  - "Nếu dữ liệu chỉ gồm khách còn hoạt động thì bổ sung nhóm Lost/At risk để tránh survivorship bias"
+  - "Nếu cần chọn mốc so sánh thì đặt quy tắc chọn kỳ TRƯỚC khi xem số; báo cáo cả YoY và xu hướng dài (cherry-picking)"
+  - "Nếu cohort nhỏ (khoảng 100 khách hoặc ít hơn) và chênh retention chỉ vài điểm % thì chưa kết luận chất lượng khách đổi; ghi cỡ mẫu và chuyển sang kiểm định (m06)"
+  - "Nếu RFM thì đặt ngưỡng phân khúc theo chu kỳ mua của doanh nghiệp; At risk (R thấp, F cao) là nhóm ưu tiên kéo lại; New/Promising cần voucher lần 2 (quay lại trong 14 ngày)"
+  - "Nếu ABC/Pareto thì tính tỷ trọng lũy kế thật, không giả định 80/20; dữ liệu giả lập cho 20/62,5"
+  - "Nếu câu hỏi là 'vì sao' thì chuyển sang m02; 'sẽ xảy ra' sang m03; 'nên làm gì' sang m04; không viết nguyên nhân như đã chứng minh trong báo cáo mô tả"
+  - "Nếu dùng dữ liệu khách hàng (SĐT, lịch sử mua) thì giả danh hóa mã khách, phân quyền, thu thập tối thiểu và đối chiếu luật hiện hành trước khi áp dụng"
+  - "Nếu trước quyết định thuộc nhóm lớn (xin vốn, giảm tiền thuê) thì nêu cả hai mốc (+25,0% YoY và đà giảm theo mùa), không chỉ mốc có lợi"
+
+benchmarks:
+  - {metric: "Thời gian chuẩn bị dữ liệu trong dự án phân tích", value: "khoảng 60-80%", context: "as_of 12/2026; nguồn: file 01-descriptive-analytics.md mục 1.1 nêu là con số phổ biến trong tài liệu nghề nghiệp, không phải số đo chính thức; trạng thái: chưa kiểm chứng", confidence: "low"}
+  - {metric: "Ngưỡng CV (hệ số biến thiên)", value: "dưới khoảng 15-20% ổn định; trên khoảng 50% rất phân tán", context: "as_of 12/2026; quy ước thực dụng của nguồn, không phải chuẩn khoa học; trạng thái: chưa kiểm chứng", confidence: "low"}
+  - {metric: "Rào ngoại lai Tukey", value: "Q1 - 1,5 IQR và Q3 + 1,5 IQR; nghi ngờ |z| > 3", context: "as_of 12/2026; quy ước của Tukey (1977) theo nguồn; trạng thái: quy ước thực hành, chưa tra văn bản gốc", confidence: "medium"}
+  - {metric: "Ngưỡng phân hạng ABC", value: "A đến khoảng 70-80% lũy kế, B đến 90-95%, C còn lại", context: "as_of 12/2026; ngưỡng là quy ước theo nguồn, chọn rõ và giữ nhất quán; trạng thái: chưa kiểm chứng", confidence: "low"}
+  - {metric: "Hạng ABC dùng trong case (khách CRM giả lập)", value: "A 208, B 243, C 349 khách (ngưỡng 70%/90%); top 10%/20%/50% = 43,8%/62,5%/87,3% doanh thu; 301/800 khách đạt 80%; Gini 0,576", context: "as_of 12/2026; dữ liệu giả lập minh họa seed 7, tái lập được bằng mã nguồn; không phải số liệu thật", confidence: "low"}
+  - {metric: "Thống kê giá trị đơn trong case Cà phê Nhà Mình", value: "trung bình 60.359đ; trung vị 57.000đ; mốt 48.000đ; SD 22.513đ; CV 37,3%; Q1/Q3 44.000/72.000đ; rào trên 114.000đ (591 đơn = 2,7%); |z|>3 là 272 đơn; skew 1,13; kurt dư 2,24", context: "as_of 12/2026; dữ liệu giả lập minh họa seed 2026; đã chạy lại tái lập khớp; không phải doanh nghiệp thật", confidence: "low"}
+  - {metric: "Thông điệp YoY case Cà phê Nhà Mình", value: "YoY T1-T11/2026 = +25,0% (563,4 -> 704,1 triệu); YoY tháng 11 = +25,2%; MoM tháng 11 = -7,9%", context: "as_of 12/2026; dữ liệu giả lập minh họa", confidence: "low"}
+  - {metric: "Hạng phân khúc RFM đề xuất", value: "Champions R>=4,F>=4; Loyal R>=3,F>=3; New/Promising R>=4,F<=2; At risk R<=2,F>=4; Lost R<=2,F<=2", context: "as_of 12/2026; quy tắc tự thiết kế của nguồn để minh họa, cần chỉnh theo chu kỳ mua; trạng thái: chưa kiểm chứng", confidence: "low"}
+  - {metric: "Retention cohort theo tháng (case giả lập)", value: "khoảng 35-45% quay lại tháng +1; khoảng 10-15% sau 5-6 tháng", context: "as_of 12/2026; dữ liệu giả lập minh họa seed 7, mỗi cohort khoảng 100 khách nên có nhiễu", confidence: "low"}
+  - {metric: "Số liệu Berkeley 1973 (hồ sơ sau đại học)", value: "khoảng 12.763 hồ sơ (8.442 nam, 4.321 nữ); nam nhận khoảng 44% (3.738), nữ khoảng 35% (1.494)", context: "as_of 12/2026; nguồn: kết quả tra cứu thứ cấp ngày 22/12/2026, Bickel, Hammel, O'Connell, Science 187 (1975) tr. 398-404, chưa đối chiếu bài gốc; trạng thái: nguồn thứ cấp. Chạy lại: 3.738/8.442 = 44,3%; 1.494/4.321 = 34,6%", confidence: "low"}
+  - {metric: "Power BI Pro / Premium Per User", value: "Pro 14 USD/người/tháng (thanh toán năm; tăng từ 10 USD từ 1/4/2025); Premium Per User 24 USD; Power BI Desktop miễn phí để tạo báo cáo", context: "as_of 12/2026; nguồn: trang giá Microsoft Power BI tra 22/12/2026; trạng thái: tra từ trang chính thức; phần Desktop miễn phí theo trang sản phẩm, cần đối chiếu", confidence: "medium"}
+  - {metric: "Tableau Cloud (Standard)", value: "Creator 75, Explorer 42, Viewer 15 USD/người/tháng (thanh toán năm); Enterprise 115/70/35 USD; mỗi triển khai cần ít nhất 1 Creator", context: "as_of 12/2026; nguồn: trang giá Tableau tra 22/12/2026; trạng thái: tra từ trang chính thức; giá vùng có thể khác", confidence: "medium"}
+  - {metric: "Metabase Cloud (Starter)", value: "100 USD/tháng cho 5 người dùng, thêm 6 USD/người/tháng", context: "as_of 12/2026; nguồn nêu trang giá Metabase nhưng giá Metabase bị đánh dấu mâu thuẫn giữa các nguồn trong bộ skill; trạng thái: mâu thuẫn, cần đối chiếu trang chính thức; bản mã nguồn mở tự lưu trữ có chi phí hạ tầng riêng", confidence: "low"}
+  - {metric: "Looker Studio", value: "Bản chuẩn miễn phí (chưa tra lại); Pro khoảng 9 USD/người/tháng (theo dự án Google Cloud)", context: "as_of 12/2026; nguồn thứ cấp, cần đối chiếu trang Google Cloud; giá Pro mâu thuẫn/chưa chắc; trạng thái: mâu thuẫn, nguồn thứ cấp", confidence: "low"}
+  - {metric: "Google Sheets / Excel / Python / SQLite", value: "Sheets có bản miễn phí; Excel nằm trong gói Microsoft 365 (giá chưa tra); Python (pandas, numpy) và SQLite miễn phí", context: "as_of 12/2026; giá Microsoft 365 chưa tra, chỉ tham khảo; trạng thái: chưa kiểm chứng", confidence: "low"}
+  - {metric: "Chi phí tham khảo cho SME 5 người dùng", value: "Looker Studio miễn phí; Metabase Starter khoảng 100 USD/tháng; Power BI Pro khoảng 70 USD/tháng (5 x 14); Tableau Standard tối thiểu 1 Creator + 4 Viewer khoảng 135 USD/tháng (75 + 4 x 15)", context: "as_of 12/2026; tính từ bảng giá niêm yết (giá niêm yết tra 22/12/2026), chưa gồm VAT và tỷ giá; trạng thái: Power BI/Tableau tra từ trang chính thức, Metabase/Looker Studio mâu thuẫn", confidence: "low"}
+  - {metric: "Hóa đơn điện tử từ máy tính tiền cho hộ kinh doanh", value: "Nghị định 70/2025/NĐ-CP (sửa đổi Nghị định 123/2020/NĐ-CP): hộ, cá nhân kinh doanh doanh thu từ 1 tỷ đồng/năm trở lên dùng hóa đơn điện tử từ máy tính tiền từ 1/6/2025; Nghị định 68/2026/NĐ-CP (hiệu lực 5/3/2026) đề cập quản lý thuế hộ kinh doanh", context: "as_of 12/2026; tra ngày 22/12/2026 qua bài viết pháp lý/phần mềm hóa đơn (nguồn thứ cấp), các nguồn nêu ngày ban hành khác nhau, chưa đọc văn bản gốc; cần đối chiếu văn bản hiện hành; trạng thái: nguồn thứ cấp", confidence: "low"}
+  - {metric: "Khung pháp lý dữ liệu cá nhân", value: "Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP thay thế Nghị định 13/2023/NĐ-CP", context: "as_of 12/2026; theo thông tin dự án (9-business-law-and-ethics/07-data-privacy.md); cần đối chiếu văn bản hiện hành trước khi áp dụng; trạng thái: chưa kiểm chứng văn bản gốc", confidence: "low"}
+  - {metric: "Thời gian triển khai SME 4 giai đoạn", value: "1-2 tuần; 2-4 tuần; 4-8 tuần; liên tục (quý 2)", context: "as_of 12/2026; ước lượng của nguồn, không phải số đo; trạng thái: chưa kiểm chứng", confidence: "low"}
+
+pitfalls:
+  - "Trung bình lừa dối: lương 9 người 10 triệu + chủ 100 triệu cho trung bình 19, trung vị 10; số lần mua TB 4,61 nhưng trung vị 2; chi tiêu TB 270.500đ, trung vị 128.000đ"
+  - "Xóa trùng theo 'hai dòng giống nhau' thay vì mã đơn; điền thiếu bằng trung bình toàn bộ"
+  - "Tự động loại ngoại lai (đơn 234.000đ có thể là bàn 6 người thật) hoặc dùng |z| > 3 trên dữ liệu có đuôi phải"
+  - "Không giữ bảng thô; xóa/sửa đơn trong POS không để lại dấu vết làm hỏng YoY"
+  - "Trung bình của trung bình; cộng tỷ lệ; nhầm COUNT với COUNT DISTINCT"
+  - "Dùng trung bình cộng tốc độ tăng thay CAGR"
+  - "Kỳ chưa trọn (tuần cuối 2 ngày: WoW -66,9%; tháng 12/2026 mới có đến 15/12)"
+  - "Tăng trưởng % trên gốc nhỏ; không ghi số tuyệt đối"
+  - "Giả định 80/20 mà không tính; ngưỡng ABC thay đổi giữa các kỳ"
+  - "Dùng ngưỡng RFM chung cho mọi ngành, không chỉnh theo chu kỳ mua; qcut trực tiếp trên F nhiều giá trị trùng"
+  - "Đọc % retention trên cohort nhỏ (12 khách retention 50%); kết luận 'chất lượng khách giảm' từ chênh vài điểm % trên nhóm khoảng 100 khách"
+  - "Nghịch lý Simpson: so số gộp giữa nhóm khác cơ cấu (X thắng gộp 22% vs 15,6% nhưng Y thắng ở cả hai nhóm)"
+  - "Survivorship bias: chỉ khảo sát khách đang ở quán (92% hài lòng) và bỏ qua khách đã bỏ đi"
+  - "Cherry-picking: T1->T7 'tăng 50,5%'; T7->T11 'giảm 26,7%'; cả giai đoạn +10,3%; YoY +25,0%"
+  - "Tương quan khác nhân quả (chạy Ads nhiều -> doanh thu tăng do cùng mùa cao điểm); viết nguyên nhân như đã chứng minh"
+  - "Đổi định nghĩa giữa chừng ('khách active' 30 ngày thành 60 ngày) mà không ghi phiên bản"
+  - "Bỏ qua định nghĩa chỉ số (doanh thu gộp VAT, hoàn); chỉ nhìn tổng, không nhìn phân phối"
+  - "Báo cáo quá nhiều chỉ số: nhìn không ra quyết định (xem m09)"
+  - "Dựa hoàn toàn số báo cáo Meta Ads/Grab mà không đối soát POS"
+  - "Dùng dữ liệu cá nhân để chấm RFM mà không có căn cứ pháp lý/giả danh hóa/phân quyền"
+  - "Grab đơn lớn (TB 70.405đ) nhưng chưa tính phí sàn nên chưa kết luận lợi nhuận; cần chẩn đoán m02/m04"
+
+sme_vn_guidance:
+  - "Lộ trình 4 giai đoạn: (1) tuần 1-2 định nghĩa 5-7 chỉ số (doanh thu ròng, số đơn, giá trị đơn, khách mới/quay lại, tỷ lệ hoàn) và xuất POS về Google Sheets; (2) tháng 1 quy trình làm sạch + bảng log (Sheets/Excel, Python tùy chọn); (3) tháng 2-3 báo cáo tuần/tháng một trang với YoY/MoM, Pareto, RFM (Pivot, Looker Studio/Power BI); (4) quý 2 cohort, mùa vụ, tự động hóa (SQL/Python/BI)"
+  - "Bộ chỉ số mô tả tối thiểu cho SME F&B: Doanh thu ròng (bán - hoàn - giảm giá; ngày/tháng) và YoY; số đơn, giá trị đơn (TB và trung vị) hằng ngày; % theo kênh/chi nhánh/nhóm món hằng tuần; khách mới, khách quay lại, retention tháng 1 hằng tháng; chất lượng dữ liệu (% đơn trùng, % thiếu tiền, số dòng loại) hằng tháng"
+  - "Công cụ POS thường dùng: KiotViet, Sapo, iPOS; chú ý sửa/xóa đơn, đơn hoàn, đồng bộ lỗi sinh trùng, khách vãng lai không có ID"
+  - "Giá công cụ BI tham khảo (tra 22/12/2026, cần kiểm tra trang chính thức; chưa gồm VAT và tỷ giá): Looker Studio miễn phí (bản chuẩn); Power BI Pro 14 USD/người/tháng; Tableau Standard Creator 75 USD/Viewer 15 USD; Metabase Starter 100 USD/tháng cho 5 người"
+  - "Với 5 người dùng: Looker Studio 0; Metabase Starter khoảng 100 USD/tháng; Power BI Pro khoảng 70 USD/tháng; Tableau Standard 1 Creator + 4 Viewer khoảng 135 USD/tháng"
+  - "Hóa đơn điện tử từ máy tính tiền: theo nguồn thứ cấp (tra 22/12/2026), Nghị định 70/2025/NĐ-CP yêu cầu hộ, cá nhân kinh doanh từ 1 tỷ đồng/năm dùng hóa đơn điện tử từ máy tính tiền từ 1/6/2025; Nghị định 68/2026/NĐ-CP hiệu lực 5/3/2026 đề cập quản lý thuế hộ kinh doanh; cần đối chiếu văn bản hiện hành; thiết kế đối soát POS - hóa đơn hằng tháng"
+  - "Dữ liệu cá nhân (RFM, cohort, CRM): theo thông tin dự án khung pháp lý gồm Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP thay Nghị định 13/2023/NĐ-CP, cần đối chiếu văn bản hiện hành; thực hành: thu thập tối thiểu và nêu mục đích, có căn cứ pháp lý, giả danh hóa mã khách thay SĐT, phân quyền Sheets, xóa/ẩn danh khi hết mục đích, kiểm tra điều khoản xử lý dữ liệu của Meta/Google"
+  - "Khi xin vốn hoặc đàm phán thuê mặt bằng, nêu cả hai mốc (YoY và đà theo mùa); tránh cherry-picking vì dễ mất uy tín"
+  - "Đặt quy trình tự động loại trùng và chặn nhập số tiền bất thường (ví dụ trên 5 triệu cho quán đồ uống) tại POS"
+  - "Đừng lưu một mình bảng thô trên một máy: lưu lịch sử đầy đủ, không xóa đơn cũ để giữ nền cho YoY"
+
+case_lessons:
+  - name: "Abraham Wald và những chiếc máy bay trở về (Thế chiến II)"
+    type: "success"
+    setup: "Quân đội Mỹ muốn gia cố giáp máy bay ném bom nhưng giáp thêm làm tăng trọng lượng nên chỉ gia cố được vài vùng. Nhóm Statistical Research Group (Đại học Columbia) phân tích vết đạn trên máy bay trở về; nhà thống kê Abraham Wald được ghi nhận là người đưa ra lập luận then chốt (thường dẫn qua Mangel & Samaniego, 1984). Chi tiết lịch sử cần đối chiếu nguồn học thuật; nguồn dùng mô phỏng giả định minh họa (seed 1943) để tái hiện logic, không phải số liệu lịch sử."
+    key_calculations:
+      - "Giả định 3.000 phát đạn trúng đều 4 vùng (khoảng 25% mỗi vùng); xác suất mất máy bay nếu trúng: động cơ 50%, thân 15%, cánh 5%, đuôi 10%"
+      - "Số phát trúng thực tế [718 | 742 | 813 | 727] (động cơ | thân | cánh | đuôi); số còn ở máy bay về [359 | 628 | 756 | 648]"
+      - "Tỷ trọng quan sát ở máy bay về 15,0% | 26,3% | 31,6% | 27,1% dù bốn vùng bị bắn gần như đều"
+      - "Kết luận: vùng ít vết đạn là vùng chí tử; Wald khuyến nghị gia cố vùng ít vết đạn"
+    lesson: "Luôn hỏi dữ liệu đến từ đâu và ai đã biến mất khỏi tập dữ liệu. Trong kinh doanh: kèm nhóm Lost/At risk trong phân tích khách, khảo sát 'vì sao ngừng mua'; nhà đầu tư nhìn công ty thành công bỏ qua thất bại tương tự; phỏng vấn nhân viên chỉ gồm người còn ở lại. Phần số trong case là mô phỏng giả định, không phải số lịch sử."
+    data_reliability: "unverified"
+  - name: "Đại học California, Berkeley 1973 - số gộp gợi ý phân biệt đối xử"
+    type: "failure"
+    setup: "Năm 1973 trường tuyển sinh sau đại học nhận khoảng 12.763 hồ sơ (8.442 nam, 4.321 nữ). Tỷ lệ nhận gộp: nam khoảng 44% (3.738), nữ khoảng 35% (1.494), gợi ý thiên lệch chống nữ. Bickel, Hammel và O'Connell phân tích lại theo từng khoa (Science 1975, tập 187, tr. 398-404). Số liệu lấy từ tra cứu thứ cấp ngày 22/12/2026, cần đối chiếu bài gốc."
+    key_calculations:
+      - "Chạy lại: 3.738/8.442 = 44,3%; 1.494/4.321 = 34,6%; 8.442 + 4.321 = 12.763"
+      - "Tách theo khoa: phần lớn khoa tỷ lệ nhận nữ không thấp hơn, thậm chí cao hơn nam; chênh lệch gộp xuất hiện vì nữ nộp nhiều vào khoa cạnh tranh gay gắt (tỷ lệ nhận thấp), nam nộp nhiều vào khoa dễ hơn; phân tích điều chỉnh cho thấy thiên lệch nhỏ nhưng có ý nghĩa nghiêng về nữ"
+      - "Tái hiện bằng số tự thiết kế (mẫu quảng cáo X, Y): gộp X 22,0% (220/1.000) > Y 15,6% (156/1.000); khách mới X 10,0% (40/400) < Y 11,25% (90/800); khách cũ X 30,0% (180/600) < Y 33,0% (66/200); cơ cấu X 60% khách cũ, Y 20%"
+    lesson: "Số đúng nhưng kết luận sai khi đọc số gộp. So sánh chi nhánh, kênh bán, nhân viên mà không phân tầng sẽ đổ lỗi hoặc khen thưởng sai người. Trước khi kết luận 'A tốt hơn B' hỏi A và B có cùng cơ cấu khách/mặt hàng/thời điểm không; nguyên nhân sâu hơn thuộc m02."
+    data_reliability: "unverified"
+  - name: "Cà phê Nhà Mình - 3 quầy cà phê mang đi tại TP.HCM (SME giả định)"
+    type: "sme"
+    setup: "Chuỗi 3 quầy (Q1, Q7, Thủ Đức) hoạt động từ 1/2025, bán tại quán, mang về và qua Grab. Anh Nam (tên giả định) có hai bảng từ POS: giao dịch 2 năm và danh sách 800 khách có SĐT. Câu hỏi: số liệu có đáng tin không; doanh thu thật tăng bao nhiêu; kênh/chi nhánh nào quan trọng; khách quen ra sao. Dữ liệu giả lập minh họa (seed 2026 và 7), không phải doanh nghiệp thật."
+    key_calculations:
+      - "Làm sạch: 22.332 thô - 40 trùng = 22.292; - 53 thiếu tiền; - 15 âm/>=10 triệu = 22.224 dòng"
+      - "Trung bình giá trị đơn trước 75.943đ, sau 60.359đ (chênh 15.584đ chỉ do 6 đơn gõ nhầm 58 triệu); trung vị không đổi 57.000đ; số thô cao hơn thực tế 26% (75.943/60.359 = 1,258)"
+      - "Thống kê: TB 60.359, trung vị 57.000, mốt 48.000, SD 22.513, CV 37,3%, Q1/Q3 44.000/72.000, rào trên 114.000 (591 đơn, 2,7%), |z|>3: 272, skew 1,13"
+      - "Kênh (doanh thu triệu đ): Tại quán 684,0 (51,0%), Mang về 345,4 (25,7%), Grab 312,0 (23,3%); tổng 1.341,4; Grab có đơn lớn nhất 70.405đ nhưng chưa tính phí sàn"
+      - "Chi nhánh: Q1 45,4%, Q7 33,0%, Thủ Đức 21,6%"
+      - "Doanh thu 2026: YoY T1-T11 = 704,1/563,4 - 1 = +25,0%; MoM giảm 4 tháng liên tiếp (T8-T11) là mùa vụ (hệ số mùa T11 khoảng 0,81), YoY T11 vẫn +25,2%"
+      - "Tuần kết thúc 20/12 chỉ 2 ngày (4,4 triệu): WoW -66,9% là báo động giả; T12/2026 mới có 28,3 triệu đến 15/12"
+      - "Cherry-picking: T1->T7 +50,5%; T7->T11 -26,7%; T1->T11 +10,3%"
+      - "Pareto: top 20% khách 62,5% doanh thu; 301/800 khách đạt 80%; ABC 208/243/349; Gini 0,576 (không đúng 80/20)"
+      - "RFM: Champions 143 khách (17,9%) 38,9% doanh thu; At risk 110 khách (13,8%) 23,3% doanh thu, R TB khoảng 482 ngày; Lost 144; New/Promising 109"
+      - "Cohort: 35-45% quay lại tháng +1, 10-15% sau 5-6 tháng; 2025Q3 và 2026Q2 thấp hơn ở +3 (17%, 16% vs 25-27%) nhưng khoảng 100 khách/nhóm nên có thể là nhiễu"
+    lesson: "Phân tích mô tả đúng cách tốn ít công cụ nhưng cần kỷ luật: làm sạch trước, xem trung vị cùng trung bình, so cùng kỳ cùng độ dài, phân tầng trước khi kết luận. Hành động: không hoảng vì MoM cuối năm (mùa vụ) nhưng chẩn đoán m02; VIP cho khoảng 200 khách hạng A; chiến dịch kéo lại 110 khách At risk; voucher lần 2 cho 109 New/Promising; tự động loại trùng và chặn nhập số tiền > 5 triệu; 'vì sao At risk bỏ đi' -> m02; 'ai sẽ rời trong 30 ngày tới' -> m03."
+    data_reliability: "illustrative"
+
+worked_examples:
+  - name: "Thống kê mô tả doanh thu ngày một quầy (Bài 1)"
+    inputs: {revenue_days_million_vnd: [20, 22, 25, 25, 28, 30, 35, 120]}
+    steps:
+      - "Trung bình = 305/8 = 38,125; trung vị = (25+28)/2 = 26,5"
+      - "SD mẫu = 33,41; CV = 33,41/38,125 = 87,6%"
+      - "Q1 = 24,25; Q3 = 31,25; IQR = 7; rào trên = 31,25 + 1,5 x 7 = 41,75 -> ngày 120 là ngoại lai"
+      - "z của ngày 120 = (120 - 38,125)/33,41 = 2,45 (< 3, z không bắt được; Tukey bắt được)"
+      - "Bỏ ngày 120: trung bình 26,43; trung vị 25; SD 5,06; CV 19,2%"
+      - "Không nên tự động loại: kiểm tra 120 là lỗi nhập, ngày lễ/đặt tiệc thật hay đơn bất thường; nếu thật thì báo cáo riêng"
+    result: "TB 38,1; trung vị 26,5; SD 33,4; CV 87,6%; rào trên 41,75; bỏ 120 -> TB 26,4; SD 5,06; CV 19,2%"
+  - name: "So sánh kỳ tháng 11/2026 (Bài 2)"
+    inputs: {nov_2025: 45.101, oct_2026: 61.319, nov_2026: 56.454}
+    steps:
+      - "YoY = 56,454/45,101 - 1 = +25,2%"
+      - "MoM = 56,454/61,319 - 1 = -7,9%"
+      - "Nhận xét: giảm so với tháng trước nhưng vẫn tăng mạnh so cùng kỳ; giảm do mùa vụ chứ không hẳn suy yếu"
+    result: "YoY +25,2%; MoM -7,9%"
+  - name: "CAGR và ngoại suy (Bài 3)"
+    inputs: {start_2022: 300, end_2026: 456, years: 4}
+    steps:
+      - "CAGR = (456/300)^(1/4) - 1 = 11,04%/năm"
+      - "Ngoại suy 2028 = 456 x 1,1104^2 = 562,2 triệu (chỉ là ngoại suy, chưa phải dự báo; xem m03)"
+      - "Giải thích: 50% rồi -33,3% cho trung bình cộng +8,3% nhưng 100 -> 150 -> 100 nên CAGR = sqrt(1,5 x 2/3) - 1 = 0%"
+    result: "CAGR 11,04%; 2028 khoảng 562,2 triệu"
+  - name: "Phân hạng ABC 5 sản phẩm (Bài 4)"
+    inputs: {revenue_million_vnd: [500, 250, 120, 80, 50], threshold_A: 0.7, threshold_B: 0.9}
+    steps:
+      - "Tổng 1.000; lũy kế 50%, 75%, 87%, 95%, 100%"
+      - "SP1 (50%) và SP2 (75%, vượt 70%) là hạng A; SP3 (87% <= 90%) là hạng B; SP4 (95%) và SP5 (100%) là hạng C"
+      - "Gini = 0,428 (tính lại bằng Python)"
+      - "Lưu ý: với số mục nhỏ, ranh giới ABC nhạy với quy ước"
+    result: "A: SP1-SP2; B: SP3; C: SP4-SP5"
+  - name: "Nghịch lý Simpson với hai mẫu quảng cáo (Bài 5)"
+    inputs: {X_new: [40, 400], X_old: [180, 600], Y_new: [90, 800], Y_old: [66, 200]}
+    steps:
+      - "Khách mới: X 40/400 = 10,0%; Y 90/800 = 11,25% (Y thắng)"
+      - "Khách cũ: X 180/600 = 30,0%; Y 66/200 = 33,0% (Y thắng)"
+      - "Gộp: X 220/1.000 = 22,0%; Y 156/1.000 = 15,6% (X thắng)"
+      - "Cơ chế: X phục vụ 60% khách cũ (dễ mua), Y chỉ 20%"
+      - "Quyết định: so theo nhóm (hoặc A/B ngẫu nhiên, m08); chọn Y nếu mục tiêu kéo khách ở mọi phân khúc; kiểm tra cỡ mẫu/ý nghĩa thống kê (m06)"
+    result: "Y thắng ở cả hai nhóm dù X thắng gộp (số tự thiết kế, giả định minh họa)"
+  - name: "Retention cohort (Bài 6)"
+    inputs: {cohort_size: 120, month_1_active: 30, month_2_active: 21}
+    steps:
+      - "Tháng +1: 30/120 = 25%"
+      - "Tháng +2: 21/120 = 17,5%"
+      - "Nhóm 2025Q3 retention +3 là 17% so 25% của 2025Q1 chưa kết luận chất lượng khách giảm: mỗi nhóm khoảng 100 khách nên 8 điểm % có thể do nhiễu; cần kiểm định (m06), theo dõi thêm cohort và tìm nguyên nhân (m02)"
+    result: "25%; 17,5%"
+  - name: "Tác động của làm sạch lên giá trị đơn trung bình"
+    inputs: {raw_rows: 22332, dup: 40, missing: 53, invalid: 15, mean_before: 75943, mean_after: 60359, median: 57000}
+    steps:
+      - "Dòng sạch = 22.332 - 40 - 53 - 15 = 22.224"
+      - "Chênh trung bình = 75.943 - 60.359 = 15.584đ chỉ do 6 đơn gõ nhầm 58 triệu"
+      - "Tỷ lệ cao hơn thực tế = 75.943/60.359 - 1 = 25,8% (khoảng 26%)"
+      - "Trung vị không đổi 57.000đ: bằng chứng trung vị bền hơn"
+    result: "Trước 75.943đ, sau 60.359đ; thô cao hơn thực tế khoảng 26%"
+  - name: "Cherry-picking trên doanh thu tháng 2026"
+    inputs: {jan: 51.2, jul: 77.0, nov: 56.5}
+    steps:
+      - "T1 -> T7: 77,0/51,2 - 1 = +50,5% (nguồn tính trên số chưa làm tròn; số làm tròn cho 50,4%)"
+      - "T7 -> T11: 56,5/77,0 - 1 = -26,6% (nguồn -26,7% trên số chưa làm tròn)"
+      - "T1 -> T11: 56,5/51,2 - 1 = +10,4% (nguồn +10,3% trên số chưa làm tròn)"
+      - "Báo cáo trung thực: nêu YoY +25,0% và cả đà giảm theo mùa"
+    result: "+50,5%; -26,7%; +10,3% (số nguồn); chênh 0,1 điểm % với số làm tròn do làm tròn"
+  - name: "Trung bình gộp giá trị đơn theo kênh"
+    inputs: {revenue_vnd: [684033000, 345360000, 312033000], orders: [11129, 6663, 4432]}
+    steps:
+      - "Tổng doanh thu 1.341.426.000đ; tổng đơn 22.224"
+      - "AOV gộp = 60.359đ (không phải trung bình của 61.464, 51.833, 70.405 = 61.234)"
+    result: "60.359đ"
+  - name: "Bộ tứ Anscombe: bốn bộ cùng thống kê"
+    inputs: {datasets: 4, n: 11}
+    steps:
+      - "Cả bốn bộ: trung bình x = 9,0; trung bình y = 7,5; phương sai y 4,13/4,13/4,12/4,12; tương quan 0,816/0,816/0,816/0,817; hồi quy y = 3 + 0,5x (chạy lại bằng numpy)"
+      - "Đồ thị khác hẳn: tuyến tính; đường cong; ngoại lai; một điểm đòn bẩy"
+      - "Bài học: luôn vẽ trước khi tin tóm tắt"
+    result: "Thống kê giống nhau, hình khác nhau"
+  - name: "Trung bình lừa dối với mức lương"
+    inputs: {salaries_million_vnd: [10, 10, 10, 10, 10, 10, 10, 10, 10, 100]}
+    steps:
+      - "Trung bình = 190/10 = 19; trung vị = 10"
+      - "Không ai trong 10 người nhận 19 triệu"
+    result: "TB 19; trung vị 10"
+  - name: "Thiên lệch sống sót khi khảo sát (Bài 7)"
+    inputs: {survey_share_satisfied: 0.92, sample: "chỉ khách đang ở quán"}
+    steps:
+      - "Sai sót: mẫu chỉ gồm người đang ở quán, thiếu khách đã bỏ đi (Lost/At risk)"
+      - "Cải thiện: khảo sát/phỏng vấn nhóm At risk/Lost (với sự đồng ý, theo luật dữ liệu cá nhân); so mức hài lòng giữa các nhóm RFM"
+    result: "92% hài lòng không đủ kết luận 'dịch vụ tốt'"
+
+practice_questions:
+  - q: "Doanh thu ngày (triệu đồng) của một quầy trong 8 ngày: 20, 22, 25, 25, 28, 30, 35, 120. Tính trung bình, trung vị, SD mẫu, CV, Q1, Q3, rào Tukey; ngày nào là ngoại lai? Bỏ ngày 120 thì kết quả đổi thế nào? Ngày 120 có nên bị loại không?"
+    a: "Trung bình 38,1; trung vị 26,5; SD 33,4; CV 87,6%; Q1 = 24,25; Q3 = 31,25; IQR = 7; rào trên 31,25 + 1,5 x 7 = 41,75 nên ngày 120 là ngoại lai. Bỏ 120: trung bình 26,4; trung vị 25; SD 5,06; CV 19,2%. Không nên tự động loại: kiểm tra 120 là lỗi nhập, ngày lễ/đặt tiệc thật hay đơn bất thường; nếu thật thì báo cáo riêng."
+  - q: "Doanh thu tháng 11/2025 là 45,101 triệu; tháng 10/2026 là 61,319 triệu; tháng 11/2026 là 56,454 triệu. Tính YoY tháng 11/2026 và MoM tháng 11/2026. Nhận xét."
+    a: "YoY = 56,454/45,101 - 1 = +25,2%; MoM = 56,454/61,319 - 1 = -7,9%. Giảm so với tháng trước nhưng vẫn tăng mạnh so cùng kỳ: giảm do mùa vụ chứ không hẳn suy yếu."
+  - q: "Doanh thu chi nhánh tăng từ 300 triệu (2022) lên 456 triệu (2026). Tính CAGR; nếu giữ tốc độ đó, ước tính doanh thu 2028. Giải thích vì sao 50% rồi -33,3% cho CAGR 0%."
+    a: "CAGR = (456/300)^(1/4) - 1 = 11,04%; 2028: 456 x 1,1104^2 khoảng 562,2 triệu (ngoại suy, chưa phải dự báo; xem m03). 50% rồi -33,3%: 100 -> 150 -> 100, CAGR = sqrt(1,5 x 2/3) - 1 = 0% (trung bình cộng cho +8,3% là sai vì tốc độ tăng nhân với nhau)."
+  - q: "5 sản phẩm có doanh thu (triệu): 500, 250, 120, 80, 50. Tính tỷ trọng lũy kế; phân hạng với ngưỡng A đến 70%, B đến 90%, C còn lại (đưa vào hạng khi lũy kế đạt/vượt ngưỡng)."
+    a: "Lũy kế 50%, 75%, 87%, 95%, 100%. SP1 và SP2: hạng A (đạt/vượt 70% ở SP2), SP3: hạng B (87% <= 90%), SP4 và SP5: hạng C. Với số mục nhỏ, ranh giới ABC nhạy với quy ước."
+  - q: "Mẫu X: khách mới 40/400, khách cũ 180/600. Mẫu Y: khách mới 90/800, khách cũ 66/200. Mẫu nào tốt hơn? Quyết định chọn mẫu nào để chạy tiếp?"
+    a: "Y thắng ở cả hai nhóm (11,25% > 10%; 33% > 30%) nhưng X thắng gộp (22% vs 15,6%) vì X phục vụ nhiều khách cũ hơn. Nên so theo nhóm (hoặc A/B ngẫu nhiên, m08); chọn Y nếu mục tiêu kéo khách ở mọi phân khúc, đồng thời kiểm tra cỡ mẫu/ý nghĩa thống kê (m06)."
+  - q: "Cohort tháng 1 có 120 khách; tháng +1 có 30 khách mua lại, tháng +2 có 21 khách. Tính retention từng tháng. Nếu nhóm 2025Q3 ở bảng 3.3 retention +3 là 17% so với 25% của 2025Q1, có kết luận 'chất lượng khách giảm' không?"
+    a: "30/120 = 25%; 21/120 = 17,5%. Chưa kết luận: mỗi nhóm khoảng 100 khách nên 8 điểm % có thể do nhiễu; cần kiểm định (m06) hoặc theo dõi thêm vài cohort, và tìm nguyên nhân (m02)."
+  - q: "Một chủ quán chỉ khảo sát khách đang ở quán và thấy 92% hài lòng, nên kết luận 'dịch vụ tốt'. Chỉ ra sai sót và đề xuất cải thiện."
+    a: "Mẫu chỉ gồm người đang ở quán; thiếu khách đã bỏ đi (nhóm Lost/At risk): thiên lệch sống sót. Cải thiện: khảo sát/phỏng vấn nhóm At risk/Lost (với sự đồng ý, theo luật dữ liệu cá nhân), so mức hài lòng giữa các nhóm RFM."
+
+checklist:
+  - "Đã định nghĩa rõ từng chỉ số (doanh thu ròng/gộp, đơn hoàn, thuế)?"
+  - "Đã giữ bảng thô và ghi log làm sạch (dòng thô -> dòng sạch)?"
+  - "Dữ liệu có đủ kỳ không (loại tuần/tháng chưa trọn)?"
+  - "Loại trùng theo khóa nghiệp vụ (mã đơn)?"
+  - "Báo cáo số/tỷ lệ dòng thiếu; chọn cách xử lý có lý do?"
+  - "Ngoại lai: phân loại lỗi / hiếm nhưng thật / khác bản chất?"
+  - "Nhãn và định dạng nhất quán?"
+  - "Báo cáo cả trung bình và trung vị; xem phân phối bằng biểu đồ?"
+  - "Có SD/CV/IQR và cỡ mẫu?"
+  - "Tổng hợp đúng (không trung bình của trung bình, không cộng tỷ lệ)?"
+  - "So sánh cùng kỳ cùng độ dài (YoY, MTD); ghi mốc so sánh?"
+  - "Có CAGR (không dùng trung bình cộng tốc độ tăng)?"
+  - "Pareto/ABC tính thật, không giả định 80/20?"
+  - "RFM với ngưỡng phù hợp chu kỳ mua; mỗi phân khúc có hành động?"
+  - "Cohort và retention theo hàng/cột; ghi cỡ mẫu?"
+  - "Dữ liệu cá nhân: có căn cứ, giả danh hóa, phân quyền (đối chiếu luật hiện hành)?"
+  - "Simpson: đã phân tầng theo biến gây nhiễu?"
+  - "Survivorship: đã xét nhóm đã rời đi?"
+  - "Cherry-picking: quy tắc chọn kỳ đặt trước?"
+  - "Phân biệt mô tả với nguyên nhân (chuyển sang m02)?"
+
+excel_google_sheets_templates:
+  - "Công thức Excel/Google Sheets (nguồn ghi chưa chạy thử trong phiên soạn, cần kiểm tra khi dùng): Tổng theo điều kiện =SUMIFS(D:D, B:B, \"Q1\", C:C, \"grab\") (cột D = tiền); Trung bình/Trung vị =AVERAGE(D:D), =MEDIAN(D:D) (báo cáo cả hai); SD mẫu =STDEV.S(D:D) (Sheets: STDEV); Tứ phân vị =QUARTILE.INC(D:D, 1) (Q3 với 3); Phân vị =PERCENTILE.INC(D:D, 0.95); CV =STDEV.S(D:D)/AVERAGE(D:D); MoM =C3/C2-1 (định dạng %); CAGR =(B5/B2)^(1/3)-1 (3 năm giữa B2 và B5); Lũy kế =SUM($C$2:C2) (kéo xuống); Loại trùng: Data -> Remove Duplicates (chọn cột Mã đơn, giữ bản gốc ở sheet khác); Pivot: Insert -> PivotTable, kéo chiều vào Rows/Columns, số đo vào Values"
+  - "SQL (đã chạy thử trên SQLite trong phiên soạn nguồn; khi dùng CSDL khác kiểm tra hàm ngày/chuỗi): doanh thu theo tháng + MoM + lũy kế bằng LAG/SUM OVER; giá trị đơn trung bình theo kênh với WHERE amount > 0 AND amount < 10000000; Pareto tỷ trọng lũy kế theo khách bằng SUM(m) OVER (ORDER BY m DESC) / SUM(m) OVER (); bảng orders(order_id, date, branch, channel, customer_id, amount) đã làm sạch; chi tiết truy vấn xem procedure m01_proc_sql_templates"
+  - "Template nhật ký làm sạch dữ liệu: các cột Ngày | Nguồn | Dòng thô | Trùng loại | Thiếu loại | Ngoài ngưỡng loại | Dòng còn | Người phụ trách; ví dụ dòng: 2026-12-15 | POS | 22.332 | 40 | 53 | 15 | 22.224 | (trống)"
+  - "Template báo cáo mô tả một trang: (1) Tiêu đề kết luận (một câu); (2) 4 KPI: giá trị, so MoM, so YoY; (3) Biểu đồ xu hướng + TBT3; (4) Bảng cơ cấu theo kênh/chi nhánh; (5) Phân khúc khách RFM và hành động; (6) Ghi chú dữ liệu: kỳ, phạm vi, dòng loại, định nghĩa"
+  - "Bảng quyết định chọn thước đo: Đối xứng, không ngoại lai -> báo cáo trung tâm là Trung bình, phân tán SD, CV; Lệch phải (tiền, số lần mua) -> Trung vị + trung bình, phân tán IQR, phân vị; Danh mục (món, kênh) -> Mốt, tỷ trọng, phân tán Pareto; Chuỗi thời gian có mùa -> YoY, TBT, chỉ số mùa"
+  - "Bộ chỉ số mô tả tối thiểu F&B: Doanh thu (doanh thu ròng, YoY; ngày/tháng); Đơn (số đơn; giá trị đơn TB và trung vị; ngày); Cơ cấu (% theo kênh/chi nhánh/nhóm món; tuần); Khách (khách mới, quay lại, retention tháng 1; tháng); Chất lượng dữ liệu (% đơn trùng, % thiếu tiền, số dòng loại; tháng)"
+  - "Công cụ BI/dữ liệu cho SME (giá tra 22/12/2026, chi tiết xem benchmarks): Google Sheets/Excel (tổng hợp, pivot, làm sạch nhỏ), Looker Studio (dashboard kéo-thả từ Sheets, GA4, Ads), Power BI (mô hình dữ liệu, DAX), Tableau Cloud, Metabase Cloud (Starter), Python pandas/numpy, SQL SQLite/PostgreSQL/BigQuery. Nguồn không cung cấp mã DAX; chưa có mẫu DAX hay BigQuery trong file nguồn"

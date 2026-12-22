@@ -1,0 +1,955 @@
+id: "m04"
+name_vi: "Phân tích đề xuất"
+name_en: "Prescriptive Analytics"
+source_file: "04-prescriptive-analytics.md"
+purpose: >
+  Biến kết quả mô tả, chẩn đoán và dự báo thành quyết định cụ thể ("nên làm gì?") trong giới hạn nguồn lực và khi tương lai
+  chưa chắc chắn: cây quyết định với giá trị kỳ vọng (EV, EVPI, EVSI), quy hoạch tuyến tính/nguyên (LP/MILP) với giá bóng,
+  mô phỏng Monte Carlo, kịch bản và độ nhạy (tornado), newsvendor cho tồn kho, tối ưu giá/khuyến mãi theo độ co giãn, phân bổ
+  ngân sách theo lợi suất biên, bandit/Thompson sampling, và quy tắc tự động hóa có con người trong vòng lặp.
+when_to_use:
+  - "Chủ SME phải chọn phương án (mở chi nhánh, kiosk thử, không làm) khi chưa biết cầu thật - cần EV, lỗ tối đa, EVPI/EVSI"
+  - "Nguồn lực khan hiếm (giờ thợ, giờ lò, nguyên liệu) và phải chọn làm món nào, bao nhiêu - quy hoạch tuyến tính (LP) và giá bóng"
+  - "Cần quyết định nhập/nướng bao nhiêu cho hàng hao hụt nhanh - newsvendor (tỷ lệ tới hạn)"
+  - "Muốn thấy rủi ro của một dự án thay vì một con số NPV duy nhất - Monte Carlo, xác suất lỗ, phân vị P5/P50/P95, tornado"
+  - "Chia ngân sách quảng cáo giữa các kênh (LP đơn giản, lợi suất biên bão hòa)"
+  - "Xếp ca nhân viên tối thiểu số người (MILP)"
+  - "Đặt giá hoặc khuyến mãi khi đã có độ co giãn ước lượng - giá tối ưu, hòa vốn khuyến mãi, độ bền theo co giãn"
+  - "Chọn tiêu đề/banner/phiên bản trang vừa học vừa kiếm - bandit/Thompson sampling thay cho A/B cố định"
+  - "Quyết định mức tự động hóa (0-3), ngưỡng an toàn, kill switch; đánh giá mô hình tối ưu có thật sự cải thiện so với baseline"
+prerequisites:
+  - "m03: dự báo cung cấp tham số (cầu, độ lệch chuẩn, xác suất trạng thái) làm đầu vào mô hình tối ưu"
+related_modules:
+  - "m01: Phân tích mô tả - nguồn số liệu lịch sử (doanh thu, chi phí, năng suất) để lấy tham số"
+  - "m02: Phân tích chẩn đoán - ROI theo kênh, nguyên nhân biến động làm đầu vào phân bổ ngân sách"
+  - "m03: Phân tích dự đoán - dự báo cầu/xác suất là tham số; mô hình sai thì tối ưu sai"
+  - "m06: Thống kê - phân phối, khoảng tin cậy, kiểm định cho mô phỏng và đánh giá"
+  - "m07: Machine learning - mô hình dự báo/định giá; cảnh báo selection bias và winner's curse"
+  - "m08: A/B testing - kiểm chứng giá, khuyến mãi, tuyến giao hàng trước khi triển khai rộng; so sánh với bandit"
+  - "m09: Dashboard KPI - hiển thị khuyến nghị, mức tự động 0-1, giám sát model drift"
+  - "Ngoài bộ: 6-operations-management/07-forecasting (dự báo cầu), 8-ECONOMICS/02-elasticity (ước lượng co giãn), 2-marketing-management/10-pricing-strategies, 3-financial-management (NPV, rủi ro), 9-business-law-and-ethics (hợp đồng, lao động, dữ liệu cá nhân)"
+
+concepts:
+  - term_vi: "Phân tích đề xuất"
+    term_en: "Prescriptive Analytics"
+    definition: "Tập phương án dùng dữ liệu và mô hình để đề xuất quyết định tốt nhất (hoặc xếp hạng lựa chọn) dưới mục tiêu và ràng buộc đã nêu; tầng 4 trong thang bậc phân tích Gartner (~2012): mô tả, chẩn đoán, dự đoán, đề xuất."
+    why_it_matters: "Báo cáo, chẩn đoán và dự báo vẫn không trả lời câu hỏi sáng mai của chủ tiệm: nướng bao nhiêu, làm món nào khi thiếu thợ, chia 60 triệu quảng cáo thế nào, có mở chi nhánh không. Giá trị thật đến từ cách đặt bài toán (mục tiêu, biến quyết định, ràng buộc), không phải lượng dữ liệu hay độ phức tạp thuật toán."
+  - term_vi: "Nguồn gốc: vận trù học và lý thuyết quyết định"
+    term_en: "History: Operations Research, Linear Programming, Decision Theory, Monte Carlo, Bandit"
+    definition: "Vận trù học (OR) từ Thế chiến II (radar, hộ tống tàu, hậu cần); quy hoạch tuyến tính - George Dantzig 1947 (simplex); lý thuyết quyết định - von Neumann và Morgenstern 1944, Howard Raiffa thập niên 1960; Monte Carlo - Ulam, von Neumann, Metropolis (Los Alamos, thập niên 1940); bandit - Thompson 1933, Robbins 1952."
+    why_it_matters: "Các kỹ thuật này tồn tại trước big data. Hiểu nguồn gốc giúp thấy phân tích đề xuất là kỷ luật đặt bài toán, và SME dùng được bằng Excel Solver hoặc vài dòng Python."
+  - term_vi: "Ba thành phần của bài toán quyết định"
+    term_en: "Decision variables, Objective, Constraints"
+    definition: "Biến quyết định (tôi được chọn gì), hàm mục tiêu (thế nào là tốt), ràng buộc (giới hạn không được vi phạm). Dữ liệu và dự báo cung cấp tham số: lợi nhuận mỗi đơn vị, cầu tối đa, giá nguyên liệu."
+    why_it_matters: "Thiếu một trong ba là mới tính toán chứ chưa ra quyết định. Mô hình tối ưu chỉ tốt bằng tham số; mục tiêu viết sai thì mô hình tối ưu cái bạn viết chứ không phải cái bạn muốn."
+  - term_vi: "Hai họ phương pháp"
+    term_en: "Optimization (certainty) vs Decision under Uncertainty"
+    definition: "Tối ưu hóa khi tham số đã biết: LP, MILP, phân bổ biên, tối ưu giá theo co giãn. Ra quyết định dưới bất định: cây quyết định/EV/EVPI, Monte Carlo, kịch bản/độ nhạy, newsvendor, bandit."
+    why_it_matters: "Thực tế hai họ gặp nhau: thường tối ưu trên giá trị kỳ vọng rồi dùng mô phỏng/độ nhạy để kiểm tra phương án có bền khi tham số sai."
+  - term_vi: "Khi nào KHÔNG nên dùng phân tích đề xuất"
+    term_en: "When not to use prescriptive analytics"
+    definition: "Chưa có số liệu đủ tin cậy về chi phí/cầu; quyết định lặp lại ít, quy mô và hậu quả nhỏ; mục tiêu chưa thống nhất; yếu tố chính là con người/đạo đức/pháp lý."
+    why_it_matters: "Tối ưu khuếch đại sai số đầu vào; chi phí dựng mô hình có thể lớn hơn lợi ích. Thay thế: thu thập dữ liệu, chạy thử nhỏ (m08), dùng khoảng thay vì số điểm, quy tắc kinh nghiệm + checklist, hoặc dùng mô hình làm tham khảo còn con người quyết."
+  - term_vi: "Giá trị kỳ vọng (EV)"
+    term_en: "Expected Value"
+    definition: "EV(a) = tổng theo trạng thái s của P(s) x Payoff(a,s), với tổng xác suất bằng 1; payoff thường là NPV hoặc lợi nhuận."
+    why_it_matters: "Nếu lặp quyết định giống nhau nhiều lần, trung bình dài hạn hội tụ về EV (luật số lớn), nên khi tương lai nhiều trạng thái ta chọn phương án tốt nhất về mặt kỳ vọng. Hạn chế: EV coi lỗ 450 và lãi 450 đối xứng; với SME vốn mỏng lỗ 450 triệu có thể là phá sản."
+  - term_vi: "Giá trị thông tin hoàn hảo và không hoàn hảo"
+    term_en: "EVPI and EVSI"
+    definition: "EVPI = EV khi biết trước trạng thái (chọn phương án tốt nhất cho từng trạng thái) trừ EV tốt nhất hiện tại. EVSI (Expected Value of Sample Information) = giá trị của thông tin không hoàn hảo (khảo sát/pilot), tính bằng định lý Bayes, luôn nhỏ hơn EVPI."
+    why_it_matters: "EVPI là trần của mọi khoản chi cho nghiên cứu/khảo sát/dữ liệu: khảo sát đắt hơn EVPI thì loại ngay bất kể chất lượng; chỉ nên mua khảo sát khi EVSI lớn hơn chi phí."
+  - term_vi: "Điều chỉnh rủi ro cho EV"
+    term_en: "Risk screens: tolerance threshold, utility, real option"
+    definition: "Ba cách: (1) thêm ngưỡng chịu đựng (loại phương án nếu lỗ tối đa vượt khả năng, ví dụ không quá 30% vốn chủ); (2) hàm hữu dụng gán trọng số lớn hơn cho thua lỗ; (3) phương án theo giai đoạn (real option: thử trước, tốt mới mở lớn)."
+    why_it_matters: "Quyết định tốt đôi khi là thiết kế lại cấu trúc (điều khoản thoát, mở theo giai đoạn) để cắt đuôi xấu thay vì chỉ chọn trong các phương án cho sẵn."
+  - term_vi: "Quy hoạch tuyến tính"
+    term_en: "Linear Programming (LP)"
+    definition: "max c^T x với A x <= b, x >= 0. x: biến quyết định; c: lợi nhuận mỗi đơn vị; A: mức tiêu hao nguồn lực mỗi đơn vị; b: lượng nguồn lực sẵn có. Simplex (Dantzig 1947) đi từ đỉnh này sang đỉnh kề tốt hơn."
+    why_it_matters: "Lãi trên mỗi đơn vị không nói lên lãi trên mỗi đơn vị nguồn lực khan hiếm; LP trả lời đúng 'với nguồn lực giới hạn, phối hợp sản phẩm nào cho lợi nhuận lớn nhất'. Miền khả thi là đa diện lồi và mục tiêu tuyến tính nên tối ưu luôn nằm ở một đỉnh, nên giải nhanh và chắc chắn."
+  - term_vi: "Giá bóng"
+    term_en: "Shadow price"
+    definition: "Mức tăng của hàm mục tiêu khi nới một ràng buộc thêm 1 đơn vị. Chỉ đúng trong một khoảng (ranging); bằng 0 nghĩa là nguồn lực đang dư (chưa phải điểm nghẽn), không phải vô dụng."
+    why_it_matters: "Trả lời 'tôi nên trả tối đa bao nhiêu để có thêm 1 đơn vị nguồn lực này?' - cơ sở cho quyết định thuê thêm thợ, mua gấp nguyên liệu, mở rộng lò. Vượt khoảng hiệu lực thì ràng buộc khác thành điểm nghẽn."
+  - term_vi: "Quy hoạch nguyên hỗn hợp"
+    term_en: "Mixed-Integer Linear Programming (MILP)"
+    definition: "LP có biến buộc nguyên (số người, số cái). Ví dụ xếp ca: x_s là số người bắt đầu ca ngày s, mỗi người làm 5 ngày liên tiếp rồi nghỉ 2."
+    why_it_matters: "Nhiều quyết định không chia nhỏ được; làm tròn nghiệm LP có thể không tối ưu hoặc không khả thi. Luật lao động (giờ làm, nghỉ tuần) là ràng buộc cứng phải đưa vào, cần đối chiếu văn bản hiện hành."
+  - term_vi: "Mô phỏng Monte Carlo"
+    term_en: "Monte Carlo Simulation"
+    definition: "Chọn phân phối cho từng đầu vào bất định, rút ngẫu nhiên một bộ giá trị, tính kết quả (NPV, lợi nhuận), lặp 10.000-100.000 lần, đọc phân phối: trung bình, độ lệch chuẩn, xác suất lỗ, phân vị 5% (VaR)."
+    why_it_matters: "Báo cáo một con số NPV che giấu bất định. Luật số lớn: trung bình mẫu hội tụ về kỳ vọng; khi công thức kết hợp nhiều biến ngẫu nhiên không giải được thành công thức đóng, ta thử vô số tương lai. Bỏ qua tương quan làm đánh giá rủi ro lạc quan."
+  - term_vi: "Bài toán người bán báo"
+    term_en: "Newsvendor problem"
+    definition: "Chọn lượng nướng/nhập Q trước khi biết cầu D ngẫu nhiên. C_u = mất khi thiếu 1 đơn vị (mất lãi), C_o = mất khi thừa 1 đơn vị (mất vốn, trừ giá trị thu hồi). Q* thỏa P(D <= Q*) = C_u/(C_u+C_o) (tỷ lệ tới hạn)."
+    why_it_matters: "Nguồn gốc: Edgeworth 1888, Arrow-Harris-Marschak 1951. Dự báo cho mu, sigma; quyết định phụ thuộc kinh tế của thiếu/thừa chứ không bằng đúng dự báo: khi C_u > C_o (biên cao, ít hỏng) nên để cao hơn dự báo, ngược lại thấp hơn."
+  - term_vi: "Kịch bản, độ nhạy và tornado"
+    term_en: "Scenario, Sensitivity, Tornado chart"
+    definition: "Kịch bản: đổi cả bộ giả định cùng nhau (lạc quan/cơ sở/bi quan). Độ nhạy một biến (tornado): đổi một biến từ thấp đến cao, giữ biến khác ở cơ sở, xếp theo biên độ NPV. Mô phỏng: phân phối đầy đủ."
+    why_it_matters: "Chỉ rõ nên đầu tư thu thập dữ liệu và kiểm soát ở đâu (biên lợi nhuận, doanh thu) thay vì tranh luận biến ít quan trọng (lãi chiết khấu). Ngưỡng hòa vốn của biến then chốt (ví dụ biên EBITDA 12,2%) dễ trao đổi hơn con số NPV."
+  - term_vi: "Giá tối ưu theo độ co giãn"
+    term_en: "Optimal price (constant elasticity markup)"
+    definition: "Cầu q = q0 (p/p0)^e với e < -1, chi phí biên c: lợi nhuận (p-c)q cực đại tại p* = c e/(1+e); hệ số e/(1+e) là markup (e=-1,8 cho 2,25 lần; e=-2,5 cho 1,67 lần; e=-1,2 cho 6 lần)."
+    why_it_matters: "Biến độ co giãn đã ước lượng thành giá khuyến nghị. Đường lợi nhuận quanh đỉnh rất phẳng (chênh +0,7%), nên đừng tốn công tìm giá đến nghìn đồng mà hãy đo co giãn đúng; ngoại suy ngoài dải dữ liệu là bẫy."
+  - term_vi: "Cân bằng biên và đường phản hồi bão hòa"
+    term_en: "Equimarginal principle and saturation response curve"
+    definition: "Phân bổ ngân sách đúng khi doanh thu tăng thêm từ đồng cuối cùng bằng nhau giữa các kênh. Đường phản hồi R(x) = a(1 - exp(-x/k)), lợi suất biên R'(x) = (a/k) exp(-x/k); a là trần bão hòa, k là tốc độ bão hòa."
+    why_it_matters: "Chia đều là công bằng nhưng không tối ưu. Nếu kênh A cho 4,5 đồng/đồng cuối còn kênh B 3,9, chuyển tiền từ B sang A làm tổng doanh thu tăng cho đến khi lợi suất biên bằng nhau. Với tham số gần nhau, lợi ích chỉ ~0,2%."
+  - term_vi: "Bandit đa cánh và Thompson sampling"
+    term_en: "Multi-armed bandit, Thompson sampling"
+    definition: "Cân bằng khám phá (thử phương án chưa rõ) và khai thác (dùng phương án đang tốt). Thompson sampling: mỗi phương án giữ niềm tin Beta(1+thành công, 1+thất bại); mỗi khách rút một giá trị từ niềm tin của từng phương án và chọn giá trị lớn nhất."
+    why_it_matters: "A/B cổ điển chia lưu lượng cố định đến hết kỳ nên một phần khách xem phương án kém. Bandit dồn lưu lượng về phương án tốt (+8,4% chuyển đổi trong mô phỏng) nhưng khó suy luận thống kê (khoảng tin cậy, p-value); hợp tác vụ ngắn hạn, chi phí chọn sai cao, lặp nhiều."
+  - term_vi: "Chất lượng quyết định"
+    term_en: "Decision quality (Howard) vs outcome"
+    definition: "Quyết định tốt dựa trên thông tin lúc đó có thể ra kết quả xấu do may rủi. Đo giá trị mô hình bằng: giá trị tăng thêm so với baseline, tỷ lệ tuân thủ khuyến nghị, so EVPI/EVSI với chi phí dữ liệu, thử nghiệm đối chứng."
+    why_it_matters: "Đánh giá quyết định chỉ bằng kết quả khiến học sai bài học. Mô hình đúng nhưng không được áp dụng (tuân thủ thấp) thì vô ích."
+  - term_vi: "Các mức tự động hóa quyết định"
+    term_en: "Levels of decision automation / human-in-the-loop"
+    definition: "0: chỉ báo cáo; 1: đề xuất, người duyệt; 2: tự động trong giới hạn, người xử lý ngoại lệ; 3: hoàn toàn tự động. Nguyên tắc: ngưỡng an toàn, kill switch, ghi log, giám sát model drift, xem xét công bằng/pháp lý khi ảnh hưởng đến con người."
+    why_it_matters: "Tự động hóa không giám sát làm thua lỗ lan nhanh khi thị trường đổi (bài học Zillow). Mức tự động phải tương xứng hậu quả và khả năng đảo ngược."
+  - term_vi: "Tối ưu trên mô hình sai và lời nguyền người thắng"
+    term_en: "Optimizing on a wrong model; winner's curse; selection bias"
+    definition: "Tham số lỗi thời/sai làm nghiệm tối ưu 'chính xác' cho một thực tại không tồn tại. Lời nguyền người thắng: giao dịch chỉ xảy ra khi mô hình định giá cao hơn giá sàn đối tác, tức khi nó đang lạc quan quá mức, nên kết quả thực trên các giao dịch xảy ra thua lỗ dù sai số trung bình bằng 0."
+    why_it_matters: "Phải đánh giá mô hình trên đúng tập quyết định bị chọn (giao dịch thực sự thực hiện), không chỉ trên toàn bộ dữ liệu; đặt hạn mức và kill switch."
+
+formulas:
+  - id: "m04_ev"
+    name_vi: "Giá trị kỳ vọng của phương án"
+    name_en: "Expected Value (EV)"
+    expression_latex: 'EV(a)=\sum_{s}P(s)\,\text{Payoff}(a,s)'
+    expression_python: "sum(pi * x for pi, x in zip(p, payoff))"
+    excel: "=SUMPRODUCT(p_range, payoff_range)"
+    variables:
+      - {symbol: "p", meaning: "Danh sách xác suất các trạng thái (tổng bằng 1)", unit: "tỷ lệ"}
+      - {symbol: "payoff", meaning: "Danh sách payoff (NPV/lợi nhuận) của phương án ở từng trạng thái", unit: "triệu đồng"}
+    when_to_use: "So sánh các phương án khi tương lai có nhiều trạng thái với xác suất ước lượng (mở quán, kiosk, không làm)."
+    why_it_works: "Lặp quyết định giống nhau nhiều lần thì trung bình dài hạn tiến về EV (luật số lớn), nên EV là tiêu chí hợp lý để chọn phương án khi chưa biết trạng thái."
+    assumptions: ["Xác suất trạng thái do ban lãnh đạo đánh giá (giả định minh họa) và tổng bằng 1", "Chủ quyết định gần trung lập rủi ro hoặc đã có ngưỡng chịu đựng riêng"]
+    pitfalls: ["Chỉ nhìn EV mà bỏ qua lỗ tối đa: lỗ 450 triệu có thể là phá sản với SME", "Xác suất chủ quan không kiểm chứng"]
+    interpretation: "EV cao nhất chưa chắc nên chọn nếu lỗ tối đa vượt ngưỡng chịu đựng (ví dụ lỗ không quá 150 triệu hay 30% vốn chủ)."
+    example:
+      inputs: {p: [0.3, 0.5, 0.2], payoff: [900, 250, -450]}
+      steps: ["0,3 x 900 + 0,5 x 250 + 0,2 x (-450) = 270 + 125 - 90"]
+      result: "305 (triệu đồng) - EV phương án A mở quán đầy đủ"
+  - id: "m04_evpi"
+    name_vi: "Giá trị thông tin hoàn hảo"
+    name_en: "Expected Value of Perfect Information (EVPI)"
+    expression_latex: 'EVPI=\sum_s P(s)\max_a \text{Payoff}(a,s)-\max_a EV(a)'
+    expression_python: "(lambda p, pay: sum(p[j] * max(row[j] for row in pay) for j in range(len(p))) - max(sum(p[j] * row[j] for j in range(len(p))) for row in pay))(p, pay)"
+    excel: "=SUMPRODUCT(p_range, MAX_theo_cot) - MAX(EV_range)"
+    variables:
+      - {symbol: "p", meaning: "Danh sách xác suất các trạng thái", unit: "tỷ lệ"}
+      - {symbol: "pay", meaning: "Ma trận payoff: mỗi hàng là một phương án, mỗi cột là một trạng thái", unit: "triệu đồng"}
+    when_to_use: "Trước khi thuê khảo sát/nghiên cứu thị trường: xác định trần chi phí thông tin đáng bỏ ra."
+    why_it_works: "Thầy bói hoàn hảo cho biết trạng thái nên bạn chọn phương án tốt nhất cho từng trạng thái; chênh lệch với phương án tốt nhất khi không biết chính là mức tối đa thông tin có thể đáng giá."
+    assumptions: ["Bảng payoff và xác suất đã đúng", "Chỉ xét chênh lệch EV, chưa tính thái độ rủi ro"]
+    pitfalls: ["Trả cho khảo sát vượt EVPI", "Nhầm EVPI (thông tin hoàn hảo, trần) với EVSI (thông tin thực tế, nhỏ hơn)"]
+    interpretation: "Không khảo sát nào đáng trả hơn EVPI. Với EVPI = 90 triệu, nếu công ty nghiên cứu chào 150 triệu thì loại ngay bất kể chất lượng."
+    example:
+      inputs:
+        p: [0.3, 0.5, 0.2]
+        pay: [[900, 250, -450], [300, 120, -60], [0, 0, 0]]
+      steps: ["EV khi biết trước = 0,3 x 900 + 0,5 x 250 + 0,2 x 0 = 395", "EV tốt nhất hiện tại = 305", "EVPI = 395 - 305"]
+      result: "90 (triệu đồng)"
+  - id: "m04_evsi"
+    name_vi: "Giá trị thông tin mẫu (khảo sát không hoàn hảo)"
+    name_en: "Expected Value of Sample Information (EVSI)"
+    expression_latex: 'EVSI=\sum_j \max_a \sum_i P(s_i)\,L_{ij}\,\text{Payoff}(a,s_i)-\max_a EV(a)'
+    expression_python: "(lambda p, pay, L: sum(max(sum(row[i] * p[i] * L[i][j] for i in range(len(p))) for row in pay) for j in range(len(L[0]))) - max(sum(p[i] * row[i] for i in range(len(p))) for row in pay))(p, pay, L)"
+    excel: ""
+    variables:
+      - {symbol: "p", meaning: "Xác suất tiên nghiệm các trạng thái", unit: "tỷ lệ"}
+      - {symbol: "pay", meaning: "Ma trận payoff (phương án x trạng thái)", unit: "triệu đồng"}
+      - {symbol: "L", meaning: "Ma trận khả năng: L[i][j] = P(tín hiệu j | trạng thái i)", unit: "tỷ lệ"}
+    when_to_use: "Quyết định có nên thuê khảo sát/pilot có độ chính xác hữu hạn (ví dụ đoán đúng 80%)."
+    why_it_works: "Với mỗi tín hiệu j, tích P(s_i) L_ij chia sau chuẩn hóa là xác suất hậu nghiệm (định lý Bayes); chọn phương án tốt nhất theo tín hiệu rồi lấy kỳ vọng theo xác suất của tín hiệu. Tổng sum_i P(s_i)L_ij payoff cho EV có trọng số xác suất tín hiệu."
+    assumptions: ["Ma trận khả năng ước lượng đúng (đoán đúng 80%, sai chia đều 10%/10%)", "Quyết định chọn phương án EV cao nhất theo tín hiệu"]
+    pitfalls: ["Làm khảo sát khi EVSI nhỏ hơn chi phí khảo sát (37,9 < 40 triệu trong case Hạt Nắng)", "Bỏ qua chi phí trễ/cơ hội của pilot"]
+    interpretation: "Chỉ mua thông tin khi EVSI lớn hơn chi phí; EVSI luôn nhỏ hơn EVPI."
+    example:
+      inputs:
+        p: [0.3, 0.5, 0.2]
+        pay: [[900, 250, -450], [300, 120, -60], [0, 0, 0]]
+        L: [[0.8, 0.1, 0.1], [0.1, 0.8, 0.1], [0.1, 0.1, 0.8]]
+      steps: ["EV có khảo sát = 342,9", "EVSI = 342,9 - 305"]
+      result: "37,9 (triệu đồng) - ngưỡng chi phí khảo sát đáng làm khoảng 38 triệu"
+  - id: "m04_critical_ratio"
+    name_vi: "Tỷ lệ tới hạn newsvendor"
+    name_en: "Critical ratio"
+    expression_latex: 'P(D\le Q^*)=\dfrac{C_u}{C_u+C_o}'
+    expression_python: "cu / (cu + co)"
+    excel: "=cu/(cu+co)"
+    variables:
+      - {symbol: "cu", meaning: "Chi phí thiếu 1 đơn vị (giá bán - giá vốn, mất lãi)", unit: "nghìn đồng"}
+      - {symbol: "co", meaning: "Chi phí thừa 1 đơn vị (giá vốn - giá trị thu hồi)", unit: "nghìn đồng"}
+    when_to_use: "Xác định xác suất đáp ứng cầu mục tiêu cho hàng hao hụt nhanh (bánh mì nướng sáng)."
+    why_it_works: "Nướng thêm cái thứ Q chỉ đáng khi xác suất bán được nó không nhỏ hơn C_o/(C_u+C_o); cân bằng kỳ vọng mất lãi khi thiếu với mất vốn khi thừa."
+    assumptions: ["Cầu ngẫu nhiên, một chu kỳ, không thể bổ sung trong ngày", "Giá trị thu hồi của hàng thừa đã trừ vào C_o (ở đây bằng 0)"]
+    pitfalls: ["Nướng đúng bằng dự báo thay vì xét C_u so với C_o"]
+    interpretation: "C_u lớn hơn C_o thì tỷ lệ tới hạn trên 50%: nên để cao hơn dự báo; C_u nhỏ hơn C_o thì thấp hơn."
+    example:
+      inputs: {cu: 13, co: 12}
+      steps: ["C_u = 25 - 12 = 13; C_o = 12", "13/(13+12)"]
+      result: "0,52"
+  - id: "m04_newsvendor_q"
+    name_vi: "Lượng tối ưu newsvendor (cầu chuẩn)"
+    name_en: "Newsvendor optimal quantity (normal demand)"
+    expression_latex: 'Q^*=\mu+z\sigma,\quad z=\Phi^{-1}\!\left(\dfrac{C_u}{C_u+C_o}\right)'
+    expression_python: "mu + __import__('scipy.stats', fromlist=['norm']).norm.ppf(cu / (cu + co)) * sigma"
+    excel: "=NORM.INV(cu/(cu+co), mu, sigma)"
+    variables:
+      - {symbol: "mu", meaning: "Cầu trung bình dự báo", unit: "cái"}
+      - {symbol: "sigma", meaning: "Độ lệch chuẩn của cầu", unit: "cái"}
+      - {symbol: "cu", meaning: "Chi phí thiếu 1 đơn vị", unit: "nghìn đồng"}
+      - {symbol: "co", meaning: "Chi phí thừa 1 đơn vị", unit: "nghìn đồng"}
+    when_to_use: "Chọn lượng nướng/nhập mỗi ngày khi có dự báo mu, sigma (từ m03/Forecasting)."
+    why_it_works: "Quantile của phân phối cầu tại tỷ lệ tới hạn chính là điểm cân bằng biên giữa mất lãi và mất vốn; mô phỏng 100.000 ngày xác nhận đỉnh lợi nhuận quanh 120-125."
+    assumptions: ["Cầu chuẩn, không âm đáng kể", "Một chu kỳ, giá trị thu hồi bằng 0"]
+    pitfalls: ["Cầu phân phối lệch/đuôi dày nên không chuẩn", "Bỏ qua chi phí mất khách dài hạn khi thiếu"]
+    interpretation: "Q* khoảng 121,25 nên nướng 121 đến 125 cái; lợi nhuận kỳ vọng đỉnh quanh 1.310 nghìn đồng/ngày."
+    example:
+      inputs: {mu: 120, sigma: 25, cu: 13, co: 12}
+      steps: ["Tỷ lệ tới hạn 13/25 = 0,52 nên z = 0,0502", "Q* = 120 + 0,0502 x 25"]
+      result: "121,25 cái"
+  - id: "m04_optimal_price"
+    name_vi: "Giá tối ưu theo độ co giãn (markup)"
+    name_en: "Optimal price under constant elasticity"
+    expression_latex: 'p^*=c\cdot\dfrac{e}{1+e}\quad (e<-1)'
+    expression_python: "c * e / (1 + e)"
+    excel: "=c*e/(1+e)"
+    variables:
+      - {symbol: "c", meaning: "Chi phí biên mỗi đơn vị", unit: "đồng"}
+      - {symbol: "e", meaning: "Độ co giãn của cầu theo giá (âm, nhỏ hơn -1)", unit: "không thứ nguyên"}
+    when_to_use: "Biến một độ co giãn đã ước lượng thành giá khuyến nghị; so sánh giá hiện tại với giá tối ưu lý thuyết."
+    why_it_works: "Với cầu q = q0 (p/p0)^e, đạo hàm lợi nhuận (p-c)q theo p bằng 0 cho p* = c e/(1+e); độ co giãn càng gần -1 thì markup càng lớn."
+    assumptions: ["Co giãn không đổi trong dải giá", "Chi phí biên không đổi", "e nhỏ hơn -1"]
+    pitfalls: ["Ngoại suy ngoài dải giá đã quan sát (e = -1,2 cho giá 72.000 so với dữ liệu 25.000-35.000)", "Tin co giãn là số chính xác"]
+    interpretation: "e = -1,8 cho markup 2,25 lần: chi phí 12.000 đồng thì giá tối ưu 27.000. Giới hạn giá đề xuất trong dải đã thử (khoảng ±10-15% giá hiện tại) và kiểm chứng bằng A/B."
+    example:
+      inputs: {c: 12000, e: -1.8}
+      steps: ["e/(1+e) = -1,8/(-0,8) = 2,25", "p* = 12.000 x 2,25"]
+      result: "27.000 đồng"
+  - id: "m04_profit_const_elasticity"
+    name_vi: "Lợi nhuận tuần theo giá (cầu co giãn không đổi)"
+    name_en: "Profit as a function of price (constant elasticity)"
+    expression_latex: '\pi(p)=(p-c)\,q_0\left(\dfrac{p}{p_0}\right)^{e}'
+    expression_python: "(p - c) * q0 * (p / p0) ** e"
+    excel: "=(p-c)*q0*(p/p0)^e"
+    variables:
+      - {symbol: "p", meaning: "Giá bán thử", unit: "đồng"}
+      - {symbol: "c", meaning: "Chi phí biên", unit: "đồng"}
+      - {symbol: "q0", meaning: "Lượng bán tại giá gốc", unit: "ly/tuần"}
+      - {symbol: "p0", meaning: "Giá gốc", unit: "đồng"}
+      - {symbol: "e", meaning: "Độ co giãn", unit: "không thứ nguyên"}
+    when_to_use: "Vẽ đường lợi nhuận theo giá và so sánh giá hiện tại với giá thử."
+    why_it_works: "Lượng thay đổi theo lũy thừa co giãn của tỷ lệ giá; nhân với biên (p - c) cho lợi nhuận."
+    assumptions: ["Co giãn không đổi", "Chi phí cố định không đổi, không tính cannibalization/pull-forward"]
+    pitfalls: ["Đường lợi nhuận quanh đỉnh rất phẳng (chênh +0,7%) nên không cần chính xác đến nghìn đồng"]
+    interpretation: "Tại p = 27.000, lợi nhuận 18.132.377 so với 18.000.000 ở giá hiện tại 30.000: tăng 0,7% (132 nghìn/tuần)."
+    example:
+      inputs: {p: 27000, c: 12000, q0: 1000, p0: 30000, e: -1.8}
+      steps: ["q = 1000 x (27000/30000)^-1,8", "Lợi nhuận = (27000 - 12000) x q"]
+      result: "18.132.377 đồng/tuần"
+  - id: "m04_promo_delta_profit"
+    name_vi: "Thay đổi lợi nhuận do khuyến mãi giảm giá"
+    name_en: "Promotion profit change"
+    expression_latex: '\Delta\pi=\big(p(1-d)-c\big)\,q_0(1-d)^{e}-(p-c)\,q_0'
+    expression_python: "(p * (1 - d) - c) * q0 * (1 - d) ** e - (p - c) * q0"
+    excel: "=(p*(1-d)-c)*q0*(1-d)^e-(p-c)*q0"
+    variables:
+      - {symbol: "p", meaning: "Giá gốc", unit: "đồng"}
+      - {symbol: "c", meaning: "Chi phí biên", unit: "đồng"}
+      - {symbol: "q0", meaning: "Lượng nền", unit: "ly/tuần"}
+      - {symbol: "d", meaning: "Tỷ lệ giảm giá", unit: "tỷ lệ"}
+      - {symbol: "e", meaning: "Độ co giãn", unit: "không thứ nguyên"}
+    when_to_use: "Kiểm tra khuyến mãi có lãi không: lượng tăng có bù được biên bị cắt."
+    why_it_works: "Giảm giá d chỉ có lãi nếu lượng tăng đủ bù biên bị cắt; lượng mới theo mô hình co giãn q0 (1-d)^e."
+    assumptions: ["Co giãn không đổi", "Không có pull-forward, ăn mòn thương hiệu, cannibalization"]
+    pitfalls: ["Cùng giảm 20% nhưng e = -1,8 lỗ còn e = -3,0 lãi lớn: kết luận đảo dấu theo co giãn", "Khuyến mãi tạo khách đợi giảm giá làm giá trị khách thấp hơn (xem CLV)"]
+    interpretation: "Dấu âm nghĩa là khuyến mãi lỗ so với không khuyến mãi."
+    example:
+      inputs: {p: 30000, c: 12000, q0: 1000, d: 0.2, e: -1.8}
+      steps: ["Lượng mới 1000 x 0,8^-1,8 = 1.494 ly", "Lợi nhuận mới (24.000 - 12.000) x 1.494 = 17.931.609; gốc 18.000.000"]
+      result: "-68.391 đồng/tuần (lỗ)"
+  - id: "m04_saturation_response"
+    name_vi: "Đường phản hồi bão hòa của kênh quảng cáo"
+    name_en: "Saturation response curve"
+    expression_latex: 'R(x)=a\left(1-e^{-x/k}\right)'
+    expression_python: "a * (1 - __import__('math').exp(-x / k))"
+    excel: "=a*(1-EXP(-x/k))"
+    variables:
+      - {symbol: "a", meaning: "Doanh thu tối đa khi chi vô hạn (trần bão hòa)", unit: "triệu đồng"}
+      - {symbol: "k", meaning: "Tốc độ bão hòa (càng lớn càng chậm bão hòa)", unit: "triệu đồng"}
+      - {symbol: "x", meaning: "Ngân sách chi cho kênh", unit: "triệu đồng"}
+    when_to_use: "Mô hình hóa lợi suất giảm dần của kênh quảng cáo (dạng dùng trong marketing mix model)."
+    why_it_works: "Mỗi đồng thêm mang lại ít doanh thu hơn khi kênh gần bão hòa; hàm 1 - e^(-x/k) tiến dần về trần a."
+    assumptions: ["Tham số a, k ước lượng từ dữ liệu (ở đây là giả định minh họa)"]
+    pitfalls: ["Giả định ROI không đổi theo mức chi (như LP mục 2.2.5) trong khi thực tế giảm dần"]
+    interpretation: "Doanh thu kênh ở mức chi x; dùng cùng đạo hàm để tìm lợi suất biên."
+    example:
+      inputs: {a: 300, k: 40, x: 20}
+      steps: ["R(20) = 300 x (1 - e^-0,5)"]
+      result: "118,04 (triệu đồng doanh thu, giả định minh họa)"
+  - id: "m04_marginal_roi"
+    name_vi: "Lợi suất biên của kênh"
+    name_en: "Marginal ROI"
+    expression_latex: "R'(x)=\\dfrac{a}{k}e^{-x/k}"
+    expression_python: "a / k * __import__('math').exp(-x / k)"
+    excel: "=a/k*EXP(-x/k)"
+    variables:
+      - {symbol: "a", meaning: "Trần bão hòa của kênh", unit: "triệu đồng"}
+      - {symbol: "k", meaning: "Tốc độ bão hòa", unit: "triệu đồng"}
+      - {symbol: "x", meaning: "Ngân sách hiện chi cho kênh", unit: "triệu đồng"}
+    when_to_use: "Mỗi bước nhỏ ngân sách cấp cho kênh có lợi suất biên cao nhất (thuật toán tham lam đúng với hàm lõm)."
+    why_it_works: "Nguyên lý cân bằng biên: phân bổ đúng khi lợi suất biên bằng nhau giữa các kênh; đạo hàm của đường phản hồi bão hòa."
+    assumptions: ["Hàm phản hồi lõm (lợi suất giảm dần)", "Kênh độc lập, không cộng hưởng"]
+    pitfalls: ["Tiêu 2 tuần dựng mô hình để thu 0,2% khi tham số các kênh gần nhau"]
+    interpretation: "Chia đều 20/20/20 cho lợi suất biên 4,55/3,95/4,45; sau tối ưu 21,7/17,6/20,7 cho 4,36/4,35/4,35 (gần bằng nhau), tổng doanh thu 366,39 so với 365,70 (+0,19%)."
+    example:
+      inputs: {a: 300, k: 40, x: 20}
+      steps: ["R'(20) = (300/40) x e^-0,5 = 7,5 x 0,6065"]
+      result: "4,549 (triệu đồng doanh thu/triệu đồng chi, giả định minh họa)"
+  - id: "m04_profit_per_resource"
+    name_vi: "Lợi nhuận trên một đơn vị nguồn lực khan hiếm"
+    name_en: "Profit per scarce resource unit"
+    expression_latex: '\dfrac{\text{Loi nhuan moi san pham}}{\text{Tieu hao nguon luc moi san pham}}'
+    expression_python: "margin / usage"
+    excel: "=margin/usage"
+    variables:
+      - {symbol: "margin", meaning: "Lợi nhuận gộp mỗi sản phẩm", unit: "nghìn đồng/cái"}
+      - {symbol: "usage", meaning: "Mức tiêu hao nguồn lực khan hiếm mỗi sản phẩm (giờ thợ, kg bột...)", unit: "đơn vị nguồn lực/cái"}
+    when_to_use: "Kiểm tra nhanh trực giác 'món lãi/cái cao nhất nên làm nhiều nhất' trước khi chạy LP."
+    why_it_works: "Nguồn lực khan hiếm mới là giới hạn, nên so lãi trên mỗi đơn vị nguồn lực thay vì lãi trên mỗi cái."
+    assumptions: ["Chỉ xét một nguồn lực nghẽn mỗi lần; khi nhiều nguồn lực cùng chặt phải dùng LP"]
+    pitfalls: ["Dùng một nguồn lực mà bỏ qua nguồn khác: LP mới cho kế hoạch đúng"]
+    interpretation: "Bánh kem 25/0,40 = 62,5 nghìn/giờ thợ so với bánh mì 120 và bánh ngọt 90; trên kg bột: 40 (bánh mì), 72 (bánh ngọt), 50 (bánh kem). Bánh kem thua ở cả hai nguồn lực chặt nên LP loại nó."
+    example:
+      inputs: {margin: 25, usage: 0.4}
+      steps: ["25 / 0,40"]
+      result: "62,5 nghìn đồng/giờ thợ (bánh kem)"
+  - id: "m04_resource_net_gain"
+    name_vi: "Lợi ích ròng khi mua thêm nguồn lực theo giá bóng"
+    name_en: "Net gain of extra resource at shadow price"
+    expression_latex: '(\lambda-\text{cost})\,\Delta b'
+    expression_python: "(shadow - cost) * delta"
+    excel: "=(shadow-cost)*delta"
+    variables:
+      - {symbol: "shadow", meaning: "Giá bóng của ràng buộc (từ ineqlin.marginals, lấy giá trị tuyệt đối)", unit: "nghìn đồng/đơn vị"}
+      - {symbol: "cost", meaning: "Chi phí mua thêm 1 đơn vị nguồn lực", unit: "nghìn đồng/đơn vị"}
+      - {symbol: "delta", meaning: "Lượng nguồn lực thêm (trong khoảng hiệu lực của giá bóng)", unit: "đơn vị"}
+    when_to_use: "Quyết định thuê thêm giờ thợ/mua thêm nguyên liệu: lời khi chi phí nhỏ hơn giá bóng."
+    why_it_works: "Giá bóng là mức tăng mục tiêu khi nới ràng buộc thêm 1 đơn vị, nên lợi ích mỗi đơn vị trừ chi phí cho lợi ích ròng."
+    assumptions: ["delta nằm trong khoảng hiệu lực: bakery chỉ đến 8 giờ thợ, sau đó lò thành nút thắt (giá bóng lò 137,14); bột đến 102,5 kg"]
+    pitfalls: ["Dùng giá bóng ngoài khoảng hiệu lực", "Hiểu giá bóng 0 là nguồn lực vô dụng (thực ra là đang dư)"]
+    interpretation: "Thuê 8 giờ thợ bán thời gian 35 nghìn/giờ: lời ròng 268,57 nghìn đồng/ngày (kiểm tra bằng LP: +548,57 nghìn doanh lợi - 280 nghìn chi phí)."
+    example:
+      inputs: {shadow: 68.5714285714, cost: 35, delta: 8}
+      steps: ["(68,5714 - 35) x 8 = 33,5714 x 8"]
+      result: "268,57 nghìn đồng/ngày"
+  - id: "m04_project_npv"
+    name_vi: "NPV dự án mở quán (mô hình mô phỏng)"
+    name_en: "Project NPV model for Monte Carlo"
+    expression_latex: 'NPV=-I+\sum_{t=1}^{5}\dfrac{12\cdot R\cdot m\,(1+g)^{t-1}(1-\tau)}{(1+r)^t}'
+    expression_python: "-von + sum(rev * 12 * margin * (1 + g) ** (t - 1) * (1 - tax) / (1 + r) ** t for t in range(1, years + 1))"
+    excel: "=-von+NPV(r, dong_tien_5_nam)"
+    variables:
+      - {symbol: "rev", meaning: "Doanh thu tháng năm 1", unit: "triệu đồng"}
+      - {symbol: "margin", meaning: "Biên EBITDA", unit: "tỷ lệ"}
+      - {symbol: "g", meaning: "Tăng trưởng doanh thu hằng năm", unit: "tỷ lệ"}
+      - {symbol: "von", meaning: "Vốn đầu tư ban đầu", unit: "triệu đồng"}
+      - {symbol: "r", meaning: "Lãi suất chiết khấu", unit: "tỷ lệ"}
+      - {symbol: "tax", meaning: "Thuế suất", unit: "tỷ lệ"}
+      - {symbol: "years", meaning: "Số năm dự án (không tính giá trị thanh lý)", unit: "năm"}
+    when_to_use: "Hàm NPV để rút ngẫu nhiên (Monte Carlo), quét độ nhạy (tornado), tìm ngưỡng hòa vốn."
+    why_it_works: "Dòng tiền năm t = doanh thu năm x biên x (1 - thuế), chiết khấu về hiện tại; tăng trưởng nhân (1+g)^(t-1)."
+    assumptions: ["Giả định minh họa: vốn 1.200 triệu, 5 năm, chiết khấu 12%, thuế 20%, không có giá trị thanh lý", "Thuế tính trên EBITDA (đơn giản hóa, bỏ khấu hao)"]
+    pitfalls: ["Báo cáo một con số NPV mà không có khoảng"]
+    interpretation: "NPV điểm giữa (doanh thu 260, biên 24%, g 5%) = 1.160,2 triệu; xem Monte Carlo cho phân phối."
+    example:
+      inputs: {rev: 260, margin: 0.24, g: 0.05, von: 1200, r: 0.12, tax: 0.2, years: 5}
+      steps: ["Dòng tiền năm 1 = 260 x 12 x 0,24 x 0,8 = 599,04", "Chiết khấu từng năm với g = 5% và tổng trừ vốn 1.200"]
+      result: "1.160,2 triệu đồng"
+  - id: "m04_breakeven_margin"
+    name_vi: "Biên EBITDA hòa vốn (NPV = 0)"
+    name_en: "Break-even EBITDA margin"
+    expression_latex: 'm^*=\dfrac{I}{12R(1-\tau)\sum_{t=1}^{5}(1+g)^{t-1}/(1+r)^t}'
+    expression_python: "von / (rev * 12 * (1 - tax) * sum((1 + g) ** (t - 1) / (1 + r) ** t for t in range(1, years + 1)))"
+    excel: ""
+    variables:
+      - {symbol: "von", meaning: "Vốn đầu tư", unit: "triệu đồng"}
+      - {symbol: "rev", meaning: "Doanh thu tháng năm 1", unit: "triệu đồng"}
+      - {symbol: "tax", meaning: "Thuế suất", unit: "tỷ lệ"}
+      - {symbol: "g", meaning: "Tăng trưởng doanh thu", unit: "tỷ lệ"}
+      - {symbol: "r", meaning: "Lãi suất chiết khấu", unit: "tỷ lệ"}
+      - {symbol: "years", meaning: "Số năm dự án", unit: "năm"}
+    when_to_use: "Chuyển NPV sang ngưỡng dễ trao đổi: biên lợi nhuận tối thiểu để dự án không lỗ."
+    why_it_works: "NPV tuyến tính theo biên nên giải NPV = 0 cho biên trực tiếp (nguồn dùng scipy.optimize.brentq, kết quả trùng)."
+    assumptions: ["Các biến khác ở giá trị cơ sở (doanh thu 260, g 5%)"]
+    pitfalls: ["Quên rằng ngưỡng đổi khi doanh thu hoặc g đổi"]
+    interpretation: "Biên hòa vốn 12,2% so với giả định 24%: biên EBITDA phải giảm hơn một nửa dự án mới lỗ."
+    example:
+      inputs: {von: 1200, rev: 260, tax: 0.2, g: 0.05, r: 0.12, years: 5}
+      steps: ["Mẫu số = 260 x 12 x 0,8 x tổng hệ số chiết khấu tăng trưởng", "m* = 1200 / mẫu số"]
+      result: "12,2% (0,12202)"
+  - id: "m04_prob_loss"
+    name_vi: "Xác suất lỗ từ mô phỏng"
+    name_en: "Probability of loss (Monte Carlo)"
+    expression_latex: 'P(NPV<0)\approx\dfrac{\#\{NPV_i<0\}}{N}'
+    expression_python: "sum(1 for v in npv if v < 0) / len(npv)"
+    excel: "=COUNTIF(npv_range,\"<0\")/COUNT(npv_range)"
+    variables:
+      - {symbol: "npv", meaning: "Danh sách NPV từ N lần mô phỏng", unit: "triệu đồng"}
+    when_to_use: "Đọc rủi ro từ phân phối kết quả mô phỏng."
+    why_it_works: "Luật số lớn: tần suất mẫu hội tụ về xác suất thật."
+    assumptions: ["Phân phối đầu vào và độ độc lập/tương quan đúng", "N đủ lớn (10.000-100.000)"]
+    pitfalls: ["Bỏ qua tương quan: xác suất lỗ 1,44% độc lập tăng lên 3,3% khi tương quan 0,6 giữa doanh thu và biên"]
+    interpretation: "Báo cáo khoảng P5-P95 và xác suất lỗ, không chỉ trung bình."
+    example:
+      inputs: {npv: [-100, 50, 200, -20, 300]}
+      steps: ["2 giá trị âm trong 5"]
+      result: "0,4"
+  - id: "m04_permutations"
+    name_vi: "Số thứ tự ghé khả dĩ của n điểm giao"
+    name_en: "Number of delivery orderings"
+    expression_latex: 'n!'
+    expression_python: "__import__('math').factorial(n)"
+    excel: "=FACT(n)"
+    variables:
+      - {symbol: "n", meaning: "Số điểm giao hàng", unit: "điểm"}
+    when_to_use: "Giải thích vì sao tối ưu tuyến cần heuristic: vét cạn chỉ dùng cho bài toán nhỏ."
+    why_it_works: "Mỗi hoán vị là một thứ tự ghé khác nhau; số hoán vị tăng giai thừa."
+    assumptions: ["Chưa tính ràng buộc khung giờ, tải trọng"]
+    pitfalls: ["Cố vét cạn với n lớn"]
+    interpretation: "8 điểm: 40.320; 10 điểm: 3.628.800; 25 điểm: khoảng 1,55 x 10^25."
+    example:
+      inputs: {n: 8}
+      steps: ["8! = 40.320"]
+      result: "40320"
+
+frameworks:
+  - id: "m04_ladder_gartner"
+    name_vi: "Thang bậc trưởng thành của phân tích"
+    name_en: "Analytics maturity ladder (Gartner, ~2012)"
+    origin: "Gartner khoảng 2012: bốn cấp mô tả, chẩn đoán, dự đoán, đề xuất; giá trị và độ khó tăng dần."
+    components: ["1. Mô tả: đã xảy ra gì (m01)", "2. Chẩn đoán: vì sao (m02)", "3. Dự đoán: điều gì sẽ xảy ra (m03)", "4. Đề xuất: nên làm gì (module này)"]
+    when_to_use: "Xác định doanh nghiệp đang ở đâu và biết khi nào cần đến phân tích đề xuất."
+    how_to_apply: ["Xác định cấp hiện tại của quyết định", "Chỉ lên cấp 4 khi có dữ liệu/dự báo đáng tin ở cấp 1-3"]
+    how_to_read_results: "Cấp 4 là phần cuối: không có tham số đáng tin thì tối ưu chỉ khuếch đại sai số."
+    pitfalls: ["Nhảy lên tối ưu khi dữ liệu còn rải rác"]
+    example: "Chủ tiệm bánh có báo cáo doanh thu, lý do giảm, dự báo 120 ổ; nhưng vẫn phải trả lời nướng bao nhiêu, làm món nào, chia quảng cáo thế nào."
+  - id: "m04_decision_components"
+    name_vi: "Ba thành phần của bài toán quyết định"
+    name_en: "Decision problem anatomy"
+    origin: "Cấu trúc chung của vận trù học và lý thuyết quyết định (Dantzig 1947; von Neumann và Morgenstern 1944; Raiffa thập niên 1960)."
+    components: ["Biến quyết định - tôi được chọn gì", "Hàm mục tiêu - thế nào là tốt", "Ràng buộc - giới hạn nào không được vi phạm", "Tham số từ dữ liệu và dự báo"]
+    when_to_use: "Bắt đầu mọi bài toán tối ưu/quyết định."
+    how_to_apply: ["Nêu quyết định và hạn chót", "Chốt một mục tiêu đo được", "Liệt kê biến và ràng buộc cứng", "Lấy tham số từ dữ liệu, ghi khoảng sai số"]
+    how_to_read_results: "Thiếu một thành phần nghĩa là mới tính toán chứ chưa ra quyết định."
+    pitfalls: ["Tối ưu mục tiêu sai (doanh thu thay vì lợi nhuận/dòng tiền)", "Bỏ ràng buộc thực"]
+    example: "Tiệm bánh: x1, x2, x3 là số ổ bánh mì, bánh ngọt, bánh kem; mục tiêu max 12x1 + 18x2 + 25x3; ràng buộc giờ thợ, giờ lò, bột, cầu tối đa."
+  - id: "m04_decision_tree"
+    name_vi: "Cây quyết định với EV, EVPI, EVSI"
+    name_en: "Decision tree with EV, EVPI, EVSI"
+    origin: "Lý thuyết quyết định (von Neumann và Morgenstern 1944; Raiffa và Schlaifer, Applied Statistical Decision Theory 1961; Howard 1988)."
+    components: ["Phương án (mở quán, kiosk, không làm)", "Trạng thái và xác suất (cầu mạnh/vừa/yếu: 30/50/20%)", "Payoff (NPV 5 năm)", "EV, lỗ tối đa, EVPI, EVSI"]
+    when_to_use: "Quyết định cam kết lớn khi chưa biết cầu, cần tính giá trị của việc học thêm trước khi cam kết."
+    how_to_apply: ["Lập bảng payoff phương án x trạng thái", "Tính EV từng phương án", "Tính lỗ tối đa và so với ngưỡng chịu đựng", "Tính EVPI làm trần chi phí thông tin", "Tính EVSI bằng Bayes cho khảo sát/pilot thực tế", "Cân nhắc phương án theo giai đoạn (real option)"]
+    how_to_read_results: "Chọn phương án EV cao nhất nằm trong ngưỡng chịu đựng; chỉ mua thông tin khi EVSI lớn hơn chi phí."
+    pitfalls: ["Chỉ dùng EV, bỏ qua rủi ro thua lỗ vượt khả năng", "Xác suất chủ quan", "Mua thông tin vượt EVPI"]
+    example: "Hạt Nắng: EV A = 305, B = 138, C = 0; EVPI = 90; EVSI = 37,9 nhỏ hơn chi phí pilot 40 triệu nên không mua."
+  - id: "m04_lp"
+    name_vi: "Quy hoạch tuyến tính và giá bóng"
+    name_en: "Linear programming and shadow prices"
+    origin: "George Dantzig, 1947, thuật toán simplex; vận trù học thời Thế chiến II."
+    components: ["Hàm mục tiêu tuyến tính", "Ràng buộc tuyến tính", "Biến không âm", "Đỉnh đa diện lồi", "Giá bóng và phần dư (slack)"]
+    when_to_use: "Phối hợp sản phẩm khi nguồn lực khan hiếm, phân bổ ngân sách với sàn/trần, kế hoạch sản xuất."
+    how_to_apply: ["Đặt biến, mục tiêu, ràng buộc", "Đổi dấu c khi dùng linprog (tối thiểu hóa)", "Giải bằng scipy.optimize.linprog method highs hoặc Excel Solver", "Kiểm tra bằng tay các ràng buộc chặt", "Đọc ineqlin.marginals (giá bóng) và residual (phần dư)", "Giải lại với b + delta để xác nhận khoảng hiệu lực", "Quét hệ số mục tiêu để thấy khi nào đổi đỉnh"]
+    how_to_read_results: "Ràng buộc chặt là điểm nghẽn; giá bóng 0 là đang dư; nghiệm sát đỉnh ràng buộc là mong manh nên cần đệm an toàn."
+    pitfalls: ["Giá bóng chỉ đúng trong khoảng", "Tham số (cầu tối đa) là dự báo không phải sự thật", "Làm tròn nghiệm LP thay cho MILP", "Quên ràng buộc đa dạng menu"]
+    example: "Tiệm An Nhiên: LP cho 285,71 bánh mì + 57,14 bánh ngọt + 0 bánh kem, lợi nhuận 4.457,14 nghìn/ngày, hơn kế hoạch cũ 2.580 là +72,8%."
+  - id: "m04_milp_shift"
+    name_vi: "Xếp ca bằng quy hoạch nguyên"
+    name_en: "Shift scheduling with MILP"
+    origin: "Quy hoạch nguyên hỗn hợp trong vận trù học; scipy.optimize.milp."
+    components: ["x_s: số người bắt đầu ca ngày s", "Ma trận phủ S (người bắt đầu ngày s làm 5 ngày liên tiếp)", "Ràng buộc S x >= nhu cầu", "Mục tiêu min tổng số người"]
+    when_to_use: "Quán cần số người tối thiểu mỗi ngày với mô hình 5 làm 2 nghỉ."
+    how_to_apply: ["Lập nhu cầu tối thiểu 7 ngày (4, 3, 3, 4, 6, 8, 7)", "Dựng ma trận phủ với chu kỳ 7 ngày", "Giải milp với integrality bằng 1", "Kiểm tra số người phủ từng ngày", "Thêm ràng buộc luật lao động"]
+    how_to_read_results: "Nghiệm có thể không duy nhất; kiểm tra phủ >= nhu cầu mỗi ngày."
+    pitfalls: ["Bỏ ràng buộc luật lao động (cần đối chiếu văn bản hiện hành)"]
+    example: "8 người: 4 bắt đầu thứ Tư, 2 thứ Sáu, 2 thứ Bảy; phủ 4, 4, 6, 4, 6, 8, 8."
+  - id: "m04_monte_carlo"
+    name_vi: "Mô phỏng Monte Carlo"
+    name_en: "Monte Carlo simulation"
+    origin: "Stanislaw Ulam, John von Neumann, Nicholas Metropolis (Los Alamos, thập niên 1940); Metropolis và Ulam 1949; đặt tên theo sòng bạc Monte Carlo."
+    components: ["Phân phối đầu vào (tam giác, chuẩn, đều)", "Rút ngẫu nhiên", "Mô hình kết quả (NPV)", "10.000-100.000 lần lặp", "Trung bình, độ lệch chuẩn, P(NPV<0), P5/P50/P95"]
+    when_to_use: "Đầu vào bất định kết hợp thành kết quả không giải được bằng công thức đóng."
+    how_to_apply: ["Chọn phân phối cho từng biến", "Rút N mẫu (seed cố định để tái lập)", "Tính NPV từng mẫu", "Đọc phân phối và xác suất lỗ", "Thử thêm tương quan giữa các biến (copula chuẩn đơn giản)"]
+    how_to_read_results: "NPV một con số 1.160,2; trung bình mô phỏng 1.165,1; độ lệch chuẩn 590,8; P(NPV<0) 1,44%; P5/P50/P95 = 254,4/1.130,4/2.191,4. Với tương quan 0,6 xác suất lỗ 3,3%, P5 khoảng 101."
+    pitfalls: ["Giả định độc lập làm rủi ro lạc quan", "Chọn phân phối tùy ý"]
+    example: "Dự án mở quán vốn 1.200 triệu, tam giác (180; 260; 340), biên chuẩn (24%; 5%), tăng trưởng đều (0%; 10%), seed 42, N = 100.000."
+  - id: "m04_scenario_tornado"
+    name_vi: "Kịch bản, độ nhạy và biểu đồ tornado"
+    name_en: "Scenario, sensitivity, tornado"
+    origin: "Công cụ what-if của phân tích quyết định; tornado xếp biến theo biên độ tác động."
+    components: ["Kịch bản lạc quan/cơ sở/bi quan", "Độ nhạy một biến", "Mô phỏng", "Ngưỡng hòa vốn của biến then chốt"]
+    when_to_use: "Biết nên kiểm soát hoặc thu thập dữ liệu ở biến nào."
+    how_to_apply: ["Đặt giá trị cơ sở", "Đổi từng biến từ thấp đến cao", "Xếp theo biên độ NPV", "Tìm ngưỡng hòa vốn bằng brentq"]
+    how_to_read_results: "Biên EBITDA (biên độ 1.180) và doanh thu (1.089) là hai biến cần kiểm soát; tăng trưởng 421, lãi chiết khấu 350, vốn 300 ít quan trọng hơn. Biên hòa vốn 12,2%."
+    pitfalls: ["Độ nhạy một biến không bắt tương tác giữa biến", "Tranh luận biến ít quan trọng (lãi chiết khấu)"]
+    example: "NPV tại biên 18% = 570, tại 30% = 1.750; doanh thu 200 = 616, 320 = 1.705."
+  - id: "m04_equimarginal"
+    name_vi: "Phân bổ ngân sách theo lợi suất biên"
+    name_en: "Equimarginal budget allocation"
+    origin: "Nguyên lý cân bằng biên trong kinh tế học; đường phản hồi bão hòa dùng trong marketing mix model."
+    components: ["Đường R(x) = a(1 - exp(-x/k))", "Lợi suất biên R'(x)", "Thuật toán tham lam theo bước 0,1 triệu"]
+    when_to_use: "Chia ngân sách quảng cáo giữa các kênh có lợi suất giảm dần."
+    how_to_apply: ["Ước lượng a, k mỗi kênh", "Chia ngân sách thành bước nhỏ", "Mỗi bước cấp cho kênh có lợi suất biên cao nhất", "So với chia đều"]
+    how_to_read_results: "Tối ưu khi lợi suất biên các kênh gần bằng nhau (4,36/4,35/4,35); lợi ích +0,19% khi tham số gần nhau."
+    pitfalls: ["Chia đều đã gần tối ưu khi các kênh giống nhau", "LP ROI không đổi bỏ qua bão hòa"]
+    example: "Facebook (300; 40), Google (220; 25), TikTok (260; 30), ngân sách 60 triệu: 21,7/17,6/20,7 cho doanh thu 366,39 so với 365,70 khi chia đều."
+  - id: "m04_thompson"
+    name_vi: "Bandit đa cánh và Thompson sampling"
+    name_en: "Multi-armed bandit and Thompson sampling"
+    origin: "Thompson 1933 (lấy mẫu), Robbins 1952 (bài toán bandit); tên từ máy đánh bạc một tay."
+    components: ["Khám phá và khai thác", "Niềm tin Beta(1+s, 1+f) mỗi phương án", "Rút mẫu rồi chọn lớn nhất"]
+    when_to_use: "Tối ưu tác vụ ngắn hạn, chi phí chọn sai cao, lặp nhiều (tiêu đề quảng cáo, banner theo mùa)."
+    how_to_apply: ["Khởi tạo s = f = 1 cho mỗi phương án", "Mỗi khách: rút beta cho từng phương án, chọn lớn nhất", "Cập nhật thành công/thất bại", "Dồn dần lưu lượng về phương án tốt"]
+    how_to_read_results: "Mô phỏng 20.000 truy cập, 3 phiên bản (4,0%; 4,6%; 5,2%), 20 lần chạy: A/B chia đều 918,2 chuyển đổi; Thompson 995,6 (+8,4%); lý tưởng 1.040."
+    pitfalls: ["Khó suy luận thống kê (khoảng tin cậy, p-value)", "Không hợp khi cần kết luận nhân quả chặt hoặc đo nhiều chỉ số; dùng A/B cho thay đổi lớn (m08)"]
+    example: "Thompson phân bổ trung bình 1.459/4.374/14.167 lượt cho ba phiên bản."
+  - id: "m04_decision_quality"
+    name_vi: "Đo chất lượng quyết định và giá trị của phân tích"
+    name_en: "Measuring decision quality"
+    origin: "Howard, Decision Analysis: Practice and Promise (1988)."
+    components: ["Giá trị tăng thêm so với baseline", "Tỷ lệ tuân thủ khuyến nghị", "Tách quyết định tốt khỏi kết quả tốt", "So EVPI/EVSI với chi phí dữ liệu", "Thử nghiệm đối chứng"]
+    when_to_use: "Đánh giá mô hình đề xuất có thật sự đáng dùng."
+    how_to_apply: ["Ghi baseline đơn giản (nướng bằng dự báo, chia đều)", "Chạy mô hình song song trên một phần cửa hàng", "Đo lợi nhuận và tuân thủ"]
+    how_to_read_results: "Mô hình chỉ có giá trị khi thay đổi quyết định theo hướng tốt hơn."
+    pitfalls: ["Đánh giá quyết định bằng kết quả (lỗ nên quyết định sai)"]
+    example: "Đo dặm/giờ/nhiên liệu trước và sau trên cùng tuyến giao hàng."
+  - id: "m04_automation_levels"
+    name_vi: "Bốn mức tự động hóa quyết định"
+    name_en: "Decision automation levels (human-in-the-loop)"
+    origin: "Thực hành thiết kế hệ thống hỗ trợ quyết định; bài học từ ORION (con người duyệt) và Zillow (tự động quy mô lớn)."
+    components: ["0 Chỉ báo cáo (dashboard tồn kho)", "1 Đề xuất, người duyệt (gợi ý nhập hàng)", "2 Tự động trong giới hạn (đặt hàng nếu dưới 5 triệu và lệch dự báo dưới 20%)", "3 Hoàn toàn tự động (chỉnh giá động theo luật)"]
+    when_to_use: "Chọn mức tự động và cơ chế an toàn cho mô hình khuyến nghị."
+    how_to_apply: ["Ngưỡng an toàn (giá không đổi quá ±10% mỗi ngày, đơn không quá X)", "Kill switch", "Ghi log quyết định và lý do", "Giám sát độ lệch (model drift)", "Với quyết định ảnh hưởng con người, xem công bằng, minh bạch, pháp lý"]
+    how_to_read_results: "Mức càng cao thì hậu quả phải càng nhỏ và dễ đảo ngược, giám sát càng chặt."
+    pitfalls: ["Tự động hóa không giám sát khi thị trường đổi"]
+    example: "Gợi ý số lượng nhập hàng mỗi sáng (mức 1); chỉnh giá trên sàn thương mại điện tử theo luật (mức 3)."
+
+procedures:
+  - id: "m04_proc_decision_sheet"
+    name: "Lập phiếu quyết định 1 trang"
+    steps:
+      - "1. Quyết định cần chọn và hạn chót"
+      - "2. Mục tiêu (một con số) và đơn vị"
+      - "3. Phương án A, B, C..."
+      - "4. Ràng buộc cứng (tài chính, pháp lý, năng lực)"
+      - "5. Bất định chính và xác suất"
+      - "6. EV từng phương án và lỗ tối đa"
+      - "7. EVPI/EVSI so với chi phí thu thập thêm"
+      - "8. Độ nhạy: biến nào đổi thì quyết định đổi"
+      - "9. Quyết định, người chịu trách nhiệm, ngày xem lại"
+    outputs: "Phiếu quyết định có người chịu trách nhiệm và ngày xem lại."
+  - id: "m04_proc_ev_evpi_evsi"
+    name: "Cây quyết định: EV, EVPI, EVSI bằng Python"
+    steps:
+      - "1. Đặt p = [0,3; 0,5; 0,2] và ma trận payoff 3 phương án x 3 trạng thái (900, 250, -450; 300, 120, -60; 0, 0, 0)"
+      - "2. EV = pay @ p cho [305, 138, 0]"
+      - "3. EV khi biết trước = sum(p x max theo cột của pay) = 395; EVPI = 395 - 305 = 90"
+      - "4. Dựng ma trận khả năng L (đúng 0,8, sai mỗi bên 0,1)"
+      - "5. Với mỗi tín hiệu j: joint = p x L[:, j], xác suất tín hiệu = sum(joint), hậu nghiệm = joint/ps; cộng ps x max(pay @ hậu nghiệm)"
+      - "6. EV có khảo sát = 342,9; EVSI = 342,9 - 305 = 37,9 triệu"
+      - "7. So EVSI với chi phí khảo sát"
+    outputs: "EV, EVPI = 90, EVSI = 37,9 và quyết định mua/không mua thông tin (mã nguồn mục 2.1.4 đã chạy)."
+  - id: "m04_proc_lp_bakery"
+    name: "Giải LP phối hợp sản phẩm bằng scipy linprog"
+    steps:
+      - "1. c = [-12, -18, -25] (đổi dấu vì linprog tối thiểu hóa)"
+      - "2. A_ub 5 hàng: giờ thợ [0,10; 0,20; 0,40], giờ lò [0,05; 0,10; 0,30], bột [0,30; 0,25; 0,50], cầu bánh mì [1,0,0], cầu bánh kem [0,0,1]; b_ub = [40, 24, 100, 300, 60]"
+      - "3. linprog(c, A_ub, b_ub, bounds = [(0, None)] x 3, method = highs)"
+      - "4. Đọc res.x, -res.fun, res.ineqlin.marginals (giá bóng, dấu âm do đổi dấu c), res.ineqlin.residual (phần dư)"
+      - "5. Kiểm tra bằng tay: giờ thợ 0,1 x 285,71 + 0,2 x 57,14 = 40; bột 0,3 x 285,71 + 0,25 x 57,14 = 100"
+      - "6. Tính lợi nhuận trên giờ thợ (120, 90, 62,5) và trên kg bột (40, 72, 50)"
+    outputs: "x = (285,71; 57,14; 0), lợi nhuận 4.457,14 nghìn/ngày; chặt: thợ, bột; dư: lò 4 giờ, cầu bánh mì 14,29, cầu bánh kem 60."
+  - id: "m04_proc_shadow_ranging"
+    name: "Kiểm tra giá bóng và khoảng hiệu lực"
+    steps:
+      - "1. Giải lại với b + 1 cho từng ràng buộc: giờ thợ +68,57; bột +17,14; giờ lò +0"
+      - "2. Giải với thêm 2, 4, 6, 8 giờ thợ: tăng 137,1 / 274,3 / 411,4 / 548,6 (tuyến tính 68,57/giờ); từ 10 giờ vẫn 548,6 vì lò thành nút thắt (giá bóng lò 137,14)"
+      - "3. Giải với thêm 1, 2, 2,5, 3, 5 kg bột: +17,14, +34,29, +42,86, +42,86, +42,86 (hiệu lực đến 102,5 kg khi bánh mì chạm cầu 300)"
+      - "4. Tính lợi ích ròng thuê 8 giờ thợ 35.000 đ/giờ: 548,57 - 280 = 268,57 nghìn/ngày"
+    outputs: "Giới hạn thuê thợ 8 giờ/ngày; không nên đàm phán thêm bột quá 2,5 kg."
+  - id: "m04_proc_lp_sensitivity_c3"
+    name: "Độ nhạy hệ số mục tiêu: khi nào bánh kem vào kế hoạch"
+    steps:
+      - "1. Giải lại LP với lợi nhuận bánh kem 15, 20, 25, 30, 35, 40 nghìn/cái"
+      - "2. Từ 15 đến 30 nghìn kế hoạch vẫn (285,7; 57,1; 0), lợi nhuận 4.457,1"
+      - "3. Tại 40 nghìn kế hoạch đổi thành (285,7; 0; 28,6), lợi nhuận 4.571,4"
+      - "4. Quét mịn bằng linprog (hoặc chia đôi) để tìm ngưỡng chính xác"
+    outputs: "Ngưỡng nằm giữa 30 và 40 nghìn/cái (kiểm tra lại khi chạy: khoảng 36 nghìn); dùng để định giá sàn cho bánh kem đặt riêng."
+  - id: "m04_proc_marketing_lp"
+    name: "Phân bổ ngân sách marketing bằng LP"
+    steps:
+      - "1. Ngân sách 60 triệu; ROI/triệu: Facebook 3,2; Google 2,6; TikTok 3,8; Zalo 2,0"
+      - "2. Biên: Facebook 10-30; Google 5-20; TikTok 0-25; Zalo 8-15; TikTok không quá 40% ngân sách (24)"
+      - "3. linprog(-roi, A_ub = [[1,1,1,1],[0,0,1,0]], b_ub = [60, 24], bounds, method = highs)"
+      - "4. Đọc nghiệm và giá bóng: ineqlin.marginals [-3,2; -0,6], lower.marginals [0; 0,6; 0; 1,2]"
+    outputs: "Facebook 23, Google 5 (sàn), TikTok 24 (trần 40%), Zalo 8 (sàn); doanh thu 193,8 triệu. +1 triệu ngân sách thêm 3,2; nới trần TikTok thêm 0,6; ép sàn Zalo tốn 1,2. Giả định ROI không đổi, xem m04_equimarginal."
+  - id: "m04_proc_milp_shift"
+    name: "Xếp ca 5 ngày liên tiếp bằng MILP"
+    steps:
+      - "1. Nhu cầu T2 đến CN: [4, 3, 3, 4, 6, 8, 7]"
+      - "2. Ma trận S 7x7: S[(s+k) mod 7, s] = 1 với k = 0..4"
+      - "3. milp(c = ones(7), constraints = LinearConstraint(S, lb = dem), integrality = ones(7), bounds = Bounds(0, inf))"
+      - "4. Đọc x, tổng và S @ x"
+    outputs: "x = [0,0,4,0,2,2,0], tổng 8 người, phủ [4,4,6,4,6,8,8]."
+  - id: "m04_proc_monte_carlo_npv"
+    name: "Mô phỏng Monte Carlo NPV dự án mở quán"
+    steps:
+      - "1. rng = default_rng(42), N = 100.000"
+      - "2. rev ~ Triangular(180, 260, 340); margin ~ Normal(0,24; 0,05); g ~ Uniform(0; 0,10)"
+      - "3. NPV = -1200 + tổng theo t = 1..5 của rev x 12 x margin x (1+g)^(t-1) x 0,8/(1,12)^t"
+      - "4. Tính mean, std, P(NPV<0), percentile 5/50/95"
+      - "5. Thêm tương quan 0,6 qua copula chuẩn (multivariate normal rồi chuyển phân vị) và so sánh"
+    outputs: "NPV điểm 1.160,2; mean 1.165,1; std 590,8; P(lỗ) 1,44%; P5/P50/P95 = 254,4/1.130,4/2.191,4; với tương quan 0,6: P(lỗ) khoảng 3,3%, P5 khoảng 101 (chạy lại cho thấy 3,2-3,3% và 99-106 tùy seed). Mã đầy đủ ở mục 2.3.2 nguồn."
+  - id: "m04_proc_newsvendor_sim"
+    name: "Newsvendor và mô phỏng tồn kho"
+    steps:
+      - "1. Cầu chuẩn mu = 120, sigma = 25; giá bán 25, vốn 12, thu hồi 0"
+      - "2. C_u = 13, C_o = 12; tỷ lệ tới hạn 0,52; z = 0,0502; Q* = 121,25"
+      - "3. Mô phỏng 100.000 ngày (seed 7): lợi nhuận mỗi ngày = 25 x min(D, Q) - 12 x Q"
+      - "4. So Q = 100, 110, 120, 125, 130, 140"
+    outputs: "Lợi nhuận kỳ vọng: 1.224,9; 1.286,3; 1.310,9; 1.308,3; 1.295,9; 1.244,6 (nghìn/ngày); đỉnh quanh 120-125."
+  - id: "m04_proc_tornado"
+    name: "Tornado và ngưỡng hòa vốn"
+    steps:
+      - "1. Cơ sở: doanh thu 260, biên 24%, g 5%, vốn 1.200, chiết khấu 12% (NPV 1.160)"
+      - "2. Đổi từng biến: biên 18-30%, doanh thu 200-320, g 0-10%, chiết khấu 10-16%, vốn 1.100-1.400"
+      - "3. Xếp biên độ NPV giảm dần"
+      - "4. Tìm biên NPV = 0 bằng scipy.optimize.brentq"
+    outputs: "Biên độ: biên 1.180, doanh thu 1.089, tăng trưởng 421, chiết khấu 350, vốn 300; biên hòa vốn 12,2%."
+  - id: "m04_proc_price_optimization"
+    name: "Tối ưu giá theo co giãn và kiểm tra độ bền"
+    steps:
+      - "1. Chi phí biên 12.000, giá 30.000, nền 1.000 ly/tuần, e = -1,8"
+      - "2. p* = c e/(1+e) = 27.000; lợi nhuận tại giá 28.000/27.000/30.000/33.000/36.000"
+      - "3. Độ nhạy e: -1,2 cho 72.000 (cảnh báo ngoại suy), -1,8 cho 27.000, -2,5 cho 20.000"
+      - "4. Bất định co giãn: e ~ N(-1,8; 0,5) cắt ở -1,05, 10.000 lần rút, tính lợi nhuận kỳ vọng và P10 theo giá"
+      - "5. Giới hạn giá trong dải đã quan sát (±10-15%) và kiểm chứng bằng A/B (m08)"
+    outputs: "Lợi nhuận +0,7% ở 27.000; giữ 30.000 có P10 cao nhất (18,00) vì là điểm gốc đã biết; seed của phần bất định không được nguồn ghi nên kết quả chạy lại lệch nhỏ (khoảng 0,02 triệu)."
+  - id: "m04_proc_promo_breakeven"
+    name: "Kiểm tra hòa vốn khuyến mãi"
+    steps:
+      - "1. Giá 30.000, chi phí 12.000, nền 1.000 ly/tuần"
+      - "2. Với giảm d và co giãn e: lượng mới = q0 (1-d)^e; Δ lợi nhuận bằng công thức m04_promo_delta_profit"
+      - "3. So e = -1,8 và e = -3,0 với d = 10%, 20%, 30%"
+      - "4. Xét pull-forward, ăn mòn thương hiệu, cannibalization ngoài mô hình"
+    outputs: "e = -1,8: +132.377 / -68.391 / -897.246; e = -3,0: +2.576.132 / +5.437.500 / +8.239.067. Với giảm 10% lượng 1.209 và 1.372 ly; 20% lượng 1.494 và 1.953; 30% lượng 1.900 và 2.915."
+  - id: "m04_proc_marginal_allocation"
+    name: "Phân bổ ngân sách tham lam theo lợi suất biên"
+    steps:
+      - "1. a = [300, 220, 260], k = [40, 25, 30], ngân sách 60 triệu"
+      - "2. Lặp 600 bước x 0,1 triệu: mỗi bước cộng vào kênh argmax(a/k x exp(-x/k))"
+      - "3. So tổng doanh thu với chia đều 20/20/20"
+    outputs: "Tối ưu 21,7/17,6/20,7 cho 366,39 (lợi suất biên 4,36/4,35/4,35) so với chia đều 365,70 (4,55/3,95/4,45): +0,19%."
+  - id: "m04_proc_bandit_sim"
+    name: "Mô phỏng Thompson sampling so với A/B cố định"
+    steps:
+      - "1. Tỷ lệ thật 4,0%, 4,6%, 5,2%; T = 20.000; 20 lần chạy seed 0..19"
+      - "2. A/B: phương án t mod 3; Thompson: argmax beta(s, f) với s = f = 1 ban đầu"
+      - "3. Cập nhật s, f theo kết quả; cộng tổng chuyển đổi và số lượt mỗi phương án"
+      - "4. Trung bình 20 lần chạy"
+    outputs: "A/B 918,2 (6.667/6.667/6.666); Thompson 995,6 (1.459/4.374/14.167); lý tưởng 1.040."
+  - id: "m04_proc_route_heuristic"
+    name: "Thu nhỏ bài toán tuyến giao hàng (UPS ORION)"
+    steps:
+      - "1. seed 11; kho (5,5) và 8 điểm giao ngẫu nhiên trong ô 10x10 km"
+      - "2. Đo quãng đường theo thứ tự nhận đơn (60,18 km)"
+      - "3. Láng giềng gần nhất: 33,12 km (-45,0%)"
+      - "4. Vét cạn 40.320 hoán vị: 31,15 km (-48,2%); 2-opt từ nghiệm láng giềng gần nhất cũng cho 31,15"
+    outputs: "Heuristic đơn giản lấy ~93% lợi ích tối đa (45,0/48,2); SME 8-15 điểm/ngày dùng bảng tính/ứng dụng miễn phí là đủ."
+  - id: "m04_proc_winners_curse"
+    name: "Mô phỏng lời nguyền người thắng (Zillow)"
+    steps:
+      - "1. seed 2021, N = 200.000, V = 350 nghìn USD"
+      - "2. E = V(1 + N(0; 5%)); chào giá 0,97 E; giá sàn chủ nhà R = V(1 + N(0; 5%)); bán lại 0,97 V"
+      - "3. Giao dịch chỉ xảy ra khi chào giá >= R"
+      - "4. Tính tỷ lệ chấp nhận, lợi nhuận trung bình toàn bộ và trên giao dịch thực"
+    outputs: "Chấp nhận 33,4%; lợi nhuận nếu mọi chào giá thành -0,09 (≈ 0); trên giao dịch thực -12,98 nghìn USD/căn (-3,7%); 82,9% giao dịch lỗ."
+  - id: "m04_proc_hat_nang_pilot"
+    name: "So sánh phương án mở quán, kiosk, pilot (Hạt Nắng)"
+    steps:
+      - "1. Phương án A (EV 305, lỗ tối đa -450), B (138, -60), C (0, 0)"
+      - "2. Phương án D: pilot 40 triệu, khảo sát đúng 80%; tín hiệu mạnh mở quán đầy đủ (chi phí trễ 10%), tín hiệu vừa giữ kiosk, tín hiệu yếu đóng"
+      - "3. Payoff D theo trạng thái thật: 638,0 / 78,5 / -86,5; EV = 0,3 x 638 + 0,5 x 78,5 + 0,2 x (-86,5) = 213,35"
+      - "4. Lỗ tối đa D: 0,9 x (-450) - 40 = -445"
+      - "5. So với ngưỡng 150 triệu; thiết kế lại điều khoản (exit clause)"
+    outputs: "D (213,35) tệ hơn A (305) về EV vì EVSI 37,9 nhỏ hơn chi phí pilot 40; chỉ B đạt ngưỡng 150; thương lượng điều khoản thoát giảm lỗ tối đa A xuống -250, EV mới 345."
+  - id: "m04_proc_rollout"
+    name: "Lộ trình triển khai theo 5 giai đoạn cho SME"
+    steps:
+      - "1. Chọn 1 quyết định lặp lại, giá trị lớn (nhập hàng, xếp ca, chia ngân sách): giấy + Excel, 1 tuần"
+      - "2. Thu thập tham số từ POS/hóa đơn điện tử: Excel/Sheets, 2-3 tuần"
+      - "3. Dựng mô hình đơn giản (Solver, newsvendor, EV): Excel Solver/Python, 1-2 tuần"
+      - "4. Chạy song song và đo so với kế hoạch truyền thống, 4-8 tuần"
+      - "5. Tự động hóa có giới hạn (gợi ý tự động + duyệt), khi đã ổn định"
+    outputs: "Mô hình được kiểm chứng so với baseline trước khi tự động hóa."
+  - id: "m04_proc_route_to_technique"
+    name: "Chọn kỹ thuật theo bài toán SME"
+    steps:
+      - "1. Nhập/nướng bao nhiêu: newsvendor + dự báo (lịch sử bán theo ngày/giờ)"
+      - "2. Làm món nào khi thiếu thợ/lò/nguyên liệu: LP (công thức, thời gian, biên)"
+      - "3. Mở thêm quán/ký hợp đồng: cây quyết định, Monte Carlo, EVPI"
+      - "4. Chia ngân sách quảng cáo: LP đơn giản/biên"
+      - "5. Xếp ca: MILP (nhu cầu theo ngày/giờ, luật lao động)"
+      - "6. Đặt giá/khuyến mãi: giá theo co giãn + A/B"
+      - "7. Chọn tiêu đề/banner: bandit"
+    outputs: "Kỹ thuật tương ứng với dữ liệu cần có."
+
+decision_rules:
+  - "Nếu EVPI nhỏ hơn chi phí khảo sát/nghiên cứu thì không mua; nếu EVSI nhỏ hơn chi phí pilot thì bỏ pilot."
+  - "Nếu phương án có EV cao nhất nhưng lỗ tối đa vượt ngưỡng chịu đựng (ví dụ 150 triệu, hay 30% vốn chủ) thì loại hoặc thiết kế lại cấu trúc (điều khoản thoát, mở theo giai đoạn)."
+  - "Nếu một ràng buộc LP chặt (binding) thì đó là điểm nghẽn; nếu giá bóng bằng 0 thì nguồn lực đang dư, không đầu tư thêm."
+  - "Nếu chi phí mua thêm nguồn lực nhỏ hơn giá bóng và nằm trong khoảng hiệu lực thì mua; ngoài khoảng thì giải lại LP."
+  - "Nếu lợi nhuận mỗi đơn vị nguồn lực khan hiếm của sản phẩm thấp ở mọi nguồn lực chặt thì LP loại nó dù lãi/cái cao."
+  - "Nếu C_u lớn hơn C_o (tỷ lệ tới hạn trên 0,5) thì nướng/nhập cao hơn dự báo; nếu C_u nhỏ hơn C_o thì thấp hơn."
+  - "Nếu giá tối ưu lý thuyết nằm ngoài dải giá đã quan sát thì giới hạn thay đổi trong ±10-15% và kiểm chứng bằng A/B (m08)."
+  - "Nếu khuyến mãi giảm d và co giãn đủ lớn để lượng tăng bù biên thì có lãi; kết luận đảo dấu theo co giãn nên phải kiểm chứng co giãn trước."
+  - "Nếu lợi suất biên các kênh quảng cáo gần bằng nhau thì chia đều gần như đã tối ưu, không đáng dựng mô hình lớn cho lợi ích ~0,2%."
+  - "Nếu kết quả cần suy luận thống kê chặt hoặc đo nhiều chỉ số thì dùng A/B cổ điển; nếu tác vụ ngắn, chi phí chọn sai cao, lặp nhiều thì dùng bandit."
+  - "Nếu dùng mô hình tự động thì chọn mức 0-3 phù hợp hậu quả; luôn có ngưỡng an toàn, kill switch, log, giám sát drift."
+  - "Nếu quyết định ảnh hưởng con người (tuyển, sa thải, tín dụng, giá cá nhân hóa) thì xem công bằng, minh bạch, pháp lý, con người quyết định cuối cùng."
+  - "Nếu tham số mô hình chưa tin cậy thì dùng khoảng, độ nhạy, mô phỏng thay vì tối ưu theo số điểm."
+  - "Nếu chi phí dựng mô hình lớn hơn EVPI/giá trị kỳ vọng của cải thiện thì dùng quy tắc kinh nghiệm + checklist."
+
+benchmarks:
+  - metric: "UPS ORION - quãng đường tiết kiệm"
+    value: "khoảng 100 triệu dặm/năm (ước tính của UPS)"
+    context: "As_of 12/2026; nguồn INFORMS (informs.org) và UPS Newsroom, tổng hợp từ truyền thông/công ty (ước tính công ty khoảng 2016); trạng thái: chưa kiểm chứng (chưa kiểm toán độc lập); không dùng làm chuẩn so sánh cho SME."
+    confidence: "low"
+  - metric: "UPS ORION - nhiên liệu tiết kiệm"
+    value: "khoảng 10 triệu gallon/năm (nguồn thứ cấp nêu 8,5 đến 10,5)"
+    context: "As_of 12/2026; UPS Newsroom và nguồn thứ cấp có số khác nhau; trạng thái: chưa kiểm chứng/mâu thuẫn nhẹ."
+    confidence: "low"
+  - metric: "UPS - quy tắc 1 dặm/ngày/tài xế"
+    value: "khoảng 50 triệu USD/năm"
+    context: "As_of 12/2026; phát biểu của UPS mang tính minh họa quy mô; trạng thái: chưa kiểm chứng."
+    confidence: "low"
+  - metric: "Zillow Offers - cắt giảm nhân sự"
+    value: "khoảng 25% (khoảng hơn 6.400 người theo NPR)"
+    context: "As_of 12/2026; NPR 3/11/2021; trạng thái: nguồn thứ cấp (báo chí), cần đối chiếu."
+    confidence: "medium"
+  - metric: "Zillow Offers - ghi giảm hàng tồn kho"
+    value: "Q3/2021 khoảng 304,4 triệu USD; cả năm 2021 407,9 triệu USD (tóm tắt 10-K) trong khi báo chí nêu tổng cao hơn 540 triệu"
+    context: "As_of 12/2026; Zillow 10-K FY2021 (sec.gov), báo cáo Q3/2021 qua truyền thông; trạng thái: mâu thuẫn giữa nguồn, cần đối chiếu hồ sơ SEC."
+    confidence: "low"
+  - metric: "Power BI Pro"
+    value: "khoảng 14 USD/người/tháng"
+    context: "As_of 12/2026; tổng hợp từ các trang so sánh giá 2026 (costbench.com); trạng thái: nguồn thứ cấp, cần tra từ trang giá chính thức."
+    confidence: "medium"
+  - metric: "Tableau Creator (gói Standard)"
+    value: "khoảng 75 USD/người/tháng"
+    context: "As_of 12/2026; tổng hợp 2026; trạng thái: nguồn thứ cấp, cần kiểm tra trang giá chính thức."
+    confidence: "medium"
+  - metric: "Metabase gói Starter"
+    value: "khoảng 100 USD/tháng gồm 5 người"
+    context: "As_of 12/2026; tổng hợp 2026; trạng thái: nguồn thứ cấp/mâu thuẫn giữa các nguồn, cần kiểm tra."
+    confidence: "low"
+  - metric: "Looker Studio"
+    value: "có gói miễn phí; một nguồn nói đổi tên sản phẩm tháng 4/2026"
+    context: "As_of 12/2026; trạng thái: chưa kiểm chứng về đổi tên."
+    confidence: "low"
+  - metric: "Excel Solver, Google Sheets Solver add-on"
+    value: "Solver kèm Excel desktop (giới hạn số biến theo phiên bản); add-on Sheets miễn phí"
+    context: "As_of 12/2026; nguồn không ghi rõ giới hạn; trạng thái: chưa kiểm chứng, cần kiểm tra điều kiện hiện hành."
+    confidence: "low"
+  - metric: "Luật bảo vệ dữ liệu cá nhân"
+    value: "Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP, thay NĐ 13/2023"
+    context: "As_of 12/2026; trạng thái: cần đối chiếu văn bản hiện hành; không phải tư vấn pháp lý."
+    confidence: "low"
+  - metric: "Ngưỡng an toàn tự động hóa giá"
+    value: "giá không đổi quá ±10% mỗi ngày; thay đổi giá đề xuất trong ±10-15% giá hiện tại"
+    context: "As_of 12/2026; quy tắc thiết kế/khuyến nghị của nguồn, không phải số liệu thực nghiệm; trạng thái: giả định minh họa."
+    confidence: "low"
+  - metric: "Ngưỡng chịu lỗ tối đa"
+    value: "không quá 30% vốn chủ (ví dụ chung); case Hạt Nắng 150 triệu (37,5% của 400 triệu)"
+    context: "As_of 12/2026; ví dụ minh họa trong nguồn, ngưỡng thực do chủ doanh nghiệp quyết định; trạng thái: giả định minh họa."
+    confidence: "low"
+
+pitfalls:
+  - "Tối ưu trên mô hình sai: tham số (cầu, chi phí, co giãn) sai hoặc lỗi thời; lời nguyền người thắng. Cách tránh: độ nhạy, mô phỏng, dải tin cậy, kiểm chứng ngoài mẫu."
+  - "Bỏ qua ràng buộc thực: năng lực kho, luật lao động, thời hạn thanh toán, tâm lý khách. Phỏng vấn người làm tuyến đầu, thêm ràng buộc dần."
+  - "Tối ưu mục tiêu sai: tối đa doanh thu thay vì lợi nhuận/dòng tiền; đưa chi phí và vốn lưu động vào mô hình."
+  - "Tin vào điểm thay vì khoảng (NPV = 1.160): báo cáo P5-P95 và xác suất lỗ."
+  - "Bỏ qua tương quan: mô phỏng biến độc lập đánh giá rủi ro lạc quan (1,44% so với 3,3%)."
+  - "Ngoại suy ngoài dải dữ liệu: giá đề xuất 72.000 khi dữ liệu 25.000-35.000."
+  - "Điểm tối ưu mong manh: nghiệm sát đỉnh ràng buộc; kiểm tra độ nhạy, giữ đệm an toàn."
+  - "Quá phức tạp so với giá trị: dựng mô hình 3 tuần cho cải thiện 0,2%; so chi phí mô hình với EVPI."
+  - "Đánh giá quyết định bằng kết quả thay vì chất lượng quyết định."
+  - "Tự động hóa không giám sát khi thị trường đổi (Zillow); cần mức tự động, kill switch, log."
+  - "Đánh giá mô hình trên toàn bộ dữ liệu thay vì tập quyết định bị chọn (selection bias)."
+  - "Nhầm giá bóng bằng 0 là nguồn lực vô dụng; dùng giá bóng ngoài khoảng hiệu lực."
+  - "Mô hình khuyến mãi bỏ qua pull-forward, ăn mòn thương hiệu (J.C. Penney), cannibalization."
+  - "Dựng mô hình quá lớn so với quy mô SME, không có baseline, bỏ qua phản ứng người làm (cần giải thích, cho ghi đè có log)."
+
+sme_vn_guidance:
+  - "Bắt đầu với 1 quyết định lặp lại, giá trị lớn (nhập hàng hằng ngày, xếp ca, chia ngân sách quảng cáo); giấy + Excel trong 1 tuần, rồi Solver/Python."
+  - "Mỗi sáng nhập 3 con số (thợ, lò, bột) vào bảng tính Solver để nhận kế hoạch trong vài giây; giữ đa dạng menu bằng ràng buộc mỗi loại ít nhất N cái."
+  - "Tiệm bánh An Nhiên (giả định): thuê tối đa 8 giờ thợ/ngày (35.000 đ/giờ giả định), sau đó mới tính lò thứ hai; không nên bán bánh kem như món chủ lực ở biên hiện tại."
+  - "SME giao hàng 8-15 điểm/ngày: bảng tính/ứng dụng tối ưu tuyến miễn phí thường đủ, không cần hệ thống cỡ UPS; đo dặm/giờ/nhiên liệu trước và sau."
+  - "Tính EVSI trước khi thuê khảo sát; thương lượng điều khoản thoát (exit clause) thuê mặt bằng để giảm lỗ tối đa; điều khoản hợp đồng xem 9-business-law-and-ethics/01-contract-law.md."
+  - "Xếp ca phải tuân luật lao động (giờ làm, nghỉ tuần): cần đối chiếu văn bản hiện hành, xem 9-business-law-and-ethics/04-employment-law.md."
+  - "Với tối ưu thường chỉ cần dữ liệu tổng hợp (doanh số theo ngày/món): ưu tiên ẩn danh/tổng hợp; dữ liệu khách hàng tuân thủ Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu văn bản hiện hành)."
+  - "Dùng đầu vào từ forecasting/co giãn/chiến lược giá ở các file khác; ở đây chỉ dùng kết quả đó làm tham số quyết định."
+  - "Khung công cụ: Excel Solver, Google Sheets Solver add-on, Python (numpy, pandas, scipy) - miễn phí; Power BI Pro, Tableau, Metabase, Looker Studio cho dashboard khuyến nghị (giá cần kiểm tra trang chính thức)."
+
+case_lessons:
+  - name: "UPS ORION - tối ưu tuyến giao hàng ở quy mô lớn"
+    type: "success"
+    setup: "UPS phát triển ORION (On-Road Integrated Optimization and Navigation) nhiều năm, triển khai rộng khoảng giữa thập niên 2010; theo trang INFORMS thuộc nhóm giải thưởng Franz Edelman (cần đối chiếu năm và hạng mục). Số liệu công khai là ước tính của chính UPS. Bài toán thu nhỏ để minh họa: 8 điểm, seed 11."
+    key_calculations:
+      - "Số thứ tự ghé n!: 8 điểm 40.320; 10 điểm 3.628.800; 25 điểm khoảng 1,55 x 10^25 nên cần heuristic"
+      - "Thứ tự nhận đơn 60,18 km; láng giềng gần nhất 33,12 km (-45,0%); tối ưu vét cạn 31,15 km (-48,2%); 2-opt cũng 31,15 km"
+      - "Heuristic đơn giản lấy 45,0/48,2 = 93% lợi ích tối đa"
+      - "UPS công bố khoảng 100 triệu dặm/năm, khoảng 10 triệu gallon/năm, 1 dặm/ngày/tài xế khoảng 50 triệu USD/năm (ước tính công ty, chưa kiểm toán)"
+    lesson: "Phần lớn lợi ích đến từ việc không giao theo thứ tự nhận đơn (quy tắc 80/20 của tối ưu hóa). UPS thật phức tạp hơn nhiều (khung giờ, ưu tiên, giao thông, bên đường) nên thuật toán chỉ là một phần, còn lại là dữ liệu bản đồ và quản trị thay đổi. Con người trong vòng lặp: tài xế có thể thấy tuyến đề xuất phản trực giác nên cần giải thích và đào tạo. SME 8-15 điểm/ngày chỉ cần công cụ miễn phí; đo trước/sau; đừng bỏ ràng buộc thực."
+    data_reliability: "unverified"
+  - name: "Zillow Offers (2021) - tự động hóa mua nhà bằng mô hình định giá"
+    type: "failure"
+    setup: "Zillow dùng mô hình định giá tự động để chào giá mua, sửa sơ rồi bán lại. Tháng 11/2021 ngừng mua nhà và cắt khoảng 25% lực lượng lao động (hơn 6.400 người theo NPR); lý do công bố là dự đoán giá nhà khó hơn kỳ vọng. Phân tích định lượng là mô hình khái quát về một cơ chế lỗi, không phải kết luận nội bộ Zillow (giả định minh họa, seed 2021)."
+    key_calculations:
+      - "Mô hình: V = 350 nghìn USD; E = V(1+N(0;5%)); chào 0,97E; bán lại 0,97V; R = V(1+N(0;5%)); giao dịch khi chào giá >= R"
+      - "Tỷ lệ chấp nhận 33,4%; lợi nhuận kỳ vọng nếu mọi chào giá thành -0,09 (≈ 0)"
+      - "Lợi nhuận trên giao dịch thực sự xảy ra -12,98 nghìn USD/căn (-3,7%); 82,9% giao dịch lỗ"
+      - "Ghi giảm hàng tồn kho Q3/2021 khoảng 304,4 triệu USD; cả năm 2021 407,9 triệu USD (10-K) so với hơn 540 triệu theo báo chí (mâu thuẫn, cần đối chiếu)"
+    lesson: "Mô hình sai trung bình bằng 0 vẫn thua lỗ vì dữ liệu bị chọn lọc (winner's curse): chỉ mua khi mô hình lạc quan quá mức. Đánh giá mô hình trên đúng tập quyết định bị chọn; đặt hạn mức và kill switch; tăng quy mô từ từ; kiểm tra độ bền với dịch chuyển phân phối."
+    data_reliability: "unverified"
+  - name: "Tiệm bánh An Nhiên - phối hợp sản phẩm bằng LP và thuê thêm giờ thợ"
+    type: "sme"
+    setup: "TP.HCM (giả định minh họa). Chị Lan ưu tiên món lãi/cái cao nhất nên làm đủ 60 bánh kem, 60 bánh ngọt, 0 bánh mì. Dữ liệu: giờ thợ 40, giờ lò 24, bột 100 kg; cầu bánh mì <= 300, bánh kem <= 60. Kế hoạch cũ: giờ thợ 36, lò 24 (kín), bột 45 kg; lợi nhuận 2.580 nghìn/ngày."
+    key_calculations:
+      - "LP: bánh mì 285,71; bánh ngọt 57,14; bánh kem 0; lợi nhuận 4.457,14 nghìn/ngày; chặt thợ và bột; lò dư 4 giờ"
+      - "MILP: bánh mì 284, bánh ngọt 58, lợi nhuận 4.452; làm tròn xuống (285; 57) cho 4.446 với 39,9 giờ thợ, 99,75 kg bột"
+      - "So kế hoạch cũ: +1.877 nghìn/ngày (+72,8%), khoảng 56 triệu/tháng (30 ngày)"
+      - "Lợi nhuận trên giờ thợ 120; 90; 62,5 và trên kg bột 40; 72; 50"
+      - "Giá bóng: thợ 68,57; bột 17,14; lò 0; thuê 8 giờ thợ 35.000 đ/giờ lợi ròng 268,57 nghìn/ngày; từ 8 giờ lò thành nút thắt (giá bóng lò 137,14)"
+      - "Bột: giá bóng 17,14 đúng đến khoảng 102,5 kg; mua gấp 2,5 kg lời tối đa 42,86 nghìn"
+      - "Độ nhạy bánh kem: không vào kế hoạch ở 15-30 nghìn; tại 40 nghìn kế hoạch (285,7; 0; 28,6), 4.571,4"
+    lesson: "Không bỏ bánh kem nhưng đừng làm món chủ lực ở biên hiện tại: tăng giá/biên (đặt trước, trang trí) hoặc giảm 0,3 giờ lò/cái. Điểm nghẽn là giờ thợ rồi giờ lò: thêm 8 giờ thợ/ngày trước, sau đó mới xét lò thứ hai. Cầu tối đa là dự báo (dùng khoảng sai số và newsvendor cho món hạn ngắn); thêm ràng buộc đa dạng menu và chạy lại."
+    data_reliability: "illustrative"
+  - name: "Hạt Nắng - chọn giữa mở quán, kiosk thử và thương lượng điều khoản"
+    type: "sme"
+    setup: "Chuỗi cà phê giả định, vốn chủ khả dụng 400 triệu cho khu đô thị mới, ngưỡng chịu lỗ 150 triệu (37,5%). Ba trạng thái cầu 30/50/20%; payoff NPV 5 năm."
+    key_calculations:
+      - "EV: A 305, B 138, C 0; EVPI = 395 - 305 = 90 triệu; EVSI = 342,9 - 305 = 37,9 triệu"
+      - "Lỗ tối đa: A -450 (vượt ngưỡng 150), B -60 và C 0 đạt ngưỡng"
+      - "Phương án D (pilot 40 triệu, khảo sát đúng 80%): payoff 638,0/78,5/-86,5; EV 213,35; lỗ tối đa 0,9 x (-450) - 40 = -445"
+      - "Điều khoản thoát giảm lỗ tối đa A xuống -250 (giả định): EV = 0,3 x 900 + 0,5 x 250 + 0,2 x (-250) = 345; vẫn chưa đạt ngưỡng 150 nên cần thêm mở theo giai đoạn (nửa diện tích trước)"
+    lesson: "D tệ hơn A về EV vì EVSI nhỏ hơn chi phí pilot. A hợp lý nếu chủ trung lập rủi ro nhưng vi phạm ngưỡng 150 triệu; B là phương án bảo thủ duy nhất đạt ngưỡng. Dựa vào EV và ngưỡng chịu đựng, tính EVSI trước khi thuê khảo sát, và đôi khi thiết kế lại điều khoản (real option) để giảm đuôi xấu."
+    data_reliability: "illustrative"
+
+worked_examples:
+  - name: "Cây quyết định Hạt Nắng: EV, EVPI, EVSI"
+    inputs: "p = (0,3; 0,5; 0,2); payoff A (900; 250; -450), B (300; 120; -60), C (0; 0; 0); khảo sát đúng 80%, sai chia đều 10%/10%"
+    steps: ["EV(A) = 0,3 x 900 + 0,5 x 250 + 0,2 x (-450) = 305", "EV(B) = 90 + 60 - 12 = 138; EV(C) = 0", "EV khi biết trước: mạnh chọn A (900), vừa chọn A (250), yếu chọn C (0): 270 + 125 + 0 = 395", "EVPI = 395 - 305 = 90", "EVSI: EV có khảo sát 342,9 nên EVSI = 37,9"]
+    result: "EV (305; 138; 0), EVPI 90, EVSI 37,9 triệu. Khảo sát nào chi phí trên 38 triệu thì không đáng; trên 90 triệu thì loại ngay (đã verify bằng numpy)."
+  - name: "LP phối hợp sản phẩm tiệm bánh"
+    inputs: "c = (12; 18; 25); giờ thợ (0,10; 0,20; 0,40) <= 40; giờ lò (0,05; 0,10; 0,30) <= 24; bột (0,30; 0,25; 0,50) <= 100; bánh mì <= 300; bánh kem <= 60"
+    steps: ["linprog highs với c đổi dấu", "x = (285,714; 57,143; 0), mục tiêu 4.457,14", "Giá bóng: thợ 68,571; lò 0; bột 17,143; phần dư: lò 4; cầu bánh mì 14,29; cầu bánh kem 60", "Kiểm tra: giờ thợ 28,57 + 11,43 = 40; bột 85,71 + 14,29 = 100"]
+    result: "Lợi nhuận 4.457,14 nghìn/ngày (khoảng 4,46 triệu); bánh kem = 0 (verify bằng scipy linprog)."
+  - name: "Giá bóng và khoảng hiệu lực"
+    inputs: "Kết quả LP bakery; thêm giờ thợ 1, 2, 4, 6, 8, 10, 12; thêm bột 1, 2, 2,5, 3, 5 kg"
+    steps: ["Thêm 1 giờ thợ: +68,57; thêm 1 kg bột: +17,14; thêm 1 giờ lò: +0", "Thêm 2/4/6/8 giờ thợ: +137,14/274,29/411,43/548,57", "Thêm 10 và 12 giờ thợ vẫn +548,57 (giá bóng lò 137,14)", "Thêm bột 2,5 kg: +42,86 và không tăng thêm khi 3 hoặc 5 kg"]
+    result: "Khoảng hiệu lực của giờ thợ đến 8 giờ, của bột đến 2,5 kg (đã verify)."
+  - name: "Phân bổ ngân sách marketing bằng LP"
+    inputs: "Ngân sách 60 triệu; ROI 3,2; 2,6; 3,8; 2,0; biên (10-30), (5-20), (0-25), (8-15); TikTok <= 24"
+    steps: ["Nghiệm [23; 5; 24; 8]", "Doanh thu = 3,2 x 23 + 2,6 x 5 + 3,8 x 24 + 2,0 x 8 = 73,6 + 13 + 91,2 + 16 = 193,8", "Giá bóng ngân sách 3,2; trần TikTok 0,6; sàn Google 0,6 và sàn Zalo 1,2 (lower.marginals)"]
+    result: "193,8 triệu doanh thu (đã verify bằng linprog)."
+  - name: "Xếp ca MILP"
+    inputs: "Nhu cầu (4; 3; 3; 4; 6; 8; 7), mỗi người làm 5 ngày liên tiếp"
+    steps: ["Giải milp: x = (0; 0; 4; 0; 2; 2; 0)", "Phủ S x = (4; 4; 6; 4; 6; 8; 8) >= nhu cầu"]
+    result: "8 người (đã verify bằng scipy milp)."
+  - name: "Monte Carlo NPV dự án mở quán"
+    inputs: "Vốn 1.200; 5 năm; chiết khấu 12%; thuế 20%; rev Tri(180; 260; 340), biên N(0,24; 0,05), g U(0; 0,1); seed 42, N = 100.000"
+    steps: ["NPV điểm giữa 1.160,2", "Mean 1.165,1; std 590,8; P(NPV < 0) 1,44%", "P5/P50/P95 = 254,4/1.130,4/2.191,4", "Với tương quan 0,6 (copula chuẩn): P(lỗ) khoảng 3,3%, P5 khoảng 101"]
+    result: "Dự án khá an toàn nếu biến độc lập, nhưng bỏ qua tương quan thì rủi ro lạc quan (đã verify; tương quan 3,2-3,3% tùy seed)."
+  - name: "Tornado dự án mở quán"
+    inputs: "Cơ sở rev 260, biên 24%, g 5%, vốn 1.200, r 12%"
+    steps: ["Biên 18-30%: 570-1.750 (biên độ 1.180)", "Doanh thu 200-320: 616-1.705 (1.089)", "Tăng trưởng 0-10%: 959-1.380 (421)", "Chiết khấu 10-16%: 1.286-937 (350)", "Vốn 1.100-1.400: 1.260-960 (300)", "Biên hòa vốn NPV = 0: 12,2%"]
+    result: "Biên EBITDA và doanh thu là hai biến chi phối (đã verify)."
+  - name: "Newsvendor bánh mì"
+    inputs: "mu 120, sigma 25, giá bán 25, vốn 12, thu hồi 0; mô phỏng 100.000 ngày seed 7"
+    steps: ["C_u = 13, C_o = 12, tỷ lệ tới hạn 0,52, z = 0,0502, Q* = 121,25", "Lợi nhuận kỳ vọng Q = 100/110/120/125/130/140 là 1.224,9/1.286,3/1.310,9/1.308,3/1.295,9/1.244,6"]
+    result: "Nướng 121-125 cái; đỉnh 1.310,9 nghìn/ngày (đã verify)."
+  - name: "Giá tối ưu ly trà sữa"
+    inputs: "Chi phí 12.000; giá 30.000; nền 1.000 ly/tuần; e = -1,8"
+    steps: ["p* = 12.000 x (-1,8)/(1 - 1,8) = 27.000", "Lợi nhuận: 28.000 là 18.115.644; 27.000 là 18.132.377; 30.000 là 18.000.000; 33.000 là 17.689.374; 36.000 là 17.285.621", "e = -1,2: p* 72.000, lợi nhuận 20.984.458; e = -2,5: p* 20.000, 22.045.408"]
+    result: "Giá tối ưu 27.000, hơn giá hiện tại 0,7%; e = -1,2 cho giá ngoài dải dữ liệu nên không áp dụng (đã verify). Với e ~ N(-1,8; 0,5) cắt ở -1,05: giữ 30.000 có P10 18,00 cao nhất; mô phỏng seed không ghi, kết quả chạy lại lệch khoảng 0,02."
+  - name: "Khuyến mãi hòa vốn"
+    inputs: "Giá 30.000; chi phí 12.000; nền 1.000 ly/tuần (18 triệu); e = -1,8 và -3,0; d = 10%, 20%, 30%"
+    steps: ["e = -1,8: lượng 1.209/1.494/1.900; Δ +132.377/-68.391/-897.246", "e = -3,0: lượng 1.372/1.953/2.915; Δ +2.576.132/+5.437.500/+8.239.067"]
+    result: "Giảm 20% đảo dấu theo co giãn (đã verify)."
+  - name: "Chia ngân sách theo lợi suất biên"
+    inputs: "a = (300; 220; 260), k = (40; 25; 30), ngân sách 60"
+    steps: ["Tham lam 600 bước 0,1: x = (21,7; 17,6; 20,7)", "Lợi suất biên (4,36; 4,35; 4,35)", "Tổng doanh thu 366,39; chia đều 365,70 với lợi suất biên (4,55; 3,95; 4,45)"]
+    result: "Cải thiện +0,19% (đã verify)."
+  - name: "Thompson sampling so với A/B"
+    inputs: "Tỷ lệ thật 4,0%; 4,6%; 5,2%; T = 20.000; seed 0-19"
+    steps: ["A/B chia đều 918,2 chuyển đổi", "Thompson 995,6; lượt 1.459/4.374/14.167", "Lý tưởng 1.040"]
+    result: "Thompson hơn A/B 77,4 chuyển đổi (+8,4%) (đã verify)."
+  - name: "Lời nguyền người thắng"
+    inputs: "V = 350; sai số định giá và giá sàn N(0; 5%); chào 0,97E; seed 2021; N = 200.000"
+    steps: ["Tỷ lệ chấp nhận 0,334", "Lợi nhuận mọi chào giá -0,09", "Lợi nhuận trên giao dịch thực -12,98 (-3,7%); tỷ lệ lỗ 82,9%"]
+    result: "Sai số mô hình trung bình 0 vẫn gây thua lỗ do chọn lọc (đã verify)."
+  - name: "Tuyến giao hàng 8 điểm"
+    inputs: "seed 11; kho (5,5); 8 điểm trong ô 10x10"
+    steps: ["Theo thứ tự đơn 60,18 km", "Láng giềng gần nhất 33,12 km", "Vét cạn 40.320 hoán vị 31,15 km"]
+    result: "Heuristic -45,0%, tối ưu -48,2%, 93% lợi ích (đã verify)."
+  - name: "Phương án pilot D của Hạt Nắng"
+    inputs: "Pilot 40 triệu; khảo sát đúng 80%; tín hiệu mạnh mở quán (chi phí trễ 10%), vừa kiosk, yếu đóng"
+    steps: ["Theo trạng thái thật: 638,0/78,5/-86,5", "EV = 0,3 x 638 + 0,5 x 78,5 + 0,2 x (-86,5) = 213,35", "Lỗ tối đa 0,9 x (-450) - 40 = -445"]
+    result: "EV 213,35 nhỏ hơn A (305); đã verify bằng Python."
+  - name: "Điều khoản thoát (exit clause) cho mở quán"
+    inputs: "Lỗ tối đa A giảm từ -450 còn -250"
+    steps: ["EV = 0,3 x 900 + 0,5 x 250 + 0,2 x (-250) = 270 + 125 - 50 = 345"]
+    result: "EV 345 nhưng lỗ -250 vẫn vượt ngưỡng 150; cần điều khoản thoát chặt hơn hoặc mở theo giai đoạn."
+
+practice_questions:
+  - q: "Phương án A có payoff (200; 50; -100) và B (100; 60; 0) với xác suất (0,4; 0,4; 0,2). Tính EV hai phương án và EVPI."
+    a: "EV(A) = 0,4 x 200 + 0,4 x 50 + 0,2 x (-100) = 80; EV(B) = 40 + 24 + 0 = 64 nên chọn A. Biết trước: trạng thái 1 chọn A (200), 2 chọn B (60), 3 chọn B (0): 0,4 x 200 + 0,4 x 60 + 0 = 104. EVPI = 104 - 80 = 24."
+  - q: "Tối đa 3x + 2y với x + y <= 4, x + 3y <= 9, x <= 3, x, y >= 0. Tìm nghiệm, ràng buộc chặt và giá bóng."
+    a: "Nghiệm (x, y) = (3, 1), giá trị 11 (kiểm tra 3 + 1 = 4; 3 + 3 = 6 <= 9). Chặt: x + y <= 4 (giá bóng 2) và x <= 3 (giá bóng 1); x + 3y <= 9 còn dư 3 (giá bóng 0). Đã verify bằng linprog."
+  - q: "Bán 25 nghìn, vốn 10 nghìn, bánh thừa bỏ; cầu chuẩn mu = 100, sigma = 20. Tỷ lệ tới hạn và số bánh nên làm?"
+    a: "C_u = 15, C_o = 10; tỷ lệ tới hạn 15/25 = 0,6; z = 0,2533; Q* = 100 + 0,2533 x 20 = 105,07, làm 105 cái."
+  - q: "Kênh có R(x) = 200(1 - e^(-x/50)). Tính lợi suất biên tại x = 50 và x = 100 (triệu)."
+    a: "R'(x) = (200/50) e^(-x/50) = 4e^(-x/50); tại 50: 4e^-1 = 1,4715; tại 100: 4e^-2 = 0,5413. Chuyển ngân sách từ kênh lợi suất biên thấp sang cao đến khi bằng nhau."
+  - q: "Chi phí biên 20.000 đ, co giãn -2,5. Giá tối ưu? Vì sao không nên áp dụng nếu bạn chỉ bán ở 38.000 đến 42.000?"
+    a: "p* = 20.000 x (-2,5)/(1 - 2,5) = 33.333 đ, thấp hơn dải đã quan sát; ngoại suy ngoài dải là bẫy nên thử bằng A/B (m08) và giới hạn thay đổi trong ±10-15% mỗi lần."
+  - q: "Mini case: công ty giao hàng có mô hình tối ưu tuyến nhưng tài xế phản đối tuyến đề xuất. Nêu 3 hành động."
+    a: "(1) giải thích lý do từng tuyến, cho phép ghi đè có log (mức tự động 1); (2) chạy thử trước/sau trên nhóm nhỏ, đo dặm/giờ; (3) thu thập ràng buộc thực mô hình bỏ sót (khung giờ khách, đường cấm) rồi cập nhật mô hình."
+
+checklist:
+  - "□ Đã nêu rõ quyết định cần chọn, hạn chót, người chịu trách nhiệm"
+  - "□ Đã chốt một mục tiêu đo được (lợi nhuận, dòng tiền...)"
+  - "□ Đã liệt kê biến quyết định và ràng buộc cứng (tài chính, pháp lý, năng lực)"
+  - "□ Có baseline (quy tắc hiện tại) để so sánh"
+  - "□ Tham số lấy từ dữ liệu đáng tin; biết khoảng sai số"
+  - "□ Giải LP/MILP; kiểm tra nghiệm bằng tay (ràng buộc chặt, đơn vị)"
+  - "□ Xem giá bóng và khoảng hiệu lực"
+  - "□ Chạy độ nhạy/tornado, tìm biến quyết định nhất"
+  - "□ Mô phỏng Monte Carlo với tương quan hợp lý khi đánh giá rủi ro"
+  - "□ Tính EV, lỗ tối đa, EVPI/EVSI trước khi mua thông tin"
+  - "□ Không ngoại suy ngoài dải dữ liệu; giữ đệm an toàn"
+  - "□ Mức tự động phù hợp (0-3); có ngưỡng an toàn, kill switch, log"
+  - "□ Giám sát độ lệch mô hình và đánh giá trên tập quyết định thực thi (tránh winner's curse)"
+  - "□ Đo giá trị tăng thêm so với baseline và tỷ lệ tuân thủ"
+  - "□ Dữ liệu cá nhân xử lý theo luật hiện hành (cần đối chiếu)"
+
+excel_google_sheets_templates:
+  - name: "Phiếu quyết định 1 trang"
+    content: "Quyết định + hạn chót; mục tiêu (1 con số) + đơn vị; phương án A, B, C; ràng buộc cứng; bất định chính và xác suất; EV từng phương án và lỗ tối đa; EVPI/EVSI so với chi phí thu thập thêm; độ nhạy; quyết định + người chịu trách nhiệm + ngày xem lại."
+  - name: "Excel Solver cho phối hợp sản phẩm (mô tả theo hiểu biết chung, chưa chạy thử trong phiên soạn nguồn, cần kiểm tra khi dùng)"
+    content: "B2:B4 biến quyết định (số lượng mỗi sản phẩm); C2:C4 lợi nhuận/đơn vị; B6 =SUMPRODUCT(B2:B4, C2:C4) là mục tiêu Max; bảng tiêu hao mỗi hàng một nguồn lực (thợ, lò, bột); cột Đã dùng =SUMPRODUCT(B2:B4, tiêu hao) so với giới hạn (<=); Solver: Set Objective B6 = Max, Simplex LP, bỏ chọn Make Unconstrained Variables Non-Negative nếu cần; sau khi giải chọn Sensitivity Report để lấy giá bóng."
+  - name: "Ghi chú về mã"
+    content: "Mọi mã Python trong nguồn (numpy/pandas/scipy) đã chạy với numpy 1.26, scipy 1.17; không dùng scikit-learn hay statsmodels. Mã DAX/SQL/Power Query cho dashboard khuyến nghị thuộc m09 và chưa chạy thử trong phiên soạn nguồn. Mã dài (LP, MILP, Monte Carlo, Thompson, route, winner's curse) không chép nguyên văn: tái lập theo procedure kèm seed (42; 7; 11; 2021; 0-19) và tham chiếu mục 2.1.4, 2.2.2, 2.2.5, 2.2.6, 2.3.2, 2.6.2, 2.7.2, 3.1, 3.2 của 04-prescriptive-analytics.md."

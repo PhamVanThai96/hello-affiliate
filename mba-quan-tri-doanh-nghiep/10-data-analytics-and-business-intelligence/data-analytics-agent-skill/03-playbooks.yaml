@@ -1,0 +1,1646 @@
+# 03-playbooks.yaml — Kịch bản phân tích dữ liệu & BI end-to-end (intake -> tính -> diễn giải -> khuyến nghị). Mọi id trỏ tới modules/.
+playbooks:
+  pb_data_quality_audit:
+    name: Kiểm toán chất lượng dữ liệu trước khi phân tích
+    when: Dữ liệu bán hàng/POS/hóa đơn còn bẩn, số liệu các nguồn không khớp
+    modules:
+    - m01
+    - m09
+    formulas:
+    - m01_cleaning_log
+    - m09_reconciliation_gap
+    procedures:
+    - m01_proc_clean_data
+    - m01_proc_reconcile_pos_invoice
+    frameworks:
+    - m01_data_quality_cleaning
+    - m01_data_lifecycle
+    - m09_data_quality_reconciliation
+    intake:
+    - nguồn dữ liệu và kỳ
+    - từ điển cột/đơn vị
+    - số tổng của hệ thống nguồn để đối soát
+    steps:
+    - 'Chạy m01_proc_clean_data: trùng, thiếu, ngoại lai, định dạng; ghi nhật ký (m01_cleaning_log)'
+    - Đối soát POS với hóa đơn (m01_proc_reconcile_pos_invoice) và tính chênh lệch (m09_reconciliation_gap)
+    - Áp m01_data_quality_cleaning để quyết định xóa/sửa/giữ và ghi giả định
+    - Chốt bộ dữ liệu sạch kèm nhật ký làm sạch
+    outputs: Báo cáo chất lượng dữ liệu và nhật ký làm sạch (rpt_data_quality)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_monthly_descriptive_report:
+    name: Báo cáo mô tả tháng (một trang)
+    when: Cần tóm tắt doanh số/khách hàng của kỳ vừa qua
+    modules:
+    - m01
+    formulas:
+    - m01_mean
+    - m01_median
+    - m01_sample_sd
+    - m01_cv
+    - m01_growth_rate
+    - m01_share
+    - m01_moving_average
+    procedures:
+    - m01_proc_clean_data
+    - m01_proc_descriptive_stats
+    - m01_proc_aggregation
+    - m01_proc_period_comparison
+    - m01_proc_one_page_report
+    frameworks:
+    - m01_four_tier_analytics
+    - m01_one_page_report
+    - m01_trend_seasonality
+    intake:
+    - kỳ báo cáo và kỳ so sánh
+    - bảng giao dịch
+    - chỉ số cần theo dõi
+    steps:
+    - Làm sạch dữ liệu (m01_proc_clean_data)
+    - 'Thống kê mô tả: trung bình, trung vị, độ lệch chuẩn, CV (m01_proc_descriptive_stats)'
+    - Gộp theo sản phẩm/kênh/ngày (m01_proc_aggregation) và so sánh kỳ (m01_proc_period_comparison)
+    - Dựng báo cáo một trang theo m01_one_page_report (m01_proc_one_page_report)
+    outputs: Báo cáo mô tả tháng (rpt_monthly_descriptive)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_period_comparison_seasonality:
+    name: So sánh kỳ và mùa vụ
+    when: Hỏi tăng/giảm bao nhiêu so với kỳ trước/cùng kỳ, có yếu tố mùa vụ không
+    modules:
+    - m01
+    formulas:
+    - m01_growth_rate
+    - m01_cagr
+    - m01_moving_average
+    - m01_seasonal_index
+    - m01_running_total
+    procedures:
+    - m01_proc_period_comparison
+    - m01_proc_seasonality
+    frameworks:
+    - m01_trend_seasonality
+    intake:
+    - chuỗi theo tháng ít nhất 2 chu kỳ
+    - ngày lễ/khuyến mãi trong kỳ
+    steps:
+    - So sánh với kỳ trước và cùng kỳ (m01_growth_rate)
+    - Tính trung bình trượt để làm mượt (m01_moving_average)
+    - Tính chỉ số mùa vụ (m01_seasonal_index) và loại mùa vụ khỏi so sánh
+    - Báo cáo kèm cảnh báo khi chuỗi ngắn
+    outputs: Báo cáo mô tả tháng có phần so sánh kỳ (rpt_monthly_descriptive)
+    guardrails:
+    - Chuỗi dưới 2 chu kỳ thì không ước chỉ số mùa vụ đáng tin
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_pareto_abc:
+    name: Phân tích Pareto và phân loại ABC
+    when: Muốn biết sản phẩm/khách nào tạo phần lớn doanh thu
+    modules:
+    - m01
+    formulas:
+    - m01_share
+    - m01_cumulative_share
+    - m01_gini
+    procedures:
+    - m01_proc_pareto_abc_rfm
+    frameworks:
+    - m01_pareto_abc
+    intake:
+    - bảng doanh thu theo sản phẩm hoặc khách
+    - kỳ dữ liệu
+    steps:
+    - Tính tỷ trọng và tỷ trọng tích lũy (m01_share, m01_cumulative_share)
+    - Phân nhóm A/B/C theo m01_pareto_abc
+    - Đo mức tập trung bằng Gini (m01_gini)
+    - Đề xuất hành động theo nhóm
+    outputs: Bảng Pareto/ABC (rpt_pareto_abc)
+    guardrails:
+    - 80/20 là quy luật tham khảo, không phải định luật; luôn dùng số thật của người dùng
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_rfm_segmentation:
+    name: Phân khúc khách hàng bằng RFM
+    when: Có dữ liệu giao dịch theo khách, cần chia nhóm để chăm sóc
+    modules:
+    - m01
+    - m07
+    formulas:
+    - m01_rfm_score_fm
+    - m07_zscore
+    - m07_kmeans_inertia
+    procedures:
+    - m01_proc_pareto_abc_rfm
+    - m07_p_rfm_kmeans_run
+    frameworks:
+    - m01_rfm
+    - m07_rfm_kmeans_segmentation
+    intake:
+    - bảng giao dịch có mã khách, ngày, giá trị
+    - ngày chốt kỳ
+    steps:
+    - Tính Recency, Frequency, Monetary theo khách (m01_rfm)
+    - Chấm điểm RFM (m01_rfm_score_fm)
+    - 'Nếu muốn phân cụm tự động: chuẩn hóa và chạy K-means (m07_p_rfm_kmeans_run)'
+    - Gắn tên nhóm và hành động chăm sóc
+    outputs: Báo cáo phân khúc RFM (rpt_rfm_cohort)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_cohort_retention:
+    name: Phân tích cohort và giữ chân khách
+    when: Hỏi khách có quay lại không, cohort nào giữ tốt
+    modules:
+    - m01
+    - m02
+    formulas:
+    - m01_retention
+    - m02_cohort_retention
+    procedures:
+    - m01_proc_cohort
+    frameworks:
+    - m01_cohort_retention
+    - m02_cohort_attribution
+    intake:
+    - ngày mua đầu tiên theo khách
+    - ngày các lần mua sau
+    steps:
+    - Gán khách vào cohort theo tháng mua đầu (m01_cohort_retention)
+    - Tính tỷ lệ giữ chân theo tháng (m01_retention, m02_cohort_retention)
+    - Đọc ma trận cohort theo hàng và đường chéo
+    - So sánh cohort, nêu giả thuyết (chưa là nhân quả)
+    outputs: Báo cáo cohort (rpt_rfm_cohort)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_simpson_survivorship_check:
+    name: Kiểm tra nghịch lý Simpson và thiên lệch người sống sót
+    when: Kết luận gộp mâu thuẫn với kết luận theo nhóm, hoặc dữ liệu chỉ gồm 'người còn lại'
+    modules:
+    - m01
+    - m02
+    formulas:
+    - m02_aggregate_rate
+    - m02_standardized_rate
+    procedures:
+    - m01_proc_simpson_check
+    - m01_proc_survivorship_check
+    frameworks:
+    - m01_simpson_paradox
+    - m01_survivorship_bias
+    - m02_simpson_framework
+    intake:
+    - tỷ lệ theo nhóm phụ
+    - cơ cấu nhóm giữa hai kỳ/nhóm
+    steps:
+    - Tính tỷ lệ gộp và theo nhóm (m02_aggregate_rate)
+    - Chuẩn hóa theo cơ cấu chung (m02_standardized_rate)
+    - Chạy m01_proc_simpson_check và m01_proc_survivorship_check
+    - Kết luận theo nhóm khi cơ cấu khác nhau
+    outputs: Ghi chú chẩn đoán (rpt_diagnostic_rca)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_why_revenue_dropped:
+    name: Vì sao doanh thu giảm (chẩn đoán gốc rễ)
+    when: Doanh thu/lợi nhuận giảm và cần tìm nguyên nhân có bằng chứng
+    modules:
+    - m02
+    - m01
+    formulas:
+    - m02_change_pct
+    - m02_contribution_share
+    - m02_pvm_decomposition
+    - m02_funnel_conversion
+    - m02_welch_t
+    procedures:
+    - m02_proc_data_check
+    - m02_proc_diagnostic_30min
+    - m02_proc_hypothesis_testing
+    frameworks:
+    - m02_four_levels
+    - m02_diagnostic_7_steps
+    - m02_driver_tree
+    - m02_drill_down
+    - m02_5whys_ishikawa
+    intake:
+    - chỉ số giảm, kỳ so sánh
+    - 'chiều phân rã: sản phẩm, kênh, vùng, khách'
+    - sự kiện nội bộ/bên ngoài trong kỳ
+    steps:
+    - Xác nhận mức giảm là thật, loại lỗi dữ liệu (m02_proc_data_check)
+    - Lập cây động lực (m02_driver_tree) và tính % thay đổi (m02_change_pct)
+    - Khoan sâu theo chiều (m02_drill_down) và tính đóng góp (m02_contribution_share)
+    - Tách giá-lượng-cơ cấu nếu cần (m02_pvm_decomposition)
+    - Lập giả thuyết bằng 5 Whys/Ishikawa và kiểm định (m02_5whys_ishikawa, m02_proc_hypothesis_testing)
+    - Chạy quy trình 30 phút (m02_proc_diagnostic_30min) và kết luận có mức tin cậy
+    outputs: Báo cáo chẩn đoán nguyên nhân gốc (rpt_diagnostic_rca)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_price_volume_mix_bridge:
+    name: 'Cầu nối doanh thu: giá - lượng - cơ cấu'
+    when: Cần tách chênh lệch doanh thu/lợi nhuận giữa hai kỳ thành giá, lượng, cơ cấu
+    modules:
+    - m02
+    formulas:
+    - m02_pvm_decomposition
+    - m02_sequential_contribution
+    - m02_shapley_contribution
+    - m02_contribution_share
+    procedures:
+    - m02_proc_diagnostic_30min
+    frameworks:
+    - m02_pvm_framework
+    - m02_shapley_framework
+    intake:
+    - doanh thu, giá, lượng theo sản phẩm cho hai kỳ
+    steps:
+    - Tính lượng, giá, cơ cấu từng sản phẩm hai kỳ
+    - Phân rã theo m02_pvm_decomposition
+    - 'Kiểm tra bằng phân rã tuần tự và Shapley (m02_sequential_contribution, m02_shapley_contribution): tổng phải khớp chênh lệch'
+    - Vẽ bridge và nêu nguyên nhân khả dĩ
+    outputs: Bảng cầu nối doanh thu (rpt_revenue_bridge)
+    guardrails:
+    - Tổng các phần phải bằng chênh lệch thực; thứ tự phân rã ảnh hưởng kết quả, nêu rõ cách chọn
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_rate_decomposition_kitagawa:
+    name: Phân rã chênh lệch tỷ lệ giữa hai nhóm (Kitagawa)
+    when: So sánh tỷ lệ (chuyển đổi, hoàn hàng) giữa hai nhóm có cơ cấu khác nhau
+    modules:
+    - m02
+    formulas:
+    - m02_standardized_rate
+    - m02_kitagawa_decomposition
+    - m02_rate_ratio
+    procedures:
+    - m02_proc_diagnostic_30min
+    frameworks:
+    - m02_oaxaca_framework
+    - m02_simpson_framework
+    intake:
+    - tỷ lệ và quy mô từng nhóm phụ ở cả hai nhóm
+    steps:
+    - Chuẩn hóa tỷ lệ (m02_standardized_rate)
+    - Phân rã thành hiệu ứng cơ cấu và hiệu ứng tỷ lệ (m02_kitagawa_decomposition)
+    - Diễn giải theo m02_oaxaca_framework
+    outputs: Bảng cầu nối (rpt_revenue_bridge)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_funnel_diagnosis:
+    name: Chẩn đoán phễu chuyển đổi
+    when: Biết tỷ lệ rớt ở từng bước và bước nào khác biệt có ý nghĩa
+    modules:
+    - m02
+    formulas:
+    - m02_funnel_conversion
+    - m02_chi2_two_groups
+    - m02_rate_ratio
+    procedures:
+    - m02_proc_hypothesis_testing
+    frameworks:
+    - m02_funnel_framework
+    intake:
+    - số lượng ở mỗi bước phễu
+    - hai kỳ hoặc hai nhóm cần so sánh
+    steps:
+    - Tính chuyển đổi từng bước và toàn phễu (m02_funnel_conversion)
+    - So sánh hai kỳ/nhóm (m02_chi2_two_groups)
+    - Ưu tiên bước có tác động lớn nhất
+    outputs: Ghi chú chẩn đoán (rpt_diagnostic_rca)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_anomaly_triage:
+    name: Phân loại và xử lý điểm bất thường
+    when: Chỉ số có điểm lạ, cần biết thật hay lỗi dữ liệu và có cần báo động
+    modules:
+    - m02
+    formulas:
+    - m02_zscore
+    - m02_iqr_fence
+    - m02_shewhart_limits
+    - m02_sigma_tail_prob
+    - m02_false_positive_prob
+    - m02_bonferroni
+    procedures:
+    - m02_proc_daily_alert
+    - m02_proc_anomaly_simulation
+    frameworks:
+    - m02_anomaly_framework
+    intake:
+    - chuỗi chỉ số theo ngày
+    - ngưỡng chấp nhận báo động giả
+    steps:
+    - Tính z-score và hàng rào IQR (m02_zscore, m02_iqr_fence)
+    - Dựng giới hạn kiểm soát (m02_shewhart_limits)
+    - Ước lượng tỷ lệ báo động giả khi theo dõi nhiều chỉ số (m02_false_positive_prob, m02_bonferroni)
+    - 'Phân loại: lỗi dữ liệu/sự kiện thật/nhiễu theo m02_anomaly_framework'
+    outputs: Phiếu cảnh báo bất thường (rpt_anomaly_alert)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_causal_claim_check:
+    name: Kiểm tra tuyên bố nhân quả
+    when: Ai đó nói 'A làm B tăng' chỉ từ dữ liệu quan sát
+    modules:
+    - m02
+    - m06
+    formulas:
+    - m02_rate_ratio
+    procedures:
+    - m02_proc_confounder_simulation
+    - m06_proc_confounder_check
+    - m02_proc_hypothesis_testing
+    frameworks:
+    - m02_causal_ladder
+    - m02_vs_variance_accounting
+    - m02_simpson_framework
+    intake:
+    - tuyên bố cần kiểm tra
+    - các biến có thể gây nhiễu
+    steps:
+    - Xếp tuyên bố lên thang nhân quả (m02_causal_ladder)
+    - Liệt kê biến gây nhiễu và kiểm tra (m06_proc_confounder_check)
+    - Đề xuất thí nghiệm/đối chứng (chuyển pb_ab_test_design nếu khả thi)
+    outputs: Ghi chú chẩn đoán (rpt_diagnostic_rca)
+    guardrails:
+    - Không dùng ngôn ngữ nhân quả cho kết quả quan sát
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_churn_scoring:
+    name: Chấm điểm rời bỏ (churn) và hành động giữ khách
+    when: Muốn dự đoán khách sắp rời và chọn nhóm để chăm sóc
+    modules:
+    - m03
+    - m07
+    formulas:
+    - m03_logit_probability
+    - m03_odds_ratio
+    - m03_precision
+    - m03_recall
+    - m03_f1
+    - m03_auc_rank
+    - m03_lift
+    - m03_threshold
+    - m03_expected_net_benefit
+    - m03_expected_lifetime
+    - m03_segment_net
+    procedures:
+    - m03_p01_define_problem
+    - m03_p02_churn_pipeline
+    - m03_p05_threshold_by_cost
+    - m03_p06_segment_actions
+    frameworks:
+    - m03_problem_definition_six_questions
+    - m03_eight_step_workflow
+    - m03_split_and_leakage
+    - m03_feature_rfm_extended
+    intake:
+    - định nghĩa 'rời bỏ' và cửa sổ quan sát
+    - dữ liệu khách theo thời gian
+    - chi phí giữ khách và giá trị khách
+    steps:
+    - Xác định bài toán bằng sáu câu hỏi (m03_p01_define_problem)
+    - Tách train/test theo thời gian, tránh rò rỉ (m03_split_and_leakage)
+    - Chạy pipeline churn (m03_p02_churn_pipeline), đánh giá precision/recall/AUC/lift
+    - Chọn ngưỡng theo chi phí (m03_p05_threshold_by_cost, m03_expected_net_benefit)
+    - Phân nhóm hành động (m03_p06_segment_actions)
+    - So với luật đơn giản (chuyển pb_ml_vs_rule_decision)
+    outputs: Báo cáo đánh giá mô hình (rpt_model_evaluation)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_lead_scoring:
+    name: Chấm điểm lead (thẻ điểm)
+    when: Có ít dữ liệu, cần xếp hạng khách tiềm năng đơn giản
+    modules:
+    - m03
+    formulas:
+    - m03_logit_cold_lead
+    - m03_lead_points
+    - m03_buy_profit
+    - m03_epv
+    procedures:
+    - m03_p08_lead_scorecard
+    frameworks:
+    - m03_risk_scoring_use_cases
+    - m03_small_data_rules
+    intake:
+    - danh sách lead có kết quả chuyển đổi
+    - chi phí liên hệ và lợi nhuận mỗi đơn
+    steps:
+    - Kiểm tra số sự kiện/biến (m03_epv, m03_small_data_rules)
+    - Dựng thẻ điểm (m03_p08_lead_scorecard, m03_lead_points)
+    - Quyết định liên hệ theo lợi nhuận kỳ vọng (m03_buy_profit)
+    outputs: Báo cáo đánh giá mô hình (rpt_model_evaluation)
+    guardrails:
+    - 'Dữ liệu nhỏ: không dùng mô hình phức tạp'
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_sales_forecast_backtest:
+    name: Dự báo doanh số và backtest
+    when: Cần dự báo cho kế hoạch tồn kho/nhân sự/ngân sách
+    modules:
+    - m03
+    formulas:
+    - m03_hw_update
+    - m03_hw_forecast
+    - m03_mae
+    - m03_rmse
+    - m03_mape
+    - m03_wape
+    procedures:
+    - m03_p03_holt_winters_backtest
+    frameworks:
+    - m03_forecast_predict_explain
+    - m03_holt_winters
+    - m03_rolling_origin_backtest
+    - m03_prediction_interval_quantile
+    intake:
+    - chuỗi lịch sử đủ dài
+    - mục đích dự báo và chân trời
+    - sự kiện đặc biệt
+    steps:
+    - Chọn baseline (cùng kỳ, trung bình trượt)
+    - Dựng Holt-Winters (m03_hw_update, m03_hw_forecast)
+    - Backtest cuốn chiếu (m03_rolling_origin_backtest, m03_p03_holt_winters_backtest)
+    - Đánh giá MAE/RMSE/MAPE/WAPE
+    - Dự báo kèm khoảng dự báo (m03_prediction_interval_quantile)
+    outputs: Báo cáo dự báo (rpt_forecast_report)
+    guardrails:
+    - Phải thắng baseline đơn giản thì mới dùng; MAPE không dùng khi giá trị gần 0
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_model_monitoring_drift:
+    name: Giám sát mô hình, drift và công bằng
+    when: Mô hình đã chạy và cần theo dõi suy giảm hoặc rủi ro
+    modules:
+    - m03
+    - m07
+    formulas:
+    - m03_psi
+    - m03_calibration_gap
+    - m03_brier
+    procedures:
+    - m03_p07_monitoring
+    - m03_p04_leakage_overfit_drift_fairness
+    frameworks:
+    - m03_drift_monitoring
+    - m03_fairness_privacy_check
+    - m03_model_card
+    - m07_minimal_mlops
+    intake:
+    - mô hình đang chạy, dữ liệu mới theo kỳ
+    steps:
+    - Tính PSI từng biến (m03_psi)
+    - Kiểm tra hiệu chỉnh (m03_calibration_gap, m03_brier)
+    - Rà công bằng/quyền riêng tư (m03_fairness_privacy_check)
+    - Cập nhật model card (m03_model_card)
+    outputs: Báo cáo đánh giá mô hình (rpt_model_evaluation)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_decision_tree_ev:
+    name: Cây quyết định và giá trị kỳ vọng
+    when: Chọn giữa các phương án trong điều kiện bất định
+    modules:
+    - m04
+    formulas:
+    - m04_ev
+    - m04_evpi
+    - m04_evsi
+    procedures:
+    - m04_proc_decision_sheet
+    - m04_proc_ev_evpi_evsi
+    frameworks:
+    - m04_decision_components
+    - m04_decision_tree
+    - m04_decision_quality
+    intake:
+    - các phương án
+    - kịch bản, xác suất, kết cục (tiền)
+    steps:
+    - Lập bảng quyết định (m04_proc_decision_sheet)
+    - Tính EV từng phương án (m04_ev)
+    - Tính giá trị thông tin hoàn hảo/mẫu (m04_evpi, m04_evsi)
+    - Nêu độ nhạy theo xác suất
+    outputs: Báo cáo phân tích kịch bản (rpt_scenario_analysis)
+    guardrails:
+    - Xác suất chủ quan phải ghi rõ nguồn và chạy độ nhạy
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_budget_allocation_lp:
+    name: Tối ưu phân bổ nguồn lực bằng quy hoạch tuyến tính
+    when: Phân bổ ngân sách/nguyên liệu/công suất để tối đa lợi nhuận
+    modules:
+    - m04
+    formulas:
+    - m04_profit_per_resource
+    - m04_resource_net_gain
+    - m04_marginal_roi
+    - m04_saturation_response
+    procedures:
+    - m04_proc_lp_bakery
+    - m04_proc_shadow_ranging
+    - m04_proc_lp_sensitivity_c3
+    - m04_proc_marketing_lp
+    - m04_proc_marginal_allocation
+    frameworks:
+    - m04_lp
+    - m04_equimarginal
+    intake:
+    - hàm mục tiêu
+    - ràng buộc và hệ số
+    - đường bão hòa của kênh nếu có
+    steps:
+    - Lập mô hình LP (m04_lp)
+    - Giải và đọc giá bóng, khoảng nhạy (m04_proc_shadow_ranging, m04_proc_lp_sensitivity_c3)
+    - 'Với kênh quảng cáo bão hòa: phân bổ biên (m04_proc_marginal_allocation)'
+    - Kiểm tra tính khả thi vận hành
+    outputs: Kế hoạch tối ưu (rpt_optimization_plan)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_shift_scheduling_milp:
+    name: Lịch ca và lộ trình (quy hoạch nguyên)
+    when: Cần xếp ca/lộ trình có điều kiện rời rạc
+    modules:
+    - m04
+    formulas:
+    - m04_permutations
+    procedures:
+    - m04_proc_milp_shift
+    - m04_proc_route_heuristic
+    frameworks:
+    - m04_milp_shift
+    intake:
+    - nhu cầu theo ca
+    - ràng buộc pháp lý và nhân sự
+    steps:
+    - Lập mô hình nguyên (m04_milp_shift)
+    - Giải bằng m04_proc_milp_shift
+    - Với lộ trình lớn dùng heuristic (m04_proc_route_heuristic)
+    outputs: Kế hoạch tối ưu (rpt_optimization_plan)
+    guardrails:
+    - Ràng buộc về giờ làm thêm cần đối chiếu luật lao động hiện hành
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_monte_carlo_risk:
+    name: Mô phỏng Monte Carlo cho rủi ro dự án
+    when: Dự án có nhiều biến bất định, cần phân phối kết quả
+    modules:
+    - m04
+    formulas:
+    - m04_project_npv
+    - m04_breakeven_margin
+    - m04_prob_loss
+    procedures:
+    - m04_proc_monte_carlo_npv
+    - m04_proc_tornado
+    frameworks:
+    - m04_monte_carlo
+    - m04_scenario_tornado
+    intake:
+    - phân phối giả định cho từng biến
+    - vốn đầu tư và dòng tiền
+    steps:
+    - Dựng mô hình NPV (m04_project_npv)
+    - Chạy mô phỏng (m04_proc_monte_carlo_npv)
+    - Tính xác suất lỗ (m04_prob_loss)
+    - Xếp hạng độ nhạy bằng tornado (m04_proc_tornado)
+    outputs: Báo cáo phân tích kịch bản (rpt_scenario_analysis)
+    guardrails:
+    - Phân phối đầu vào là giả định; ghi seed và số lần chạy
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_newsvendor_inventory:
+    name: Đặt hàng theo mô hình newsvendor
+    when: Hàng dễ hỏng/theo mùa, thiếu hàng và dư hàng đều tốn kém
+    modules:
+    - m04
+    formulas:
+    - m04_critical_ratio
+    - m04_newsvendor_q
+    procedures:
+    - m04_proc_newsvendor_sim
+    frameworks:
+    - m04_decision_components
+    intake:
+    - giá bán, giá vốn, giá thanh lý
+    - phân phối nhu cầu
+    steps:
+    - Tính tỷ lệ tới hạn (m04_critical_ratio)
+    - Tính lượng đặt tối ưu (m04_newsvendor_q)
+    - Kiểm bằng mô phỏng (m04_proc_newsvendor_sim)
+    outputs: Kế hoạch tối ưu (rpt_optimization_plan)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_price_promo_optimization:
+    name: Tối ưu giá và đánh giá khuyến mãi
+    when: Cân nhắc đổi giá/chạy khuyến mãi
+    modules:
+    - m04
+    formulas:
+    - m04_optimal_price
+    - m04_profit_const_elasticity
+    - m04_promo_delta_profit
+    procedures:
+    - m04_proc_price_optimization
+    - m04_proc_promo_breakeven
+    frameworks:
+    - m04_decision_components
+    intake:
+    - độ co giãn ước lượng
+    - chi phí biến đổi
+    - mức giảm giá đề xuất
+    steps:
+    - Ước lượng/giả định độ co giãn (nêu khoảng)
+    - Tính giá tối ưu (m04_optimal_price)
+    - Tính hòa vốn khuyến mãi (m04_promo_delta_profit, m04_proc_promo_breakeven)
+    outputs: Kế hoạch tối ưu (rpt_optimization_plan)
+    guardrails:
+    - Độ co giãn không đổi chỉ là xấp xỉ; nên thử nghiệm A/B trước khi áp rộng
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_prescriptive_rollout:
+    name: Lộ trình triển khai phân tích đề xuất
+    when: Muốn đưa mô hình khuyến nghị vào quy trình thực tế
+    modules:
+    - m04
+    formulas: []
+    procedures:
+    - m04_proc_route_to_technique
+    - m04_proc_hat_nang_pilot
+    - m04_proc_bandit_sim
+    - m04_proc_rollout
+    frameworks:
+    - m04_ladder_gartner
+    - m04_automation_levels
+    - m04_thompson
+    intake:
+    - quyết định lặp lại và mức tự động hóa mong muốn
+    steps:
+    - Chọn kỹ thuật theo bài toán (m04_proc_route_to_technique)
+    - Chạy thử nhỏ (m04_proc_hat_nang_pilot)
+    - Nâng dần mức tự động (m04_automation_levels, m04_proc_rollout)
+    outputs: Kế hoạch tối ưu (rpt_optimization_plan)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_chart_selection:
+    name: Chọn biểu đồ đúng mục đích
+    when: Cần chọn loại biểu đồ để trả lời một câu hỏi cụ thể
+    modules:
+    - m05
+    formulas:
+    - m05_data_ink_ratio
+    procedures:
+    - m05_choose_chart
+    - m05_design_declutter
+    frameworks:
+    - m05_three_purposes
+    - m05_chart_selection
+    - m05_cleveland_mcgill
+    - m05_preattentive
+    - m05_gestalt
+    - m05_color_palettes
+    - m05_data_ink
+    - m05_small_multiples
+    intake:
+    - câu hỏi cần trả lời
+    - loại dữ liệu
+    - người xem
+    steps:
+    - 'Xác định mục đích: so sánh/xu hướng/phân phối/quan hệ/cấu phần (m05_three_purposes)'
+    - Chọn loại biểu đồ (m05_choose_chart)
+    - Giảm nhiễu và chọn màu (m05_design_declutter)
+    - Kiểm tra bằng trục trung thực
+    outputs: Đặc tả biểu đồ (rpt_chart_spec)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_misleading_chart_audit:
+    name: Rà soát biểu đồ gây hiểu lầm
+    when: Có biểu đồ cắt trục, biểu đồ tròn, 3D hoặc kết luận nghi ngờ
+    modules:
+    - m05
+    formulas:
+    - m05_lie_factor
+    - m05_lie_factor_truncated_axis
+    - m05_displayed_effect_truncated
+    - m05_area_ratio
+    - m05_pie_angle
+    - m05_real_growth
+    procedures:
+    - m05_audit_misleading
+    - m05_anscombe_run
+    frameworks:
+    - m05_misleading_charts
+    - m05_anscombe_check
+    intake:
+    - biểu đồ hoặc dữ liệu gốc
+    steps:
+    - Tính lie factor và hiệu ứng hiển thị (m05_lie_factor, m05_displayed_effect_truncated)
+    - Đối chiếu tăng trưởng thật (m05_real_growth)
+    - Chạy m05_audit_misleading và đề xuất bản sửa
+    outputs: Đặc tả biểu đồ (rpt_chart_spec)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_bi_tool_selection:
+    name: Chọn công cụ BI
+    when: So sánh Power BI, Tableau, Looker Studio, Metabase, Excel cho SME
+    modules:
+    - m05
+    formulas:
+    - m05_license_cost
+    procedures:
+    - m05_tool_selection_by_stage
+    frameworks:
+    - m05_tool_comparison
+    - m05_dax_vs_tableau
+    intake:
+    - số người dùng
+    - nguồn dữ liệu
+    - ngân sách
+    - kỹ năng nội bộ
+    steps:
+    - Xác định giai đoạn của doanh nghiệp (m05_tool_selection_by_stage)
+    - So sánh theo m05_tool_comparison
+    - Tính tổng chi phí bản quyền (m05_license_cost) với giá tra web ngày hiện hành
+    outputs: Bảng so sánh công cụ BI (rpt_bi_tool_comparison)
+    guardrails:
+    - 'Giá Metabase/Looker Studio Pro/Tableau trong module có mâu thuẫn hoặc cần tra: bắt buộc tra web ngày hiện hành'
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_report_build_storytelling:
+    name: Xây báo cáo BI và kể chuyện dữ liệu
+    when: Dựng báo cáo/dashboard bằng Excel, Power BI, Tableau hoặc Python
+    modules:
+    - m05
+    formulas: []
+    procedures:
+    - m05_storytelling_flow
+    - m05_build_report
+    - m05_excel_build
+    - m05_powerbi_build
+    - m05_tableau_build
+    - m05_matplotlib_charts
+    - m05_performance_tune
+    - m05_governance_setup
+    frameworks:
+    - m05_storytelling
+    - m05_report_workflow
+    - m05_onepage_layout
+    - m05_performance
+    - m05_governance
+    intake:
+    - đối tượng đọc và quyết định
+    - nguồn dữ liệu
+    steps:
+    - Xác định thông điệp (m05_storytelling_flow)
+    - Dựng báo cáo theo quy trình (m05_build_report)
+    - Tối ưu hiệu năng và quản trị (m05_performance_tune, m05_governance_setup)
+    outputs: Đặc tả dashboard (rpt_dashboard_spec)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_hypothesis_test_choice:
+    name: Chọn và thực hiện kiểm định giả thuyết
+    when: Cần so sánh hai nhóm/nhiều nhóm hoặc kiểm tra mối liên hệ
+    modules:
+    - m06
+    formulas:
+    - m06_t_one_sample
+    - m06_welch_t
+    - m06_paired_t
+    - m06_two_proportion_z
+    - m06_chi_square_independence
+    - m06_anova_f_summary
+    - m06_mann_whitney_superiority
+    - m06_cohens_d
+    - m06_cohens_h
+    - m06_eta_squared
+    procedures:
+    - m06_proc_choose_test
+    - m06_proc_hypothesis_test
+    - m06_proc_inference_workflow
+    frameworks:
+    - m06_inference_7_steps
+    - m06_test_selection
+    - m06_assumption_table
+    - m06_error_matrix
+    - m06_pvalue_misreadings
+    - m06_effect_size_catalog
+    intake:
+    - loại biến và thiết kế (độc lập/ghép cặp)
+    - cỡ mẫu từng nhóm
+    - mức ý nghĩa dự kiến
+    steps:
+    - Chọn phép kiểm định (m06_test_selection, m06_proc_choose_test)
+    - Kiểm tra giả định (m06_assumption_table)
+    - Tính thống kê và p-value
+    - Báo kích thước hiệu ứng và khoảng tin cậy (m06_effect_size_catalog)
+    - Diễn giải đúng p-value (m06_pvalue_misreadings)
+    outputs: Báo cáo kiểm định thống kê (rpt_stat_test_report)
+    guardrails:
+    - Không nói 'chứng minh'; p-value không phải xác suất giả thuyết đúng
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_confidence_interval_report:
+    name: Báo cáo khoảng tin cậy
+    when: Cần ước lượng giá trị trung bình/tỷ lệ kèm độ chính xác
+    modules:
+    - m06
+    formulas:
+    - m06_standard_error_mean
+    - m06_ci_mean_t
+    - m06_ci_proportion_wald
+    - m06_ci_proportion_wilson
+    - m06_bootstrap_ci
+    procedures:
+    - m06_proc_ci_reporting
+    - m06_proc_bootstrap
+    frameworks:
+    - m06_bootstrap_scheme
+    - m06_effect_size_catalog
+    intake:
+    - mẫu dữ liệu
+    - mức tin cậy
+    steps:
+    - Chọn công thức khoảng tin cậy phù hợp (m06_ci_mean_t, m06_ci_proportion_wilson)
+    - Dùng bootstrap khi phân phối lệch (m06_proc_bootstrap)
+    - Báo cáo ước lượng điểm kèm khoảng (m06_proc_ci_reporting)
+    outputs: Báo cáo kiểm định thống kê (rpt_stat_test_report)
+    guardrails:
+    - 'Wald kém khi mẫu nhỏ hoặc tỷ lệ gần 0/1: ưu tiên Wilson'
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_regression_diagnostics:
+    name: Hồi quy và chẩn đoán mô hình
+    when: Muốn đo mối liên hệ giữa biến kết quả và các biến giải thích
+    modules:
+    - m06
+    formulas:
+    - m06_ols_coefficients
+    - m06_ols_summary
+    - m06_r2_adjusted
+    - m06_f_overall
+    - m06_f_nested
+    - m06_vif
+    - m06_prediction_interval
+    - m06_breusch_pagan
+    - m06_durbin_watson
+    - m06_logit
+    - m06_odds_to_probability
+    procedures:
+    - m06_proc_regression_workflow
+    frameworks:
+    - m06_regression_diagnostics_line
+    intake:
+    - biến phụ thuộc và các biến độc lập
+    - cỡ mẫu
+    - kỳ dữ liệu
+    steps:
+    - Khớp OLS (m06_ols_coefficients, m06_ols_summary)
+    - Đọc R2 hiệu chỉnh, F (m06_r2_adjusted, m06_f_overall)
+    - 'Chẩn đoán: VIF, phương sai sai số, tự tương quan (m06_vif, m06_breusch_pagan, m06_durbin_watson)'
+    - Dự báo kèm khoảng dự báo (m06_prediction_interval)
+    outputs: Báo cáo hồi quy (rpt_regression_report)
+    guardrails:
+    - Hệ số hồi quy không phải nhân quả; mô hình quan sát cần cảnh báo biến bị bỏ sót
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_sample_size_power:
+    name: Cỡ mẫu và lực kiểm định
+    when: 'Trước khi khảo sát/thí nghiệm: cần bao nhiêu mẫu'
+    modules:
+    - m06
+    - m08
+    formulas:
+    - m06_sample_size_proportion
+    - m06_required_n_t
+    - m06_power_two_sample_t
+    - m06_sample_size_two_proportions
+    - m06_power_two_proportions
+    - m08_n_per_arm_prop
+    - m08_mde_relative
+    procedures:
+    - m06_proc_power_sample_size
+    - m08_sample_size_and_duration
+    frameworks:
+    - m06_inference_7_steps
+    intake:
+    - chỉ số nền
+    - hiệu ứng nhỏ nhất đáng quan tâm
+    - alpha, power
+    steps:
+    - Xác định hiệu ứng nhỏ nhất đáng quan tâm
+    - Tính cỡ mẫu (m06_sample_size_two_proportions hoặc m06_required_n_t)
+    - Đổi sang thời lượng theo lưu lượng (m08_duration_days)
+    - Nêu kịch bản nếu không đủ mẫu
+    outputs: Phiếu thiết kế thí nghiệm (rpt_experiment_design)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_multiple_testing_phacking:
+    name: Kiểm soát so sánh nhiều lần và p-hacking
+    when: Chạy nhiều chỉ số/nhóm/phép thử cùng lúc
+    modules:
+    - m06
+    - m08
+    formulas:
+    - m06_fwer
+    - m06_bonferroni
+    - m06_holm
+    - m06_benjamini_hochberg
+    - m06_type_m_inflation
+    procedures:
+    - m06_proc_multiple_testing
+    - m08_multiple_correction
+    frameworks:
+    - m06_multiple_comparison_methods
+    - m06_phacking_prevention
+    - m08_multiple_testing_policy
+    intake:
+    - số phép thử
+    - chỉ số chính đăng ký trước
+    steps:
+    - Đăng ký chỉ số chính trước
+    - Tính FWER (m06_fwer) và chọn hiệu chỉnh (m06_holm, m06_benjamini_hochberg)
+    - Cảnh báo hiệu ứng bị phóng đại (m06_type_m_inflation)
+    outputs: Báo cáo kiểm định thống kê (rpt_stat_test_report)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_ab_test_design:
+    name: Thiết kế thí nghiệm A/B
+    when: Muốn thử một thay đổi (giá, landing page, tin nhắn) trước khi áp dụng
+    modules:
+    - m08
+    formulas:
+    - m08_n_per_arm_prop
+    - m08_n_per_arm_mean
+    - m08_n_rule_of_thumb
+    - m08_duration_days
+    - m08_power_given_n
+    - m08_mde_relative
+    - m08_p2_from_mde
+    - m08_ice_score
+    procedures:
+    - m08_design_experiment
+    - m08_sample_size_and_duration
+    - m08_ethics_review
+    frameworks:
+    - m08_process_8_steps
+    - m08_metric_taxonomy
+    - m08_randomization_unit
+    - m08_ice_prioritization
+    intake:
+    - giả thuyết và chỉ số chính
+    - chỉ số nền và lưu lượng
+    - đơn vị ngẫu nhiên hóa
+    steps:
+    - Ưu tiên ý tưởng (m08_ice_score)
+    - Chọn chỉ số chính/phụ/guardrail (m08_metric_taxonomy)
+    - Chọn đơn vị ngẫu nhiên (m08_randomization_unit)
+    - Tính cỡ mẫu và thời lượng (m08_n_per_arm_prop, m08_duration_days)
+    - Rà đạo đức (m08_ethics_review) và đăng ký kế hoạch phân tích
+    outputs: Phiếu thiết kế thí nghiệm (rpt_experiment_design)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_ab_test_readout:
+    name: Đọc kết quả thí nghiệm A/B
+    when: Thí nghiệm đã chạy xong, cần kết luận và quyết định
+    modules:
+    - m08
+    formulas:
+    - m08_srm_chi2
+    - m08_srm_p
+    - m08_z_two_prop
+    - m08_p_value_two_sided
+    - m08_ci_diff_prop
+    - m08_uplift_relative
+    - m08_ci_uplift_log
+    - m08_welch_t
+    - m08_annual_incremental_profit
+    procedures:
+    - m08_quality_checks
+    - m08_analyze_two_proportions
+    - m08_analyze_means
+    - m08_post_launch
+    frameworks:
+    - m08_result_decision_table
+    intake:
+    - số liệu từng nhánh
+    - kế hoạch phân tích đã đăng ký
+    - tác động tài chính mỗi đơn vị
+    steps:
+    - Kiểm tra SRM trước (m08_srm_chi2, m08_srm_p)
+    - Phân tích hai tỷ lệ/hai trung bình (m08_analyze_two_proportions, m08_analyze_means)
+    - Báo cáo khác biệt và khoảng tin cậy (m08_ci_diff_prop, m08_ci_uplift_log)
+    - Ra quyết định theo m08_result_decision_table, ước lợi nhuận năm (m08_annual_incremental_profit)
+    - Theo dõi sau triển khai (m08_post_launch)
+    outputs: Báo cáo kết quả A/B (rpt_ab_readout)
+    guardrails:
+    - SRM bất thường thì không đọc kết quả, phải tìm nguyên nhân trước
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_peeking_sequential:
+    name: Xem kết quả giữa chừng và kiểm định tuần tự
+    when: Có người muốn dừng sớm hoặc xem kết quả mỗi ngày
+    modules:
+    - m08
+    formulas:
+    - m08_sprt_bounds
+    - m08_obf_boundary_approx
+    procedures:
+    - m08_peeking_policy
+    frameworks:
+    - m08_sequential_methods
+    intake:
+    - số lần xem dự kiến
+    steps:
+    - Nêu rủi ro peeking
+    - Chọn phương pháp tuần tự (m08_sequential_methods)
+    - Áp ranh giới (m08_sprt_bounds, m08_obf_boundary_approx)
+    outputs: Báo cáo kết quả A/B (rpt_ab_readout)
+    guardrails:
+    - Ranh giới O'Brien-Fleming/Pocock trong module chỉ là xấp xỉ; dùng thư viện chuyên dụng khi quan trọng
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_low_traffic_experiment:
+    name: Thí nghiệm khi lưu lượng thấp hoặc ngoại tuyến
+    when: Cửa hàng/lưu lượng nhỏ không đủ cỡ mẫu cho A/B chuẩn
+    modules:
+    - m08
+    formulas:
+    - m08_bayes_prob_b_beats_a
+    - m08_bayes_expected_loss
+    - m08_did_log
+    - m08_permutation_p
+    - m08_ate_estimate
+    - m08_wald_itt
+    procedures:
+    - m08_low_traffic_bayes
+    - m08_offline_store_experiment
+    frameworks:
+    - m08_offline_designs
+    - m08_interference_handling
+    - m08_maturity_ladder
+    intake:
+    - lưu lượng/ngày
+    - số cửa hàng
+    - khả năng tác động chéo
+    steps:
+    - Dùng Bayes (m08_bayes_prob_b_beats_a, m08_bayes_expected_loss)
+    - 'Thiết kế ngoại tuyến: khác biệt trong khác biệt, hoán vị (m08_did_log, m08_permutation_p)'
+    - Xử lý tác động chéo (m08_interference_handling)
+    outputs: Báo cáo kết quả A/B (rpt_ab_readout)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_customer_clustering:
+    name: Phân cụm khách hàng
+    when: Muốn phát hiện nhóm khách tự nhiên không có nhãn
+    modules:
+    - m07
+    formulas:
+    - m07_zscore
+    - m07_kmeans_inertia
+    - m07_silhouette_point
+    procedures:
+    - m07_p_synthetic_customer_data
+    - m07_p_rfm_kmeans_run
+    frameworks:
+    - m07_supervised_vs_unsupervised
+    - m07_rfm_kmeans_segmentation
+    intake:
+    - các biến đặc trưng
+    - số cụm dự kiến
+    steps:
+    - Chuẩn hóa biến (m07_zscore)
+    - Chạy K-means và chọn K (m07_kmeans_inertia, m07_silhouette_point)
+    - Đặt tên và mô tả cụm, kiểm tra ổn định
+    outputs: Báo cáo phân khúc (rpt_rfm_cohort)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_classifier_comparison_cv:
+    name: So sánh mô hình phân loại và kiểm định chéo
+    when: Cần chọn mô hình phân loại và ngưỡng
+    modules:
+    - m07
+    formulas:
+    - m07_gini_node
+    - m07_gini_gain
+    - m07_bias_variance
+    - m07_ridge_closed_form
+    - m07_precision
+    - m07_recall
+    - m07_f1
+    - m07_accuracy
+    - m07_fpr
+    - m07_auc_rank
+    - m07_cost_threshold
+    - m07_class_weight_pos
+    procedures:
+    - m07_p_compare_classifiers
+    - m07_p_cross_validation_and_threshold
+    - m07_p_class_imbalance_experiment
+    - m07_p_bias_variance_sim
+    frameworks:
+    - m07_crisp_dm
+    - m07_classifier_comparison
+    - m07_kfold_cv
+    - m07_imbalance_options
+    intake:
+    - nhãn và đặc trưng
+    - tỷ lệ lớp
+    - chi phí nhầm lẫn
+    steps:
+    - Đặt baseline và tách dữ liệu (m07_kfold_cv)
+    - So sánh mô hình (m07_p_compare_classifiers)
+    - Xử lý mất cân bằng lớp (m07_imbalance_options)
+    - Chọn ngưỡng theo chi phí (m07_cost_threshold)
+    outputs: Báo cáo đánh giá mô hình (rpt_model_evaluation)
+    guardrails:
+    - Độ chính xác (accuracy) gây hiểu lầm khi lớp mất cân bằng
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_recommender_baseline:
+    name: Hệ gợi ý cơ sở
+    when: Muốn gợi ý sản phẩm từ lịch sử mua hàng
+    modules:
+    - m07
+    formulas:
+    - m07_cosine
+    - m07_user_based_prediction
+    procedures:
+    - m07_p_recommender_eval
+    frameworks:
+    - m07_recommender_families
+    intake:
+    - ma trận khách-sản phẩm
+    - quy mô dữ liệu
+    steps:
+    - So sánh các họ hệ gợi ý (m07_recommender_families)
+    - Dựng baseline phổ biến và lọc cộng tác (m07_cosine, m07_user_based_prediction)
+    - Đánh giá ngoại tuyến (m07_p_recommender_eval) rồi thử A/B
+    outputs: Báo cáo đánh giá mô hình (rpt_model_evaluation)
+    guardrails:
+    - 'Dữ liệu thưa/ít khách: luật đơn giản thường đủ'
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_model_explainability:
+    name: Giải thích mô hình
+    when: Cần giải thích vì sao mô hình cho điểm như vậy
+    modules:
+    - m07
+    formulas:
+    - m07_shapley_value
+    - m07_shap_additivity
+    - m07_permutation_importance
+    procedures:
+    - m07_p_permutation_and_shap
+    frameworks:
+    - m07_ethics_risk_matrix
+    - m07_llm_risk_matrix
+    intake:
+    - mô hình đã huấn luyện và tập kiểm tra
+    steps:
+    - Tính tầm quan trọng hoán vị (m07_permutation_importance)
+    - Tính SHAP (m07_shapley_value, m07_shap_additivity)
+    - Rà rủi ro đạo đức (m07_ethics_risk_matrix)
+    outputs: Báo cáo đánh giá mô hình (rpt_model_evaluation)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_ml_vs_rule_decision:
+    name: Có nên dùng ML hay luật đơn giản
+    when: Quyết định đầu tư dự án ML
+    modules:
+    - m07
+    formulas:
+    - m07_lift_topk
+    - m07_campaign_benefit
+    - m07_ml_scale_breakeven
+    procedures:
+    - m07_p_ml_vs_rule_money_decision
+    - m07_p_one_page_project_decision
+    - m07_p_adoption_roadmap
+    frameworks:
+    - m07_ml_vs_rule_decision
+    - m07_minimal_mlops
+    intake:
+    - quy mô quyết định mỗi năm
+    - hiệu quả luật hiện tại
+    - chi phí xây và vận hành
+    steps:
+    - Tính lợi ích chiến dịch với luật và với ML (m07_campaign_benefit, m07_lift_topk)
+    - Tính điểm hòa vốn theo quy mô (m07_ml_scale_breakeven)
+    - Chốt quyết định một trang (m07_p_one_page_project_decision)
+    outputs: Báo cáo đánh giá mô hình (rpt_model_evaluation)
+    guardrails:
+    - Chỉ dùng ML khi vượt luật đơn giản và đáng chi phí
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_kpi_tree_and_dictionary:
+    name: Cây KPI và từ điển KPI
+    when: Xây hệ KPI hoặc thống nhất định nghĩa chỉ số
+    modules:
+    - m09
+    formulas:
+    - m09_net_revenue
+    - m09_aov
+    - m09_return_rate
+    - m09_gross_margin
+    - m09_cac
+    - m09_roas
+    - m09_contribution_profit
+    - m09_contribution_margin_pct
+    - m09_ltv_provisional
+    - m09_ltv_cac
+    - m09_repeat_rate
+    procedures:
+    - m09_proc_kpi_card
+    - m09_proc_kpi_calc
+    frameworks:
+    - m09_kpi_cascade
+    - m09_metric_layers
+    - m09_good_kpi_criteria
+    - m09_kpi_definition_card
+    - m09_role_kpi_tree
+    - m09_industry_kpi_sets
+    - m09_amazon_input_metrics
+    intake:
+    - mục tiêu kinh doanh
+    - vai trò người dùng
+    - nguồn dữ liệu
+    steps:
+    - Truyền mục tiêu xuống cây KPI (m09_kpi_cascade, m09_role_kpi_tree)
+    - Kiểm tra tiêu chí KPI tốt (m09_good_kpi_criteria)
+    - Viết thẻ định nghĩa KPI (m09_proc_kpi_card, m09_kpi_definition_card)
+    - Tính thử bằng số thật (m09_proc_kpi_calc)
+    outputs: Từ điển KPI (rpt_kpi_dictionary)
+    guardrails:
+    - LTV tạm thời chỉ là ước lượng; nêu cách tính và giả định
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_ops_finance_kpis:
+    name: KPI vận hành và công nợ
+    when: Theo dõi tồn kho và công nợ phải thu
+    modules:
+    - m09
+    formulas:
+    - m09_inventory_turnover
+    - m09_dio
+    - m09_dso
+    - m09_dso_target_receivable
+    - m09_true_resolved_tickets
+    procedures:
+    - m09_proc_kpi_calc
+    frameworks:
+    - m09_industry_kpi_sets
+    intake:
+    - tồn kho, giá vốn, doanh thu, công nợ theo kỳ
+    steps:
+    - Tính vòng quay và số ngày tồn kho (m09_inventory_turnover, m09_dio)
+    - Tính DSO và mức công nợ mục tiêu (m09_dso, m09_dso_target_receivable)
+    - So sánh với ngành, đề xuất hành động
+    outputs: Từ điển KPI (rpt_kpi_dictionary)
+    guardrails:
+    - Chuẩn ngành chỉ tham khảo; so với chính lịch sử của doanh nghiệp
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_dashboard_build:
+    name: Thiết kế dashboard KPI
+    when: Cần dashboard cho chủ doanh nghiệp/đội vận hành
+    modules:
+    - m09
+    - m05
+    formulas:
+    - m09_target_attainment_high
+    - m09_target_attainment_low
+    - m09_period_change
+    - m09_seasonal_uplift
+    - m09_control_limit_lcl
+    - m09_control_limit_ucl
+    procedures:
+    - m09_proc_design_dashboard
+    - m09_proc_alert_limits
+    frameworks:
+    - m09_design_process
+    - m09_kpi_card_anatomy
+    - m09_alert_design
+    - m09_ssot_architecture
+    - m09_multichannel_onepager
+    - m09_drill_down_seasonality
+    intake:
+    - người dùng và quyết định
+    - bộ KPI
+    - nguồn dữ liệu và tần suất
+    steps:
+    - Chốt quyết định và KPI (m09_proc_design_dashboard)
+    - Bố cục thẻ KPI (m09_kpi_card_anatomy)
+    - Đặt mục tiêu, giới hạn cảnh báo (m09_proc_alert_limits, m09_control_limit_ucl)
+    - Một nguồn sự thật (m09_ssot_architecture)
+    - Chọn biểu đồ theo pb_chart_selection
+    outputs: Đặc tả dashboard KPI (rpt_dashboard_spec)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_dashboard_governance:
+    name: Quản trị dashboard và chống Goodhart
+    when: Dashboard đã chạy, cần giữ chất lượng và tránh chỉ số bị bóp méo
+    modules:
+    - m09
+    formulas:
+    - m09_adoption
+    - m09_reconciliation_gap
+    procedures:
+    - m09_proc_reconciliation
+    - m09_proc_quarterly_review
+    - m09_proc_diagnose_goodhart
+    frameworks:
+    - m09_goodhart_defense
+    - m09_governance_lifecycle
+    - m09_meeting_cadence
+    - m09_data_quality_reconciliation
+    intake:
+    - danh sách KPI hiện có
+    - mức sử dụng dashboard
+    steps:
+    - Đối soát số liệu (m09_proc_reconciliation)
+    - Đo mức sử dụng (m09_adoption)
+    - Rà soát hằng quý (m09_proc_quarterly_review)
+    - Chẩn đoán Goodhart (m09_proc_diagnose_goodhart)
+    outputs: Đặc tả dashboard KPI (rpt_dashboard_spec)
+    guardrails:
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành
+  pb_personal_data_analytics:
+    name: Phân tích có dữ liệu cá nhân
+    when: Dữ liệu chứa tên, số điện thoại, hành vi khách hàng
+    modules:
+    - m02
+    - m03
+    formulas: []
+    procedures:
+    - m02_proc_personal_data
+    frameworks:
+    - m03_fairness_privacy_check
+    intake:
+    - loại dữ liệu cá nhân
+    - mục đích phân tích
+    - nơi lưu trữ
+    steps:
+    - Tối thiểu hóa và ẩn danh/giả danh trước khi phân tích (m02_proc_personal_data)
+    - Rà công bằng/quyền riêng tư (m03_fairness_privacy_check)
+    - Ghi nhận căn cứ xử lý và đề nghị đối chiếu Luật 91/2025/QH15, NĐ 356/2025
+    outputs: Ghi chú quyền riêng tư (rpt_privacy_note)
+    guardrails:
+    - Không đưa ra kết luận pháp lý; khuyến nghị gặp chuyên gia pháp lý khi quyết định có hậu quả
+    - 'Trước khi tính: kiểm tra chất lượng dữ liệu (trùng, thiếu, định dạng, đơn vị, kỳ dữ liệu, đối soát với nguồn gốc) và ghi lại các bước làm
+      sạch'
+    - Nêu rõ cỡ mẫu, kỳ dữ liệu, giả định và giới hạn; báo khoảng tin cậy/độ bất định thay vì chỉ điểm ước lượng
+    - Phân biệt tương quan với nhân quả; không kết luận nhân quả khi chưa có thí nghiệm hoặc thiết kế kiểm soát nhiễu
+    - 'Dữ liệu cá nhân: tối thiểu hóa, ẩn danh/giả danh trước khi phân tích; đối chiếu Luật 91/2025/QH15 và NĐ 356/2025 (cần đối chiếu, không
+      phải tư vấn pháp lý)'
+    - Số cần tính thì chạy run_command (python/pandas/numpy/scipy) và báo kết quả đã chạy; không bịa số; giá công cụ phải tra web ngày hiện hành

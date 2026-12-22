@@ -1,0 +1,1960 @@
+id: m03
+name_vi: Phân tích dự đoán
+name_en: Predictive Analytics
+source_file: 03-predictive-analytics.md
+purpose: Dùng dữ liệu quá khứ để ước tính điều chưa biết (ai sẽ rời bỏ, lead nào chuyển đổi, doanh số tuần tới, hóa đơn nào trả trễ) và biến ước tính đó thành quyết định phân bổ nguồn lực. Cung cấp quy trình 8 bước, hồi quy logistic, Holt-Winters, bộ chỉ số đánh giá (AUC, Brier, lift, WAPE), ngưỡng theo chi phí sai lầm, khoảng bất định, giám sát drift, công bằng và dữ liệu cá nhân, áp dụng cho SME Việt Nam với dữ liệu nhỏ.
+when_to_use:
+- Chủ shop muốn biết trong hàng nghìn khách ai có nguy cơ rời bỏ để dồn nguồn lực chăm sóc/voucher đúng người
+- Đội sales nhỏ cần xếp thứ tự lead để gọi (lead scoring) hoặc cần bảng điểm dễ giải thích
+- Cần dự báo doanh số/lượng khách/tồn kho có xu hướng và mùa vụ, kèm khoảng 80% để quyết định nhập hàng
+- Cần chọn ngưỡng gắn cờ theo chi phí sai lầm thay vì mặc định 0.5, và so với 'làm cho tất cả'
+- 'Mô hình có AUC rất cao hoặc hoạt động tốt khi thử nhưng tệ khi chạy thật: nghi rò rỉ, chia dữ liệu sai, drift'
+- 'Dữ liệu SME rất nhỏ (vài chục đến vài trăm sự kiện): cần biết khi nào nên dùng quy tắc thay vì mô hình'
+- Cần kiểm tra công bằng, dữ liệu cá nhân (Luật 91/2025/QH15, NĐ 356/2025) trước khi dùng điểm rủi ro
+- Đánh giá một đề xuất dùng dự đoán để mua/định giá với biên mỏng (lời nguyền người thắng)
+prerequisites:
+- m01
+- m02
+related_modules:
+- 'm01: Phân tích mô tả - RFM, phân phối khoảng cách giữa hai lần mua để chọn ngưỡng nhãn'
+- 'm02: Phân tích chẩn đoán - tìm nguyên nhân rời bỏ; dự đoán chỉ nói ai có rủi ro, không giải thích vì sao'
+- 'm04: Phân tích đề xuất - dùng điểm dự đoán để tối ưu hóa/mô phỏng hành động (nên làm gì)'
+- 'm06: Phân tích thống kê - hồi quy, kiểm định, khoảng tin cậy làm nền cho logistic và bootstrap'
+- 'm07: Machine learning cơ bản - cây quyết định, rừng ngẫu nhiên, chỉ khi vượt rõ logistic'
+- 'm08: A/B testing - đo hiệu quả giữ chân s thật, tách nhân quả khỏi dự đoán'
+- 'm09: Thiết kế dashboard KPI - hiển thị điểm rủi ro, PSI, lịch giám sát'
+- Marketing 03-customer-life-time-value.md - CLV, RFM; Vận hành 07-forecasting.md - lý thuyết dự báo nhu cầu; Kinh tế 02-elasticity.md; HR 06-hr-analytics.md; Luật 07-data-privacy.md
+concepts:
+- term_vi: Phân tích dự đoán
+  term_en: Predictive Analytics
+  definition: Dùng quy luật học từ dữ liệu quá khứ để ước tính giá trị hoặc xác suất của một điều chưa biết (doanh số tuần sau, khách nào sẽ rời, hóa đơn nào trả trễ, mặt hàng nào sẽ hết).
+  why_it_matters: 'Giá trị không nằm ở bản thân con số dự đoán mà ở quyết định được đổi vì con số đó: mô hình đoán trúng 80% nhưng không ai dùng thì giá trị bằng 0. Ví dụ shop mẹ và bé 3.000 khách tích điểm, ngân sách voucher 60.000 đồng/khách: tặng tất cả tốn 180 triệu đồng và phần lớn rơi vào người vốn sẽ quay lại; câu hỏi đúng là ''trong 3.000 người này ai có khả năng rời bỏ cao nhất để dành đúng nguồn lực trước khi sự việc xảy ra''.'
+- term_vi: Dự báo, dự đoán và giải thích (nhân quả)
+  term_en: Forecasting vs Prediction vs Explanation (Causal)
+  definition: 'Dự báo (Forecasting): giá trị tương lai của một chuỗi theo thời gian (doanh số tuần 157-160), thứ tự thời gian quan trọng, không được nhìn trộm tương lai. Dự đoán (Prediction): nhãn/giá trị chưa biết của một đối tượng cụ thể tại thời điểm ra quyết định, chỉ dùng thông tin có lúc đó. Giải thích (Explanation/Causal): nếu can thiệp thì điều gì thay đổi, cần thiết kế thí nghiệm (A/B test, module m08).'
+  why_it_matters: 'Sai lầm phổ biến nhất của người mới là lấy mô hình dự đoán tốt rồi diễn giải như nhân quả: khách có khiếu nại hay rời bỏ không có nghĩa xử lý khiếu nại nhanh hơn sẽ giữ được họ. Mô hình chỉ nói ai có rủi ro; hiệu quả can thiệp (tham số s) phải đo riêng, đó là lý do công thức ngưỡng có biến s.'
+- term_vi: Quy trình dự đoán 8 bước
+  term_en: 8-step predictive workflow
+  definition: 1) Định nghĩa bài toán; 2) Thu thập và làm sạch; 3) Tạo đặc trưng chỉ dùng thông tin có tại thời điểm dự đoán; 4) Chia dữ liệu theo thời gian; 5) Dựng mô hình đơn giản trước (baseline rồi logistic/Holt-Winters); 6) Đánh giá bằng chỉ số đúng loại, calibration, khoảng bất định; 7) Chọn ngưỡng theo chi phí sai lầm để tạo quyết định; 8) Triển khai và giám sát (drift, hiệu năng, công bằng, tái huấn luyện) với kết quả thật quay lại làm phản hồi.
+  why_it_matters: Nhiều dự án SME thất bại vì nhảy thẳng từ bước 2 sang 'thử thuật toán', bỏ bước 1 (không rõ để quyết gì) và bước 4 (đánh giá lạc quan giả tạo).
+- term_vi: Nguồn gốc các công cụ dự đoán
+  term_en: Origins of predictive tools
+  definition: 'Hồi quy: Francis Galton (thập niên 1880, hồi quy về trung bình của chiều cao). Hàm logistic: Pierre-François Verhulst (1838, tăng trưởng dân số bị chặn trên). Logit: Joseph Berkson (1944) đặt tên; D. R. Cox (1958) hệ thống hóa hồi quy cho chuỗi nhị phân. Làm mượt hàm mũ có xu hướng: Charles Holt (1957, dự báo tồn kho cho Văn phòng Nghiên cứu Hải quân Mỹ). Thêm mùa vụ: Peter Winters (1960). Điểm Brier: Glenn Brier (1950, dự báo xác suất mưa). ROC/AUC: lý thuyết phát hiện tín hiệu (radar Thế chiến II), Green và Swets (1966) hệ thống hóa. Hai văn hóa mô hình hóa: Leo Breiman (2001).'
+  why_it_matters: Các công cụ đều sinh ra từ một quyết định cụ thể trong điều kiện bất định (tồn kho, thời tiết, y tế) chứ không từ sở thích toán học; khi áp dụng cho SME luôn quay lại câu hỏi 'quyết định nào sẽ khác đi?'.
+- term_vi: Phân loại bài toán dự đoán trong doanh nghiệp
+  term_en: Types of predictive problems
+  definition: 'Phân loại nhị phân (xác suất 0-1: rời bỏ, mua lại, trả trễ, lead chuyển đổi; mô hình khởi đầu hồi quy logistic; chỉ số AUC, precision/recall, lift, Brier); hồi quy giá trị (số liên tục, hồi quy tuyến tính; MAE, RMSE); chuỗi thời gian (naive mùa vụ, Holt-Winters; WAPE, MAE, MAPE); xếp hạng (điểm số từ logistic; gain, lift ở top-k); đếm/thời gian sự kiện (Poisson, phân tích sống còn).'
+  why_it_matters: Chọn đúng loại bài toán quyết định mô hình khởi đầu và chỉ số đánh giá; dùng nhầm (ví dụ accuracy cho bài toán mất cân bằng) cho kết luận sai.
+- term_vi: Biến mục tiêu, thời điểm dự đoán và chân trời
+  term_en: Label, prediction time and horizon
+  definition: 'Một bài toán tốt trả lời đủ 6 câu: đơn vị phân tích (một hàng là gì), biến mục tiêu/nhãn (ví dụ 1 nếu khách không mua trong 60 ngày sau ngày chốt), thời điểm dự đoán (ngày chốt 1 mỗi tháng), chân trời (60 ngày), quyết định đi kèm, chi phí hai loại sai.'
+  why_it_matters: Ngưỡng 60 ngày chỉ hợp lý khi chu kỳ mua thông thường dưới 30-40 ngày (tã sữa); với hàng mua 6 tháng một lần cùng ngưỡng sẽ gắn nhãn rời bỏ sai cho gần như tất cả. Chọn ngưỡng nhãn theo phân phối khoảng cách giữa hai lần mua (ví dụ phân vị 90). Horizon ngắn hơn thời gian cần để hành động nghĩa là dự đoán quá muộn.
+- term_vi: Đặc trưng
+  term_en: Feature
+  definition: 'Thông tin đầu vào tính từ dữ liệu thô. Nhóm RFM mở rộng: Gần đây (số ngày từ đơn cuối), Tần suất (số đơn 30/90 ngày, thay đổi tần suất), Giá trị (giá trị đơn trung bình, tỷ lệ giảm giá), Gắn bó (tenure, số kênh), Tương tác (mở tin, bấm link), Chăm sóc (khiếu nại, hoàn trả, điểm hài lòng), Thời gian (tháng, tuần, dịp Tết).'
+  why_it_matters: 'Mô hình thường thắng hay thua ở đặc trưng hơn ở thuật toán. Nguyên tắc: cắt thời gian (chỉ dùng dữ liệu trước hoặc đúng thời điểm dự đoán); xu hướng nhạy hơn mức tuyệt đối (số đơn 30 ngày gần nhất chia 30 ngày trước đó báo hiệu sớm hơn số đơn); biến lệch phải lấy logarit, chuẩn hóa chỉ bằng thống kê tập train; ít mà chắc: với vài trăm khách 5-8 đặc trưng có cơ sở kinh doanh tốt hơn 80 đặc trưng tự động.'
+- term_vi: Chia train / validation / test và overfitting
+  term_en: Train/validation/test split and overfitting
+  definition: Train (60-70%, dữ liệu cũ nhất) để ước lượng tham số; Validation (15-20%) để chọn siêu tham số, được xem nhiều lần; Test (15-20%, dữ liệu mới nhất) chấm điểm cuối và chỉ xem một lần, nếu chỉnh mô hình sau khi xem test thì test không còn sạch. Overfitting là học thuộc cả nhiễu.
+  why_it_matters: Ôn thi bằng chính đề thi rồi tự chấm thì điểm cao không chứng minh giỏi; mô hình cũng vậy. Với dữ liệu có thứ tự thời gian phải chia theo thời gian (test nằm SAU train), không xáo ngẫu nhiên, vì xáo ngẫu nhiên khiến mô hình thấy tương lai (cùng khách ở hai tập, khuyến mãi Tết nằm cả hai bên) và cho điểm đẹp giả.
+- term_vi: Rò rỉ dữ liệu
+  term_en: Data leakage
+  definition: 'Đặc trưng chứa thông tin chỉ có sau thời điểm dự đoán hoặc có nguồn từ chính nhãn. Các dạng: đặc trưng tương lai (đã mở ticket hủy dịch vụ), chuẩn hóa trên toàn bộ dữ liệu train+test, trùng lặp khách giữa train và test khi chia ngẫu nhiên, nhãn nằm trong đặc trưng (số ngày từ đơn cuối tính tới sau ngày chốt).'
+  why_it_matters: 'Mô hình gian lận nên điểm rất cao nhưng ngoài thực tế vô dụng vì thông tin đó chưa tồn tại lúc cần dự đoán. Trong mô phỏng L3, thêm một đặc trưng rò rỉ làm AUC test nhảy từ 0.771 lên 0.947: con số đẹp là tín hiệu để nghi ngờ, không phải để ăn mừng. Câu hỏi kiểm tra: lúc ngày chốt thông tin này đã tồn tại chưa?'
+- term_vi: Backtest cuốn chiếu và baseline
+  term_en: Rolling-origin backtest and baseline
+  definition: 'Chọn nhiều gốc thời gian; mỗi lần chỉ dùng dữ liệu trước gốc để dự báo h kỳ sau rồi so với thực tế, dời gốc về phía trước và lặp lại. Baseline: Naive (giá trị kỳ gần nhất), Seasonal naive (cùng kỳ năm trước), Trung bình trượt k kỳ, Tỷ lệ nền (đoán mọi người đều có xác suất bằng tỷ lệ chung, cho bài toán phân loại).'
+  why_it_matters: Một lần chia train/test cho một con số, dễ do may rủi. Backtest cuốn chiếu mô phỏng đúng cách dùng thật (tái huấn luyện định kỳ), cho nhiều sai số để xem độ ổn định và dựng khoảng dự báo. Không có baseline thì không biết mô hình tốt hay dở; mô hình phức tạp chỉ đáng dùng nếu thắng baseline đáng kể và ổn định qua các gốc.
+- term_vi: Hồi quy logistic, logit và odds ratio
+  term_en: Logistic regression, logit, odds ratio
+  definition: odds = p/(1-p); logit(p) = ln(p/(1-p)) = b0 + b1 x1 + ... + bk xk; p = 1/(1+e^(-z)) (hàm sigmoid). b_j là mức đổi của log-odds khi x_j tăng 1 đơn vị (các biến khác giữ nguyên); e^(b_j) là odds ratio.
+  why_it_matters: Hồi quy tuyến tính cho nhãn 0/1 có thể ra giá trị âm hoặc lớn hơn 1, không phải xác suất; hơn nữa tác động lên xác suất không tuyến tính (thêm 1 khiếu nại với khách 2% tăng ít, với khách 45% tăng nhiều hơn). Logistic mô hình hóa log-odds trong (-vô cùng, +vô cùng) rồi chuyển về xác suất. Odds ratio dễ nói cho người không chuyên (khách có khiếu nại có odds rời gấp 1,33 lần trên thang chuẩn hóa mỗi +1 độ lệch chuẩn) nhưng vẫn chỉ là liên hệ thống kê.
+- term_vi: Ước lượng bằng Newton-Raphson và phạt L2
+  term_en: Newton-Raphson (IRLS) estimation and L2 penalty
+  definition: 'Tối đa hóa log-likelihood tương đương cực tiểu hóa log-loss có phạt: L(b) = -sum[y ln p + (1-y) ln(1-p)] + (lambda/2) sum_{j>=1} b_j^2. Cập nhật b <- b - H^{-1} g, g = X^T (p-y) + R b, H = X^T W X + R, W = diag(p_i(1-p_i)), R = lambda I (không phạt hệ số chặn). Vài vòng là hội tụ.'
+  why_it_matters: Logistic không có công thức đóng như bình phương tối thiểu nên phải giải lặp. Phạt L2 kéo hệ số về gần 0 để giảm overfitting khi dữ liệu ít hoặc khi hai đặc trưng gần trùng nhau làm hệ số nổ (đa cộng tuyến).
+- term_vi: Ma trận nhầm lẫn, precision, recall, F1
+  term_en: Confusion matrix, precision, recall, F1
+  definition: TP bắt đúng, FP báo động nhầm, FN bỏ sót, TN đúng. Precision = TP/(TP+FP); Recall = TP/(TP+FN); F1 = 2TP/(2TP+FP+FN).
+  why_it_matters: Không dùng accuracy vì nếu chỉ 3% giao dịch là gian lận, mô hình luôn đoán 'không gian lận' đạt 97% accuracy nhưng vô dụng. Precision cho biết bao nhiêu cờ đúng (chi phí hành động lãng phí), recall cho biết bắt được bao nhiêu người thật sự rời (cơ hội bị bỏ lỡ); hai chỉ số đánh đổi nhau khi đổi ngưỡng, không có ngưỡng đúng tuyệt đối, ngưỡng đúng chọn theo chi phí.
+- term_vi: AUC (diện tích dưới đường cong ROC)
+  term_en: Area Under the ROC Curve
+  definition: 'Xác suất mô hình chấm điểm một khách thật sự rời cao hơn một khách ở lại khi chọn ngẫu nhiên mỗi loại một người; 0.5 là đoán mò, 1.0 hoàn hảo. Tính qua hạng (Mann-Whitney): AUC = (tổng hạng của nhóm dương - n1(n1+1)/2)/(n1 n0).'
+  why_it_matters: 'Đo độ phân biệt không phụ thuộc ngưỡng. Hạn chế: không cho biết xác suất có đáng tin không (calibration), và với dữ liệu mất cân bằng nặng thì precision-recall phản ánh chi phí thực tế hơn. Luôn kèm khoảng bootstrap (AUC 0.771 thực ra là 0.738-0.803).'
+- term_vi: Lift và Gain theo decile
+  term_en: Lift and cumulative Gain by decile
+  definition: Sắp khách từ điểm cao xuống thấp, chia 10 nhóm. Lift của nhóm = tỷ lệ rời của nhóm / tỷ lệ rời chung. Gain tích lũy = tỷ lệ tổng số người rời nằm trong k nhóm đầu.
+  why_it_matters: 'Nói bằng ngôn ngữ chiến dịch: với ngân sách chỉ liên hệ được 20% khách, ưu tiên theo mô hình bắt được khoảng 41% người sắp rời thay vì 20% nếu chọn ngẫu nhiên (lift tích lũy 2,06). Decile cuối (rủi ro thấp nhất) có thể loại khỏi mọi chiến dịch giữ chân.'
+- term_vi: Calibration và điểm Brier
+  term_en: Calibration and Brier score
+  definition: 'Calibration (độ hiệu chuẩn): mô hình nói 30% cho 100 khách thì xấp xỉ 30 người thật sự rời. Brier = (1/N) sum (p_i - y_i)^2 (Brier, 1950), thấp hơn là tốt hơn; phạt nặng khi tự tin sai.'
+  why_it_matters: Mọi việc dùng xác suất để tính tiền (giá trị kỳ vọng, ngưỡng) cần calibration tốt, không chỉ xếp hạng. Brier kết hợp cả độ phân biệt và calibration nên là chỉ số tốt để so với baseline tỷ lệ nền. Sửa lệch bằng tái huấn luyện trên dữ liệu gần hơn hoặc Platt scaling (logistic một biến giữa điểm và nhãn) trên tập validation; với SME ít dữ liệu, tái huấn luyện định kỳ là thực dụng nhất.
+- term_vi: Xu hướng, mùa vụ, nhiễu và Holt-Winters cộng tính
+  term_en: Trend, seasonality, noise and additive Holt-Winters
+  definition: 'y_t = Mức_t + Xu hướng_t + Mùa vụ_(t mod L) + Nhiễu_t. Holt-Winters cộng tính cập nhật ba trạng thái theo sai số một bước e_t = y_t - ŷ_t: ŷ_t = l_{t-1} + b_{t-1} + s_{t-L}; l_t = l_{t-1} + b_{t-1} + alpha e_t; b_t = b_{t-1} + alpha beta e_t; s_t = s_{t-L} + gamma (1-alpha) e_t; dự báo h kỳ: ŷ_{t+h} = l_t + h b_t + s_{t+h-L}.'
+  why_it_matters: Nếu không tách thành phần, đọc nhầm một đợt cao điểm mùa vụ là tăng trưởng thật và nhập hàng quá tay. Mỗi kỳ, thực tế cao hơn dự báo thì mức, xu hướng, mùa vụ cùng được kéo lên một phần tỷ lệ với sai số; thông tin cũ bị quên theo hàm mũ. Dạng cộng tính hợp khi biên độ mùa vụ không đổi; mùa vụ lớn dần theo quy mô cần dạng nhân hoặc lấy logarit. Cần ít nhất hai chu kỳ mùa vụ (104 tuần) để khởi tạo; SME dưới 2 năm dùng seasonal naive hoặc quy tắc kinh nghiệm cộng lịch Tết. Holt (1957) và Winters (1960).
+- term_vi: Chỉ số sai số dự báo MAE, RMSE, MAPE, WAPE
+  term_en: Forecast error metrics MAE, RMSE, MAPE, WAPE
+  definition: MAE = (1/N) sum |e|; RMSE = sqrt((1/N) sum e^2); MAPE = (100/N) sum |e/y|; WAPE = sum |e| / sum y x 100.
+  why_it_matters: 'MAE dễ hiểu nhưng không so được giữa mặt hàng khác quy mô; RMSE phạt nặng sai số lớn, nhạy ngoại lệ; MAPE nổ khi y gần 0 và thiên về dự báo thấp. WAPE được ưa dùng trong bán lẻ vì phản ánh đúng thiệt hại tiền: hai mặt hàng thực tế (2, 100) dự báo (4, 100) cho MAPE 50% nhưng WAPE chỉ 1,96%.'
+- term_vi: Khoảng dự báo từ phân vị sai số backtest
+  term_en: Prediction interval from backtest residual quantiles
+  definition: 'Dải mà thực tế có khả năng rơi vào với độ tin cậy cho trước; cách đơn giản không cần giả định phân phối chuẩn: lấy phân vị (p10, p90) của sai số backtest cộng vào dự báo điểm để có khoảng 80%.'
+  why_it_matters: 'Dự báo điểm nghe chắc chắn nhưng không cho biết nhập bao nhiêu thì đủ. Khoảng giúp tách ba việc: lượng nhập tối thiểu (cận dưới), hợp lý (điểm), rủi ro hết hàng nếu nhập theo điểm (khoảng trên). Giới hạn: độ rộng không đổi theo chân trời trong khi thực tế càng xa càng bất định, với chân trời dài tính phân vị riêng theo từng bước; độ phủ đo trên chính mẫu hơi lạc quan.'
+- term_vi: Ngưỡng quyết định theo chi phí sai lầm
+  term_en: Cost-based decision threshold
+  definition: 'Liên hệ khách khi lợi ích kỳ vọng vượt chi phí: p x s x V > C, tương đương p > C/(s x V), với C chi phí hành động, V giá trị khách giữ được, s xác suất can thiệp giữ chân thành công.'
+  why_it_matters: 'Ngưỡng 0.5 chỉ tối ưu khi hai loại sai có chi phí bằng nhau, điều gần như không bao giờ đúng. Ngưỡng phụ thuộc cả chi phí lẫn hiệu quả can thiệp: voucher giữ chân kém thì ngưỡng phải cao; hiệu quả thật chỉ đo được bằng A/B test, không suy ra từ mô hình dự đoán. Khi V lớn hơn nhiều C nên ưu tiên recall.'
+- term_vi: Drift và PSI
+  term_en: Drift and Population Stability Index
+  definition: 'Drift dữ liệu đầu vào (covariate: phân phối đặc trưng đổi), drift nhãn (prior: tỷ lệ sự kiện đổi 30% sang 35%), drift khái niệm (concept: quan hệ đặc trưng-nhãn đổi). PSI = sum (b_i - a_i) ln(b_i/a_i), a_i tỷ trọng nhóm lúc huấn luyện (chia theo phân vị dữ liệu huấn luyện), b_i hiện tại.'
+  why_it_matters: Thế giới đổi (khuyến mãi mới, đối thủ mở cửa, sau Tết, đổi giá) nên hiệu năng giảm âm thầm. PSI là chỉ số sớm (không cần nhãn); nhãn rời bỏ chỉ biết sau 60 ngày nên phải giám sát cả chỉ số sớm (PSI, tỷ lệ gắn cờ) lẫn muộn (AUC, calibration khi có nhãn). Ngưỡng PSI chỉ là quy ước thực hành tín dụng, không phải định lý.
+- term_vi: Dữ liệu nhỏ, phương sai và quy tắc EPV
+  term_en: Small data, variance and Events Per Variable
+  definition: 'Với vài trăm đến vài nghìn dòng dữ liệu, phương sai là kẻ thù: mô hình học cả nhiễu. EPV: ít nhất khoảng 10-20 sự kiện (người rời) cho mỗi đặc trưng trong hồi quy logistic (quy ước kinh nghiệm, không phải định luật).'
+  why_it_matters: 'Mô phỏng L3: thêm 30 đặc trưng nhiễu trên n=120 làm AUC train tăng 0.715 lên 0.864 nhưng AUC test giảm 0.739 xuống 0.644; điểm train tốt hơn không nói lên điều gì. Giải pháp tốt nhất là ít đặc trưng có cơ sở kinh doanh, báo khoảng bất định, ưu tiên mô hình đơn giản giải thích được.'
+- term_vi: Thiên kiến thuật toán và công bằng
+  term_en: Algorithmic bias and fairness
+  definition: Mô hình học từ lịch sử nên lặp lại thiên kiến của lịch sử (nhóm trước đây ít được chăm sóc có ít dữ liệu tốt nên bị đánh giá kém); cần kiểm tra hiệu năng và tỷ lệ gắn cờ (recall, FPR) theo nhóm, và tự hỏi đặc trưng nào là đại diện (proxy) cho giới tính, tuổi, vùng, dân tộc, tôn giáo.
+  why_it_matters: 'Trong L3 nhóm có khiếu nại bị gắn cờ nhiều gấp 1,8 lần và FPR gấp đôi: với voucher dư thì vô hại, nhưng với thanh toán chậm hay tín dụng cùng cơ chế có thể là bất lợi thật (bị từ chối, siết hạn mức). Cần con người xem lại và kênh khiếu nại.'
+- term_vi: Dữ liệu cá nhân trong dự đoán hành vi (Việt Nam)
+  term_en: Personal data in behavioural prediction (Vietnam)
+  definition: 'Dự đoán hành vi khách hàng là xử lý và hồ sơ hóa dữ liệu cá nhân. Nguyên tắc: giới hạn mục đích, tối thiểu hóa, ẩn danh/mã hóa (mã khách thay tên, số điện thoại), minh bạch, tránh dữ liệu nhạy cảm (sức khỏe, tài chính cá nhân, tuổi con nhỏ ở shop mẹ và bé), con người trong vòng lặp.'
+  why_it_matters: 'Khung pháp lý tham khảo: Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025 (thay Nghị định 13/2023); CẦN ĐỐI CHIẾU VĂN BẢN HIỆN HÀNH về căn cứ pháp lý, sự đồng ý, mục đích, quyền chủ thể, đánh giá tác động. Chi tiết xem ../9-business-law-and-ethics/07-data-privacy.md. Đây không phải tư vấn pháp lý.'
+- term_vi: Giá trị vòng đời theo churn (vòng đời kỳ vọng 1/c)
+  term_en: Expected lifetime 1/c
+  definition: Với tỷ lệ hủy hằng tháng c, vòng đời kỳ vọng của một thuê bao (mô hình hình học) là 1/c tháng.
+  why_it_matters: 'Giải thích vì sao cải thiện rất nhỏ có giá trị lớn: churn 2,0% có vòng đời 50,0 tháng, giảm còn 1,9% (chỉ 0,1 điểm phần trăm) thì 52,6 tháng, tăng 5,26% giá trị doanh thu trọn đời trên mỗi thuê bao mà không cần thêm thuê bao nào (giả định minh họa, không phải số Netflix).'
+- term_vi: Lời nguyền người thắng (thiên lệch lựa chọn)
+  term_en: Winner's curse / selection bias
+  definition: Khi mua bán mà người bán chỉ chấp nhận nếu giá chào cao hơn giá sàn của họ, các thương vụ thực sự xảy ra là những vụ mô hình ước lượng quá cao so với giá thật, dù mô hình không thiên lệch trên toàn thị trường.
+  why_it_matters: Sai số dự đoán vừa phải (4%) đủ xóa biên lợi nhuận vài phần trăm. Phải đánh giá mô hình trên tập vụ thực sự thực hiện (đã bị lọc), không chỉ trên toàn thị trường, và so sai số điển hình (MAE, WAPE) với biên lợi nhuận.
+- term_vi: Chấm điểm lead bằng bảng điểm (PDO)
+  term_en: Lead scoring scorecard (Points to Double the Odds)
+  definition: 'Quy đổi hệ số logistic sang điểm: điểm = beta x PDO / ln 2 với PDO chọn 20, nghĩa là cứ +20 điểm thì odds nhân đôi.'
+  why_it_matters: 'Đội sales nhỏ không gọi hết mọi lead; bảng điểm dễ giải thích hơn mô hình. Dữ liệu lead của SME thường chỉ vài chục đến vài trăm nên bảng điểm có kiểm soát bằng chuyên gia thường ổn định hơn hồi quy phức tạp. Cảnh báo rò rỉ: ''đã đặt lịch demo'' là hệ quả gần chắc chắn của việc sắp mua, không phải dự báo.'
+formulas:
+- id: m03_logit_probability
+  name_vi: Xác suất từ logit (lead scoring, churn)
+  name_en: Logistic probability from baseline rate and coefficients
+  expression_latex: p = \dfrac{1}{1+e^{-z}},\quad z = \ln\dfrac{p_0}{1-p_0} + \sum_j \beta_j x_j
+  expression_python: '(lambda m, base_rate, betas, xs: 1/(1+m.exp(-(m.log(base_rate/(1-base_rate)) + sum(b*x for b, x in zip(betas, xs))))))(__import__(''math''), base_rate, betas, xs)'
+  excel: =1/(1+EXP(-(LN(p0/(1-p0))+b1*x1+b2*x2)))
+  variables:
+  - symbol: base_rate
+    meaning: Tỷ lệ nền p0 (xác suất khi mọi tín hiệu bằng 0)
+    unit: tỷ lệ 0-1
+  - symbol: betas
+    meaning: Danh sách hệ số log-odds b_j của các tín hiệu
+    unit: log-odds
+  - symbol: xs
+    meaning: Danh sách giá trị tín hiệu x_j tương ứng (0/1 hoặc số)
+    unit: tùy biến
+  when_to_use: Chấm điểm xác suất chuyển đổi/rời bỏ khi đã có hệ số logistic; ví dụ thủ công lead scoring.
+  why_it_works: Logistic mô hình hóa log-odds (nằm trong -vô cùng đến +vô cùng) rồi ép về [0,1] bằng sigmoid, tránh kết quả âm hay lớn hơn 1 của hồi quy tuyến tính; mỗi tín hiệu cộng thêm vào log-odds nên nhân odds lên e^(b).
+  assumptions:
+  - Quan hệ log-odds tuyến tính theo các tín hiệu
+  - Hệ số trong ví dụ là giả định minh họa
+  pitfalls:
+  - Đọc hệ số như thay đổi xác suất trực tiếp (thực ra là thay đổi log-odds)
+  - Dùng tín hiệu có sau điểm quyết định (rò rỉ)
+  interpretation: p0 = 5%, đã xem bảng giá (+1,2) và mở email (+0,5) cho p = 22,4%; nếu đến từ quảng cáo lạnh (-0,8) thì p = 11,5%.
+  example:
+    inputs:
+      base_rate: 0.05
+      betas:
+      - 1.2
+      - 0.5
+      xs:
+      - 1
+      - 1
+    steps:
+    - Odds nền = 0,05/0,95 = 0,0526; logit nền = ln(0,0526) = -2,944
+    - z = -2,944 + 1,2 + 0,5 = -1,244
+    - p = 1/(1+e^1,244) = 0,2237 = 22,4%
+    result: p = 0.2237 (22.4%)
+- id: m03_logit_cold_lead
+  name_vi: Xác suất lead nguồn lạnh (cùng công thức, thêm tín hiệu âm)
+  name_en: Logistic probability with negative signal
+  expression_latex: z = \ln\dfrac{p_0}{1-p_0} + \sum_j \beta_j x_j
+  expression_python: '(lambda m, base_rate, betas, xs: 1/(1+m.exp(-(m.log(base_rate/(1-base_rate)) + sum(b*x for b, x in zip(betas, xs))))))(__import__(''math''), base_rate, betas, xs)'
+  variables:
+  - symbol: base_rate
+    meaning: Tỷ lệ nền
+    unit: tỷ lệ 0-1
+  - symbol: betas
+    meaning: 'Hệ số: xem bảng giá +1,2; mở email +0,5; nguồn quảng cáo lạnh -0,8'
+    unit: log-odds
+  - symbol: xs
+    meaning: Cờ tín hiệu 0/1
+    unit: 0/1
+  when_to_use: Minh họa tín hiệu âm làm giảm xác suất.
+  why_it_works: Tín hiệu có hệ số âm làm giảm log-odds, tức nhân odds với e^(-0,8) = 0,45.
+  assumptions:
+  - Hệ số giả định minh họa
+  pitfalls:
+  - Quên rằng hệ số âm cũng là thông tin dự đoán hữu ích
+  interpretation: 'Cùng lead nhưng nguồn lạnh: 11,5% thay vì 22,4%.'
+  example:
+    inputs:
+      base_rate: 0.05
+      betas:
+      - 1.2
+      - 0.5
+      - -0.8
+      xs:
+      - 1
+      - 1
+      - 1
+    steps:
+    - z = -2,944 + 1,2 + 0,5 - 0,8 = -2,044
+    - p = 1/(1+e^2,044) = 0,1146
+    result: p = 0.1146 (11.5%)
+- id: m03_odds_ratio
+  name_vi: Odds ratio từ hệ số logistic
+  name_en: Odds ratio
+  expression_latex: OR_j = e^{\beta_j}
+  expression_python: __import__('math').exp(beta)
+  excel: =EXP(b)
+  variables:
+  - symbol: beta
+    meaning: 'Hệ số log-odds b_j (thường trên đặc trưng đã chuẩn hóa: mỗi +1 độ lệch chuẩn)'
+    unit: log-odds
+  when_to_use: Phát biểu ảnh hưởng của một đặc trưng cho người không chuyên và kiểm tra tính hợp lý của dấu/độ lớn.
+  why_it_works: Hệ số b_j là mức đổi của log-odds, lấy mũ để có tỷ số odds nhân lên khi x_j tăng 1 đơn vị; e^b > 1 tăng nguy cơ, < 1 giảm.
+  assumptions:
+  - Các biến khác giữ nguyên
+  - Đặc trưng đã chuẩn hóa nếu muốn so sánh độ mạnh
+  pitfalls:
+  - Diễn giải như nhân quả
+  - So odds ratio của biến khác thang đo
+  interpretation: 'Trong L1: orders90 0.43, recency 2.60, tenure 0.72, complaint 1.33 (mỗi +1 SD); dấu và độ lớn hợp logic là bước kiểm tra tính hợp lý trước khi tin mô hình.'
+  example:
+    inputs:
+      beta: 1.2
+    steps:
+    - OR = e^1,2 = 3,32
+    result: OR = 3.32 (odds nhân 3,32 lần)
+- id: m03_logit
+  name_vi: Logit (log-odds) của xác suất
+  name_en: Logit
+  expression_latex: \mathrm{logit}(p) = \ln\dfrac{p}{1-p}
+  expression_python: __import__('math').log(p/(1-p))
+  excel: =LN(p/(1-p))
+  variables:
+  - symbol: p
+    meaning: Xác suất sự kiện
+    unit: tỷ lệ 0-1
+  when_to_use: Chuyển xác suất nền thành logit khởi điểm.
+  why_it_works: Logit biến xác suất bị chặn [0,1] thành thang không bị chặn để cộng các tín hiệu tuyến tính.
+  assumptions:
+  - 0 < p < 1
+  pitfalls:
+  - Dùng p = 0 hoặc 1 (không xác định)
+  interpretation: p = 25% thì odds = 1/3 và logit = -1,099; p = 5% thì logit = -2,944.
+  example:
+    inputs:
+      p: 0.25
+    steps:
+    - odds = 0,25/0,75 = 0,3333
+    - logit = ln(0,3333) = -1,0986
+    result: logit = -1.0986
+- id: m03_logloss_l2
+  name_vi: Log-loss có phạt L2
+  name_en: Penalised log-loss
+  expression_latex: \mathcal{L}(\beta) = -\sum_i \left[y_i \ln p_i + (1-y_i)\ln(1-p_i)\right] + \dfrac{\lambda}{2}\sum_{j\ge 1}\beta_j^2
+  expression_python: '(lambda m, y, p, lam, betas: -sum(a*m.log(b) + (1-a)*m.log(1-b) for a, b in zip(y, p)) + lam/2*sum(c*c for c in betas))(__import__(''math''), y, p, lam, betas)'
+  variables:
+  - symbol: y
+    meaning: Danh sách nhãn 0/1
+    unit: 0/1
+  - symbol: p
+    meaning: Danh sách xác suất dự đoán
+    unit: tỷ lệ 0-1
+  - symbol: lam
+    meaning: Hệ số phạt lambda (không phạt hệ số chặn)
+    unit: không thứ nguyên
+  - symbol: betas
+    meaning: Các hệ số không kể hệ số chặn
+    unit: log-odds
+  when_to_use: Hàm mục tiêu khi ước lượng logistic có phạt; so sánh các cấu hình.
+  why_it_works: Tối đa hóa likelihood tương đương cực tiểu hóa log-loss; phạt L2 kéo hệ số về 0 để giảm overfitting khi dữ liệu ít hoặc đa cộng tuyến.
+  assumptions:
+  - Quan sát độc lập
+  - Không phạt hệ số chặn
+  pitfalls:
+  - Quên chuẩn hóa đặc trưng trước khi phạt
+  - Chọn lambda trên test
+  interpretation: Giá trị nhỏ hơn là khớp tốt hơn (có tính cả phạt).
+  example:
+    inputs:
+      y:
+      - 1
+      - 0
+      - 0
+      - 1
+      p:
+      - 0.9
+      - 0.2
+      - 0.7
+      - 0.4
+      lam: 1.0
+      betas:
+      - 0.5
+      - -0.3
+    steps:
+    - Log-loss = -[ln0,9 + ln0,8 + ln0,3 + ln0,4] = 2,4488
+    - Phạt = 1/2 x (0,25 + 0,09) = 0,17
+    - Tổng = 2,6188
+    result: L = 2.6188
+- id: m03_newton_step
+  name_vi: Một bước Newton-Raphson (IRLS) cho logistic có phạt L2
+  name_en: One Newton-Raphson (IRLS) step
+  expression_latex: \beta \leftarrow \beta - H^{-1} g,\; g = X^\top (p-y) + R\beta,\; H = X^\top W X + R,\; W=\mathrm{diag}(p_i(1-p_i)),\; R=\lambda\,\mathrm{diag}(0,1,\dots,1)
+  expression_python: '(lambda np, X, y, w, lam: (lambda X, y, w, R: (lambda p: (w - np.linalg.solve((X*(p*(1-p))[:, None]).T @ X + R, X.T @ (p-y) + R @ w)).tolist())(1/(1+np.exp(-X @ w))))(np.array(X, dtype=float), np.array(y, dtype=float), np.array(w, dtype=float), lam*np.diag([0.0]+[1.0]*(len(w)-1))))(__import__(''numpy''), X, y, w, lam)'
+  variables:
+  - symbol: X
+    meaning: Ma trận thiết kế (cột đầu = 1 cho hệ số chặn), danh sách các hàng
+    unit: tùy biến
+  - symbol: y
+    meaning: Nhãn 0/1
+    unit: 0/1
+  - symbol: w
+    meaning: Vector hệ số hiện tại (b0, b1, ...)
+    unit: log-odds
+  - symbol: lam
+    meaning: Hệ số phạt L2 (không phạt hệ số chặn)
+    unit: không thứ nguyên
+  when_to_use: Tự cài logistic bằng numpy khi không có scikit-learn; hiểu cách mô hình học.
+  why_it_works: Logistic không có công thức đóng, nên dùng xấp xỉ bậc hai (Newton) của log-likelihood; hội tụ sau vài vòng (L1 dùng 25 vòng).
+  assumptions:
+  - Hessian khả nghịch (nhờ phạt L2 hoặc không đa cộng tuyến hoàn hảo)
+  - Đặc trưng đã chuẩn hóa bằng thống kê train
+  pitfalls:
+  - Không chuẩn hóa bằng thống kê của riêng tập train (rò rỉ)
+  - Lặp quá ít vòng
+  interpretation: Lặp đến khi hệ số ổn định.
+  example:
+    inputs:
+      X:
+      - - 1
+        - 0
+      - - 1
+        - 1
+      - - 1
+        - 2
+      - - 1
+        - 3
+      y:
+      - 0
+      - 0
+      - 1
+      - 1
+      w:
+      - 0.0
+      - 0.0
+      lam: 1.0
+    steps:
+    - 'Ở w=0: p = 0,5 cho mọi hàng; gradient g = [0, -2]'
+    - Hessian H = [[1, 1,5],[1,5, 4,5]]
+    - w_mới = w - H^-1 g = [-1,3333; 0,8889]
+    result: w_mới = [-1.3333, 0.8889]
+- id: m03_precision
+  name_vi: Precision (độ chính xác của cờ)
+  name_en: Precision
+  expression_latex: \mathrm{Precision} = \dfrac{TP}{TP+FP}
+  expression_python: tp/(tp+fp)
+  excel: =TP/(TP+FP)
+  variables:
+  - symbol: tp
+    meaning: Số dự đoán đúng là rời (True Positive)
+    unit: người
+  - symbol: fp
+    meaning: Số báo động nhầm (False Positive)
+    unit: người
+  when_to_use: 'Đo chi phí hành động lãng phí: trong số bị gắn cờ, bao nhiêu thật sự đúng.'
+  why_it_works: Mẫu số là toàn bộ số cờ được gắn nên cho biết tỷ lệ cờ đúng.
+  assumptions:
+  - Có ngưỡng cố định
+  pitfalls:
+  - Chỉ tối ưu precision bằng cách gắn cờ rất ít người
+  interpretation: 'L1 ngưỡng 0.3: precision 0.566; ngưỡng 0.5: 0.721; ngưỡng 0.7: 0.792 (tăng khi ngưỡng tăng).'
+  example:
+    inputs:
+      tp: 223
+      fp: 171
+    steps:
+    - 394 cờ, 223 đúng
+    - Precision = 223/394 = 0,566
+    result: precision = 0.566
+- id: m03_recall
+  name_vi: Recall (độ bao phủ)
+  name_en: Recall
+  expression_latex: \mathrm{Recall} = \dfrac{TP}{TP+FN}
+  expression_python: tp/(tp+fn)
+  excel: =TP/(TP+FN)
+  variables:
+  - symbol: tp
+    meaning: Số bắt đúng
+    unit: người
+  - symbol: fn
+    meaning: Số bỏ sót (False Negative)
+    unit: người
+  when_to_use: 'Đo cơ hội bị bỏ lỡ: trong số thật sự rời, bắt được bao nhiêu.'
+  why_it_works: Mẫu số là toàn bộ số người thật sự rời.
+  assumptions:
+  - Có ngưỡng cố định
+  pitfalls:
+  - Gắn cờ tất cả để recall = 100% (precision tụt)
+  interpretation: 'L1 ngưỡng 0.3: recall 0.701; ngưỡng 0.5: 0.415; ngưỡng 0.7: 0.192 (giảm khi ngưỡng tăng).'
+  example:
+    inputs:
+      tp: 223
+      fn: 95
+    steps:
+    - Tổng số người rời = 223 + 95 = 318
+    - Recall = 223/318 = 0,701
+    result: recall = 0.701
+- id: m03_f1
+  name_vi: Điểm F1
+  name_en: F1 score
+  expression_latex: F_1 = \dfrac{2TP}{2TP+FP+FN}
+  expression_python: 2*tp/(2*tp+fp+fn)
+  variables:
+  - symbol: tp
+    meaning: True Positive
+    unit: người
+  - symbol: fp
+    meaning: False Positive
+    unit: người
+  - symbol: fn
+    meaning: False Negative
+    unit: người
+  when_to_use: Một con số cân bằng precision và recall khi hai loại sai có chi phí tương đương.
+  why_it_works: F1 là trung bình điều hòa của precision và recall.
+  assumptions:
+  - Chi phí FP và FN xấp xỉ nhau
+  pitfalls:
+  - Dùng F1 khi chi phí FN gấp 6,7 lần FP (nên ưu tiên recall hoặc tính chi phí)
+  interpretation: 'L1 ngưỡng 0.3: F1 = 0.626.'
+  example:
+    inputs:
+      tp: 223
+      fp: 171
+      fn: 95
+    steps:
+    - F1 = 2x223/(2x223+171+95) = 446/712 = 0,6264
+    result: F1 = 0.6264
+- id: m03_accuracy
+  name_vi: Độ chính xác tổng (accuracy)
+  name_en: Accuracy
+  expression_latex: \mathrm{Accuracy} = \dfrac{TP+TN}{TP+TN+FP+FN}
+  expression_python: (tp+tn)/(tp+tn+fp+fn)
+  variables:
+  - symbol: tp
+    meaning: TP
+    unit: người
+  - symbol: tn
+    meaning: True Negative
+    unit: người
+  - symbol: fp
+    meaning: FP
+    unit: người
+  - symbol: fn
+    meaning: FN
+    unit: người
+  when_to_use: Chỉ để chỉ ra vì sao accuracy che giấu vấn đề khi dữ liệu mất cân bằng.
+  why_it_works: Tỷ lệ đoán đúng tổng thể; bị chi phối bởi lớp đa số.
+  assumptions:
+  - Các lớp tương đối cân bằng
+  pitfalls:
+  - Dùng accuracy cho bài toán hiếm sự kiện (đoán luôn 'không gian lận' đạt 97%)
+  interpretation: 'Bài 1: accuracy 93% che giấu việc 60% số cờ là báo động nhầm.'
+  example:
+    inputs:
+      tp: 40
+      tn: 890
+      fp: 60
+      fn: 10
+    steps:
+    - (40+890)/1000 = 0,93
+    result: accuracy = 0.93
+- id: m03_auc_rank
+  name_vi: AUC qua hạng (Mann-Whitney)
+  name_en: AUC via ranks
+  expression_latex: AUC = \dfrac{\sum_{i:y_i=1} r_i - n_1(n_1+1)/2}{n_1 n_0}
+  expression_python: '(lambda np, t, s: (lambda t, s: (lambda r, n1: (r[t == 1].sum() - n1*(n1+1)/2)/(n1*(len(t)-n1)))(s.argsort().argsort()+1, t.sum()))(np.array(t), np.array(s)))(__import__(''numpy''), t, s)'
+  variables:
+  - symbol: t
+    meaning: Danh sách nhãn thật 0/1
+    unit: 0/1
+  - symbol: s
+    meaning: Danh sách điểm dự đoán
+    unit: điểm
+  when_to_use: Đo độ phân biệt không phụ thuộc ngưỡng của mô hình phân loại.
+  why_it_works: AUC là xác suất người rời thật được chấm điểm cao hơn người ở lại; tổng hạng của nhóm dương trừ phần tối thiểu có thể cho đúng đếm các cặp xếp đúng.
+  assumptions:
+  - Không có điểm bằng nhau (nếu có phải xử lý hạng trung bình)
+  - Test sạch, không rò rỉ
+  pitfalls:
+  - Tin AUC trên 0.9 ở dữ liệu hành vi mà không kiểm tra rò rỉ
+  - Bỏ qua khoảng bootstrap
+  interpretation: '0.5 đoán mò; 0.7-0.8 khá; trên 0.9 đáng nghi cho dữ liệu hành vi. L1: AUC test 0.771, khoảng bootstrap 95% [0.738; 0.803].'
+  example:
+    inputs:
+      t:
+      - 0
+      - 0
+      - 1
+      - 1
+      - 0
+      - 1
+      s:
+      - 0.1
+      - 0.4
+      - 0.35
+      - 0.8
+      - 0.7
+      - 0.9
+    steps:
+    - 'Hạng của điểm: [1,3,2,5,4,6]; nhóm dương (vị trí 3,4,6) có hạng 2+5+6 = 13'
+    - n1 = 3, n0 = 3
+    - AUC = (13 - 3x4/2)/(3x3) = 7/9
+    result: AUC = 0.7778
+- id: m03_brier
+  name_vi: Điểm Brier
+  name_en: Brier score
+  expression_latex: \mathrm{Brier} = \dfrac{1}{N}\sum_i (p_i - y_i)^2
+  expression_python: sum((a-b)**2 for a, b in zip(p, y))/len(y)
+  excel: =SUMXMY2(p,y)/COUNT(y)
+  variables:
+  - symbol: p
+    meaning: Danh sách xác suất dự đoán
+    unit: tỷ lệ 0-1
+  - symbol: y
+    meaning: Danh sách nhãn 0/1
+    unit: 0/1
+  when_to_use: So mô hình với baseline tỷ lệ nền; kiểm tra gộp phân biệt và calibration.
+  why_it_works: Sai số bình phương trung bình của xác suất so với kết quả 0/1; phạt nặng khi tự tin sai.
+  assumptions:
+  - Nhãn nhị phân
+  pitfalls:
+  - So Brier giữa các tập có tỷ lệ nền khác nhau mà không có baseline
+  interpretation: 'Thấp hơn là tốt hơn. L1: Brier 0.1813 so baseline 0.2308 (tốt hơn khoảng 21%).'
+  example:
+    inputs:
+      p:
+      - 0.8
+      - 0.3
+      - 0.6
+      y:
+      - 1
+      - 0
+      - 0
+    steps:
+    - 'Bình phương lỗi: 0,04; 0,09; 0,36'
+    - Trung bình = 0,49/3 = 0,1633
+    result: Brier = 0.1633
+- id: m03_calibration_gap
+  name_vi: Chênh lệch calibration theo nhóm
+  name_en: Calibration gap
+  expression_latex: \text{gap} = \bar p - \bar y
+  expression_python: pred_mean - actual_rate
+  variables:
+  - symbol: pred_mean
+    meaning: Dự đoán trung bình của nhóm
+    unit: tỷ lệ 0-1
+  - symbol: actual_rate
+    meaning: Tỷ lệ thực tế của nhóm
+    unit: tỷ lệ 0-1
+  when_to_use: Kiểm tra xem xác suất mô hình có đáng tin để tính tiền không (chia 5 nhóm đều số lượng).
+  why_it_works: Nếu mô hình nói 30% cho 100 khách thì thực tế phải xấp xỉ 30 người; gap âm nghĩa là đánh giá thấp.
+  assumptions:
+  - 'Nhóm đủ lớn (L1: n = 180 mỗi nhóm)'
+  pitfalls:
+  - Bỏ qua lệch hệ thống khi tỷ lệ nền đổi
+  interpretation: 'L1 nhóm 1: dự đoán 0.067, thực tế 0.100 (gap -0.033). Mô hình đánh giá thấp ở mọi nhóm vì tỷ lệ rời test (35,3%) cao hơn train (30,6%).'
+  example:
+    inputs:
+      pred_mean: 0.067
+      actual_rate: 0.1
+    steps:
+    - 0,067 - 0,100 = -0,033
+    result: gap = -0.033
+- id: m03_lift
+  name_vi: Lift của một nhóm decile
+  name_en: Lift
+  expression_latex: \mathrm{Lift} = \dfrac{\text{tỷ lệ rời của nhóm}}{\text{tỷ lệ rời chung}}
+  expression_python: segment_rate/base_rate
+  variables:
+  - symbol: segment_rate
+    meaning: Tỷ lệ rời của nhóm
+    unit: tỷ lệ 0-1
+  - symbol: base_rate
+    meaning: Tỷ lệ rời chung
+    unit: tỷ lệ 0-1
+  when_to_use: 'Nói bằng ngôn ngữ chiến dịch: nhóm đầu bắt rời gấp bao nhiêu lần ngẫu nhiên.'
+  why_it_works: Tỉ số so với việc chọn ngẫu nhiên.
+  assumptions:
+  - Các nhóm cùng cỡ (decile)
+  pitfalls:
+  - Đọc lift mà không xem cỡ mẫu nhóm
+  interpretation: 'Bài 7: lift 2,0 nghĩa là nhóm đầu rời gấp đôi mức chung. L1 decile 1: lift 2.23.'
+  example:
+    inputs:
+      segment_rate: 0.6
+      base_rate: 0.3
+    steps:
+    - 0,6/0,3 = 2,0
+    result: lift = 2.0
+- id: m03_gain
+  name_vi: Gain tích lũy
+  name_en: Cumulative gain
+  expression_latex: \mathrm{Gain}_k = \dfrac{\text{số người rời trong }k\text{ nhóm đầu}}{\text{tổng số người rời}}
+  expression_python: cum_events/total_events
+  variables:
+  - symbol: cum_events
+    meaning: Số người rời nằm trong k nhóm đầu
+    unit: người
+  - symbol: total_events
+    meaning: Tổng số người rời
+    unit: người
+  when_to_use: Cho biết nếu chỉ liên hệ top-k thì bắt được bao nhiêu phần người rời.
+  why_it_works: Tỷ lệ phần trăm sự kiện được chứa trong nhóm ưu tiên.
+  assumptions:
+  - Sắp theo điểm giảm dần
+  pitfalls:
+  - Quên so với đường chéo ngẫu nhiên (k/10)
+  interpretation: 'L1: hai decile đầu (20% khách) chứa 41,2% người rời, lift tích lũy 2,06.'
+  example:
+    inputs:
+      cum_events: 60
+      total_events: 300
+    steps:
+    - 60/300 = 0,20
+    result: gain = 0.2
+- id: m03_mae
+  name_vi: Sai số tuyệt đối trung bình (MAE)
+  name_en: Mean Absolute Error
+  expression_latex: \mathrm{MAE} = \dfrac{1}{N}\sum |e_t|
+  expression_python: '(lambda np, actual, forecast: float(np.abs(np.array(actual)-np.array(forecast)).mean()))(__import__(''numpy''), actual, forecast)'
+  excel: =AVERAGE(E:E)
+  variables:
+  - symbol: actual
+    meaning: Danh sách giá trị thực tế
+    unit: đơn vị gốc
+  - symbol: forecast
+    meaning: Danh sách dự báo
+    unit: đơn vị gốc
+  when_to_use: So mô hình trên cùng một chuỗi, đơn vị gốc dễ hiểu.
+  why_it_works: Trung bình độ lớn sai số.
+  assumptions:
+  - Cùng đơn vị, cùng quy mô
+  pitfalls:
+  - So MAE giữa mặt hàng khác quy mô
+  interpretation: 'L2 backtest: MAE Holt-Winters 108.24 (naive 126.62; seasonal naive 176.08).'
+  example:
+    inputs:
+      actual:
+      - 100
+      - 120
+      - 80
+      - 150
+      forecast:
+      - 110
+      - 100
+      - 90
+      - 160
+    steps:
+    - 'Sai số: -10, +20, -10, -10'
+    - MAE = 50/4 = 12,5
+    result: MAE = 12.5
+- id: m03_rmse
+  name_vi: Căn sai số bình phương trung bình (RMSE)
+  name_en: Root Mean Squared Error
+  expression_latex: \mathrm{RMSE} = \sqrt{\dfrac{1}{N}\sum e_t^2}
+  expression_python: '(lambda np, actual, forecast: float(np.sqrt(((np.array(actual)-np.array(forecast))**2).mean())))(__import__(''numpy''), actual, forecast)'
+  excel: =SQRT(SUMSQ(D:D)/COUNT(D:D))
+  variables:
+  - symbol: actual
+    meaning: Thực tế
+    unit: đơn vị gốc
+  - symbol: forecast
+    meaning: Dự báo
+    unit: đơn vị gốc
+  when_to_use: Khi sai số lớn đặc biệt tốn kém.
+  why_it_works: Bình phương làm phạt nặng sai số lớn.
+  assumptions:
+  - Cùng đơn vị
+  pitfalls:
+  - Nhạy với ngoại lệ
+  interpretation: RMSE luôn lớn hơn hoặc bằng MAE; chênh lệch lớn báo hiệu có vài sai số rất lớn.
+  example:
+    inputs:
+      actual:
+      - 100
+      - 120
+      - 80
+      - 150
+      forecast:
+      - 110
+      - 100
+      - 90
+      - 160
+    steps:
+    - Tổng bình phương = 100+400+100+100 = 700
+    - RMSE = sqrt(175) = 13,23
+    result: RMSE = 13.23
+- id: m03_mape
+  name_vi: Sai số phần trăm tuyệt đối trung bình (MAPE)
+  name_en: Mean Absolute Percentage Error
+  expression_latex: \mathrm{MAPE} = \dfrac{100}{N}\sum \left|\dfrac{e_t}{y_t}\right|
+  expression_python: '(lambda np, actual, forecast: float(np.mean(np.abs((np.array(actual)-np.array(forecast))/np.array(actual)))*100))(__import__(''numpy''), actual, forecast)'
+  variables:
+  - symbol: actual
+    meaning: Thực tế
+    unit: đơn vị gốc
+  - symbol: forecast
+    meaning: Dự báo
+    unit: đơn vị gốc
+  when_to_use: Khi mọi giá trị thực tế đều xa 0 và muốn thang phần trăm.
+  why_it_works: Chuẩn hóa sai số theo từng điểm thực tế.
+  assumptions:
+  - y khác 0 và không quá nhỏ
+  pitfalls:
+  - Nổ khi y gần 0
+  - Thiên về dự báo thấp
+  - Bị chi phối bởi mặt hàng nhỏ
+  interpretation: 'L2: MAPE Holt-Winters 8.02%.'
+  example:
+    inputs:
+      actual:
+      - 100
+      - 120
+      - 80
+      - 150
+      forecast:
+      - 110
+      - 100
+      - 90
+      - 160
+    steps:
+    - 0,1 + 0,1667 + 0,125 + 0,0667 = 0,4583
+    - MAPE = 100 x 0,4583/4 = 11,46%
+    result: MAPE = 11.46%
+- id: m03_wape
+  name_vi: Sai số phần trăm có trọng số (WAPE)
+  name_en: Weighted Absolute Percentage Error
+  expression_latex: \mathrm{WAPE} = \dfrac{\sum |e_t|}{\sum y_t}\times 100
+  expression_python: '(lambda np, actual, forecast: float(np.abs(np.array(actual)-np.array(forecast)).sum()/np.array(actual).sum()*100))(__import__(''numpy''), actual, forecast)'
+  excel: =SUM(E:E)/SUM(B:B)
+  variables:
+  - symbol: actual
+    meaning: Thực tế
+    unit: đơn vị gốc
+  - symbol: forecast
+    meaning: Dự báo
+    unit: đơn vị gốc
+  when_to_use: 'Bán lẻ, nhiều mặt hàng quy mô khác nhau: phản ánh đúng thiệt hại tiền.'
+  why_it_works: Chia tổng sai số cho tổng thực tế nên mặt hàng lớn có trọng số lớn.
+  assumptions:
+  - Tổng thực tế khác 0
+  pitfalls:
+  - Mặt hàng nhỏ bị nuốt bởi hàng lớn
+  interpretation: 'Thực tế (2,100) dự báo (4,100): MAPE 50% nhưng WAPE 1,96%. L2: WAPE Holt-Winters 7.8% so naive 9.12%.'
+  example:
+    inputs:
+      actual:
+      - 100
+      - 120
+      - 80
+      - 150
+      forecast:
+      - 110
+      - 100
+      - 90
+      - 160
+    steps:
+    - Tổng |e| = 50; tổng thực tế = 450
+    - WAPE = 50/450 = 11,11%
+    result: WAPE = 11.11%
+- id: m03_hw_update
+  name_vi: Cập nhật Holt-Winters cộng tính một bước
+  name_en: Additive Holt-Winters one-step update
+  expression_latex: \hat y_t=\ell_{t-1}+b_{t-1}+s_{t-L};\ e_t=y_t-\hat y_t;\ \ell_t=\ell_{t-1}+b_{t-1}+\alpha e_t;\ b_t=b_{t-1}+\alpha\beta e_t;\ s_t=s_{t-L}+\gamma(1-\alpha)e_t
+  expression_python: '(lambda y_t, level, trend, season_old, alpha, beta, gamma: (lambda pred: (level + trend + alpha*(y_t-pred), trend + alpha*beta*(y_t-pred), season_old + gamma*(1-alpha)*(y_t-pred)))(level + trend + season_old))(y_t, level, trend, season_old, alpha, beta, gamma)'
+  variables:
+  - symbol: y_t
+    meaning: Giá trị quan sát kỳ t
+    unit: đơn vị gốc
+  - symbol: level
+    meaning: Mức l_{t-1}
+    unit: đơn vị gốc
+  - symbol: trend
+    meaning: Độ dốc b_{t-1}
+    unit: đơn vị/kỳ
+  - symbol: season_old
+    meaning: Hệ số mùa s_{t-L}
+    unit: đơn vị gốc
+  - symbol: alpha
+    meaning: Tham số mức
+    unit: 0-1
+  - symbol: beta
+    meaning: Tham số xu hướng
+    unit: 0-1
+  - symbol: gamma
+    meaning: Tham số mùa vụ
+    unit: 0-1
+  when_to_use: Dự báo doanh số tuần/tháng có xu hướng và mùa vụ khi có từ 2 chu kỳ dữ liệu.
+  why_it_works: Thực tế cao hơn dự báo thì mức, xu hướng và mùa vụ cùng được kéo lên một phần tỷ lệ với sai số; thông tin cũ bị quên theo hàm mũ.
+  assumptions:
+  - Đã có ít nhất 2 chu kỳ mùa vụ để khởi tạo
+  - Biên độ mùa vụ không đổi (dạng cộng tính)
+  - Tham số (0,3; 0,1; 0,2) chọn thủ công cho minh họa
+  pitfalls:
+  - Ép Holt-Winters khi SME mới mở dưới 2 năm
+  - Dùng dạng cộng tính khi mùa vụ lớn dần theo quy mô
+  interpretation: Trong L2, bộ tham số (0,3; 0,1; 0,2) thắng naive và seasonal naive ở cả 4 chỉ số trên 52 điểm backtest. Giá trị minh họa dưới đây là số tự đặt.
+  example:
+    inputs:
+      y_t: 1200
+      level: 1100
+      trend: 3
+      season_old: 50
+      alpha: 0.3
+      beta: 0.1
+      gamma: 0.2
+    steps:
+    - Dự báo một bước = 1100 + 3 + 50 = 1153; sai số e = 1200 - 1153 = 47
+    - Mức mới = 1100 + 3 + 0,3x47 = 1117,1
+    - Dốc mới = 3 + 0,3x0,1x47 = 4,41
+    - Mùa mới = 50 + 0,2x0,7x47 = 56,58
+    result: (level, trend, season) = (1117.1, 4.41, 56.58)
+- id: m03_hw_forecast
+  name_vi: Dự báo Holt-Winters h kỳ
+  name_en: Holt-Winters h-step forecast
+  expression_latex: \hat y_{t+h}=\ell_t+h\,b_t+s_{t+h-L}
+  expression_python: level + h*trend + season
+  variables:
+  - symbol: level
+    meaning: Mức l_t
+    unit: đơn vị gốc
+  - symbol: trend
+    meaning: Độ dốc b_t
+    unit: đơn vị/kỳ
+  - symbol: h
+    meaning: Số kỳ dự báo trước
+    unit: kỳ
+  - symbol: season
+    meaning: Hệ số mùa tương ứng s_{t+h-L}
+    unit: đơn vị gốc
+  when_to_use: Sau khi cập nhật trạng thái, dự báo các kỳ tới.
+  why_it_works: Mức hiện tại cộng xu hướng nhân số kỳ cộng hệ số mùa vụ của kỳ tương ứng chu kỳ trước.
+  assumptions:
+  - Xu hướng tuyến tính tiếp diễn
+  pitfalls:
+  - Dự báo quá xa (độ bất định lớn hơn khoảng đã tính)
+  interpretation: Luôn báo kèm khoảng dự báo 80%.
+  example:
+    inputs:
+      level: 1100
+      trend: 3
+      h: 4
+      season: 50
+    steps:
+    - 1100 + 4x3 + 50 = 1162
+    result: dự báo = 1162
+- id: m03_threshold
+  name_vi: Ngưỡng liên hệ theo chi phí
+  name_en: Cost-based contact threshold
+  expression_latex: p^{*}=\dfrac{C}{s\cdot V}
+  expression_python: c/(s*v)
+  excel: =C/(s*V)
+  variables:
+  - symbol: c
+    meaning: Chi phí một hành động (voucher, cuộc gọi)
+    unit: nghìn đồng
+  - symbol: s
+    meaning: Xác suất can thiệp giữ chân thành công
+    unit: tỷ lệ 0-1
+  - symbol: v
+    meaning: Giá trị biên lợi nhuận một khách giữ được
+    unit: nghìn đồng
+  when_to_use: Chọn ngưỡng gắn cờ thay cho 0.5 mặc định.
+  why_it_works: Liên hệ khách khi lợi ích kỳ vọng p.s.V vượt chi phí C; nên ngưỡng p* = C/(sV). Voucher giữ chân kém (s nhỏ) thì ngưỡng phải cao.
+  assumptions:
+  - Xác suất mô hình đã hiệu chuẩn tốt
+  - s đo bằng A/B test, không suy từ mô hình
+  - V và C ước tính đúng
+  pitfalls:
+  - Dùng 0.5 mặc định
+  - Đặt s = 100% rồi coi như thật
+  - Bỏ qua lệch calibration
+  interpretation: 'Shop mẹ và bé (C = 60, V = 400): s = 100% thì 0,15; s = 50% thì 0,30; s = 30% thì 0,50. Bài 3: C = 30, V = 250, s = 0,6 cho ngưỡng 0,20.'
+  example:
+    inputs:
+      c: 60
+      s: 0.5
+      v: 400
+    steps:
+    - p* = 60/(0,5 x 400) = 60/200 = 0,30
+    result: p* = 0.30
+- id: m03_expected_net_benefit
+  name_vi: Lợi ích ròng kỳ vọng của một lần liên hệ
+  name_en: Expected net benefit of one contact
+  expression_latex: \mathbb{E}[\text{lợi ích ròng}] = p\cdot s\cdot V - C
+  expression_python: p*s*v - c
+  variables:
+  - symbol: p
+    meaning: Xác suất rời dự đoán
+    unit: tỷ lệ 0-1
+  - symbol: s
+    meaning: Hiệu quả giữ chân
+    unit: tỷ lệ 0-1
+  - symbol: v
+    meaning: Giá trị khách giữ được
+    unit: nghìn đồng
+  - symbol: c
+    meaning: Chi phí hành động
+    unit: nghìn đồng
+  when_to_use: Sắp khách theo điểm giảm dần, mời cho tới khi lợi ích biên hết dương.
+  why_it_works: Cộng lợi ích kỳ vọng trừ chi phí cho từng khách.
+  assumptions:
+  - Calibration tốt
+  - s giả định
+  pitfalls:
+  - 'Tin lợi ích kỳ vọng khi calibration lệch (L1: thực tế 20.960 so kỳ vọng 17.978)'
+  interpretation: 'L1 (s = 0,5): k tối ưu 394 khách (khớp ngưỡng 0,30), lợi ích kỳ vọng 17.978 nghìn, thực tế 20.960 nghìn, mời cả 900 chỉ được 9.600 nghìn.'
+  example:
+    inputs:
+      p: 0.5
+      s: 0.5
+      v: 400
+      c: 60
+    steps:
+    - 0,5x0,5x400 = 100
+    - 100 - 60 = 40 nghìn đồng
+    result: lợi ích ròng kỳ vọng = 40 nghìn đồng
+- id: m03_total_error_cost
+  name_vi: Tổng chi phí sai lầm theo ngưỡng
+  name_en: Total misclassification cost
+  expression_latex: \text{Chi phí} = FP\cdot c_{FP} + FN\cdot c_{FN}
+  expression_python: fp*c_fp + fn*c_fn
+  variables:
+  - symbol: fp
+    meaning: Số báo động nhầm
+    unit: người
+  - symbol: fn
+    meaning: Số bỏ sót
+    unit: người
+  - symbol: c_fp
+    meaning: Chi phí một FP (voucher)
+    unit: nghìn đồng
+  - symbol: c_fn
+    meaning: Chi phí một FN (biên lợi nhuận mất)
+    unit: nghìn đồng
+  when_to_use: Quét ngưỡng trên tập test để so mô hình với 'không làm gì' và 'liên hệ tất cả'.
+  why_it_works: Cộng chi phí hai loại sai với trọng số thực tế thay vì coi chúng bằng nhau.
+  assumptions:
+  - Chi phí FP, FN ổn định
+  pitfalls:
+  - Chọn ngưỡng 0.5 vì quen
+  interpretation: 'L1: không làm gì 127.200; liên hệ tất cả 34.920; mô hình ngưỡng 0.10 là 30.740; ngưỡng 0.30 là 48.260; ngưỡng 0.50 là 77.460 (nghìn đồng). Mô hình thắng ''liên hệ tất cả'' ~12% vì voucher rẻ.'
+  example:
+    inputs:
+      fp: 582
+      fn: 0
+      c_fp: 60
+      c_fn: 400
+    steps:
+    - 'Liên hệ tất cả 900 khách: FP = 582, FN = 0'
+    - 582 x 60 = 34.920 nghìn đồng
+    result: chi phí = 34920 nghìn đồng
+- id: m03_segment_net
+  name_vi: Lợi ích ròng theo nhóm hành động
+  name_en: Segment net benefit
+  expression_latex: \text{Ròng} = (\text{rời}\cdot s)\cdot V - n\cdot c
+  expression_python: leavers*s*v - n*c
+  variables:
+  - symbol: n
+    meaning: Số khách trong nhóm được can thiệp
+    unit: người
+  - symbol: leavers
+    meaning: Số người rời thực tế trong nhóm
+    unit: người
+  - symbol: s
+    meaning: Hiệu quả giữ chân của hành động
+    unit: tỷ lệ 0-1
+  - symbol: v
+    meaning: Giá trị khách giữ được
+    unit: nghìn đồng
+  - symbol: c
+    meaning: Chi phí hành động mỗi khách
+    unit: nghìn đồng
+  when_to_use: So phân tầng nhóm đỏ/vàng với 'làm cùng một việc cho tất cả'.
+  why_it_works: Khách giữ được = người rời x s, nhân V rồi trừ tổng chi phí hành động.
+  assumptions:
+  - s giả định (40% gọi điện, 25% Zalo voucher), cần đo bằng A/B test
+  pitfalls:
+  - Coi giả định s là kết quả
+  interpretation: 'Tiệm Mầm Nhỏ: đỏ ròng +11.970; vàng +2.770; tổng 14.740 so với gọi tất cả 5.880 (gấp ~2,5 lần).'
+  example:
+    inputs:
+      n: 183
+      leavers: 132
+      s: 0.4
+      v: 400
+      c: 50
+    steps:
+    - Chi phí = 183 x 50 = 9.150
+    - Giữ được = 132 x 0,4 = 52,8 khách; lợi ích gộp = 52,8 x 400 = 21.120
+    - Ròng = 21.120 - 9.150 = 11.970
+    result: ròng = 11970 nghìn đồng
+- id: m03_psi
+  name_vi: Chỉ số ổn định quần thể (PSI)
+  name_en: Population Stability Index
+  expression_latex: \mathrm{PSI}=\sum_i (b_i-a_i)\ln\dfrac{b_i}{a_i}
+  expression_python: '(lambda m, a, b: sum((y-x)*m.log(y/x) for x, y in zip(a, b)))(__import__(''math''), a, b)'
+  variables:
+  - symbol: a
+    meaning: Danh sách tỷ trọng các nhóm lúc huấn luyện (chia theo phân vị train)
+    unit: tỷ lệ
+  - symbol: b
+    meaning: Danh sách tỷ trọng các nhóm ở hiện tại
+    unit: tỷ lệ
+  when_to_use: Cảnh báo sớm drift đầu vào khi chưa có nhãn.
+  why_it_works: Đo mức lệch tỷ trọng bằng chênh lệch nhân log tỷ số, luôn không âm và bằng 0 khi hai phân phối trùng.
+  assumptions:
+  - Cùng bộ biên nhóm lấy từ tập huấn luyện
+  - Tỷ trọng cắt dưới 1e-4 để tránh log(0)
+  pitfalls:
+  - 'Coi PSI cao là chắc chắn mô hình hỏng (L3: PSI 0.119 mà AUC vẫn 0.805)'
+  - Coi ngưỡng như định lý
+  interpretation: 'Dưới 0,1 ổn định; 0,1-0,25 chú ý; trên 0,25 thay đổi lớn (quy ước thực hành tín dụng). L3: PSI recency 0.021 cùng quy trình, 0.119 tháng mới.'
+  example:
+    inputs:
+      a:
+      - 0.5
+      - 0.3
+      - 0.2
+      b:
+      - 0.3
+      - 0.3
+      - 0.4
+    steps:
+    - (0,3-0,5)ln(0,6) = 0,1022
+    - (0,3-0,3)ln1 = 0
+    - (0,4-0,2)ln2 = 0,1386
+    - PSI = 0,2408
+    result: PSI = 0.2408 (gần ngưỡng 0,25, cần điều tra)
+- id: m03_expected_lifetime
+  name_vi: Vòng đời kỳ vọng theo churn
+  name_en: Expected lifetime from churn
+  expression_latex: E[T]=\dfrac{1}{c}
+  expression_python: 1/c
+  excel: =1/c
+  variables:
+  - symbol: c
+    meaning: Tỷ lệ hủy hằng tháng
+    unit: tỷ lệ 0-1
+  when_to_use: Đánh giá giá trị của cải thiện nhỏ về giữ chân (thuê bao).
+  why_it_works: Với xác suất hủy hằng tháng c độc lập, kỳ vọng số tháng tồn tại của mô hình hình học là 1/c.
+  assumptions:
+  - Churn hằng tháng không đổi, độc lập
+  pitfalls:
+  - Dùng cho khách có hành vi theo giai đoạn
+  interpretation: 'Churn 2,0%: 50,0 tháng; 1,9%: 52,6; 1,5%: 66,7 (giả định minh họa).'
+  example:
+    inputs:
+      c: 0.02
+    steps:
+    - 1/0,02 = 50 tháng
+    result: E[T] = 50.0 tháng
+- id: m03_lifetime_gain
+  name_vi: Mức tăng vòng đời khi giảm churn
+  name_en: Lifetime gain
+  expression_latex: \dfrac{1/c_{mới}}{1/c_{cũ}}-1
+  expression_python: (1/c_new)/(1/c_old) - 1
+  variables:
+  - symbol: c_old
+    meaning: Churn tháng cũ
+    unit: tỷ lệ 0-1
+  - symbol: c_new
+    meaning: Churn tháng mới
+    unit: tỷ lệ 0-1
+  when_to_use: Biện luận vì sao cải thiện 0,1 điểm phần trăm vẫn đáng giá ở quy mô lớn.
+  why_it_works: Vòng đời tỷ lệ nghịch với churn nên giảm churn nhỏ ở mức thấp tăng vòng đời đáng kể.
+  assumptions:
+  - Giả định minh họa, không phải số liệu Netflix
+  pitfalls:
+  - Đưa số này như bằng chứng Netflix
+  interpretation: Giảm 2,0% xuống 1,9% tăng vòng đời 5,26%.
+  example:
+    inputs:
+      c_old: 0.02
+      c_new: 0.019
+    steps:
+    - 52,63/50 - 1 = 0,0526
+    result: tăng 5.26%
+- id: m03_lead_points
+  name_vi: Điểm lead theo PDO
+  name_en: Lead scorecard points
+  expression_latex: \text{điểm}=\dfrac{\beta\cdot PDO}{\ln 2}
+  expression_python: beta*pdo/__import__('math').log(2)
+  variables:
+  - symbol: beta
+    meaning: Hệ số log-odds của tín hiệu
+    unit: log-odds
+  - symbol: pdo
+    meaning: Số điểm làm odds nhân đôi (chọn 20)
+    unit: điểm
+  when_to_use: Chuyển hệ số logistic thành bảng điểm dễ giải thích cho đội sales.
+  why_it_works: Cứ +PDO điểm thì odds nhân đôi (ln 2 trong log-odds).
+  assumptions:
+  - PDO chọn 20
+  - Hệ số giả định minh họa
+  pitfalls:
+  - Dùng tín hiệu rò rỉ (đặt lịch demo)
+  interpretation: Xem bảng giá +35; mở email/Zalo +14; ngành F&B (ICP) +12; nguồn quảng cáo lạnh -23.
+  example:
+    inputs:
+      beta: 1.2
+      pdo: 20
+    steps:
+    - 1,2 x 20/ln2 = 34,6 (làm tròn +35)
+    result: điểm = 34.62
+- id: m03_buy_profit
+  name_vi: Lãi một thương vụ mua theo mô hình (lời nguyền người thắng)
+  name_en: Profit per purchase under model estimate
+  expression_latex: \pi = V - \hat V(1-d) - k\,V
+  expression_python: v_true - model_est*(1-disc) - cost_pct*v_true
+  variables:
+  - symbol: v_true
+    meaning: Giá trị thật
+    unit: đơn vị tương đối
+  - symbol: model_est
+    meaning: Ước lượng của mô hình của vụ đã mua
+    unit: đơn vị tương đối
+  - symbol: disc
+    meaning: Mức mặc cả so với ước lượng
+    unit: tỷ lệ
+  - symbol: cost_pct
+    meaning: Chi phí cải tạo, nắm giữ, bán so với giá trị
+    unit: tỷ lệ
+  when_to_use: Minh họa vì sao lãi thực nhỏ hơn biên mặc cả danh nghĩa khi có thiên lệch lựa chọn.
+  why_it_works: Trong nhóm vụ đã mua được, ước lượng cao hơn giá thật trung bình 2-3,3% nên giá mua thực cao hơn dự kiến.
+  assumptions:
+  - Mô phỏng seed 99 là giả định minh họa, không phải dữ liệu Zillow
+  pitfalls:
+  - Đánh giá mô hình trên toàn thị trường thay vì tập vụ đã thực hiện
+  interpretation: 'L4: mặc cả 5% có lãi TB +0,39, tỷ lệ lỗ 45%; mặc cả -2% lỗ gần như chắc chắn (92,4%).'
+  example:
+    inputs:
+      v_true: 100.0
+      model_est: 103.27
+      disc: 0.05
+      cost_pct: 0.015
+    steps:
+    - Giá chào = 103,27 x 0,95 = 98,11
+    - Lãi = 100 - 98,11 - 1,5 = 0,39
+    result: lãi = 0.3935
+- id: m03_epv
+  name_vi: Số sự kiện trên mỗi đặc trưng (EPV)
+  name_en: Events per variable
+  expression_latex: EPV=\dfrac{\text{sự kiện}}{\text{số đặc trưng}}
+  expression_python: events/n_features
+  variables:
+  - symbol: events
+    meaning: Số sự kiện (người rời) trong dữ liệu huấn luyện
+    unit: người
+  - symbol: n_features
+    meaning: Số đặc trưng đưa vào logistic
+    unit: đặc trưng
+  when_to_use: Kiểm tra dữ liệu đủ cho mô hình hay chỉ nên dùng quy tắc chuyên gia.
+  why_it_works: Càng nhiều tham số trên ít sự kiện, phương sai càng lớn và mô hình học nhiễu.
+  assumptions:
+  - Quy ước kinh nghiệm EPV 10-20, không phải định luật
+  pitfalls:
+  - Thêm đặc trưng cho 'đầy đủ'
+  interpretation: 'Bài 9: 22 sự kiện nên tối đa 1-2 đặc trưng.'
+  example:
+    inputs:
+      events: 22
+      n_features: 12
+    steps:
+    - 22/12 = 1,83, thấp hơn nhiều so với 10-20
+    result: EPV = 1.83 (không đủ)
+frameworks:
+- id: m03_eight_step_workflow
+  name_vi: Quy trình dự đoán 8 bước
+  name_en: 8-step predictive workflow
+  origin: Tổng hợp thực hành khoa học dữ liệu; nguồn nhấn mạnh thứ tự vì nhiều dự án SME bỏ bước 1 và bước 4.
+  components:
+  - 1 Định nghĩa bài toán
+  - 2 Thu thập và làm sạch (POS, hóa đơn điện tử, CRM, kế toán)
+  - 3 Tạo đặc trưng tại thời điểm dự đoán
+  - 4 Chia dữ liệu theo thời gian
+  - 5 Mô hình đơn giản trước (baseline, logistic/Holt-Winters)
+  - 6 Đánh giá (chỉ số đúng loại, calibration, khoảng bất định)
+  - 7 Chọn ngưỡng theo chi phí sai lầm
+  - 8 Triển khai và giám sát, phản hồi kết quả thật
+  when_to_use: Bất kỳ dự án dự đoán nào (churn, lead, công nợ, doanh số).
+  how_to_apply:
+  - Viết 6 câu định nghĩa bài toán trước khi đụng dữ liệu
+  - Dựng baseline trước mô hình
+  - Đo bằng backtest/test chia theo thời gian
+  - Gắn ngưỡng với chi phí và hành động
+  - Lập lịch giám sát và người chịu trách nhiệm
+  how_to_read_results: Mô hình chỉ có giá trị khi quyết định thay đổi; mọi bước sau bước 1 phục vụ quyết định đó.
+  pitfalls:
+  - Nhảy từ bước 2 sang thử thuật toán
+  - Đánh giá lạc quan giả tạo do chia ngẫu nhiên
+  example: 'Shop mẹ và bé: quyết định = gọi/voucher cho nhóm rủi ro cao; nhãn = không mua 60 ngày; chia 2.100/900 theo thứ tự thời gian.'
+- id: m03_problem_definition_six_questions
+  name_vi: Sáu câu định nghĩa bài toán
+  name_en: Six-question problem definition
+  origin: Thực hành thiết kế bài toán dự đoán trong nguồn.
+  components:
+  - Đơn vị phân tích (một khách hàng, không trộn khách và đơn)
+  - Nhãn (1 nếu không mua 60 ngày sau ngày chốt)
+  - Thời điểm dự đoán (ngày chốt 1 mỗi tháng)
+  - Chân trời (60 ngày; phải dài hơn thời gian cần để hành động)
+  - Quyết định đi kèm (voucher/gọi chăm sóc nhóm rủi ro cao)
+  - Chi phí hai loại sai (bỏ sót mất 400.000 đồng; mời nhầm 60.000 đồng)
+  when_to_use: Ngay đầu mọi dự án dự đoán.
+  how_to_apply:
+  - Điền bảng 6 câu
+  - Chọn ngưỡng nhãn theo phân phối khoảng cách giữa hai lần mua (ví dụ phân vị 90)
+  - Kiểm tra horizon dài hơn thời gian hành động
+  how_to_read_results: Nếu không điền đủ 6 câu thì chưa nên dựng mô hình.
+  pitfalls:
+  - Nhãn mơ hồ mỗi người hiểu một kiểu
+  - Dùng thông tin sau ngày chốt
+  - Coi mọi sai lầm như nhau
+  example: Ngưỡng 60 ngày hợp lý với tã sữa (chu kỳ mua dưới 30-40 ngày) nhưng sai cho hàng mua 6 tháng một lần.
+- id: m03_forecast_predict_explain
+  name_vi: Dự báo - Dự đoán - Giải thích
+  name_en: Forecasting vs Prediction vs Explanation
+  origin: Phân biệt trong nguồn; liên hệ Breiman (2001) về hai văn hóa mô hình hóa.
+  components:
+  - 'Dự báo: giá trị tương lai của chuỗi, điều kiện không nhìn trộm tương lai'
+  - 'Dự đoán: nhãn của đối tượng tại thời điểm quyết định'
+  - 'Giải thích/nhân quả: can thiệp thì thay đổi gì, cần thí nghiệm (m08)'
+  when_to_use: Khi phải chọn công cụ và chỉ số đúng với câu hỏi.
+  how_to_apply:
+  - Xác định câu hỏi thuộc loại nào
+  - Chọn phương pháp tương ứng (Holt-Winters; logistic; A/B test)
+  how_to_read_results: Mô hình dự đoán tốt không chứng minh can thiệp hiệu quả.
+  pitfalls:
+  - Diễn giải hệ số dự đoán như nhân quả
+  example: Khiếu nại dự báo rời bỏ không có nghĩa xử lý khiếu nại nhanh hơn sẽ giữ được khách.
+- id: m03_task_types
+  name_vi: Phân loại bài toán dự đoán
+  name_en: Types of predictive tasks
+  origin: Bảng phân loại trong nguồn.
+  components:
+  - 'Phân loại nhị phân: logistic; AUC, precision/recall, lift, Brier'
+  - 'Hồi quy giá trị: tuyến tính; MAE, RMSE'
+  - 'Chuỗi thời gian: naive mùa vụ, Holt-Winters; WAPE, MAE, MAPE'
+  - 'Xếp hạng: điểm logistic; gain, lift top-k'
+  - 'Đếm/thời gian sự kiện: Poisson, phân tích sống còn'
+  when_to_use: Chọn mô hình khởi đầu và chỉ số đánh giá.
+  how_to_apply:
+  - Xác định đầu ra
+  - Chọn mô hình khởi đầu theo bảng
+  how_to_read_results: Mô hình khởi đầu luôn là loại đơn giản nhất của nhóm.
+  pitfalls:
+  - Dùng accuracy cho bài toán mất cân bằng
+  example: 'Rời bỏ/lead: logistic; doanh số tuần: Holt-Winters; danh sách lead gọi trước: xếp hạng theo điểm.'
+- id: m03_feature_rfm_extended
+  name_vi: Nhóm đặc trưng RFM mở rộng
+  name_en: Extended RFM feature groups
+  origin: RFM (Recency-Frequency-Monetary) từ marketing; xem ../2-marketing-management/03-customer-life-time-value.md.
+  components:
+  - 'Gần đây: số ngày từ đơn cuối'
+  - 'Tần suất: số đơn 30/90 ngày, thay đổi tần suất'
+  - 'Giá trị: giá trị đơn trung bình, tỷ lệ giảm giá đã dùng'
+  - 'Gắn bó: tenure, số kênh'
+  - 'Tương tác: mở tin, bấm link, trả lời (Zalo/email)'
+  - 'Chăm sóc: khiếu nại, hoàn trả, điểm hài lòng'
+  - 'Thời gian: tháng, tuần, dịp lễ/Tết'
+  when_to_use: Thiết kế bảng đặc trưng cho churn/lead.
+  how_to_apply:
+  - Cắt thời gian tại ngày chốt
+  - Ưu tiên đặc trưng xu hướng (30 ngày gần/30 ngày trước)
+  - Biến lệch phải lấy logarit; chuẩn hóa bằng thống kê train
+  - Giữ 5-8 đặc trưng có cơ sở kinh doanh
+  how_to_read_results: Dấu và độ lớn của hệ số phải hợp logic kinh doanh.
+  pitfalls:
+  - Quá nhiều đặc trưng trên ít dữ liệu
+  example: L1 dùng tenure, orders90, recency, complaint.
+- id: m03_split_and_leakage
+  name_vi: Chia dữ liệu và chống rò rỉ
+  name_en: Time-based split and leakage control
+  origin: Thực hành chuẩn; nguồn L1 chia 2.100 đầu train, 900 sau test.
+  components:
+  - Train 60-70% (cũ nhất)
+  - Validation 15-20%
+  - Test 15-20% (mới nhất, xem một lần)
+  - Bảng 4 dạng rò rỉ và dấu hiệu
+  when_to_use: Mọi dự án có dữ liệu theo thời gian.
+  how_to_apply:
+  - Chia theo thời gian, test nằm sau train
+  - Chuẩn hóa chỉ bằng thống kê train
+  - 'Với mỗi đặc trưng quan trọng hỏi: lúc ngày chốt thông tin này đã tồn tại chưa?'
+  - Nghi ngờ khi AUC trên 0.9 ở bài toán hành vi
+  how_to_read_results: 'AUC quá đẹp là tín hiệu nghi ngờ rò rỉ (L3: 0.947 so 0.771).'
+  pitfalls:
+  - Xáo ngẫu nhiên; trùng khách giữa hai tập; chỉnh mô hình sau khi xem test
+  example: Loại đặc trưng 'đã mở yêu cầu hủy thẻ tích điểm' khỏi mô hình Tiệm Mầm Nhỏ.
+- id: m03_rolling_origin_backtest
+  name_vi: Backtest cuốn chiếu và baseline
+  name_en: Rolling-origin backtest
+  origin: Thực hành đánh giá chuỗi thời gian; nguồn chạy 52 gốc trên chuỗi 156 tuần.
+  components:
+  - Nhiều gốc thời gian, mỗi lần dự báo h kỳ
+  - 'Baseline: naive, seasonal naive, trung bình trượt, tỷ lệ nền'
+  when_to_use: Đánh giá mô hình chuỗi thời gian và dựng khoảng dự báo.
+  how_to_apply:
+  - Chọn gốc đầu sau 2 chu kỳ (tuần 104)
+  - 'Mỗi gốc: huấn luyện trên dữ liệu trước gốc, dự báo 4 tuần'
+  - So 3 mô hình trên cùng các điểm
+  - Gộp sai số tính MAE/RMSE/MAPE/WAPE và phân vị sai số
+  how_to_read_results: Mô hình phức tạp chỉ đáng dùng nếu thắng baseline đáng kể và ổn định qua các gốc.
+  pitfalls:
+  - Một lần chia cho một con số may rủi
+  - 'Kết luận seasonal naive luôn tốt hơn naive (L2: ngược lại do xu hướng tăng)'
+  example: 'L2: Holt-Winters WAPE 7,80% so naive 9,12% và seasonal naive 12,69%.'
+- id: m03_holt_winters
+  name_vi: Holt-Winters cộng tính
+  name_en: Additive Holt-Winters
+  origin: Holt (1957) cho Văn phòng Nghiên cứu Hải quân Mỹ dự báo tồn kho; Winters (1960), sinh viên của Holt, thêm mùa vụ.
+  components:
+  - Mức l_t (tham số alpha)
+  - Xu hướng b_t (beta)
+  - Mùa vụ s_t chu kỳ L (gamma)
+  when_to_use: Chuỗi có xu hướng và mùa vụ, có từ 2 chu kỳ dữ liệu.
+  how_to_apply:
+  - 'Khởi tạo: mức = trung bình chu kỳ 1; xu hướng = (TB chu kỳ 2 - TB chu kỳ 1)/L; mùa vụ = giá trị chu kỳ 1 trừ mức'
+  - Mỗi kỳ cập nhật theo sai số một bước
+  - Chọn tham số bằng validation (minh họa dùng 0,3; 0,1; 0,2)
+  how_to_read_results: So với baseline bằng WAPE; kèm khoảng dự báo.
+  pitfalls:
+  - Ép dùng khi dưới 2 năm dữ liệu
+  - Dùng cộng tính khi mùa vụ lớn dần theo quy mô (cần dạng nhân hoặc logarit)
+  example: 'Doanh số tuần giả lập seed 2026: dự báo 4 tuần tới 1.193; 1.238; 1.155; 1.306.'
+- id: m03_prediction_interval_quantile
+  name_vi: Khoảng dự báo bằng phân vị sai số backtest
+  name_en: Prediction interval via residual quantiles
+  origin: Thực hành không giả định phân phối chuẩn.
+  components:
+  - Phân vị p10, p90 của sai số backtest
+  - Khoảng 80% = dự báo + [p10, p90]
+  - Độ phủ trong backtest để kiểm tra
+  when_to_use: Cần quyết định nhập hàng/tồn kho có xét bất định.
+  how_to_apply:
+  - Tính sai số backtest A - H
+  - Lấy p10, p90
+  - Cộng vào dự báo điểm
+  - 'Kiểm tra độ phủ (L2: 76,9% so mục tiêu 80%)'
+  how_to_read_results: Cận dưới = lượng nhập tối thiểu; điểm = hợp lý; cận trên = mức rủi ro hết hàng nếu nhập theo điểm.
+  pitfalls:
+  - Độ rộng không đổi theo chân trời
+  - Độ phủ đo trên chính mẫu hơi lạc quan
+  example: 'L2: p10 = -169,9, p90 = +154,9; tuần 157: 1.023 đến 1.348.'
+- id: m03_risk_scoring_use_cases
+  name_vi: Điểm rủi ro khách hàng và vận hành
+  name_en: Risk scoring use cases
+  origin: 'Bốn ứng dụng trong nguồn: churn, thanh toán chậm, tồn kho, lead scoring.'
+  components:
+  - 'Rời bỏ (churn): xác suất, nhóm đỏ/vàng/xanh, hành động khác nhau'
+  - 'Thanh toán chậm B2B: nhãn trễ trên 15 ngày; đặc trưng số lần trễ 12 tháng, ngày trễ TB, tỷ lệ công nợ/hạn mức, tuổi quan hệ, quy mô đơn, ngành'
+  - 'Rủi ro tồn kho: P(nhu cầu > tồn + hàng về) nhân biên lợi nhuận/ngày'
+  - 'Lead scoring: logistic hoặc bảng điểm PDO'
+  when_to_use: Ưu tiên nguồn lực hạn chế cho đối tượng rủi ro cao.
+  how_to_apply:
+  - Xuất điểm xác suất mỗi tháng
+  - Chia nhóm theo ngưỡng chi phí
+  - Gắn hành động theo nhóm
+  - Phân khúc rủi ro và CLV cao dành nguồn lực con người
+  how_to_read_results: Với công nợ, dùng để ưu tiên theo dõi chứ không từ chối khách khi dữ liệu ít (nhạy cảm về công bằng).
+  pitfalls:
+  - Rò rỉ trong lead scoring (đã đặt lịch demo)
+  - Dùng mô hình để từ chối khách hoàn toàn
+  example: Nhắc sớm, yêu cầu đặt cọc, giảm hạn mức cho hóa đơn có điểm trễ cao.
+- id: m03_drift_monitoring
+  name_vi: Drift và lịch giám sát mô hình
+  name_en: Drift and monitoring schedule
+  origin: Thực hành MLOps; ngưỡng PSI từ thực hành tín dụng.
+  components:
+  - Drift đầu vào, drift nhãn, drift khái niệm
+  - PSI
+  - 'Hàng tuần/tháng: tỷ lệ gắn cờ, phân phối điểm, PSI, thiếu dữ liệu'
+  - 'Khi nhãn về: AUC, Brier, calibration, chi phí sai thực tế'
+  - 'Hàng quý hoặc PSI > 0.25: tái huấn luyện trên cửa sổ gần nhất'
+  - 'Khi thay đổi lớn (giá, kênh, chính sách): kiểm tra thủ công'
+  when_to_use: Sau khi triển khai mô hình.
+  how_to_apply:
+  - Theo dõi chỉ số sớm (PSI) và muộn (AUC khi có nhãn)
+  - Tái huấn luyện và so mô hình cũ trên cùng tập test
+  how_to_read_results: PSI cảnh báo, hiệu năng thật mới quyết định tái huấn luyện.
+  pitfalls:
+  - Coi PSI là bằng chứng mô hình hỏng
+  example: 'L3: PSI recency tháng mới 0.119 (chú ý) nhưng AUC 0.805, mô hình vẫn hoạt động.'
+- id: m03_small_data_rules
+  name_vi: Quy tắc cho dữ liệu nhỏ
+  name_en: Small-data rules
+  origin: Thực hành kinh nghiệm trong nguồn (EPV, bootstrap).
+  components:
+  - EPV 10-20
+  - Báo khoảng bootstrap
+  - Ưu tiên mô hình đơn giản
+  - Không dùng rừng ngẫu nhiên/mạng nơ-ron khi chưa vượt logistic
+  - Ghi phiên bản dữ liệu, mã, tham số, ngày huấn luyện
+  - Dùng như danh sách ưu tiên, không như quyết định tự động
+  when_to_use: Dữ liệu SME vài trăm đến vài nghìn dòng.
+  how_to_apply:
+  - Đếm sự kiện
+  - Giới hạn số đặc trưng
+  - So với quy tắc chuyên gia
+  how_to_read_results: Điểm train cao vô nghĩa nếu test giảm.
+  pitfalls:
+  - Thêm đặc trưng nhiễu
+  example: 'n = 120: 4 đặc trưng thật AUC test 0.739; thêm 30 nhiễu giảm còn 0.644.'
+- id: m03_fairness_privacy_check
+  name_vi: Kiểm tra công bằng và dữ liệu cá nhân
+  name_en: Fairness and privacy check
+  origin: Nguyên tắc đạo đức dữ liệu; khung pháp lý VN cần đối chiếu văn bản hiện hành.
+  components:
+  - Hiệu năng và tỷ lệ gắn cờ theo nhóm (recall, FPR)
+  - Câu hỏi proxy, hậu quả ngang nhau, khiếu nại
+  - Giới hạn mục đích, tối thiểu hóa, ẩn danh, minh bạch, dữ liệu nhạy cảm, con người trong vòng lặp
+  when_to_use: Mọi mô hình dùng dữ liệu cá nhân hoặc ra quyết định bất lợi.
+  how_to_apply:
+  - Tính tỷ lệ gắn cờ/recall/FPR theo nhóm
+  - Xem proxy
+  - Ghi căn cứ pháp lý và thông báo mục đích
+  how_to_read_results: Chênh lệch lớn giữa nhóm cần giải thích và giảm nhẹ hậu quả.
+  pitfalls:
+  - Dùng tuổi con nhỏ mà không xin phép rõ ràng
+  example: 'L3 ngưỡng 0.3: nhóm có khiếu nại bị gắn cờ 0.725 so 0.401 (gấp 1,8 lần), FPR 0.527 so 0.269.'
+- id: m03_model_card
+  name_vi: Thẻ mô hình một trang
+  name_en: One-page model card
+  origin: Tài liệu hóa mô hình theo thông lệ model card.
+  components:
+  - Mục đích và quyết định
+  - Dữ liệu (nguồn, thời gian, số dòng, định nghĩa nhãn)
+  - Đặc trưng và thời điểm có
+  - Chia dữ liệu, baseline, kết quả
+  - Hiệu năng kèm khoảng bất định, calibration
+  - Ngưỡng (chi phí FP, FN, s)
+  - Giới hạn
+  - Công bằng và dữ liệu cá nhân
+  - Giám sát (PSI, tần suất, người chịu trách nhiệm, điều kiện tái huấn luyện)
+  when_to_use: Trước khi triển khai và khi bàn giao.
+  how_to_apply: Điền đủ 9 mục, lưu mã và seed.
+  how_to_read_results: Người mới có thể tái lập và biết khi nào không dùng.
+  pitfalls:
+  - Thiếu mục Giới hạn
+  example: 'Tiệm Mầm Nhỏ: model card cho mô hình churn 4 đặc trưng.'
+- id: m03_sme_four_stage_roadmap
+  name_vi: Lộ trình dự đoán 4 giai đoạn cho SME
+  name_en: 4-stage SME predictive roadmap
+  origin: Gợi ý trong nguồn mục 4.1.
+  components:
+  - '0 Nền: làm sạch POS/hóa đơn điện tử, thống nhất định nghĩa; Excel/Sheets; 6-12 tháng dữ liệu'
+  - '1 Baseline và quy tắc: naive/seasonal naive, quy tắc không mua N ngày thì gọi, đo WAPE; Excel FORECAST.ETS, Sheets; từ vài chục điểm'
+  - '2 Mô hình đơn giản: logistic cho 1 bài toán, Holt-Winters cho 1 nhóm hàng; Python numpy/pandas; từ 500-1.000 khách và 50 sự kiện'
+  - '3 Vận hành: chấm điểm định kỳ, dashboard, A/B test, giám sát; Looker Studio/Power BI + Python'
+  when_to_use: Quyết định mức độ đầu tư vào dự đoán.
+  how_to_apply:
+  - Xác định giai đoạn hiện tại theo dữ liệu
+  - Chỉ lên giai đoạn tiếp khi đủ điều kiện
+  how_to_read_results: Nhiều SME chỉ cần giai đoạn 0-1 mà vẫn cải thiện lớn (giảm hết hàng, giảm tồn đọng).
+  pitfalls:
+  - Nhảy sang giai đoạn 2-3 chỉ vì AI đang thịnh hành
+  example: 'Quán nhỏ: bắt đầu bằng seasonal naive và WAPE.'
+- id: m03_winners_curse
+  name_vi: Lời nguyền người thắng trong mua bán dựa trên mô hình
+  name_en: Winner's curse
+  origin: Hiện tượng lựa chọn không cân xứng; mô phỏng seed 99 trong nguồn (không phải dữ liệu Zillow).
+  components:
+  - Ước lượng của mô hình (sai số 4%, không thiên lệch)
+  - Giá sàn người bán dao động 5%
+  - Chi phí cải tạo/nắm giữ/bán 1,5%
+  - Mức mặc cả d
+  when_to_use: Khi dùng dự đoán để mua/định giá với biên mỏng.
+  how_to_apply:
+  - Mô phỏng 200.000 thương vụ
+  - Đánh giá lãi trên tập vụ đã thực hiện
+  how_to_read_results: Nếu sai số dự đoán và biên cùng bậc độ lớn thì dự đoán đơn lẻ không đủ để đặt cược lớn.
+  pitfalls:
+  - Mở rộng quy mô bằng cách trả cao hơn
+  example: Mặc cả 5% cho lãi +0,39; trả cao hơn ước lượng 2% cho tỷ lệ lỗ 92,4%.
+procedures:
+- id: m03_p01_define_problem
+  name: Định nghĩa bài toán dự đoán (6 câu)
+  steps:
+  - Nêu quyết định/hành động sẽ thay đổi nhờ dự đoán
+  - Chốt đơn vị phân tích (một hàng là một khách hàng tại ngày chốt)
+  - Chốt nhãn (ví dụ 1 nếu không mua trong 60 ngày sau ngày chốt); chọn ngưỡng theo phân vị 90 khoảng cách giữa hai lần mua
+  - Chốt thời điểm dự đoán và chân trời, đảm bảo horizon dài hơn thời gian cần để hành động
+  - Ước tính chi phí FP, FN và hiệu quả can thiệp s (giả định hoặc đo)
+  - Ghi vào thẻ mô hình
+  outputs: Bảng định nghĩa 6 câu; chi phí C, V, s.
+- id: m03_p02_churn_pipeline
+  name: Quy trình dự đoán rời bỏ bằng logistic tự cài (mã L1, seed 42)
+  steps:
+  - 'Sinh dữ liệu giả lập (giả định minh họa) bằng numpy default_rng(42), n = 3.000: tenure = gamma(3,4); orders90 = poisson(6); recency = exponential(25); complaint = binomial(1; 0,12); z = -0,2 - 0,05 tenure - 0,35 orders90 + 0,035 recency + 1,1 complaint + 1,0; y = binomial(1, sigmoid(z)). Mã đầy đủ ở mục 2.6 của 03-predictive-analytics.md, lưu thành L1_churn.py (cần để chạy lại L3, L5 qua exec)'
+  - 'Chia theo thứ tự: 2.100 khách đầu train, 900 sau test; chuẩn hóa chỉ bằng trung bình và độ lệch chuẩn của train'
+  - Ước lượng bằng Newton-Raphson có phạt L2 (lambda = 1, 25 vòng, không phạt hệ số chặn)
+  - 'Đánh giá trên test: AUC, Brier so với baseline tỷ lệ nền, precision/recall tại ngưỡng 0.3/0.5/0.7'
+  - Lift/gain theo decile; calibration theo 5 nhóm đều số lượng
+  - Quét ngưỡng chi phí với V = 400k, C = 60k; lợi ích kỳ vọng với s = 0,5
+  - Bootstrap 500 lần cho khoảng tin cậy AUC
+  - Kiểm tra dấu/độ lớn odds ratio hợp logic trước khi tin mô hình
+  outputs: 'Kết quả tái lập: tỷ lệ rời train/test 0.306/0.353; hệ số (chặn, tenure, orders90, recency, complaint) = [-1.026, -0.335, -0.836, 0.957, 0.284]; odds ratio [0.72, 0.43, 2.60, 1.33]; AUC train/test 0.792/0.771; Brier 0.1813 so 0.2308; AUC bootstrap 95% [0.738, 0.803]; k tối ưu 394, lợi ích kỳ vọng 17.978k, thực 20.960k, mời tất cả 9.600k. Tôi đã chạy lại và khớp nguồn.'
+- id: m03_p03_holt_winters_backtest
+  name: Backtest Holt-Winters 52 gốc (mã L2, seed 2026)
+  steps:
+  - 'Sinh chuỗi doanh số tuần giả lập (giả định minh họa) default_rng(2026), T = 156, L = 52: sales = (1000 + 3t) x (1 + 0,25 sin(2 pi (t mod 52)/52)) x (1 + N(0; 0,05)), làm tròn; mã đầy đủ mục 2.8.4'
+  - 'Khởi tạo Holt-Winters: mức = TB 52 tuần đầu; xu hướng = (TB chu kỳ 2 - TB chu kỳ 1)/52; mùa vụ = giá trị chu kỳ 1 - mức'
+  - Tham số (alpha, beta, gamma) = (0,3; 0,1; 0,2) chọn thủ công minh họa
+  - 'Backtest cuốn chiếu: gốc từ tuần 104 đến 152 bước 4, dự báo 4 tuần, tổng 52 điểm'
+  - So naive, seasonal naive, Holt-Winters bằng MAE, RMSE, MAPE, WAPE
+  - Lấy p10, p90 của sai số Holt-Winters để dựng khoảng dự báo 80%; dự báo 4 tuần kế tiếp
+  outputs: 'Tái lập: naive MAE 126.62, WAPE 9.12; seasonal naive MAE 176.08, WAPE 12.69; Holt-Winters MAE 108.24, RMSE 146.77, MAPE 8.02, WAPE 7.80; p10 -169.9, p90 154.9, độ phủ 0.769; dự báo [1193, 1238, 1155, 1306]. Đã chạy lại, khớp nguồn.'
+- id: m03_p04_leakage_overfit_drift_fairness
+  name: Bộ kiểm tra rò rỉ, overfitting, drift, công bằng (mã L3)
+  steps:
+  - Chạy lại dữ liệu và hàm của L1 qua exec đọc L1_churn.py tới hết bước 2
+  - A. Thêm đặc trưng rò rỉ 'đã mở ticket hủy dịch vụ' (80% nếu rời, 3% nếu ở lại); so AUC test
+  - B. n = 120 khách học, thêm 30 đặc trưng nhiễu (seed 7) với L2 yếu 0,01 và mạnh 30; so AUC train/test
+  - 'C. Mô phỏng tháng mới (seed 11, 900 khách, recency trung bình 35 thay vì 25): PSI 10 nhóm theo phân vị train, hiệu năng thật'
+  - 'D. Tại ngưỡng 0.3 so nhóm có/không khiếu nại: tỷ lệ gắn cờ, recall, FPR'
+  outputs: 'AUC có rò rỉ 0.947 (sạch 0.771); n=120: 4 đặc trưng thật 0.715/0.739, 34 đặc trưng L2 yếu 0.864/0.644, L2 mạnh 0.851/0.657; PSI 0.021 và 0.119; tháng mới dự đoán TB 0.375, thực tế 0.387, AUC 0.805; nhóm không khiếu nại n=798 cờ 0.401 recall 0.657 FPR 0.269, nhóm có khiếu nại n=102 cờ 0.725 recall 0.957 FPR 0.527. Đã chạy lại, khớp nguồn.'
+- id: m03_p05_threshold_by_cost
+  name: Chọn ngưỡng theo chi phí sai lầm
+  steps:
+  - Ước tính C (chi phí hành động) và V (biên lợi nhuận một khách giữ được)
+  - Chọn s (giả định hoặc từ A/B test); tính p* = C/(sV)
+  - Quét ngưỡng 0.05 đến 0.80 trên test và tính chi phí FP x C + FN x V
+  - So với chiến lược 'không làm gì' và 'liên hệ tất cả'
+  - Kiểm tra calibration trước khi tin lợi ích kỳ vọng
+  - Sắp khách theo điểm giảm dần và mời tới khi p x s x V - C hết dương
+  outputs: 'Ngưỡng và danh sách ưu tiên. Với shop mẹ và bé: ngưỡng thực nghiệm tốt nhất 0.10 (30.740 nghìn), gần lý thuyết 0.15 khi s = 1.'
+- id: m03_p06_segment_actions
+  name: Phân nhóm đỏ/vàng/xanh và tính lợi ích ròng (mã L5)
+  steps:
+  - Tính điểm xác suất mô hình trên test
+  - 'Chia: Đỏ p >= 0.5, Vàng 0.3 <= p < 0.5, Xanh p < 0.3'
+  - 'Gán hành động: Đỏ gọi điện 50k, giữ chân 40%; Vàng Zalo + voucher 30k, 25%; Xanh không làm gì (giả định, cần A/B test)'
+  - Tính lợi ích ròng từng nhóm = người rời x s x V - số khách x chi phí
+  - So với 'gọi điện tất cả' và 'voucher Zalo tất cả'
+  outputs: Đỏ n=183 rời 72,1% ròng +11.970k; Vàng n=211 rời 43,1% ròng +2.770k; Xanh n=506 rời 18,8%. Phân tầng 14.740k so gọi tất cả 5.880k và voucher tất cả 4.800k.
+- id: m03_p07_monitoring
+  name: Giám sát mô hình sau triển khai
+  steps:
+  - 'Hàng tuần/tháng: tỷ lệ gắn cờ, phân phối điểm, PSI vài đặc trưng chính, tỷ lệ thiếu dữ liệu'
+  - 'Khi nhãn 60 ngày về: AUC, Brier, calibration theo nhóm, chi phí sai thực tế'
+  - 'Hàng quý hoặc PSI > 0.25: tái huấn luyện trên cửa sổ gần nhất, so mô hình cũ trên cùng tập test'
+  - 'Khi đổi giá/kênh/chính sách: rà soát thủ công giả định'
+  - 'Ghi sheet Giám sát: ngày, tỷ lệ gắn cờ, PSI, AUC khi có nhãn'
+  outputs: Nhật ký giám sát và quyết định tái huấn luyện.
+- id: m03_p08_lead_scorecard
+  name: Dựng bảng điểm lead
+  steps:
+  - Chọn tín hiệu có trước điểm quyết định gọi (tránh 'đã đặt lịch demo')
+  - Ước lượng hoặc đặt hệ số bằng kiểm soát chuyên gia nếu dữ liệu chỉ vài chục đến vài trăm lead
+  - Quy đổi điểm = beta x PDO/ln 2 với PDO = 20
+  - Cộng điểm, gọi theo thứ tự điểm
+  - Kiểm lại hiệu quả theo quý
+  outputs: 'Bảng điểm: xem bảng giá +35; mở email/Zalo +14; ngành F&B +12; nguồn quảng cáo lạnh -23 (hệ số giả định).'
+- id: m03_p09_winners_curse_sim
+  name: Mô phỏng lời nguyền người thắng (mã L4, seed 99)
+  steps:
+  - N = 200.000 thương vụ; giá thật V = 100
+  - Ước lượng mô hình = V x (1 + N(0; 0,04)); giá sàn người bán = V x (1 + N(0; 0,05))
+  - 'Với mỗi mức mặc cả d trong (5%, 3%, 0%, -2%): chào = ước lượng x (1 - d); thương vụ thành nếu chào >= giá sàn'
+  - Lãi = V - chào - 1,5% V; tính lãi TB, tỷ lệ lỗ và độ lệch ước lượng của vụ đã mua
+  outputs: 'd = 5%: thành 21,3%, lãi +0,39, lỗ 45,0%, ước lượng cao hơn thật 3,27%; d = 3%: 31,9%, -1,15, 63,4%, 2,73%; d = 0%: 50,1%, -3,48, 84,4%, 1,98%; d = -2%: 62,2%, -5,07, 92,4%, 1,53%. Đã chạy lại, khớp nguồn. Giả định minh họa, không phải dữ liệu Zillow.'
+- id: m03_p10_sklearn_statsmodels_note
+  name: Dùng scikit-learn/statsmodels (CHƯA CHẠY THỬ)
+  steps:
+  - Nguồn ghi rõ scikit-learn và statsmodels (logistic, ARIMA, ETS có kiểm định) chưa chạy thử trong phiên soạn
+  - Nếu dùng, so kết quả với bản numpy tự cài ở p02/p03 để đối chiếu trước khi tin
+  outputs: 'Cảnh báo: mã sklearn/statsmodels chưa kiểm chứng.'
+decision_rules:
+- Nếu chưa nêu được quyết định/hành động sẽ đổi nhờ dự đoán thì chưa dựng mô hình (giá trị nằm ở quyết định, không ở con số).
+- Nếu dữ liệu có thứ tự thời gian thì chia train/test theo thời gian (test sau train), không xáo ngẫu nhiên.
+- 'Nếu AUC trên 0.9 ở bài toán hành vi hoặc một đặc trưng mạnh bất thường thì kiểm tra rò rỉ: lúc ngày chốt thông tin đó đã tồn tại chưa?'
+- Nếu chưa có baseline (naive, seasonal naive, tỷ lệ nền) thì chưa kết luận mô hình tốt; chỉ dùng mô hình phức tạp khi thắng baseline đáng kể và ổn định qua các gốc backtest.
+- Nếu chuỗi có mùa vụ nhưng dưới 2 chu kỳ dữ liệu (SME mở dưới 2 năm) thì dùng seasonal naive/quy tắc kinh nghiệm cộng lịch Tết, không ép Holt-Winters.
+- Nếu bài toán hiếm sự kiện thì không dùng accuracy; dùng precision/recall, lift, Brier, chi phí.
+- Nếu V lớn hơn nhiều C thì ưu tiên recall; ngưỡng p > C/(s V), không mặc định 0.5.
+- Nếu hành động rẻ (voucher 60k) thì mô hình chỉ hơn 'liên hệ tất cả' biên mỏng (~12%); mô hình hấp dẫn khi hành động tốn kém (gọi điện 10 phút, quà lớn, giảm hạn mức).
+- Nếu cần dùng xác suất để tính tiền thì kiểm tra calibration; lệch thì tái huấn luyện trên dữ liệu gần hơn hoặc Platt scaling.
+- Nếu số sự kiện dưới khoảng 10-20 trên mỗi đặc trưng (ví dụ 22 người rời, 12 đặc trưng) thì giảm đặc trưng tối đa 1-2, ưu tiên quy tắc chuyên gia, thu thêm dữ liệu, không ra quyết định tự động.
+- Nếu dưới vài trăm khách hoặc dưới ~50 sự kiện thì dùng quy tắc (không mua 45 ngày thì gọi) thay vì mô hình.
+- Nếu PSI dưới 0,1 thì ổn định; 0,1-0,25 chú ý; trên 0,25 điều tra và kiểm tra hiệu năng thật (khi có nhãn) rồi quyết định tái huấn luyện.
+- Nếu cần biết can thiệp có hiệu quả thì đo bằng A/B test với nhóm đối chứng (giữ ~10% nhóm đỏ không can thiệp); không suy từ mô hình dự đoán.
+- Nếu sai số dự đoán điển hình (MAE/WAPE) cùng bậc độ lớn với biên lợi nhuận thì không đặt cược lớn dựa trên dự đoán đơn lẻ; đánh giá trên tập vụ đã thực hiện và đặt giới hạn rủi ro.
+- Nếu dùng dự báo cho nhập hàng thì báo khoảng 80% (cận dưới = nhập tối thiểu, cận trên = rủi ro hết hàng), không chỉ dự báo điểm.
+- Nếu mô hình gắn cờ lệch giữa các nhóm hoặc hậu quả là bị từ chối/siết hạn mức thì kiểm tra proxy, có con người xem lại và kênh khiếu nại.
+- Nếu dùng dữ liệu cá nhân thì ghi căn cứ pháp lý, mục đích, tối thiểu hóa, ẩn danh; CẦN ĐỐI CHIẾU văn bản hiện hành (Luật 91/2025/QH15, NĐ 356/2025 thay NĐ 13/2023).
+- Nếu so sai số giữa mặt hàng khác quy mô hoặc có giá trị gần 0 thì dùng WAPE thay MAPE.
+benchmarks:
+- metric: Khung đọc AUC (quy ước kinh nghiệm)
+  value: 0.5-0.6 gần như không tín hiệu; 0.6-0.7 yếu (chỉ hữu ích nếu chi phí hành động rất thấp); 0.7-0.8 khá (ưu tiên hóa); 0.8-0.9 tốt; trên 0.9 rất đáng nghi cho dữ liệu hành vi, kiểm tra rò rỉ
+  context: 'Quy ước kinh nghiệm theo nguồn 03-predictive-analytics.md mục 2.7.2; as_of 12/2026; trạng thái: chưa kiểm chứng (quy ước thực hành, không phải định lý)'
+  confidence: medium
+- metric: Ngưỡng PSI (ổn định / chú ý / thay đổi lớn)
+  value: dưới 0,1 ổn định; 0,1-0,25 chú ý; trên 0,25 thay đổi lớn
+  context: 'Quy ước kinh nghiệm từ thực hành tín dụng theo nguồn mục 2.11; as_of 12/2026; trạng thái: chưa kiểm chứng (không phải định lý)'
+  confidence: medium
+- metric: Quy tắc EPV
+  value: khoảng 10-20 sự kiện cho mỗi đặc trưng trong hồi quy logistic
+  context: 'Quy ước kinh nghiệm theo nguồn mục 2.12; as_of 12/2026; trạng thái: chưa kiểm chứng'
+  confidence: medium
+- metric: Tách dữ liệu train/validation/test
+  value: 60-70% / 15-20% / 15-20%, test là dữ liệu mới nhất và chỉ xem một lần
+  context: 'Gợi ý trong nguồn mục 2.3.1; as_of 12/2026; trạng thái: chưa kiểm chứng'
+  confidence: medium
+- metric: Kết quả mô phỏng L1 (churn, seed 42, giả định minh họa)
+  value: AUC test 0.771 (bootstrap 95% 0.738-0.803); Brier 0.1813 so baseline 0.2308; lift decile 1 = 2.23; k tối ưu 394
+  context: Dữ liệu giả lập, đã chạy lại và khớp nguồn; không phải số liệu thật của doanh nghiệp; as_of 12/2026
+  confidence: medium
+- metric: Kết quả mô phỏng L2 (Holt-Winters, seed 2026, giả định minh họa)
+  value: 'WAPE: Holt-Winters 7.80% < naive 9.12% < seasonal naive 12.69%'
+  context: Chuỗi giả lập đã chạy lại, khớp nguồn; sàn sai số do nhiễu 5% khoảng 4%; as_of 12/2026
+  confidence: medium
+- metric: 'Netflix: giá trị cá nhân hóa và gợi ý (Gomez-Uribe và Hunt, 2016)'
+  value: trên 1 tỷ USD mỗi năm
+  context: 'as_of 12/2026; nguồn: tuyên bố công ty tự công bố, chỉ tra qua báo chí tổng hợp (Business Insider, Motley Fool, Nasdaq, 2016), chưa đọc bản gốc; trạng thái: nguồn thứ cấp, chưa kiểm chứng; Tubefilter 2016 nghi ngờ có thể phóng đại; dùng để minh chứng hướng và bậc độ lớn, không như bằng chứng định lượng'
+  confidence: low
+- metric: 'Zillow Offers: ghi giảm giá trị hàng tồn kho Q3/2021'
+  value: 304,4 triệu USD; ngừng Zillow Offers ngày 2/11/2021, giảm khoảng 25% nhân sự; ghi giảm cả năm 2021 là 407,9 triệu USD
+  context: 'as_of 12/2026; nguồn theo file nguồn: Form 8-K/10-Q Q3/2021, 10-K 2021 của Zillow Group (SEC EDGAR), thông cáo Zillow, NPR 3/11/2021; trạng thái: tra từ trang chính thức theo ghi chú nguồn, tôi chưa tra lại độc lập; nhận định ''thuật toán trả giá quá cao'' là diễn giải của người ngoài, chưa kiểm chứng'
+  confidence: medium
+- metric: Giá Power BI Pro
+  value: 14 USD/người dùng/tháng (thanh toán năm, Mỹ), tăng từ 10 USD từ 1/4/2025
+  context: 'as_of 12/2026; nguồn: trang giá Microsoft Power BI theo file nguồn; trạng thái: tra từ trang chính thức; một số trang cũ còn ghi giá cũ, giá vùng khác có thể khác, cần xem trang chính thức'
+  confidence: medium
+- metric: Giá Looker Studio Pro
+  value: bản miễn phí; Pro khoảng 9 USD/người dùng/dự án/tháng; nguồn thứ cấp cho biết Google đổi tên sản phẩm trong 2026
+  context: 'as_of 12/2026; nguồn: tra qua nguồn thứ cấp, chưa xác nhận trên trang Google; trạng thái: nguồn thứ cấp (mâu thuẫn tiềm tàng về tên và giá); cần kiểm tra tên và giá hiện hành'
+  confidence: low
+- metric: Giá Metabase
+  value: 'có bản mã nguồn mở; giá bản Cloud: xem trang chính thức'
+  context: 'as_of 12/2026; nguồn: file nguồn ghi ''Chưa tra''; trạng thái: chưa kiểm chứng'
+  confidence: low
+- metric: Google Sheets có FORECAST.ETS hay không
+  value: Google Sheets có FORECAST tuyến tính, không có ETS tích hợp theo hiểu biết của người soạn nguồn
+  context: 'as_of 12/2026; nguồn: chưa kiểm tra lại phiên bản hiện hành; trạng thái: chưa kiểm chứng; Excel có FORECAST.ETS'
+  confidence: low
+- metric: scikit-learn, statsmodels
+  value: miễn phí; chưa chạy thử trong phiên soạn nguồn
+  context: as_of 12/2026; mã sklearn/statsmodels chưa kiểm chứng; mã L1-L5 chạy với numpy 1.26, pandas 2.3, scipy 1.17 theo nguồn
+  confidence: low
+- metric: Điều luật dữ liệu cá nhân Việt Nam
+  value: Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025 (thay Nghị định 13/2023)
+  context: 'as_of 12/2026; trạng thái: cần đối chiếu văn bản hiện hành về căn cứ pháp lý, sự đồng ý, mục đích, quyền chủ thể, đánh giá tác động; không phải tư vấn pháp lý'
+  confidence: low
+pitfalls:
+- 'Không có quyết định đi kèm: báo cáo đẹp nhưng không ai dùng; định nghĩa hành động trước.'
+- 'Chia dữ liệu ngẫu nhiên hoặc để rò rỉ tương lai: điểm cao giả, thất bại khi chạy thật.'
+- 'Chỉ nhìn accuracy: che giấu bỏ sót (hiếm sự kiện).'
+- 'Dùng ngưỡng 0.5 mặc định thay vì C/(sV): sai chi phí; ở shop mẹ và bé ngưỡng 0.5 còn tồi hơn ''liên hệ tất cả''.'
+- 'Không có baseline: không biết mô hình có hơn không; seasonal naive không phải lúc nào cũng tốt hơn naive (L2).'
+- 'Dự báo điểm không có khoảng: nhập thiếu hoặc thừa; khoảng 80% phải kèm kiểm tra độ phủ.'
+- 'Nhiều đặc trưng trên dữ liệu ít (overfitting): điểm train tăng, điểm test giảm.'
+- 'Coi dự đoán là nhân quả: can thiệp vô hiệu; hiệu quả giữ chân 40%/25% chỉ là giả định cho đến khi A/B test.'
+- 'Không giám sát: mô hình hỏng âm thầm; coi PSI là kết luận thay vì cảnh báo.'
+- 'Bỏ qua dữ liệu cá nhân và công bằng: rủi ro pháp lý, mất lòng tin; tuổi con nhỏ ở shop mẹ và bé là dữ liệu nhạy cảm.'
+- Dùng MAPE khi giá trị gần 0 hoặc nhiều mặt hàng quy mô khác nhau (nên dùng WAPE).
+- Chuẩn hóa bằng thống kê của cả train và test (rò rỉ nhẹ nhưng âm thầm).
+- Đánh giá mô hình mua bán trên toàn thị trường thay vì tập vụ đã thực hiện (lời nguyền người thắng).
+- Giữ độ rộng khoảng dự báo cố định cho mọi chân trời dài.
+- 'Hiểu lệch lợi ích kỳ vọng khi calibration lệch (L1: thực 20.960 so kỳ vọng 17.978).'
+sme_vn_guidance:
+- 'Lộ trình: giai đoạn 0 (làm sạch POS/hóa đơn điện tử, thống nhất định nghĩa khách/đơn/hoàn trả, 6-12 tháng dữ liệu, Excel/Sheets) rồi giai đoạn 1 (naive/seasonal naive, quy tắc ''không mua N ngày thì gọi'', đo WAPE) trước khi nghĩ tới mô hình; nhiều SME chỉ cần hai giai đoạn này.'
+- 'Quán cà phê/F&B: dự đoán lượng khách theo giờ/ngày và nguyên liệu bằng POS theo giờ, thời tiết, lịch lễ; hành động là định mức nguyên liệu và xếp ca.'
+- 'Cửa hàng bán lẻ/mẹ và bé: dự đoán rời bỏ khách tích điểm và nhu cầu theo SKU bằng POS và Zalo OA; hành động là chăm sóc theo nhóm và nhập hàng.'
+- 'Thương mại điện tử: dự đoán tỷ lệ hoàn đơn, chuyển đổi, nhu cầu theo chiến dịch (dữ liệu sàn/Haravan, quảng cáo); hành động là cảnh báo đơn rủi ro và lập kế hoạch tồn.'
+- 'B2B/dịch vụ: lead scoring và thanh toán chậm (CRM, công nợ); hành động là ưu tiên gọi và nhắc nợ sớm.'
+- 'Mô hình logistic 4-6 đặc trưng, tự cài bằng numpy hoặc Python miễn phí, là đủ cho bước đầu; chỉ lên Power BI/Looker Studio khi có quy trình và người phụ trách (giá cần xác nhận lại trên trang chính thức: Power BI Pro 14 USD/người dùng/tháng theo nguồn, Looker Studio Pro ~9 USD nguồn thứ cấp).'
+- 'Dữ liệu SME thường nhỏ: dưới vài trăm khách hoặc dưới ~50 sự kiện thì dùng quy tắc chuyên gia, báo khoảng bất định, dùng như danh sách ưu tiên.'
+- Bắt buộc đo hiệu quả giữ chân bằng A/B test (giữ 10% nhóm đỏ không can thiệp) trước khi mở rộng chi phí.
+- 'Dữ liệu cá nhân (tên, số điện thoại, tuổi con): dùng mã khách, tối thiểu hóa, thông báo mục đích; CẦN ĐỐI CHIẾU Luật 91/2025/QH15 và NĐ 356/2025 (thay NĐ 13/2023), xem ../9-business-law-and-ethics/07-data-privacy.md; không phải tư vấn pháp lý.'
+- 'Công nợ B2B: dùng mô hình để ưu tiên theo dõi, không để từ chối khách khi dữ liệu ít.'
+case_lessons:
+- name: Netflix dùng mô hình dự đoán/gợi ý để giữ chân thuê bao (số liệu do công ty tự công bố)
+  type: success
+  setup: 'Dịch vụ thuê bao: doanh thu đến từ việc người dùng không hủy mỗi tháng. Gomez-Uribe và Hunt (Netflix, ACM TMIS 2016) mô tả hệ thống gợi ý/cá nhân hóa giúp người dùng tìm nội dung nhanh (người dùng mất hứng sau khoảng 60-90 giây, sau khi lướt 10-20 tiêu đề), từ đó giảm hủy. Tuyên bố giá trị trên 1 tỷ USD mỗi năm là do công ty tự công bố, chỉ tra qua báo chí thứ cấp; Tubefilter 2016 nghi ngờ có thể phóng đại.'
+  key_calculations:
+  - 'Vòng đời kỳ vọng 1/c: churn 2,0% cho 50,0 tháng; 1,9% cho 52,6 tháng (tăng 5,26%); 1,5% cho 66,7 tháng (giả định minh họa, không phải số Netflix)'
+  - Giảm churn chỉ 0,1 điểm phần trăm tăng khoảng 5,3% doanh thu trọn đời mỗi thuê bao, không cần thêm thuê bao nào
+  lesson: Giá trị nằm ở vòng lặp quyết định (dự đoán nội dung, hiển thị đúng chỗ, đo hành vi, cập nhật) và gắn mô hình với một chỉ số kinh doanh (churn) chứ không chỉ chỉ số kỹ thuật; tính giá trị cải thiện nhỏ bằng 1/c trước khi chê; luôn có thí nghiệm A/B (m08) để đo tác động thật; SME học nguyên tắc, không học quy mô.
+  data_reliability: unverified
+- name: Zillow Offers 2021 và rủi ro dùng dự đoán để mua với biên mỏng
+  type: failure
+  setup: 'Zillow Offers mua nhà bằng tiền mặt, sửa và bán lại dựa trên mô hình định giá tự động. Ngày 2/11/2021 công ty công bố ngừng mảng này, ghi giảm hàng tồn kho Q3/2021 304,4 triệu USD, cả năm 407,9 triệu USD, giảm khoảng 25% nhân sự (theo nguồn: 8-K/10-Q/10-K SEC, thông cáo Zillow, NPR; tôi chưa tra lại độc lập). Nhận định thuật toán trả giá quá cao là diễn giải của người ngoài, chưa kiểm chứng; chưa tách được phần do mô hình với vận hành và thị trường. Mô phỏng đi kèm là giả định minh họa seed 99, không phải số liệu Zillow.'
+  key_calculations:
+  - 'Mô phỏng 200.000 thương vụ: mô hình không thiên lệch sai số 4%, giá sàn người bán dao động 5%, chi phí 1,5% giá trị'
+  - 'Mặc cả 5%: thành 21,3%, lãi TB +0,39, lỗ 45,0%, ước lượng TB của vụ đã mua cao hơn thật 3,27%'
+  - 'Mặc cả 0%: thành 50,1%, lãi -3,48, lỗ 84,4%; mặc cả -2%: thành 62,2%, lãi -5,07, lỗ 92,4%'
+  - 'Giải thích: biên 5% trừ 1,5% = 3,5% nhưng lãi chỉ +0,39 vì thiên lệch lựa chọn (giá mua thực = 103,27 x 0,95 = 98,11)'
+  lesson: Sai số dự đoán và biên lợi nhuận cùng bậc độ lớn thì dự đoán đơn lẻ không đủ để đặt cược lớn; đánh giá mô hình trên tập vụ thực sự thực hiện; đặt giới hạn rủi ro và dừng lỗ sớm; mở rộng chỉ khi backtest theo thời gian vẫn đạt; cảnh báo sớm khi môi trường đổi (drift).
+  data_reliability: illustrative
+- name: Tiệm Mầm Nhỏ (shop mẹ và bé TP.HCM, giả định minh họa) dự đoán khách rời bỏ để chia nguồn lực chăm sóc
+  type: sme
+  setup: '3.000 khách có thẻ tích điểm, dữ liệu POS và hóa đơn điện tử; chủ shop và 2 nhân viên CSKH không gọi hết được. Nhãn: không mua trong 60 ngày sau ngày chốt (chu kỳ mua tã sữa dưới 30 ngày). Dữ liệu giả lập seed 42 (mã L1). V = 400.000 đồng biên lợi nhuận 60 ngày; hành động: Đỏ gọi điện 50.000 đồng giữ chân 40%, Vàng Zalo + voucher 30.000 đồng giữ chân 25%, Xanh không làm gì (các hiệu quả là giả định, cần A/B test).'
+  key_calculations:
+  - AUC test 0.771 (bootstrap 0.738-0.803), Brier 0.1813 so 0.2308; orders90 OR 0.43, recency OR 2.60
+  - 'Nhóm test 900: Đỏ (p>=0.5) n=183 rời 72,1% (132 người); Vàng (0.3-0.5) n=211 rời 43,1% (91); Xanh (<0.3) n=506 rời 18,8% (95)'
+  - 'Đỏ: chi phí 183x50 = 9.150k; giữ 132x0,4 = 52,8 khách; gộp 21.120k; ròng +11.970k'
+  - 'Vàng: chi phí 211x30 = 6.330k; giữ 91x0,25 = 22,75 khách; gộp 9.100k; ròng +2.770k'
+  - 'Phân tầng ròng 14.740k (chi phí 15.480k) so gọi tất cả 5.880k (chi phí 45.000k) và voucher tất cả 4.800k (27.000k): gấp khoảng 2,5 lần'
+  - Nhóm có khiếu nại bị gắn cờ gấp 1,8 lần (chấp nhận được vì hành động là chăm sóc thêm); đặc trưng rò rỉ 'đã mở yêu cầu hủy thẻ' làm AUC lên 0.947 nên loại
+  lesson: Bắt đầu bằng logistic 4-6 đặc trưng; ngưỡng theo chi phí chứ không 0.5; lợi ích ròng nằm ở việc không làm với nhóm xanh và không phí hành động đắt cho nhóm vàng; bắt buộc A/B test (giữ 10% nhóm đỏ đối chứng); dữ liệu nhỏ thì dùng quy tắc; chỉ dùng dữ liệu có căn cứ pháp lý và thông báo mục đích.
+  data_reliability: illustrative
+worked_examples:
+- name: 'Lead scoring thủ công: xác suất chuyển đổi từ tỷ lệ nền'
+  inputs:
+    base_rate: 0.05
+    betas:
+    - 1.2
+    - 0.5
+    xs:
+    - 1
+    - 1
+  steps:
+  - Odds nền = 0,05/0,95 = 0,0526; logit = -2,944
+  - z = -2,944 + 1,2 + 0,5 = -1,244
+  - p = 1/(1+e^1,244) = 22,4%
+  - 'Nếu nguồn quảng cáo lạnh (hệ số -0,8): z = -2,044, p = 11,5%'
+  result: '22.4% (lead nguồn lạnh: 11.5%)'
+- name: 'Bài 1: precision, recall, F1, accuracy'
+  inputs:
+    flagged: 100
+    tp: 40
+    fn: 10
+    total: 1000
+  steps:
+  - FP = 100 - 40 = 60; TN = 1000 - 40 - 60 - 10 = 890
+  - Precision = 40/100 = 0,40; Recall = 40/50 = 0,80
+  - F1 = 80/(80+60+10) = 0,533; Accuracy = 930/1000 = 0,93
+  result: precision 0.40; recall 0.80; F1 0.533; accuracy 0.93 (che giấu 60% cờ là báo động nhầm)
+- name: 'Bài 2: điểm Brier'
+  inputs:
+    p:
+    - 0.9
+    - 0.2
+    - 0.7
+    - 0.4
+    y:
+    - 1
+    - 0
+    - 0
+    - 1
+  steps:
+  - 'Lỗi bình phương: 0,01; 0,04; 0,49; 0,36'
+  - Tổng 0,90; chia 4
+  result: Brier = 0.225 (dự đoán 0,7 khi kết quả 0 đóng góp nhiều nhất)
+- name: 'Bài 3: ngưỡng theo chi phí gọi chăm sóc'
+  inputs:
+    C: 30
+    V: 250
+    s: 0.6
+  steps:
+  - p* = 30/(0,6 x 250) = 30/150
+  result: p* = 0.20 (gọi khi p > 0.20)
+- name: 'Bài 4: sai số dự báo'
+  inputs:
+    actual:
+    - 50
+    - 80
+    - 60
+    forecast:
+    - 55
+    - 70
+    - 66
+  steps:
+  - Sai số (-5, +10, -6); MAE = 21/3 = 7,0
+  - RMSE = sqrt((25+100+36)/3) = 7,33
+  - MAPE = (0,10+0,125+0,10)/3 = 10,83%; WAPE = 21/190 = 11,05%
+  result: MAE 7.0; RMSE 7.33; MAPE 10.83%; WAPE 11.05%
+- name: 'Bài 5: lead scoring tỷ lệ nền 8%'
+  inputs:
+    base_rate: 0.08
+    open_email_beta: 0.5
+  steps:
+  - Logit nền = ln(0,08/0,92) = -2,442
+  - Cộng 0,5 thành -1,942
+  - p = 1/(1+e^1,942)
+  result: p = 12.5%
+- name: 'Bài 6: PSI'
+  inputs:
+    train:
+    - 0.5
+    - 0.3
+    - 0.2
+    current:
+    - 0.3
+    - 0.3
+    - 0.4
+  steps:
+  - (-0,2) ln 0,6 = 0,102
+  - 0 cho nhóm giữa
+  - 0,2 ln 2 = 0,139
+  result: PSI = 0.241, gần ngưỡng 0,25, cần điều tra nguyên nhân dịch chuyển và kiểm tra hiệu năng thật
+- name: 'Bài 7: lift và gain của decile đầu'
+  inputs:
+    decile_size: 100
+    events_in_decile: 60
+    total_customers: 1000
+    total_events: 300
+  steps:
+  - Tỷ lệ decile = 0,60; nền = 0,30; lift = 2,0
+  - Gain = 60/300 = 20%
+  result: lift 2.0; gain 20%
+- name: 'Bài 8: phát hiện rò rỉ B2B'
+  inputs:
+    auc: 0.93
+    top_feature: đã nhận báo giá chính thức
+  steps:
+  - AUC cao bất thường
+  - Đặc trưng xảy ra ngay trước khi ký, gần như hệ quả của sắp ký
+  - Bỏ đặc trưng, tính lại AUC ở thời điểm trước khi gửi báo giá
+  result: Rò rỉ, không có giá trị dự đoán sớm
+- name: 'Bài 9: dữ liệu quá nhỏ cho 12 đặc trưng'
+  inputs:
+    customers: 180
+    events: 22
+    features: 12
+  steps:
+  - EPV = 22/12 = 1,83, quá thấp so với 10-20
+  - Tối đa 1-2 đặc trưng cho logistic
+  result: Ưu tiên quy tắc chuyên gia (số ngày từ đơn cuối), thu thêm dữ liệu vài tháng, báo khoảng bất định, không ra quyết định tự động
+- name: Ví dụ nhỏ về WAPE so MAPE
+  inputs:
+    actual:
+    - 2
+    - 100
+    forecast:
+    - 4
+    - 100
+  steps:
+  - MAPE = (100% + 0)/2 = 50%
+  - WAPE = 2/102 = 1,96%
+  result: MAPE 50% bị chi phối bởi mặt hàng nhỏ; WAPE 1.96% phản ánh thiệt hại tiền
+- name: So sánh chiến lược theo chi phí sai lầm (shop mẹ và bé, L1)
+  inputs:
+    total_leavers: 318
+    customers: 900
+    c_fp: 60
+    c_fn: 400
+  steps:
+  - 'Không làm gì: 318 x 400 = 127.200 nghìn'
+  - 'Liên hệ tất cả: 582 FP x 60 = 34.920 nghìn'
+  - 'Mô hình ngưỡng 0.10 (gắn cờ 746): 30.740 nghìn, tiết kiệm 4.180 nghìn (~12%) so với liên hệ tất cả'
+  - 'Ngưỡng 0.50: 77.460 nghìn, tồi hơn liên hệ tất cả vì V gấp 6,7 lần C'
+  result: Mô hình thắng liên hệ tất cả với biên mỏng vì voucher rẻ; mô hình đáng giá hơn khi hành động tốn kém
+- name: Khoảng dự báo 80% từ phân vị sai số (L2)
+  inputs:
+    forecast_w157: 1193
+    p10: -169.9
+    p90: 154.9
+  steps:
+  - Cận dưới = 1193 - 169,9 = 1023
+  - Cận trên = 1193 + 154,9 = 1348
+  result: 'Tuần 157: 1.193 (1.023 đến 1.348); độ phủ backtest 76,9% so mục tiêu 80%, nên mở rộng khi dùng thật'
+practice_questions:
+- q: 'Bài 1: Mô hình gắn cờ 100 khách rời: 40 đúng, 60 sai; bỏ sót 10 người rời; 890 người còn lại ở lại đúng như dự đoán. Tính precision, recall, F1, accuracy và nhận xét.'
+  a: Precision = 40/100 = 0,40; Recall = 40/50 = 0,80; F1 = 80/150 = 0,533; Accuracy = 930/1000 = 0,93. Accuracy 93% che giấu việc 60% số cờ là báo động nhầm; nếu báo động nhầm đắt thì mô hình kém hấp dẫn.
+- q: 'Bài 2: Bốn dự đoán (p,y): (0,9;1), (0,2;0), (0,7;0), (0,4;1). Tính điểm Brier.'
+  a: Bình phương lỗi 0,01; 0,04; 0,49; 0,36; Brier = 0,90/4 = 0,225. Dự đoán 0,7 khi kết quả 0 đóng góp nhiều nhất.
+- q: 'Bài 3: Cuộc gọi chăm sóc tốn 30.000 đồng, khách giữ được mang 250.000 đồng, hiệu quả giữ chân 60%. Tìm ngưỡng xác suất để gọi.'
+  a: p* = 30/(0,6 x 250) = 0,20. Gọi khi p > 0,20.
+- q: 'Bài 4: Thực tế (50, 80, 60), dự báo (55, 70, 66). Tính MAE, RMSE, MAPE, WAPE.'
+  a: Sai số (-5, +10, -6); MAE = 7,0; RMSE = sqrt(161/3) = 7,33; MAPE = 10,83%; WAPE = 21/190 = 11,05%.
+- q: 'Bài 5: Tỷ lệ chuyển đổi nền 8%. Lead mở email (+0,5 log-odds). Tính xác suất chuyển đổi.'
+  a: Logit nền = ln(0,08/0,92) = -2,442; cộng 0,5 thành -1,942; p = 1/(1+e^1,942) = 12,5%.
+- q: 'Bài 6: Tỷ trọng ba nhóm khi huấn luyện (0,5; 0,3; 0,2), hiện tại (0,3; 0,3; 0,4). Tính PSI và đánh giá.'
+  a: 'PSI = (-0,2) ln 0,6 + 0 + 0,2 ln 2 = 0,102 + 0,139 = 0,241: gần ngưỡng 0,25, cần điều tra nguyên nhân dịch chuyển và kiểm tra hiệu năng thật.'
+- q: 'Bài 7: Top decile gồm 100 khách chứa 60 người rời; toàn bộ 1.000 khách có 300 người rời. Tính lift và gain của decile này.'
+  a: Tỷ lệ rời decile = 0,60, nền = 0,30 nên lift = 2,0; gain = 60/300 = 20%.
+- q: 'Bài 8: Mô hình dự đoán khách ký hợp đồng B2B đạt AUC 0.93, đặc trưng mạnh nhất là ''đã nhận báo giá chính thức''. Nhận xét.'
+  a: 'AUC cao bất thường và đặc trưng xảy ra ngay trước khi ký (gần như hệ quả của sắp ký): rò rỉ, không có giá trị dự đoán sớm. Bỏ đặc trưng, tính lại AUC ở thời điểm trước khi gửi báo giá.'
+- q: 'Bài 9: Chủ shop có 180 khách, 22 người rời tháng trước, muốn dựng mô hình 12 đặc trưng. Khuyên gì?'
+  a: 'Chỉ 22 sự kiện: tối đa 1-2 đặc trưng cho logistic theo quy tắc EPV 10-20; ưu tiên quy tắc chuyên gia (ví dụ số ngày từ đơn cuối), thu thêm dữ liệu vài tháng, báo khoảng bất định, không triển khai quyết định tự động.'
+- q: Vì sao ngưỡng 0.5 thường sai và lợi ích kỳ vọng dùng công thức nào?
+  a: 0.5 chỉ tối ưu khi hai loại sai có chi phí bằng nhau. Liên hệ khi p.s.V > C, tức p > C/(sV); với C = 60k, V = 400k, s = 50% thì ngưỡng 0,30.
+- q: Vì sao một mô hình logistic có AUC test 0.947 sau khi thêm một đặc trưng cần bị nghi ngờ?
+  a: Ở L3, đặc trưng 'đã mở ticket hủy dịch vụ' chỉ có sau khi khách quyết định rời nên là rò rỉ; AUC nhảy từ 0.771 lên 0.947, thông tin này chưa tồn tại lúc dự đoán.
+- q: Vì sao PSI của recency là 0.119 mà vẫn không nên tái huấn luyện ngay?
+  a: 'PSI chỉ cảnh báo phân phối đầu vào dịch (mức chú ý). Ở L3 tháng mới dự đoán TB 0.375, thực tế 0.387, AUC 0.805: mô hình vẫn hoạt động vì quan hệ đặc trưng-nhãn không đổi; hiệu năng thật khi có nhãn mới quyết định.'
+- q: Giảm churn tháng từ 2,0% xuống 1,9% tăng vòng đời bao nhiêu?
+  a: 'Vòng đời 1/c: 50,0 tháng lên 52,6 tháng, tăng 5,26% (giả định minh họa).'
+checklist:
+- 'A. Định nghĩa bài toán: đã nêu quyết định/hành động sẽ thay đổi nhờ dự đoán'
+- A. Đơn vị phân tích, nhãn, thời điểm dự đoán, chân trời rõ ràng
+- A. Có chi phí FP, FN và hiệu quả can thiệp s (giả định hoặc đo)
+- B. Mọi đặc trưng tồn tại tại thời điểm dự đoán (kiểm tra rò rỉ)
+- B. Chuẩn hóa chỉ bằng thống kê của tập train
+- B. Số sự kiện đủ so với số đặc trưng (EPV khoảng 10-20)
+- C. Chia theo thời gian; test chỉ xem một lần
+- C. Có baseline (naive/seasonal naive/tỷ lệ nền) và mô hình thắng ổn định
+- C. Backtest cuốn chiếu cho chuỗi thời gian
+- 'C. Chỉ số phù hợp: AUC, precision/recall, lift/gain, Brier, calibration; WAPE/MAE/RMSE'
+- C. Có khoảng bất định (bootstrap, khoảng dự báo)
+- D. Ngưỡng chọn theo chi phí, không mặc định 0.5
+- D. Đã so với 'làm cho tất cả' và 'không làm gì'
+- D. Có đối chứng/A/B test để đo hiệu quả can thiệp
+- E. Lịch giám sát (PSI, tỷ lệ gắn cờ, AUC khi có nhãn)
+- E. Điều kiện tái huấn luyện và người chịu trách nhiệm
+- E. Thẻ mô hình một trang, lưu mã, seed, phiên bản dữ liệu
+- F. Kiểm tra hiệu năng và tỷ lệ gắn cờ theo nhóm
+- F. Có con người xem lại quyết định bất lợi, có kênh khiếu nại
+- F. Căn cứ pháp lý, mục đích, tối thiểu hóa, ẩn danh dữ liệu cá nhân (đối chiếu văn bản hiện hành)
+excel_google_sheets_templates:
+- name: Bảng dự báo và sai số (Excel/Google Sheets)
+  note: 'Cột A: kỳ, B: thực tế, C: dự báo, D: sai số. Công thức trong nguồn mục 5.2; không kèm nhãn ''chưa chạy thử'' riêng nhưng chưa kiểm thử lại trong phiên distill.'
+  cells:
+  - 'D2: =B2-C2 (sai số)'
+  - 'E2: =ABS(D2) (sai số tuyệt đối)'
+  - 'MAE: =AVERAGE(E:E)'
+  - 'WAPE: =SUM(E:E)/SUM(B:B)'
+  - 'RMSE: =SQRT(SUMSQ(D:D)/COUNT(D:D))'
+  - 'Naive: C3 =B2 (giá trị kỳ trước)'
+  - 'Seasonal naive tuần: C54 =B2 (cách 52 dòng, cùng kỳ năm trước)'
+  - 'Ngưỡng chi phí: =C/(s*V)'
+- name: Sheet Giám sát mô hình
+  note: Theo dõi hàng tháng
+  cells:
+  - 'Cột: ngày, tỷ lệ gắn cờ, PSI, AUC khi có nhãn'
+- name: Thẻ mô hình một trang (Model card)
+  note: 9 mục
+  cells:
+  - 'Mục đích và quyết định: dùng để làm gì, ai dùng'
+  - 'Dữ liệu: nguồn, khoảng thời gian, số dòng, định nghĩa nhãn'
+  - 'Đặc trưng: danh sách và thời điểm có'
+  - 'Chia dữ liệu và baseline: cách chia, baseline và kết quả'
+  - 'Hiệu năng: AUC/WAPE kèm khoảng bất định, calibration'
+  - 'Ngưỡng: chi phí FP, FN, s, ngưỡng chọn'
+  - 'Giới hạn: không dùng cho việc gì, nhóm nào thiếu dữ liệu'
+  - 'Công bằng và dữ liệu cá nhân: kiểm tra theo nhóm, căn cứ pháp lý'
+  - 'Giám sát: PSI, tần suất, người chịu trách nhiệm, điều kiện tái huấn luyện'
+- name: Công cụ và giới hạn (CHƯA CHẠY THỬ / chưa kiểm chứng)
+  note: Giá tra 12/2026, có thể thay đổi
+  cells:
+  - 'Excel: FORECAST.ETS cho baseline (tham khảo, chưa kiểm tra lại)'
+  - 'Google Sheets: FORECAST tuyến tính, không có ETS tích hợp theo hiểu biết người soạn nguồn (chưa kiểm tra lại phiên bản hiện hành)'
+  - 'Python numpy/pandas/scipy: mã L1-L5 đã chạy (numpy 1.26, pandas 2.3, scipy 1.17)'
+  - 'scikit-learn, statsmodels (logistic, ARIMA, ETS có kiểm định): CHƯA CHẠY THỬ trong phiên soạn nguồn'
+  - 'Power BI Pro 14 USD/người dùng/tháng (tra trang giá, medium); Looker Studio Pro ~9 USD (nguồn thứ cấp, low); Metabase: chưa tra'
+- name: Mã L1_churn.py cần lưu để tái lập (L3, L5 dùng exec)
+  note: 'Tái lập: seed 42, n = 3.000, xem mục 2.6 file nguồn (khối mã Mã L1)'
+  cells:
+  - Lưu mã L1 thành L1_churn.py cùng thư mục; L3 và L5 đọc qua exec(open('L1_churn.py').read().split('# ---------- 3.')[0]) để dùng lại dữ liệu và hàm (tới hết bước 2)

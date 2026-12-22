@@ -1,0 +1,977 @@
+id: "m02"
+name_vi: "Phân tích chẩn đoán"
+name_en: "Diagnostic Analytics"
+source_file: "02-diagnostic-analytics.md"
+purpose: >
+  Đi từ "chuyện gì đã xảy ra" đến "tại sao nó xảy ra": bóc tách một biến động (doanh thu giảm, chi phí tăng, khách bỏ đi)
+  thành các nguyên nhân có số đo, loại trừ lẫn nhau và hành động được. Cung cấp quy trình 7 bước, cây driver, phân rã
+  Giá-Lượng-Cơ cấu (PVM), drill-down theo đóng góp, phân tích phễu, phát hiện bất thường (z-score, IQR, biểu đồ kiểm soát),
+  cohort, attribution, nghịch lý Simpson, phân rã Oaxaca-Blinder/Kitagawa, Shapley, 5 Whys/Ishikawa và kỷ luật
+  "tương quan chưa phải nhân quả" cho SME Việt Nam tự chạy bằng Excel/Google Sheets hoặc Python.
+when_to_use:
+  - "Báo cáo tuần/tháng cho thấy doanh thu, đơn hàng, lợi nhuận hoặc khách quay lại giảm/tăng bất thường và chủ doanh nghiệp hỏi 'tại sao?'"
+  - "Định giảm giá/tăng quảng cáo đại trà khi doanh thu giảm - cần chẩn đoán trước xem giảm do lượng, giá hay cơ cấu, ở cửa hàng/kênh nào"
+  - "Cần chia biến động doanh thu thành Lượng - Giá - Cơ cấu (PVM) và vẽ biểu đồ cầu (waterfall) 'mất tiền ở đâu'"
+  - "Cần xác định biến động là tín hiệu thật hay nhiễu: z-score, IQR, giới hạn kiểm soát Shewhart, luật chạy; dựng cảnh báo ngày"
+  - "So sánh tỷ lệ giữa hai nhóm (chi nhánh, kênh, khuyến mãi/không) mà nghi do cơ cấu khác nhau (nghịch lý Simpson, chuẩn hóa, Kitagawa/Oaxaca)"
+  - "Phân tích phễu (qua cửa - vào quán - mua; hiển thị - click - đặt) để biết rơi khách ở bước nào, chia đóng góp từng bước bằng Shapley"
+  - "Khách quay lại giảm: dùng cohort để tách 'khách mới đông pha loãng' khỏi 'chất lượng giữ chân tệ đi'"
+  - "Muốn khẳng định một kênh/chiến dịch/yếu tố 'gây ra' kết quả: kiểm soát confounder, hiệu chỉnh đa so sánh, hoặc chuyển sang thí nghiệm"
+prerequisites:
+  - "m01: Phân tích mô tả - KPI, bảng tổng hợp là đầu vào của mọi bước chẩn đoán"
+related_modules:
+  - "m01: Phân tích mô tả - trả lời 'chuyện gì xảy ra' trước khi hỏi 'tại sao'"
+  - "m03: Phân tích dự đoán - mô hình dự báo cung cấp 'giá trị kỳ vọng' (hệ số mùa vụ) để đo mức lệch; kiểm tra ngoài mẫu"
+  - "m04: Phân tích đề xuất - từ nguyên nhân sang hành động tối ưu"
+  - "m05: Trực quan hóa dữ liệu - cách vẽ biểu đồ cầu (waterfall), phễu, biểu đồ kiểm soát"
+  - "m06: Phân tích thống kê - hồi quy, khoảng tin cậy, sức mạnh kiểm định, đa so sánh (file này chỉ dùng mức vừa đủ)"
+  - "m08: A/B testing - thí nghiệm ngẫu nhiên có đối chứng là chuẩn vàng để khẳng định nhân quả"
+  - "4-accounting/05-variance-analysis.md: phân tích chênh lệch kế toán (giá/lượng vật tư, nhân công theo chi phí tiêu chuẩn) - không chép lại, chỉ mở rộng sang doanh thu - khách hàng - vận hành"
+  - "2-marketing/03-customer-lifetime-value.md: CLV/RFM; ở đây cohort chỉ dùng làm công cụ chẩn đoán"
+  - "8-ECONOMICS/02-elasticity.md: ước lượng độ co giãn giá"
+  - "9-business-law-and-ethics/07-data-privacy.md: dữ liệu cá nhân khi phân tích cohort/phễu/attribution"
+
+concepts:
+  - term_vi: "Phân tích chẩn đoán"
+    term_en: "Diagnostic Analytics"
+    definition: "Cấp thứ hai trong 4 cấp phân tích (mô tả - chẩn đoán - dự đoán - đề xuất; mô hình phổ biến, thường gắn với Gartner): biến câu hỏi mơ hồ 'tại sao giảm?' thành chuỗi câu hỏi nhỏ, mỗi câu trả lời được bằng một phép tính hoặc một kiểm định."
+    why_it_matters: "Chủ quán nhìn doanh thu tuần giảm 6% thường có ba phản ứng: (1) hoảng và hành động đại trà (giảm giá toàn menu, tăng quảng cáo - tốn tiền, có thể chữa nhầm bệnh), (2) đổ lỗi cảm tính (thời tiết, đối thủ, nhân viên mới - không kiểm chứng được), (3) chẩn đoán: giảm ở đâu, nhóm khách nào, do lượng hay giá, khách ít vào hay vào rồi không mua. Chẩn đoán là kỷ luật của cách thứ ba, chọn hành động sau khi biết nguyên nhân."
+  - term_vi: "Ba tính chất của một chẩn đoán tốt"
+    term_en: "MECE, quantitative, actionable"
+    definition: "(1) Đầy đủ - MECE (Mutually Exclusive, Collectively Exhaustive): các nguyên nhân giả định loại trừ nhau và bao phủ toàn bộ biến động (vd Doanh thu = Lượng x Giá x Cơ cấu, ba phần cộng đúng bằng tổng chênh lệch); (2) Định lượng: mỗi nguyên nhân có số đo đóng góp (vd 'khách ít qua cửa đóng góp -747 đơn trên tổng -623 đơn'); (3) Hành động được: dừng ở nguyên nhân mà doanh nghiệp có tay chạm tới (vd 'đường có rào chắn, lượng người qua cửa -30%' thay vì 'do kinh tế khó khăn')."
+    why_it_matters: "MECE là nguyên tắc cấu trúc vấn đề của McKinsey, do Barbara Minto phổ biến từ thập niên 1960-1970 trong 'The Pyramid Principle'. Đây là khung tư duy, không phải công thức toán, nhưng là lý do chọn phép phân rã cộng được thay vì liệt kê nguyên nhân chồng chéo lộn xộn."
+  - term_vi: "Quy trình chẩn đoán 7 bước"
+    term_en: "7-step diagnostic process"
+    definition: "(1) Định nghĩa biến động (giảm bao nhiêu, so với cái gì, khi nào bắt đầu); (2) Kiểm tra dữ liệu/đo lường (lỗi nhập, đổi cách tính, có thật là giảm không); (3) Phân rã bằng cây driver; (4) Drill-down và so sánh nhóm (cửa hàng, kênh, sản phẩm, khách mới/cũ); (5) Tìm thời điểm và bất thường (z-score, IQR, biểu đồ kiểm soát); (6) Đặt giả thuyết nguyên nhân (5 Whys, Ishikawa) và kiểm bằng dữ liệu/kiểm định; (7) Kết luận + hành động + theo dõi (ước lượng đóng góp, đề xuất, kiểm tra lại sau can thiệp)."
+    why_it_matters: "Bước 2 quan trọng hơn người mới nghĩ: một phần đáng kể 'biến động' thực chất là lỗi đo lường (đổi cách xuất hóa đơn, POS mất đồng bộ, đổi định nghĩa 'khách mới'). Phân tích kỹ trên số sai chỉ cho ra nguyên nhân sai một cách rất thuyết phục."
+  - term_vi: "Nguồn gốc các công cụ nền tảng"
+    term_en: "Origins of the foundational tools"
+    definition: "5 Whys: Sakichi Toyoda, được Taiichi Ohno (Toyota) phổ biến trong Hệ thống Sản xuất Toyota (TPS) - Ohno nêu ví dụ máy dừng do quá tải, cầu chì, trục bơm mòn, lọc dầu thiếu. Ishikawa (xương cá): Kaoru Ishikawa, Nhật Bản, thập niên 1960, nhóm nguyên nhân thành 6M (Man, Machine, Material, Method, Measurement, Mother nature). Biểu đồ kiểm soát (SPC): Walter Shewhart, Bell Labs, 1924. Nghịch lý Simpson: Edward Simpson (1951), Karl Pearson/Udny Yule mô tả hiện tượng tương tự trước đó. Phân rã Oaxaca-Blinder: Ronald Oaxaca (1973) và Alan Blinder (1973), gốc từ kinh tế lao động (chênh lệch lương). Dịch tễ học mô tả: John Snow, London, 1854."
+    why_it_matters: "Biết bối cảnh ra đời giúp hiểu mỗi công cụ giải quyết vấn đề gì: 5 Whys/Ishikawa lập giả thuyết cơ chế, Shewhart phân biệt biến thiên thường với biến thiên đặc biệt, Simpson cảnh báo so tỷ lệ gộp, Oaxaca tách cơ cấu khỏi hiệu quả, Snow là hình mẫu chẩn đoán bằng so sánh nhóm."
+  - term_vi: "Tương quan và nhân quả"
+    term_en: "Correlation vs Causation"
+    definition: "Tương quan đo hai biến cùng biến đổi; nhân quả nói thay đổi X làm Y thay đổi. Ba lý do cùng tăng-cùng giảm không đồng nghĩa nguyên nhân: (a) biến gây nhiễu (confounder) ảnh hưởng đồng thời cả hai; (b) đảo chiều nhân quả (nhà hàng đông khách nên tăng ngân sách quảng cáo, không phải ngược lại); (c) ngẫu nhiên/chọn lọc (soi đủ nhiều lát cắt thì chắc chắn có lát cắt 'có ý nghĩa' - p-hacking). Xác suất ít nhất 1 trong 20 phép thử độc lập cho p<0,05 dù không có hiệu ứng thật là 1-0,95^20 = 64,2%."
+    why_it_matters: "Chuẩn vàng khẳng định nhân quả là thí nghiệm ngẫu nhiên có đối chứng (m08). Ngoài thí nghiệm chỉ có thể làm yếu dần các giải thích cạnh tranh: kiểm soát confounder, so sánh trước-sau có nhóm đối chứng, kiểm tra thứ tự thời gian, cơ chế hợp lý."
+  - term_vi: "Cây driver"
+    term_en: "Driver Tree / KPI Tree"
+    definition: "Vẽ chỉ số tổng (doanh thu) thành cây các chỉ số con, mỗi nút là phép tính CHÍNH XÁC (cộng hoặc nhân) của các nút con, không phải liên tưởng. Cây hay dùng: Doanh thu cửa hàng = Khách qua cửa x Tỷ lệ vào x Tỷ lệ mua x AOV (AOV = Số món/đơn x Giá món TB); Doanh thu online = Lượt hiển thị x CTR x Tỷ lệ chuyển đổi x AOV (hoặc Chi phí QC / CPC x CR x AOV); Lợi nhuận = Doanh thu - Giá vốn - Chi phí hoạt động, mỗi khoản lại có driver riêng."
+    why_it_matters: "Biết nhánh nào có thể gây thay đổi, tránh 'chữa' cả hệ thống khi chỉ một nút hỏng."
+  - term_vi: "Giá - Lượng - Cơ cấu"
+    term_en: "Price-Volume-Mix (PVM)"
+    definition: "Phân rã thay đổi doanh thu R = tổng q_i p_i giữa kỳ gốc (0) và kỳ so sánh (1) thành Lượng (đổi tổng lượng Q, giữ cơ cấu và giá cũ), Cơ cấu (đổi tỷ trọng s_i = q_i/Q) và Giá (đổi giá p_i), theo quy ước thay lần lượt volume -> mix -> price."
+    why_it_matters: "Giá trị đơn trung bình toàn công ty có thể tăng dù mọi sản phẩm không đổi giá chỉ vì khách chuyển sang món đắt hơn (cơ cấu); ngược lại giá từng món tăng mà doanh thu không tăng vì khách chuyển sang món rẻ. Gộp ba tác động thành một con số che mất bản chất. Thứ tự thay ảnh hưởng nhẹ độ lớn từng phần nên luôn ghi rõ quy ước. Tương tự biến động giá/lượng/cơ cấu ở kế toán quản trị nhưng áp dụng cho doanh thu và đơn hàng đa chiều."
+  - term_vi: "Biểu đồ cầu"
+    term_en: "Bridge / Waterfall chart"
+    definition: "Vẽ từ doanh thu kỳ gốc, cộng/trừ lần lượt từng nguyên nhân, đến doanh thu kỳ sau; mỗi bậc là một số hạng của phép phân rã."
+    why_it_matters: "Người xem thấy ngay 'mất tiền ở đâu'. Nguyên tắc: các bậc phải cộng đúng bằng tổng chênh lệch (cầu 'đóng'), nếu không là phân rã sai. Cách vẽ ở m05."
+  - term_vi: "Drill-down và roll-up"
+    term_en: "Drill-down / Roll-up / Segment comparison"
+    definition: "Drill-down: đi từ tổng xuống chi tiết theo một chiều (cửa hàng -> kênh -> sản phẩm -> giờ trong ngày); roll-up là chiều ngược lại. Quy trình: chọn chiều có phương sai lớn nhất để cắt trước; tính đóng góp vào tổng thay đổi của từng nhóm (không chỉ % thay đổi của nhóm); đào tiếp nhóm đóng góp lớn nhất; dừng khi nguyên nhân hành động được hoặc nhóm quá nhỏ để tin."
+    why_it_matters: "Nhóm nhỏ thay đổi 50% có thể chẳng đáng kể. Cái bẫy cắt lát: mỗi lần cắt thêm chiều, số mẫu mỗi ô giảm và số phép so sánh tăng nên khả năng thấy 'bất thường giả' tăng."
+  - term_vi: "Đóng góp vào thay đổi và tỷ suất thay đổi nội bộ"
+    term_en: "Contribution to change vs internal rate of change"
+    definition: "Đóng góp vào thay đổi = Delta R_i / Delta R_tổng (nhóm nào 'giải thích' mức giảm tổng); tỷ suất thay đổi nội bộ = Delta R_i / R_0i (nhóm nào thay đổi mạnh theo cỡ của chính nó). Tổng đóng góp có thể vượt 100% khi có nhóm tăng bù (108% + 36% - 44% = 100%)."
+    why_it_matters: "Hai đại lượng hay bị nhầm; nhóm đóng góp chính không nhất thiết là nhóm giảm phần trăm sâu nhất."
+  - term_vi: "Nghịch lý Simpson và biến gây nhiễu"
+    term_en: "Simpson's Paradox and Confounder"
+    definition: "Xu hướng ở dữ liệu gộp có thể biến mất hoặc đảo chiều khi tách theo nhóm, vì trọng số các nhóm khác nhau giữa hai đối tượng so sánh. Tỷ lệ gộp là trung bình có trọng số r_gộp = tổng w_k r_k với w_k = n_k/N. Hai đối tượng A, B có thể có r_kA >= r_kB ở mọi nhóm k nhưng r_gộp,A < r_gộp,B nếu w_kA dồn vào nhóm có r_k thấp. Cách xử lý: chuẩn hóa theo cùng một trọng số (direct standardization)."
+    why_it_matters: "Quyết định dùng số gộp hay theo nhóm không có quy tắc toán học, phải dựa vào cấu trúc nhân quả: nếu nhóm là biến gây nhiễu (xuất hiện trước cả nguyên nhân và kết quả: mùa vụ, khu vực) thì nên kiểm soát; nếu là biến trung gian (nằm trên đường nhân quả: khuyến mãi -> tăng khách -> tăng doanh thu) thì kiểm soát sẽ xóa mất hiệu ứng thật. Vì vậy chẩn đoán cần hiểu nghiệp vụ, không chỉ toán."
+  - term_vi: "Phân rã kiểu Oaxaca-Blinder / Kitagawa"
+    term_en: "Oaxaca-Blinder / Kitagawa decomposition"
+    definition: "Tách chênh lệch tỷ lệ giữa hai nhóm A và B thành phần do khác cơ cấu (explained) và phần do khác tỷ lệ trong từng nhóm (unexplained). Phiên bản hai nhóm trung bình có trọng số (Kitagawa 1955, dạng đơn giản của Oaxaca-Blinder). Dạng đầy đủ dùng hồi quy: y_A - y_B (trung bình) = (X_A - X_B)' beta_B + X_A' (beta_A - beta_B)."
+    why_it_matters: "Trả lời: chi nhánh A chuyển đổi cao hơn B vì có nhiều khách 'dễ mua' hơn (cơ cấu) hay vì bán giỏi hơn trên từng loại khách (hiệu quả)? Quyết định đổi vị trí/khách mục tiêu hay đổi kỹ năng/quy trình. 'Unexplained' KHÔNG đồng nghĩa 'kỹ năng tốt hơn' hay 'phân biệt đối xử' - chỉ là phần dư chưa được các biến đã có giải thích."
+  - term_vi: "Phân tích phễu"
+    term_en: "Funnel Analysis and drop-off point"
+    definition: "Doanh thu là kết quả của chuỗi bước (thấy -> vào -> chọn -> trả tiền). Mỗi bước có tỷ lệ chuyển từ bước trước và tỷ lệ rơi; so cùng bước giữa hai kỳ để biết bước nào thay đổi."
+    why_it_matters: "Biết mất khách ở bước nào quyết định can thiệp vào đâu (quảng cáo, bố trí cửa hàng, giao diện đặt món, thanh toán). Điểm rơi lớn nhất chưa chắc là điểm sửa được nhiều nhất: 91% khách qua cửa không vào là bình thường với cửa hàng phố, mục tiêu là so với kỳ trước/đối thủ chứ không phải so với 100%. Phễu đa kênh cần thống nhất định nghĩa 'cùng một người' (cookie, số điện thoại, Zalo ID) và tuân thủ quy định dữ liệu cá nhân."
+  - term_vi: "Phát hiện bất thường"
+    term_en: "Anomaly Detection: z-score, IQR, control chart"
+    definition: "z-score z=(x-mu)/sigma, cờ khi |z|>3 (hoặc 2,5), hợp dữ liệu gần chuẩn, nhưng mu và sigma bị chính ngoại lệ kéo lệch (masking). IQR (Tukey, 1977): hàng rào [Q1-1,5 IQR, Q3+1,5 IQR], bền với ngoại lệ, không cần giả định chuẩn. Biểu đồ kiểm soát cá nhân (Shewhart): x_bar +/- 3 sigma cộng luật chạy (run rules, vd 8 ngày liên tiếp cùng một phía đường tâm), bắt cả dịch chuyển nhỏ kéo dài nhưng cần kỳ gốc ổn định."
+    why_it_matters: "Doanh thu ngày nào cũng dao động. Phản ứng với mọi dao động là 'chữa nhiễu' và làm hệ thống rối thêm (W. Edwards Deming gọi là tampering); không phản ứng với tín hiệu thật thì mất thời gian quý giá. 3 sigma: với phân phối chuẩn xác suất một điểm nằm ngoài +/-3 sigma chỉ khoảng 0,27% (1 điểm trong 370); Shewhart (1924) chọn 3 sigma như điểm cân bằng thực dụng giữa báo động giả và bỏ sót, không phải 'định luật tự nhiên'."
+  - term_vi: "Hiện tượng masking"
+    term_en: "Masking effect"
+    definition: "Ngoại lệ làm phình độ lệch chuẩn nên chính nó có z nhỏ. Ví dụ 10 số 12,13,14,15,15,16,16,17,18,45: trung bình 18,1, độ lệch chuẩn mẫu 9,62 nên z của 45 chỉ 2,80 (dưới 3); tính trên 9 điểm còn lại thì z=15,7; IQR: Q1=14,25, Q3=16,75, IQR=2,5, hàng rào trên 20,5 nên 45 bị cờ ngay."
+    why_it_matters: "Bài học: tính ngưỡng trên kỳ gốc 'sạch' hoặc dùng thước đo bền (IQR, MAD), đừng tính trên dữ liệu đã chứa sự cố."
+  - term_vi: "Dữ liệu có mùa vụ khi phát hiện bất thường"
+    term_en: "Seasonality in anomaly detection"
+    definition: "Cuối tuần luôn đông hơn ngày thường nên z-score trên toàn chuỗi báo sai. Cách làm: (i) so cùng thứ trong tuần; (ii) chia cho hệ số mùa (m03); (iii) kiểm tra phần dư sau khi trừ mùa vụ và xu hướng."
+    why_it_matters: "Mô hình dự báo cung cấp giá trị kỳ vọng; chẩn đoán chỉ dùng cho bước 'đã lệch bao nhiêu so với kỳ vọng'."
+  - term_vi: "Cohort"
+    term_en: "Cohort Analysis"
+    definition: "Nhóm khách theo thời điểm gia nhập (tháng đầu mua) và theo dõi tỷ lệ còn hoạt động ở tháng +1, +2, +3 so khách cùng 'tuổi' ở cùng thời điểm."
+    why_it_matters: "Tỷ lệ quay lại toàn công ty giảm có thể do (a) khách mới đến dồn dập pha loãng tỷ lệ 'đã quay lại', hay (b) chất lượng giữ chân thật sự tệ đi. Cohort tách (a) khỏi (b)."
+  - term_vi: "Phân bổ đóng góp kênh"
+    term_en: "Attribution (last-touch, first-touch, linear)"
+    definition: "Last-touch: 100% cho điểm chạm cuối (đánh giá cao kênh 'chốt' như Zalo, tìm kiếm thương hiệu, coi nhẹ kênh tạo nhận biết); First-touch: 100% cho điểm chạm đầu (ngược lại); Linear: chia đều (không phân biệt vai trò)."
+    why_it_matters: "Phân bổ không phải sự thật khách quan mà là quy ước kế toán cho đóng góp. Muốn biết tác động nhân quả thật của một kênh phải dùng thí nghiệm (tắt kênh ở một vùng/nhóm, m08), không phải quy tắc phân bổ."
+  - term_vi: "5 Whys và Ishikawa"
+    term_en: "5 Whys and Ishikawa (Fishbone)"
+    definition: "Hai công cụ định tính có cấu trúc để đặt giả thuyết về cơ chế sau khi số liệu cho biết ở đâu và bao nhiêu. 5 Whys hỏi 'tại sao' liên tiếp (thường 5 lần), mỗi cấp ghép một phép kiểm bằng số liệu. Ishikawa liệt kê giả thuyết theo 6 nhánh (Con người, Quy trình, Nguyên liệu/Sản phẩm, Thiết bị, Đo lường, Môi trường) và mỗi nhánh gán một phép kiểm."
+    why_it_matters: "5 Whys có thể cho ra 'gốc' khác nhau tùy người hỏi và không kiểm tra nhiều nhánh nguyên nhân cùng lúc nên phải ghép với số liệu ở mỗi cấp, không chỉ đồng thuận bằng miệng. Nhánh nào không có phép kiểm thì xếp cuối."
+  - term_vi: "Ước lượng đóng góp của từng yếu tố"
+    term_en: "Contribution Estimation: sequential, logarithmic, Shapley"
+    definition: "Khi Y=T x E x B nhiều yếu tố đổi cùng lúc nên có thành phần tương tác, không có cách duy nhất chia 'đóng góp riêng'. Ba lựa chọn: thay lần lượt (phụ thuộc thứ tự), logarit ln(Y1/Y0)=tổng ln(x1/x0) rồi chia tỷ lệ (cần giá trị dương, chia đều tương tác), Shapley (Lloyd Shapley, 1953, lý thuyết trò chơi hợp tác): lấy trung bình mức đóng góp biên của yếu tố trên mọi thứ tự có thể (n! thứ tự)."
+    why_it_matters: "Với 3 yếu tố Shapley chỉ cần 6 thứ tự nên tính tay/Excel được; tổng đóng góp đúng bằng tổng chênh lệch và các yếu tố đối xứng nhận phần như nhau. Vẫn là quy ước công bằng, không phải nhân quả."
+  - term_vi: "Hồi quy đa biến để tách đóng góp"
+    term_en: "Multivariate regression for contribution"
+    definition: "Khi có nhiều driver liên tục (giá, quảng cáo, thời tiết, ngày lễ), hồi quy tuyến tính y = b0 + b1 x1 + ... + e cho hiệu ứng của x1 khi giữ các biến khác không đổi."
+    why_it_matters: "Giá trị chẩn đoán nằm ở việc đưa biến gây nhiễu (mùa vụ) vào mô hình. Lý thuyết hồi quy, kiểm tra giả định, đa cộng tuyến ở m06; độ co giãn giá ở 8-ECONOMICS/02-elasticity.md."
+  - term_vi: "Chọn phép kiểm giả thuyết trong chẩn đoán"
+    term_en: "Choosing a hypothesis test"
+    definition: "Doanh thu/đơn TB hai kỳ khác nhau thật không (liên tục, 2 nhóm): Welch t-test (hoặc Mann-Whitney nếu lệch nhiều). Tỷ lệ chuyển đổi hai kênh khác nhau (tỷ lệ): kiểm định hai tỷ lệ/chi-bình phương. Cơ cấu khách đổi giữa hai kỳ (đếm theo nhóm): chi-bình phương độc lập. Có điểm gãy tại một ngày (chuỗi thời gian): so trước/sau, biểu đồ kiểm soát, hồi quy có biến 'sau'."
+    why_it_matters: "Ba nguyên tắc dùng p-value: (1) p thấp không nói nguyên nhân là gì, chỉ nói 'khó là nhiễu ngẫu nhiên'; (2) luôn báo kèm độ lớn hiệu ứng (vd -32,8 đơn/ngày, khoảng tin cậy) và cỡ mẫu; (3) khai báo trước giả thuyết, giả thuyết sinh sau khi nhìn dữ liệu chỉ là gợi ý cần kiểm trên dữ liệu mới hoặc thí nghiệm."
+  - term_vi: "Danh sách lỗi chẩn đoán"
+    term_en: "Common diagnostic errors"
+    definition: "Survivorship bias (chỉ phân tích khách còn hoạt động); hồi quy về trung bình (chi nhánh tệ nhất tháng này 'cải thiện' tháng sau dù không làm gì); sai kỳ so sánh (tháng Tết với tháng thường); gộp sai mức độ (ecological fallacy: từ số liệu khu vực suy ra hành vi cá nhân); dừng ở triệu chứng ('do thời tiết xấu'); số nhỏ (kết luận từ 12 đơn)."
+    why_it_matters: "Cách tránh: đưa cả khách rời bỏ vào mẫu; dùng nhóm đối chứng; so cùng kỳ năm ngoái/điều chỉnh mùa vụ; nêu rõ đơn vị phân tích; hỏi tiếp cơ chế và kiểm chứng; báo kèm n và khoảng tin cậy hoặc gộp nhóm."
+  - term_vi: "Quan hệ với phân tích chênh lệch kế toán"
+    term_en: "Relation to accounting variance analysis"
+    definition: "Variance kế toán: so với tiêu chuẩn/ngân sách, đối tượng giá/lượng vật tư-nhân công-chi phí chung, mục tiêu quy trách nhiệm theo trung tâm chi phí, phương pháp công thức variance chuẩn. Phân tích chẩn đoán: so với kỳ trước/nhóm khác/kỳ vọng thống kê, đối tượng doanh thu-khách hàng-kênh-hành vi, mục tiêu tìm nguyên nhân giải thích được bằng dữ liệu, phương pháp PVM, drill-down, phễu, cohort, kiểm định."
+    why_it_matters: "Hai bộ công cụ bổ sung nhau: khi biến động lợi nhuận truy về giá vốn hoặc nhân công dùng variance accounting; khi truy về lượng khách, cơ cấu bán, chuyển đổi dùng công cụ trong module này."
+
+formulas:
+  - id: "m02_change_pct"
+    name_vi: "Biến động tuyệt đối và tương đối so với kỳ gốc"
+    name_en: "Absolute and relative change"
+    expression_latex: '\Delta R = R_1 - R_0, \qquad \Delta\% = \dfrac{R_1 - R_0}{R_0}\times 100'
+    expression_python: "(r1 - r0, (r1 - r0) / r0 * 100)"
+    excel: "=R1-R0 và =(R1-R0)/R0"
+    variables:
+      - {symbol: "r0", meaning: "Giá trị kỳ gốc", unit: "nghìn đồng (hoặc đơn vị bất kỳ)"}
+      - {symbol: "r1", meaning: "Giá trị kỳ so sánh", unit: "nghìn đồng (hoặc đơn vị bất kỳ)"}
+    when_to_use: "Bước 1 của quy trình chẩn đoán: mô tả biến động trước khi phân rã."
+    why_it_works: "Số tuyệt đối cho biết quy mô thiệt hại bằng tiền, số tương đối cho biết cỡ so với nền. Phải ghi rõ so với kỳ nào (tháng trước, cùng kỳ năm ngoái, kế hoạch) vì tháng 10 so với tháng 9 khác với so với tháng 10 năm ngoái (mùa vụ)."
+    assumptions: ["Hai kỳ cùng độ dài và cùng định nghĩa đo lường (cùng cách tính đơn hoàn, cùng nguồn POS)"]
+    pitfalls: ["So kỳ có mùa vụ khác nhau (Tết với tháng thường)", "Không kiểm tra biến động có vượt biến thiên thường không (xem m02_zscore, m02_shewhart_limits)"]
+    interpretation: "Mô tả của Mộc Trà: doanh thu 652.335 -> 611.676 nghìn, giảm 40.659 nghìn (khoảng 40,7 triệu đồng) = -6,23%."
+    example:
+      inputs: {r0: 652335, r1: 611676}
+      steps: ["Delta R = 611.676 - 652.335 = -40.659 nghìn", "Delta% = -40.659 / 652.335 = -6,23%"]
+      result: "(-40659, -6.2328)"
+
+  - id: "m02_pvm_decomposition"
+    name_vi: "Phân rã Giá - Lượng - Cơ cấu (PVM)"
+    name_en: "Price-Volume-Mix decomposition"
+    expression_latex: '\Delta R = \underbrace{(Q_1-Q_0)\,\bar p_0}_{\text{Luong (Volume)}} + \underbrace{\sum_i (s_{1i}-s_{0i})\,Q_1\,p_{0i}}_{\text{Co cau (Mix)}} + \underbrace{\sum_i q_{1i}\,(p_{1i}-p_{0i})}_{\text{Gia (Price)}}, \quad Q=\sum_i q_i,\; s_i=\dfrac{q_i}{Q},\; \bar p_0=\dfrac{R_0}{Q_0}'
+    expression_python: "((sum(q1) - sum(q0)) * (sum(a*b for a, b in zip(q0, p0)) / sum(q0)), sum(a*b for a, b in zip(q1, p0)) - sum(q1) * (sum(a*b for a, b in zip(q0, p0)) / sum(q0)), sum(a * (b - c) for a, b, c in zip(q1, p1, p0)))"
+    excel: "Lượng: =(SUM(q1)-SUM(q0))*SUMPRODUCT(q0,p0)/SUM(q0); Cơ cấu: =SUMPRODUCT(q1,p0)-SUM(q1)*SUMPRODUCT(q0,p0)/SUM(q0); Giá: =SUMPRODUCT(q1,p1-p0)"
+    variables:
+      - {symbol: "q0", meaning: "Danh sách lượng (số đơn) từng danh mục i ở kỳ gốc", unit: "đơn"}
+      - {symbol: "p0", meaning: "Danh sách giá TB từng danh mục ở kỳ gốc", unit: "nghìn đồng/đơn"}
+      - {symbol: "q1", meaning: "Danh sách lượng từng danh mục ở kỳ so sánh", unit: "đơn"}
+      - {symbol: "p1", meaning: "Danh sách giá TB từng danh mục ở kỳ so sánh", unit: "nghìn đồng/đơn"}
+    when_to_use: "Khi doanh thu đổi và cần biết do lượng, cơ cấu bán hay giá; trước khi quyết định giảm giá hay tăng quảng cáo; danh mục i có thể là cửa hàng-kênh, sản phẩm."
+    why_it_works: "Doanh thu R = tổng q_i p_i. Thay lần lượt: đổi tổng lượng trước (giữ cơ cấu và giá cũ) rồi cơ cấu rồi giá, nên ba số hạng cộng đúng bằng Delta R (khai triển đại số; kiểm bằng mã ở Mộc Trà). Tách riêng giúp thấy giá trị đơn trung bình đổi do khách chuyển món (cơ cấu) hay do giá từng món."
+    assumptions: ["Quy ước thay lần lượt volume -> mix -> price (đổi thứ tự thì độ lớn từng phần đổi nhẹ)", "Mỗi danh mục có mặt ở cả hai kỳ", "Giá TB mỗi danh mục là giá thực thu trung bình (đã trừ voucher nếu muốn đo giá thực)"]
+    pitfalls: ["Không ghi rõ thứ tự thay", "Danh mục xuất hiện/biến mất giữa hai kỳ (p0 hoặc q0 bằng 0)", "Diễn giải cơ cấu dương là 'tốt' mà không xem dịch chuyển sang danh mục nào"]
+    interpretation: "Cầu phải đóng: Lượng + Cơ cấu + Giá = Delta R. Nếu Lượng chiếm phần lớn thì vấn đề ở số đơn, giảm giá toàn hệ thống chỉ làm thành phần Giá âm thêm."
+    example:
+      inputs: {q0: [3000, 1500, 2417, 1100, 1600, 900], p0: [62, 78, 55, 70, 50, 66], q1: [2900, 1450, 1794, 1000, 1650, 1150], p1: [61, 77, 54, 69, 50, 65]}
+      steps: ["Q0 = 10.517, Q1 = 9.944, R0 = 652.335, p_bar0 = 62,0267", "Lượng = (9.944 - 10.517) x 62,0267 = -35.541,3", "Cơ cấu = SUMPRODUCT(q1,p0) - Q1 x p_bar0 = +3.176,3", "Giá = SUMPRODUCT(q1, p1-p0) = -8.294", "Tổng = -40.659 khớp Delta R"]
+      result: "(-35541.31, 3176.31, -8294.0); tổng -40659"
+
+  - id: "m02_contribution_share"
+    name_vi: "Đóng góp vào thay đổi và tỷ suất thay đổi nội bộ"
+    name_en: "Contribution to change and internal rate of change"
+    expression_latex: '\text{Dong gop}_i=\dfrac{\Delta R_i}{\Delta R_{\text{tong}}}\times100, \qquad \text{Doi noi bo}_i=\dfrac{\Delta R_i}{R_{0i}}\times100'
+    expression_python: "(delta_i / delta_total * 100, delta_i / base_i * 100)"
+    excel: "=D2/SUM(D$2:D$4) và =D2/B2"
+    variables:
+      - {symbol: "delta_i", meaning: "Thay đổi doanh thu của nhóm i", unit: "nghìn đồng"}
+      - {symbol: "delta_total", meaning: "Thay đổi doanh thu tổng", unit: "nghìn đồng"}
+      - {symbol: "base_i", meaning: "Doanh thu kỳ gốc của nhóm i", unit: "nghìn đồng"}
+    when_to_use: "Drill-down theo cửa hàng, kênh, sản phẩm để chọn nhóm đào tiếp."
+    why_it_works: "Đóng góp cho biết nhóm nào 'giải thích' mức giảm tổng; tỷ suất nội bộ cho biết nhóm biến động mạnh theo cỡ chính nó. Chỉ dùng % nội bộ sẽ bị nhóm nhỏ biến động mạnh đánh lừa."
+    assumptions: ["Delta tổng khác 0 (nếu tổng gần 0 mà các nhóm tăng giảm triệt tiêu thì đóng góp % mất ý nghĩa, đọc theo số tuyệt đối)"]
+    pitfalls: ["Nhầm hai đại lượng", "Mong tổng đóng góp trong 0-100% (có thể vượt 100% khi nhóm tăng bù lại)"]
+    interpretation: "Tổng đóng góp các nhóm bằng 100%. Q7 đóng góp 108,4% mức giảm nhưng thay đổi nội bộ -21,0%."
+    example:
+      inputs: {delta_i: -44059, delta_total: -40659, base_i: 209935}
+      steps: ["Đóng góp Q7 = -44.059 / -40.659 = 108,36%", "Thay đổi nội bộ Q7 = -44.059 / 209.935 = -20,99%"]
+      result: "(108.36, -20.99)"
+
+  - id: "m02_zscore"
+    name_vi: "Điểm chuẩn hóa z (z-score)"
+    name_en: "z-score"
+    expression_latex: 'z=\dfrac{x-\mu}{\sigma}'
+    expression_python: "(x - mu) / sigma"
+    excel: "=(B30-AVERAGE(B2:B29))/STDEV.S(B2:B29)  (Sheets: STDEV)"
+    variables:
+      - {symbol: "x", meaning: "Giá trị quan sát (ví dụ số đơn trong ngày)", unit: "đơn"}
+      - {symbol: "mu", meaning: "Trung bình kỳ gốc sạch", unit: "đơn"}
+      - {symbol: "sigma", meaning: "Độ lệch chuẩn mẫu kỳ gốc (ddof=1)", unit: "đơn"}
+    when_to_use: "Cờ báo điểm lệch so với kỳ gốc khi dữ liệu gần chuẩn và kỳ gốc sạch."
+    why_it_works: "Đo điểm cách trung bình bao nhiêu độ lệch chuẩn; với phân phối chuẩn |z|>3 chỉ khoảng 0,27%."
+    assumptions: ["Dữ liệu gần chuẩn, không có mùa vụ chưa xử lý", "mu và sigma tính trên kỳ gốc sạch"]
+    pitfalls: ["Masking: tính mu, sigma trên dữ liệu đã chứa ngoại lệ thì chính ngoại lệ làm z nhỏ đi", "Không xử lý mùa vụ tuần (cuối tuần luôn cao hơn)"]
+    interpretation: "|z|>3 báo động (có thể nới 2,5); 2<|z|<=3 theo dõi. Số 45 trong chuỗi 12..18,45: z = 2,80 chưa vượt 3 dù rõ ràng là ngoại lệ."
+    example:
+      inputs: {x: 45, mu: 18.1, sigma: 9.620002310002032}
+      steps: ["z = (45 - 18,1) / 9,62 = 2,796 (bị masking, dưới 3)", "Nếu tính mu,sigma trên 9 điểm còn lại (15,56; 2,128) thì z = 15,7"]
+      result: "2.796"
+
+  - id: "m02_iqr_fence"
+    name_vi: "Hàng rào IQR của Tukey"
+    name_en: "Tukey IQR fences"
+    expression_latex: '[\,Q_1-1{,}5\,\mathrm{IQR},\;Q_3+1{,}5\,\mathrm{IQR}\,],\qquad \mathrm{IQR}=Q_3-Q_1'
+    expression_python: "(lambda q: (q[0] - 1.5*(q[1]-q[0]), q[1] + 1.5*(q[1]-q[0])))(__import__('numpy').percentile(data, [25, 75]))"
+    excel: "=QUARTILE.INC(range,1)-1.5*(QUARTILE.INC(range,3)-QUARTILE.INC(range,1))"
+    variables:
+      - {symbol: "data", meaning: "Danh sách quan sát kỳ gốc (phân vị nội suy tuyến tính như numpy mặc định)", unit: "đơn"}
+    when_to_use: "Phát hiện ngoại lệ bền, không cần giả định chuẩn; kiểm tra chéo khi nghi z-score bị masking."
+    why_it_works: "Quartile không bị ngoại lệ kéo lệch như trung bình và độ lệch chuẩn, nên hàng rào vẫn chặt khi có điểm cực trị."
+    assumptions: ["Đủ số điểm để phân vị ổn định"]
+    pitfalls: ["Dữ liệu ít điểm làm hàng rào lỏng/chặt thất thường", "Kỳ gốc phân tán nhỏ khiến hàng rào hẹp và báo động giả nhẹ (ngày 4/10: 62 đơn, z=-2,6 bị IQR cờ nhưng nằm trong 3 sigma)"]
+    interpretation: "Điểm ngoài hàng rào là ứng viên bất thường. Chuỗi 12..45 cho hàng rào trên 20,5 nên 45 bị cờ."
+    example:
+      inputs: {data: [12, 13, 14, 15, 15, 16, 16, 17, 18, 45]}
+      steps: ["Q1 = 14,25; Q3 = 16,75; IQR = 2,5", "Hàng rào dưới = 14,25 - 3,75 = 10,5; hàng rào trên = 16,75 + 3,75 = 20,5", "45 > 20,5 nên bị cờ"]
+      result: "(10.5, 20.5)"
+
+  - id: "m02_shewhart_limits"
+    name_vi: "Giới hạn kiểm soát Shewhart"
+    name_en: "Shewhart control limits"
+    expression_latex: '\mathrm{LCL},\mathrm{UCL}=\bar x \mp k\,\sigma, \quad k=3'
+    expression_python: "(mu - k * sigma, mu + k * sigma)"
+    excel: "=AVERAGE(range)+3*STDEV.S(range) và =AVERAGE(range)-3*STDEV.S(range)"
+    variables:
+      - {symbol: "mu", meaning: "Đường tâm = trung bình kỳ gốc ổn định", unit: "đơn"}
+      - {symbol: "sigma", meaning: "Độ lệch chuẩn mẫu kỳ gốc", unit: "đơn"}
+      - {symbol: "k", meaning: "Số độ lệch chuẩn (mặc định 3)", unit: "không đơn vị"}
+    when_to_use: "Phân biệt biến thiên thường (nhiễu tự nhiên) với biến thiên đặc biệt (có nguyên nhân gán được); dựng cảnh báo ngày."
+    why_it_works: "Với phân phối chuẩn xác suất ngoài +/-3 sigma chỉ khoảng 0,27% (1/370). Shewhart (Bell Labs, 1924) chọn 3 sigma như điểm cân bằng thực dụng giữa báo động giả và bỏ sót."
+    assumptions: ["Kỳ gốc ổn định, không chứa sự cố", "Quan sát độc lập gần chuẩn"]
+    pitfalls: ["Chỉ dựa vào điểm vượt giới hạn mà bỏ luật chạy (8 ngày liên tiếp cùng một phía đường tâm) nên bỏ sót dịch chuyển nhỏ kéo dài", "Dùng giới hạn tính trên kỳ đã có sự cố"]
+    interpretation: "Mộc Trà tháng 9: giới hạn [59,3; 101,8]; ngày 11/10 có 40 đơn (z=-5,7) vượt LCL ngay, còn luật 8 ngày liên tiếp dưới đường tâm chỉ báo ngày 17 - nên dùng cả hai kiểu luật."
+    example:
+      inputs: {mu: 80.56666666666666, sigma: 7.0743993693303455, k: 3}
+      steps: ["LCL = 80,567 - 3 x 7,074 = 59,34", "UCL = 80,567 + 21,223 = 101,79"]
+      result: "(59.34, 101.79)"
+
+  - id: "m02_sigma_tail_prob"
+    name_vi: "Xác suất ngoài +/- k sigma (phân phối chuẩn)"
+    name_en: "Two-sided tail probability beyond k sigma"
+    expression_latex: 'P(\lvert Z\rvert>k)=2\,[1-\Phi(k)]'
+    expression_python: "2 * (1 - __import__('scipy.stats', fromlist=['norm']).norm.cdf(k))"
+    excel: "=2*(1-NORM.S.DIST(k,TRUE))"
+    variables:
+      - {symbol: "k", meaning: "Số độ lệch chuẩn", unit: "không đơn vị"}
+    when_to_use: "Giải thích vì sao chọn 3 sigma và ước tính tần suất báo động giả."
+    why_it_works: "Xác suất đuôi hai phía của phân phối chuẩn chuẩn tắc."
+    assumptions: ["Phân phối chuẩn"]
+    pitfalls: ["Áp dụng cho dữ liệu lệch/có đuôi dày"]
+    interpretation: "k=3 cho khoảng 0,27% (1 điểm trong 370)."
+    example:
+      inputs: {k: 3}
+      steps: ["Phi(3) = 0,99865", "2 x (1 - 0,99865) = 0,0027"]
+      result: "0.0027"
+
+  - id: "m02_welch_t"
+    name_vi: "Kiểm định t Welch (hai trung bình, phương sai khác nhau)"
+    name_en: "Welch two-sample t-test"
+    expression_latex: 't=\dfrac{\bar x_1-\bar x_2}{\sqrt{s_1^2/n_1+s_2^2/n_2}}'
+    expression_python: "(lambda r: (float(r.statistic), float(r.pvalue)))(__import__('scipy.stats', fromlist=['ttest_ind']).ttest_ind(a, b, equal_var=False))"
+    excel: "=T.TEST(range1,range2,2,3)"
+    variables:
+      - {symbol: "a", meaning: "Danh sách quan sát nhóm 1 (ví dụ số đơn/ngày sau điểm gãy)", unit: "đơn/ngày"}
+      - {symbol: "b", meaning: "Danh sách quan sát nhóm 2 (kỳ gốc)", unit: "đơn/ngày"}
+    when_to_use: "Doanh thu/đơn trung bình hai kỳ khác nhau thật không (dữ liệu liên tục, hai nhóm); kiểm tra điểm gãy trước/sau."
+    why_it_works: "So chênh lệch trung bình với sai số chuẩn kết hợp của hai nhóm, không giả định phương sai bằng nhau."
+    assumptions: ["Quan sát độc lập", "Trung bình mẫu gần chuẩn (mẫu đủ lớn); lệch nhiều thì dùng Mann-Whitney"]
+    pitfalls: ["p thấp chỉ nói khó là ngẫu nhiên, không nói nguyên nhân", "Không báo kèm độ lớn hiệu ứng và cỡ mẫu", "Chạy nhiều lát cắt mà không hiệu chỉnh đa so sánh"]
+    interpretation: "Mộc Trà: trung bình ngày 11-31/10 là 47,8 đơn so với 80,6 của tháng 9 (-32,8 đơn/ngày), t=-16,54, p khoảng 1,7e-20. Đây là ý nghĩa thống kê, không phải bằng chứng về nguyên nhân."
+    example:
+      inputs: {a: [47, 50, 46, 49, 48, 51], b: [80, 82, 79, 81, 83, 78]}
+      steps: ["Gọi scipy.stats.ttest_ind(a, b, equal_var=False)", "Trung bình a = 48,5; b = 80,5 (ví dụ số nhỏ tự dựng để minh họa cách gọi, không phải dữ liệu Mộc Trà)"]
+      result: "(t = -29,63; p = 4,5e-11)"
+
+  - id: "m02_aggregate_rate"
+    name_vi: "Tỷ lệ gộp là trung bình có trọng số của tỷ lệ theo nhóm"
+    name_en: "Aggregate rate as weighted average"
+    expression_latex: 'r_{\text{gop}}=\sum_k w_k\,r_k,\qquad w_k=\dfrac{n_k}{N}'
+    expression_python: "sum(w * r for w, r in zip(weights, rates))"
+    excel: "=SUMPRODUCT(weights,rates)"
+    variables:
+      - {symbol: "weights", meaning: "Danh sách trọng số w_k = n_k/N của từng nhóm (tổng bằng 1)", unit: "tỷ lệ"}
+      - {symbol: "rates", meaning: "Danh sách tỷ lệ r_k của từng nhóm", unit: "tỷ lệ"}
+    when_to_use: "Hiểu vì sao so tỷ lệ gộp giữa hai đối tượng có thể ngược với so từng nhóm (Simpson)."
+    why_it_works: "Hai đối tượng A, B có thể có r_kA >= r_kB ở mọi nhóm nhưng r_gộp,A < r_gộp,B nếu trọng số w_kA dồn vào nhóm có r_k thấp."
+    assumptions: ["Nhóm loại trừ và đầy đủ"]
+    pitfalls: ["So tỷ lệ gộp khi cơ cấu nhóm khác nhau", "Quên chọn gộp hay tách theo cấu trúc nhân quả (confounder hay mediator)"]
+    interpretation: "Bài tập khuyến mãi: CR gộp P = 6,4% nhưng N = 8,8% dù P cao hơn N ở cả hai nhóm."
+    example:
+      inputs: {weights: [0.8, 0.2], rates: [0.05, 0.12]}
+      steps: ["Khuyến mãi (P): 0,8 x 5% + 0,2 x 12% = 4,0% + 2,4% = 6,4%"]
+      result: "0.064"
+
+  - id: "m02_standardized_rate"
+    name_vi: "Tỷ lệ chuẩn hóa trực tiếp (cùng trọng số chuẩn)"
+    name_en: "Direct standardization"
+    expression_latex: 'r^{\text{chuan}}=\dfrac{\sum_k W_k\,r_k}{\sum_k W_k}'
+    expression_python: "sum(w * r for w, r in zip(std_weights, rates)) / sum(std_weights)"
+    excel: "=SUMPRODUCT(std_weights,rates)/SUM(std_weights)"
+    variables:
+      - {symbol: "std_weights", meaning: "Trọng số chuẩn chung cho cả hai đối tượng (vd tổng hồ sơ mỗi khoa, hoặc 50/50)", unit: "người hoặc tỷ lệ"}
+      - {symbol: "rates", meaning: "Danh sách tỷ lệ theo nhóm của đối tượng cần chuẩn hóa", unit: "tỷ lệ"}
+    when_to_use: "So hai đối tượng 'táo với táo' khi cơ cấu nhóm khác nhau."
+    why_it_works: "Dùng chung một bộ trọng số loại bỏ khác biệt cơ cấu khỏi phép so sánh, chỉ còn khác biệt tỷ lệ trong từng nhóm."
+    assumptions: ["Chọn trọng số chuẩn hợp lý (tổng hai đối tượng hoặc 50/50)", "Nhóm không phải biến trung gian (nếu là mediator thì chuẩn hóa xóa hiệu ứng thật)"]
+    pitfalls: ["Kết quả phụ thuộc trọng số chuẩn đã chọn; ghi rõ"]
+    interpretation: "Berkeley chuẩn hóa theo tổng hồ sơ mỗi khoa: nam 38,7%, nữ 43,0% (nữ cao hơn 4,3 điểm %), trái với số gộp nam 44,5% so với nữ 30,4%."
+    example:
+      inputs: {std_weights: [933, 585, 918, 792, 584, 714], rates: [0.824074, 0.68, 0.340641, 0.349333, 0.239186, 0.070381]}
+      steps: ["Dùng tổng hồ sơ từng khoa A..F làm trọng số, tỷ lệ nhận của nữ lần lượt 82,4%, 68,0%, 34,1%, 34,9%, 23,9%, 7,0%", "Chuẩn hóa nữ = 43,0%; nam (tương tự) = 38,7%"]
+      result: "0.43"
+
+  - id: "m02_kitagawa_decomposition"
+    name_vi: "Phân rã chênh lệch hai nhóm (Kitagawa/Oaxaca-style)"
+    name_en: "Two-group Kitagawa decomposition"
+    expression_latex: 'r_A-r_B=\underbrace{\sum_k (s_{kA}-s_{kB})\,\tfrac{r_{kA}+r_{kB}}{2}}_{\text{Khac co cau (explained)}}+\underbrace{\sum_k \tfrac{s_{kA}+s_{kB}}{2}\,(r_{kA}-r_{kB})}_{\text{Khac ty le trong nhom (unexplained)}}'
+    expression_python: "(sum(x*y for x, y in zip(sA, rA)) - sum(x*y for x, y in zip(sB, rB)), sum((a - b) * (c + d) / 2 for a, b, c, d in zip(sA, sB, rA, rB)), sum((a + b) / 2 * (c - d) for a, b, c, d in zip(sA, sB, rA, rB)))"
+    excel: "Explained: =SUMPRODUCT(sA-sB,(rA+rB)/2); Unexplained: =SUMPRODUCT((sA+sB)/2,rA-rB)"
+    variables:
+      - {symbol: "sA", meaning: "Cơ cấu nhóm khách của A (tổng bằng 1)", unit: "tỷ lệ"}
+      - {symbol: "rA", meaning: "Tỷ lệ chuyển đổi theo nhóm của A", unit: "tỷ lệ"}
+      - {symbol: "sB", meaning: "Cơ cấu nhóm khách của B (tổng bằng 1)", unit: "tỷ lệ"}
+      - {symbol: "rB", meaning: "Tỷ lệ chuyển đổi theo nhóm của B", unit: "tỷ lệ"}
+    when_to_use: "Chi nhánh A chuyển đổi cao hơn B: do khác cơ cấu khách hay khác hiệu quả bán trên từng loại khách."
+    why_it_works: "Tách chênh lệch thành phần do khác cơ cấu (tính trung bình tỷ lệ hai bên) và phần do khác tỷ lệ trong từng nhóm (tính trung bình cơ cấu hai bên); hai phần cộng đúng bằng chênh lệch tổng, không phụ thuộc thứ tự."
+    assumptions: ["Hai nhóm so sánh dùng cùng bộ nhóm k", "Phần 'unexplained' gom cả khác biệt hệ số lẫn biến không quan sát được"]
+    pitfalls: ["Diễn giải 'unexplained' là kỹ năng tốt hơn hoặc phân biệt đối xử", "Chọn nhóm k quá thô"]
+    interpretation: "Chênh 2,39 điểm %: 2,055 điểm (86%) do cơ cấu khách, 0,335 điểm (14%) do khác tỷ lệ trong nhóm - đội Q7 không bán kém; vị trí/khách mục tiêu khác. Giả định minh họa."
+    example:
+      inputs: {sA: [0.6, 0.4], rA: [0.12, 0.05], sB: [0.3, 0.7], rB: [0.115, 0.048]}
+      steps: ["r_Q1 = 0,6 x 12% + 0,4 x 5% = 9,20%; r_Q7 = 0,3 x 11,5% + 0,7 x 4,8% = 6,81%; chênh 2,39 điểm %", "Explained = 0,3 x 11,75% + (-0,3) x 4,9% = 3,525% - 1,47% = 2,055 điểm %", "Unexplained = 0,45 x 0,5% + 0,55 x 0,2% = 0,225% + 0,11% = 0,335 điểm %"]
+      result: "(0.0239, 0.02055, 0.00335)"
+
+  - id: "m02_funnel_conversion"
+    name_vi: "Tỷ lệ chuyển và tỷ lệ rơi của phễu"
+    name_en: "Funnel step conversion and drop-off"
+    expression_latex: 'c_k=\dfrac{n_k}{n_{k-1}},\qquad d_k=1-c_k'
+    expression_python: "[b / a for a, b in zip(counts[:-1], counts[1:])]"
+    excel: "=C3/C2 (tỷ lệ chuyển), =1-C3/C2 (tỷ lệ rơi)"
+    variables:
+      - {symbol: "counts", meaning: "Danh sách số lượng ở từng bước phễu theo thứ tự (qua cửa, vào quán, mua)", unit: "người/đơn"}
+    when_to_use: "Biết mất khách ở bước nào; so cùng bước giữa hai kỳ."
+    why_it_works: "Doanh thu là tích các tỷ lệ chuyển từng bước nhân lượng đầu phễu và AOV nên tỷ lệ chuyển từng bước cho biết bước nào thay đổi."
+    assumptions: ["Định nghĩa 'cùng một người' thống nhất giữa các bước", "Bước sau là tập con của bước trước"]
+    pitfalls: ["Xem điểm rơi lớn nhất là điểm sửa được nhiều nhất", "So với 100% thay vì kỳ trước/đối thủ", "Phễu đa kênh không thống nhất định danh (cookie, SĐT, Zalo ID)"]
+    interpretation: "Q7 tại quán T9: vào quán 9,0%, mua 89,5%; T10: 9,52% và 89,7% - tỷ lệ vào và mua không xấu đi, mất khách ở bước đầu (lượng người qua cửa -30%)."
+    example:
+      inputs: {counts: [30000, 2700, 2417]}
+      steps: ["Vào quán = 2.700 / 30.000 = 9,0% (rơi 91,0%)", "Mua = 2.417 / 2.700 = 89,5% (rơi 10,5%)"]
+      result: "[0.09, 0.89519]"
+
+  - id: "m02_shapley_contribution"
+    name_vi: "Đóng góp Shapley của từng yếu tố trong tích"
+    name_en: "Shapley value contribution for a multiplicative driver"
+    expression_latex: '\phi_i=\dfrac{1}{n!}\sum_{\pi}\bigl[v(S_\pi\cup\{i\})-v(S_\pi)\bigr],\qquad v=\prod_j x_j'
+    expression_python: "(lambda base, new, it, m: [sum(m.prod([new[j] if (j == i or j in p[:p.index(i)]) else base[j] for j in range(len(base))]) - m.prod([new[j] if j in p[:p.index(i)] else base[j] for j in range(len(base))]) for p in it.permutations(range(len(base)))) / m.factorial(len(base)) for i in range(len(base))])(base, new, __import__('itertools'), __import__('math'))"
+    excel: "Không có hàm sẵn; với 3 yếu tố lập bảng 6 thứ tự và lấy trung bình mức đóng góp biên của từng yếu tố"
+    variables:
+      - {symbol: "base", meaning: "Danh sách giá trị các yếu tố ở kỳ gốc (ví dụ lượt truy cập, CR, AOV)", unit: "theo yếu tố"}
+      - {symbol: "new", meaning: "Danh sách giá trị các yếu tố ở kỳ sau, cùng thứ tự", unit: "theo yếu tố"}
+    when_to_use: "Chia thay đổi của Y = T x E x B (lưu lượng x tỷ lệ vào x tỷ lệ mua) cho từng yếu tố khi nhiều yếu tố đổi cùng lúc."
+    why_it_works: "Nhiều yếu tố đổi cùng lúc tạo thành phần tương tác nên không có cách duy nhất chia đóng góp riêng. Shapley (1953, lý thuyết trò chơi hợp tác) lấy trung bình mức đóng góp biên của yếu tố trên MỌI thứ tự thay nên tổng đúng bằng tổng chênh lệch và các yếu tố đối xứng nhận phần như nhau."
+    assumptions: ["Y là tích (hoặc hàm) các yếu tố", "Số yếu tố nhỏ (n! thứ tự)"]
+    pitfalls: ["Là quy ước công bằng, không phải nhân quả", "Với n lớn bùng nổ n!", "Giá trị dương/âm: lưu ý yếu tố bằng 0"]
+    interpretation: "Tổng các phần bằng Y_sau - Y_gốc. Q7: lưu lượng -747,0 (120% mức giảm) và hai yếu tố còn lại bù một phần nhỏ."
+    example:
+      inputs: {base: [10000, 0.03, 200], new: [8000, 0.035, 190]}
+      steps: ["R0 = 10.000 x 3% x 200 = 60.000; R1 = 8.000 x 3,5% x 190 = 53.200; Delta = -6.800", "Trung bình trên 6 thứ tự: lượt -12.667; CR +8.783; AOV -2.917 (tổng -6.800)"]
+      result: "[-12666.67, 8783.33, -2916.67]"
+
+  - id: "m02_sequential_contribution"
+    name_vi: "Đóng góp theo cách thay lần lượt"
+    name_en: "Sequential substitution contribution"
+    expression_latex: '\Delta_i=\prod_{j\le i}x_{1j}\prod_{j>i}x_{0j}-\prod_{j<i}x_{1j}\prod_{j\ge i}x_{0j}'
+    expression_python: "(lambda base, new, m: [m.prod(list(new[:i + 1]) + list(base[i + 1:])) - m.prod(list(new[:i]) + list(base[i:])) for i in range(len(base))])(base, new, __import__('math'))"
+    excel: "Lần lượt thay từng yếu tố từ gốc sang sau theo thứ tự cột và lấy hiệu hai dòng liên tiếp"
+    variables:
+      - {symbol: "base", meaning: "Danh sách giá trị các yếu tố kỳ gốc theo thứ tự thay", unit: "theo yếu tố"}
+      - {symbol: "new", meaning: "Danh sách giá trị các yếu tố kỳ sau, cùng thứ tự", unit: "theo yếu tố"}
+    when_to_use: "Cách đơn giản để chia đóng góp khi có quy ước thứ tự thay cố định (kế toán quản trị)."
+    why_it_works: "Đổi từng yếu tố theo thứ tự cố định, phần tăng thêm mỗi lần là đóng góp của yếu tố đó."
+    assumptions: ["Thứ tự thay được khai báo rõ"]
+    pitfalls: ["Kết quả phụ thuộc thứ tự (cùng tổng nhưng phần chia khác) - lý do nên dùng Shapley khi cần công bằng"]
+    interpretation: "Bài 3 thay lượt -> CR -> AOV: -12.000; +8.000; -2.800, cùng tổng -6.800 nhưng khác Shapley."
+    example:
+      inputs: {base: [10000, 0.03, 200], new: [8000, 0.035, 190]}
+      steps: ["Thay lượt: 8.000 x 3% x 200 = 48.000, đóng góp -12.000", "Thay CR: 8.000 x 3,5% x 200 = 56.000, đóng góp +8.000", "Thay AOV: 53.200, đóng góp -2.800"]
+      result: "[-12000.0, 8000.0, -2800.0]"
+
+  - id: "m02_rate_ratio"
+    name_vi: "Tỷ lệ chuẩn hóa theo quy mô và tỷ số tỷ lệ (kiểu John Snow)"
+    name_en: "Normalized rate and rate ratio"
+    expression_latex: 'r_g=\dfrac{d_g}{n_g}\times\text{per},\qquad RR=\dfrac{r_1}{r_2}'
+    expression_python: "(d1 / n1 * per, d2 / n2 * per, (d1 / n1) / (d2 / n2))"
+    excel: "=B2/C2*10000 và =D2/D3"
+    variables:
+      - {symbol: "d1", meaning: "Số sự kiện (ca/đơn hoàn/...) nhóm 1", unit: "ca"}
+      - {symbol: "n1", meaning: "Quy mô nhóm 1 (số nhà/lượt khách)", unit: "nhà"}
+      - {symbol: "d2", meaning: "Số sự kiện nhóm 2", unit: "ca"}
+      - {symbol: "n2", meaning: "Quy mô nhóm 2", unit: "nhà"}
+      - {symbol: "per", meaning: "Mẫu chuẩn hóa (vd 10.000 nhà, 1.000 lượt khách)", unit: "nhà"}
+    when_to_use: "So hai nhóm có quy mô khác nhau trước khi kết luận; hình mẫu chẩn đoán so sánh nhóm."
+    why_it_works: "Số ca thô phụ thuộc quy mô; chuẩn hóa trên mẫu chung rồi lấy tỷ số cho biết nhóm nào rủi ro hơn bao nhiêu lần."
+    assumptions: ["Hai nhóm giống nhau ở mọi thứ trừ yếu tố nghi vấn (giảm confounder)"]
+    pitfalls: ["So số ca thô", "Kết luận nhân quả khi chỉ dựa vào so sánh quan sát mà không kiểm cơ chế"]
+    interpretation: "Số liệu Snow (trích thứ cấp): 315,4 so với 37,5 ca/10.000 nhà, tỷ số khoảng 8,4 lần."
+    example:
+      inputs: {d1: 1263, n1: 40046, d2: 98, n2: 26107, per: 10000}
+      steps: ["1.263 / 40.046 x 10.000 = 315,4", "98 / 26.107 x 10.000 = 37,5", "Tỷ số = 315,4 / 37,5 = 8,4"]
+      result: "(315.39, 37.54, 8.40)"
+
+  - id: "m02_cohort_retention"
+    name_vi: "Tỷ lệ giữ chân theo cohort"
+    name_en: "Cohort retention rate"
+    expression_latex: '\text{Giu chan}_{c,t}=\dfrac{\text{so khach cohort } c \text{ con mua o thang } +t}{\text{quy mo cohort } c}\times 100'
+    expression_python: "retained / cohort_size * 100"
+    excel: "=C2/B2 (so cột tháng +t với quy mô cohort)"
+    variables:
+      - {symbol: "retained", meaning: "Số khách cohort còn thanh toán ở tháng +t", unit: "khách"}
+      - {symbol: "cohort_size", meaning: "Quy mô cohort (khách mua lần đầu trong tháng gia nhập)", unit: "khách"}
+    when_to_use: "Tách khách mới dồn dập pha loãng tỷ lệ quay lại khỏi chất lượng giữ chân thật sự suy giảm."
+    why_it_works: "So khách cùng 'tuổi' ở cùng thời điểm nên loại bỏ hiệu ứng pha loãng của khách mới."
+    assumptions: ["Định nghĩa 'còn hoạt động' (có thanh toán trong tháng) nhất quán", "Dữ liệu minh họa của nguồn là giả định"]
+    pitfalls: ["So cohort chưa đủ tuổi", "Cohort nhỏ cho tỷ lệ nhiễu"]
+    interpretation: "Cohort T10 giữ chân tháng +1 chỉ 30,0% so với 40-42% các cohort trước: tín hiệu theo cohort, gợi ý nguyên nhân gắn thời điểm khách đến (voucher lớn thu hút khách săn ưu đãi), không phải suy giảm đồng loạt. Chi tiết CLV/RFM ở 2-marketing/03."
+    example:
+      inputs: {retained: 114, cohort_size: 380}
+      steps: ["Cohort T10: 114 / 380 = 30,0% ở tháng +1", "Các cohort T7, T8, T9: 42,0%, 40,0%, 40,9%"]
+      result: "30.0"
+
+  - id: "m02_attribution_rules"
+    name_vi: "Ba quy tắc phân bổ đóng góp kênh cơ bản"
+    name_en: "Basic attribution rules (last-touch, first-touch, linear)"
+    expression_latex: '\text{Last}(c)=\sum_j \mathbb{1}[\text{cuoi}_j=c],\;\; \text{First}(c)=\sum_j \mathbb{1}[\text{dau}_j=c],\;\; \text{Linear}(c)=\sum_j \dfrac{\#c_j}{L_j}'
+    expression_python: "(lambda journeys, ch: {'last': {c: sum(1 for j in journeys if j[-1] == c) for c in ch}, 'first': {c: sum(1 for j in journeys if j[0] == c) for c in ch}, 'linear': {c: round(sum(j.count(c) / len(j) for j in journeys), 2) for c in ch}})(journeys, sorted({c for j in journeys for c in j}))"
+    excel: "Last-touch: COUNTIF cột điểm chạm cuối; First-touch: COUNTIF cột điểm chạm đầu; Linear: SUMPRODUCT số lần xuất hiện / độ dài hành trình"
+    variables:
+      - {symbol: "journeys", meaning: "Danh sách hành trình, mỗi hành trình là danh sách kênh theo thứ tự thời gian", unit: "danh sách chuỗi"}
+    when_to_use: "Chia công cho kênh khi một đơn đi qua nhiều điểm chạm (Facebook -> Zalo -> tại quán)."
+    why_it_works: "Mỗi quy tắc là một quy ước kế toán khác nhau cho đóng góp: last đề cao kênh 'chốt', first đề cao kênh nhận biết, linear chia đều."
+    assumptions: ["Hành trình được nối đúng 'cùng một người' (cookie, SĐT, Zalo ID)"]
+    pitfalls: ["Coi phân bổ là sự thật khách quan", "Muốn biết tác động nhân quả thật của kênh thì phải thử nghiệm (tắt kênh ở một vùng/nhóm, m08)"]
+    interpretation: "Ví dụ 4 hành trình: Facebook đứng đầu ở cả ba quy tắc nhưng Zalo 'biến mất' khi dùng first-touch và TikTok 'biến mất' khi dùng last-touch."
+    example:
+      inputs: {journeys: [["FB", "Zalo", "Tại quán"], ["TikTok", "FB"], ["Google", "FB", "Zalo"], ["FB"]]}
+      steps: ["Last: FB 2, Zalo 1, Tại quán 1", "First: FB 2, TikTok 1, Google 1", "Linear: FB 2,17; Zalo 0,67; TikTok 0,5; Tại quán 0,33; Google 0,33"]
+      result: "last {FB:2, Tại quán:1, Zalo:1, Google:0, TikTok:0}; first {FB:2, TikTok:1, Google:1,...}; linear {FB:2.17, Zalo:0.67, TikTok:0.5, Tại quán:0.33, Google:0.33}"
+
+  - id: "m02_chi2_two_groups"
+    name_vi: "Kiểm định chi-bình phương 2x2 (hai tỷ lệ)"
+    name_en: "Chi-square test for 2x2 table"
+    expression_latex: '\chi^2=\sum \dfrac{(O-E)^2}{E}'
+    expression_python: "(lambda r: (float(r[0]), float(r[1])))(__import__('scipy.stats', fromlist=['chi2_contingency']).chi2_contingency([[a_yes, a_no], [b_yes, b_no]], correction=False))"
+    excel: "=CHISQ.TEST(observed,expected)"
+    variables:
+      - {symbol: "a_yes", meaning: "Số 'thành công' (nhận/chuyển đổi/mua) của nhóm A", unit: "người"}
+      - {symbol: "a_no", meaning: "Số 'không thành công' của nhóm A", unit: "người"}
+      - {symbol: "b_yes", meaning: "Số 'thành công' của nhóm B", unit: "người"}
+      - {symbol: "b_no", meaning: "Số 'không thành công' của nhóm B", unit: "người"}
+    when_to_use: "Tỷ lệ chuyển đổi hai kênh khác nhau thật không; cơ cấu khách thay đổi giữa hai kỳ."
+    why_it_works: "So bảng quan sát với bảng kỳ vọng nếu hai nhóm có cùng tỷ lệ; chênh lớn cho chi-bình phương lớn, p nhỏ."
+    assumptions: ["Ô kỳ vọng đủ lớn (thường >=5)", "Quan sát độc lập"]
+    pitfalls: ["p cực nhỏ trên số gộp có thể bị Simpson đảo ngược khi tách nhóm", "Hiệu chỉnh Yates cho kết quả hơi khác (91,6 so với 92,2 ở Berkeley)"]
+    interpretation: "Berkeley gộp: chi-bình phương 92,2, p khoảng 7,8e-22 'cực kỳ có ý nghĩa' nhưng khác biệt gộp phần lớn do lựa chọn khoa (cơ cấu)."
+    example:
+      inputs: {a_yes: 1198, a_no: 1493, b_yes: 557, b_no: 1278}
+      steps: ["Nam: 1.198 nhận, 2.691 - 1.198 = 1.493 không; Nữ: 557 nhận, 1.835 - 557 = 1.278 không", "chi2_contingency không hiệu chỉnh Yates"]
+      result: "(92.205, 7.8e-22)"
+
+  - id: "m02_false_positive_prob"
+    name_vi: "Xác suất có ít nhất một dương tính giả khi thử nhiều lần"
+    name_en: "Family-wise false positive probability"
+    expression_latex: 'P(\ge 1\text{ FP})=1-(1-\alpha)^m'
+    expression_python: "1 - (1 - alpha) ** m"
+    excel: "=1-(1-alpha)^m"
+    variables:
+      - {symbol: "alpha", meaning: "Mức ý nghĩa mỗi phép kiểm", unit: "xác suất"}
+      - {symbol: "m", meaning: "Số phép kiểm độc lập", unit: "phép kiểm"}
+    when_to_use: "Khi soi nhiều lát cắt/phân khúc/chỉ số; cảnh báo p-hacking."
+    why_it_works: "Mỗi phép kiểm có xác suất alpha dương tính giả; xác suất không có dương tính giả nào là (1-alpha)^m, phần bù là xác suất có ít nhất một."
+    assumptions: ["Các phép kiểm độc lập, không có hiệu ứng thật"]
+    pitfalls: ["Không khai báo số lát cắt đã thử", "Giả thuyết sinh ra sau khi nhìn dữ liệu"]
+    interpretation: "20 phép kiểm: 64,2%; 40 phép: 87,1%. Mô phỏng seed 2026 với 20 phân khúc cùng phân phối: nhỏ nhất p=0,039, đúng 1 phân khúc 'có ý nghĩa' dù không có hiệu ứng nào."
+    example:
+      inputs: {alpha: 0.05, m: 20}
+      steps: ["1 - 0,95^20 = 1 - 0,3585 = 0,6415"]
+      result: "0.6415"
+
+  - id: "m02_bonferroni"
+    name_vi: "Ngưỡng Bonferroni và số dương tính giả kỳ vọng"
+    name_en: "Bonferroni threshold"
+    expression_latex: '\alpha_{\text{Bonf}}=\dfrac{\alpha}{m},\qquad E[\text{FP}]=m\,\alpha'
+    expression_python: "(alpha / m, m * alpha)"
+    excel: "=alpha/m và =m*alpha"
+    variables:
+      - {symbol: "alpha", meaning: "Mức ý nghĩa mỗi phép kiểm", unit: "xác suất"}
+      - {symbol: "m", meaning: "Số phép kiểm", unit: "phép kiểm"}
+    when_to_use: "Hiệu chỉnh đa so sánh khi soi nhiều lát cắt."
+    why_it_works: "Chia ngưỡng cho số phép kiểm để giữ xác suất sai tổng thể không vượt alpha (bảo thủ)."
+    assumptions: ["Chấp nhận bảo thủ (mất sức mạnh phát hiện)"]
+    pitfalls: ["Quá chặt khi m lớn; có thể dùng cách khác (tách mẫu khám phá/kiểm lại)"]
+    interpretation: "20 phép kiểm: ngưỡng 0,0025 nên phân khúc 'p = 0,039' không qua. Bài 5 (m=40): ngưỡng 0,00125, kỳ vọng 2 dương tính giả."
+    example:
+      inputs: {alpha: 0.05, m: 40}
+      steps: ["Ngưỡng = 0,05 / 40 = 0,00125", "Dương tính giả kỳ vọng = 40 x 0,05 = 2"]
+      result: "(0.00125, 2.0)"
+
+frameworks:
+  - id: "m02_four_levels"
+    name_vi: "Bốn cấp phân tích và vị trí của chẩn đoán"
+    name_en: "Four levels of analytics (Descriptive, Diagnostic, Predictive, Prescriptive)"
+    origin: "Mô hình phổ biến, thường gắn với Gartner: 01 Mô tả (chuyện gì đã xảy ra), 02 Chẩn đoán (tại sao xảy ra), 03 Dự đoán (sẽ xảy ra gì), 04 Đề xuất (nên làm gì)."
+    components: ["01 Mô tả: doanh thu -6%", "02 Chẩn đoán: giảm ở Q7, do khách ít qua cửa, không do giá", "03 Dự đoán", "04 Đề xuất"]
+    when_to_use: "Xác định đang ở cấp nào và biết chẩn đoán trả lời câu hỏi 'tại sao' sau khi mô tả (m01) và trước dự báo (m03) và hành động (m04)."
+    how_to_apply: ["Mô tả biến động bằng KPI (m01)", "Chẩn đoán nguyên nhân bằng module này", "Chỉ dự báo/đề xuất khi nguyên nhân đã rõ"]
+    how_to_read_results: "Chẩn đoán phải cho ra nguyên nhân có số đo và hành động được, không dừng ở mô tả."
+    pitfalls: ["Nhảy sang đề xuất (giảm giá) khi chưa chẩn đoán"]
+    example: "Doanh thu -6%: giảm ở Q7, nguyên nhân là ít người qua cửa, không phải giá - nên không giảm giá toàn hệ thống."
+  - id: "m02_diagnostic_7_steps"
+    name_vi: "Quy trình chẩn đoán 7 bước"
+    name_en: "7-step diagnostic process"
+    origin: "Quy trình tổng hợp của nguồn, dựa trên MECE (Barbara Minto, Pyramid Principle) và các công cụ chất lượng (Shewhart, Ishikawa, Ohno)."
+    components: ["1 Định nghĩa biến động", "2 Kiểm tra dữ liệu/đo lường", "3 Phân rã bằng cây driver", "4 Drill-down và so sánh nhóm", "5 Tìm thời điểm và bất thường", "6 Đặt giả thuyết nguyên nhân (5 Whys, Ishikawa) và kiểm", "7 Kết luận, hành động, theo dõi"]
+    when_to_use: "Mọi lần biến động doanh thu, chi phí, khách hàng cần giải thích."
+    how_to_apply: ["Làm tuần tự từ bước 1 đến 7", "Bước 2 không được bỏ: phần đáng kể 'biến động' là lỗi đo lường", "Mỗi bước ghi một dòng kết luận"]
+    how_to_read_results: "Chẩn đoán đạt khi các nguyên nhân MECE, có số đo đóng góp và dừng ở nơi hành động được."
+    pitfalls: ["Bỏ qua bước kiểm tra dữ liệu", "Nhảy thẳng đến giả thuyết cơ chế"]
+    example: "Mộc Trà: bước 1 giảm 40,7 triệu (-6,23%); bước 2 dữ liệu lệch dưới 1%; bước 3 PVM; bước 4 Q7; bước 5 ngày 11; bước 6 rào chắn thi công; bước 7 hành động nhắm Q7."
+  - id: "m02_driver_tree"
+    name_vi: "Cây driver (KPI Tree)"
+    name_en: "Driver Tree"
+    origin: "Kỹ thuật cấu trúc vấn đề kiểu MECE (McKinsey/Barbara Minto, thập niên 1960-1970)."
+    components: ["Doanh thu cửa hàng = Khách qua cửa x Tỷ lệ vào x Tỷ lệ mua x AOV", "Doanh thu online = Lượt hiển thị x CTR x Tỷ lệ chuyển đổi x AOV (hoặc Chi phí QC / CPC x CR x AOV)", "Lợi nhuận = Doanh thu - Giá vốn - Chi phí hoạt động", "AOV = Số món/đơn x Giá món TB"]
+    when_to_use: "Bước 3: biết nhánh nào có thể gây biến động."
+    how_to_apply: ["Vẽ doanh thu theo cửa hàng (cộng) rồi theo kênh", "Phân rã mỗi nút bằng phép cộng/nhân chính xác", "Gắn số cho từng nút ở hai kỳ"]
+    how_to_read_results: "Nút nào đổi nhiều nhất theo đóng góp là nhánh cần đào."
+    pitfalls: ["Nút là liên tưởng thay vì phép tính chính xác"]
+    example: "Cây Q7 tại quán: 30.000 qua cửa x 9,0% x 89,5% = 2.417 đơn."
+  - id: "m02_pvm_framework"
+    name_vi: "Giá - Lượng - Cơ cấu và biểu đồ cầu"
+    name_en: "Price-Volume-Mix and Bridge/Waterfall"
+    origin: "Cách làm quen thuộc ở kế toán quản trị (biến động giá/lượng/cơ cấu) áp dụng cho doanh thu và đơn hàng đa chiều."
+    components: ["Lượng = (Q1-Q0) x p_bar0", "Cơ cấu = tổng (s1i - s0i) Q1 p0i", "Giá = tổng q1i (p1i - p0i)", "Biểu đồ cầu: các bậc cộng đúng bằng tổng chênh lệch"]
+    when_to_use: "Bước 3, ngay sau khi xác nhận biến động doanh thu thật."
+    how_to_apply: ["Lập bảng q, p theo danh mục ở hai kỳ", "Tính ba thành phần, kiểm tổng bằng Delta R", "Vẽ cầu (cách vẽ ở m05)"]
+    how_to_read_results: "Thành phần chiếm tỷ trọng lớn nhất cho biết hướng can thiệp: Lượng - tiếp cận/bán; Giá - chính sách giá/voucher; Cơ cấu - menu/mix khách."
+    pitfalls: ["Không ghi quy ước thứ tự thay", "Cầu không đóng"]
+    example: "Mộc Trà: Lượng -35.541 (87,4%), Cơ cấu +3.176, Giá -8.294."
+  - id: "m02_drill_down"
+    name_vi: "Drill-down theo đóng góp"
+    name_en: "Drill-down / Roll-up with contribution"
+    origin: "Thực hành phân tích đa chiều (OLAP) áp dụng vào chẩn đoán."
+    components: ["Chiều có phương sai lớn nhất cắt trước", "Đóng góp vào tổng thay đổi", "% thay đổi nội bộ", "Điều kiện dừng: nguyên nhân hành động được hoặc nhóm quá nhỏ"]
+    when_to_use: "Bước 4: tìm nhóm giải thích biến động."
+    how_to_apply: ["Chọn chiều cắt (cửa hàng/kênh)", "Tính đóng góp và % nội bộ từng nhóm", "Đào tiếp nhóm đóng góp lớn nhất", "Dừng khi hành động được hoặc mẫu quá nhỏ"]
+    how_to_read_results: "Nhóm đóng góp chính không nhất thiết là nhóm giảm % sâu nhất; tổng đóng góp có thể vượt 100% khi có nhóm tăng bù."
+    pitfalls: ["Cắt quá nhiều chiều gây bất thường giả (đa so sánh)"]
+    example: "Q7 đóng góp 108,4% mức giảm; TD +17.850 bù lại."
+  - id: "m02_simpson_framework"
+    name_vi: "Nghịch lý Simpson và chuẩn hóa"
+    name_en: "Simpson's paradox and standardization"
+    origin: "Edward Simpson (1951); Karl Pearson/Udny Yule mô tả hiện tượng tương tự trước đó."
+    components: ["Tỷ lệ gộp = tổng w_k r_k", "So cơ cấu giữa hai đối tượng", "Chuẩn hóa trực tiếp theo trọng số chung", "Chọn gộp hay tách theo cấu trúc nhân quả (confounder vs mediator)"]
+    when_to_use: "Mỗi khi so tỷ lệ gộp giữa kênh, chi nhánh, khách mới/cũ, khuyến mãi/không."
+    how_to_apply: ["So cơ cấu nhóm của hai đối tượng", "So tỷ lệ trong từng nhóm", "Chuẩn hóa theo trọng số chung và so", "Xác định nhóm là biến gây nhiễu hay biến trung gian trước khi chọn số gộp/tách"]
+    how_to_read_results: "Nếu số gộp và số theo nhóm ngược chiều thì khác biệt gộp chủ yếu do cơ cấu."
+    pitfalls: ["Kiểm soát biến trung gian xóa hiệu ứng thật", "Coi kết luận Berkeley là chứng minh không có bất bình đẳng"]
+    example: "Khuyến mãi: CR gộp 6,4% vs 8,8% nhưng chuẩn hóa 8,5% vs 7,0%."
+  - id: "m02_oaxaca_framework"
+    name_vi: "Phân rã Oaxaca-Blinder/Kitagawa"
+    name_en: "Oaxaca-Blinder / Kitagawa decomposition"
+    origin: "Ronald Oaxaca (1973) và Alan Blinder (1973), kinh tế lao động (chênh lệch lương); Kitagawa (1955) cho dạng trung bình có trọng số hai nhóm."
+    components: ["Phần khác cơ cấu (explained)", "Phần khác tỷ lệ trong nhóm (unexplained)", "Dạng hồi quy: (X_A-X_B)' beta_B + X_A'(beta_A-beta_B)"]
+    when_to_use: "Chênh lệch tỷ lệ giữa hai chi nhánh/kênh, cần phân biệt cơ cấu với hiệu quả."
+    how_to_apply: ["Chia khách thành nhóm k, lấy cơ cấu s và tỷ lệ r mỗi bên", "Tính hai phần theo công thức", "Kết luận đổi vị trí/khách mục tiêu hay kỹ năng/quy trình"]
+    how_to_read_results: "Phần 'unexplained' chỉ là phần dư, không đồng nghĩa kỹ năng hay phân biệt đối xử."
+    pitfalls: ["Diễn giải unexplained quá mức"]
+    example: "Q1 vs Q7: 86% chênh lệch do cơ cấu khách (giả định minh họa)."
+  - id: "m02_funnel_framework"
+    name_vi: "Phân tích phễu và điểm rơi"
+    name_en: "Funnel analysis"
+    origin: "Thực hành phân tích chuyển đổi (marketing, thương mại điện tử); đóng góp từng bước ước lượng bằng Shapley (1953)."
+    components: ["Các bước (qua cửa - vào - mua)", "Tỷ lệ chuyển và tỷ lệ rơi", "So cùng bước hai kỳ", "Định nghĩa 'cùng một người'"]
+    when_to_use: "Doanh thu là kết quả của chuỗi bước và cần biết mất khách ở đâu."
+    how_to_apply: ["Đếm số lượng mỗi bước (cảm biến, POS, GA)", "Tính tỷ lệ chuyển/rơi mỗi bước", "So hai kỳ cùng bước", "Dùng Shapley chia đóng góp"]
+    how_to_read_results: "Mục tiêu là so với kỳ trước/đối thủ, không so với 100%; bước thay đổi nhất là nơi mất khách."
+    pitfalls: ["Xem điểm rơi lớn nhất là điểm sửa nhiều nhất", "Không thống nhất định danh"]
+    example: "Q7: tỷ lệ vào 9,0% -> 9,52%, mua 89,5% -> 89,7%, mất khách ở bước đầu (qua cửa -30%)."
+  - id: "m02_anomaly_framework"
+    name_vi: "Phát hiện bất thường và biểu đồ kiểm soát"
+    name_en: "Anomaly detection and SPC"
+    origin: "Walter Shewhart, Bell Labs, 1924 (biến thiên thường vs đặc biệt); John Tukey 1977 (IQR); Deming (tampering)."
+    components: ["z-score", "IQR", "Biểu đồ kiểm soát cá nhân x_bar +/- 3 sigma", "Luật chạy (8 ngày liên tiếp cùng một phía)", "Điều chỉnh mùa vụ"]
+    when_to_use: "Bước 5: biết biến động là tín hiệu hay nhiễu và tìm ngày gãy."
+    how_to_apply: ["Chọn kỳ gốc sạch (hoặc dùng IQR/MAD)", "Tính giới hạn và đường tâm", "Áp cả luật vượt giới hạn lẫn luật chạy", "Xử lý mùa vụ bằng so cùng thứ/hệ số mùa", "Kiểm chứng điểm gãy bằng Welch t-test"]
+    how_to_read_results: "Điểm vượt giới hạn là tín hiệu; luật chạy bắt dịch chuyển nhỏ kéo dài nhưng muộn hơn."
+    pitfalls: ["Masking", "Tampering: chữa nhiễu", "Bỏ qua mùa vụ"]
+    example: "Mộc Trà: ngày 11/10 z=-5,7 vượt LCL; luật chạy báo ngày 17."
+  - id: "m02_cohort_attribution"
+    name_vi: "Cohort và phân bổ kênh"
+    name_en: "Cohort analysis and attribution"
+    origin: "Công cụ marketing/dữ liệu khách hàng phổ biến; chi tiết CLV/RFM ở 2-marketing/03."
+    components: ["Cohort theo tháng gia nhập, giữ chân +1/+2/+3", "Last-touch, first-touch, linear"]
+    when_to_use: "Khách quay lại giảm hoặc cần chia công cho kênh."
+    how_to_apply: ["Nhóm khách theo tháng đầu mua", "So giữ chân cùng 'tuổi'", "Nêu quy tắc attribution; muốn nhân quả thì thí nghiệm (m08)"]
+    how_to_read_results: "Một cohort lệch gợi ý nguyên nhân gắn thời điểm khách đến; attribution là quy ước kế toán, không phải sự thật khách quan."
+    pitfalls: ["So cohort chưa đủ tuổi", "Coi attribution là nhân quả", "Dữ liệu cá nhân thô"]
+    example: "Cohort T10 giữ chân 30,0% so với 40-42% (giả định minh họa)."
+  - id: "m02_5whys_ishikawa"
+    name_vi: "5 Whys và biểu đồ xương cá Ishikawa"
+    name_en: "5 Whys and Ishikawa diagram"
+    origin: "5 Whys: Sakichi Toyoda, được Taiichi Ohno phổ biến trong TPS. Ishikawa: Kaoru Ishikawa, Nhật Bản, thập niên 1960, 6M."
+    components: ["5 Whys: cấp, câu hỏi, giả thuyết, kiểm chứng bằng", "Ishikawa: Con người, Quy trình, Nguyên liệu/Sản phẩm, Thiết bị, Đo lường, Môi trường"]
+    when_to_use: "Bước 6: đặt giả thuyết về cơ chế sau khi số liệu cho biết ở đâu và bao nhiêu."
+    how_to_apply: ["Hỏi 'tại sao' liên tiếp, ghi phép kiểm ở mỗi cấp", "Liệt kê giả thuyết theo 6 nhánh, mỗi nhánh gán một phép kiểm", "Nhánh không có phép kiểm xếp cuối"]
+    how_to_read_results: "Giả thuyết có bằng chứng số liệu hoặc hiện trường mới là kết luận; còn lại chỉ là gợi ý."
+    pitfalls: ["5 Whys cho 'gốc' khác nhau tùy người hỏi", "Chỉ đồng thuận bằng miệng"]
+    example: "Q7: giảm 21% -> đơn tại quán -26% -> ít người qua cửa -30% -> rào chắn từ ngày 11 -> chỉ xem báo cáo tuần -> chưa có cảnh báo (dựng cảnh báo ngày)."
+  - id: "m02_shapley_framework"
+    name_vi: "Ước lượng đóng góp: thay lần lượt, logarit, Shapley"
+    name_en: "Contribution estimation methods"
+    origin: "Lloyd Shapley, 1953, lý thuyết trò chơi hợp tác."
+    components: ["Thay lần lượt (phụ thuộc thứ tự)", "Logarit ln(Y1/Y0) = tổng ln(x1/x0) (cần giá trị dương)", "Shapley (n! thứ tự)", "Hồi quy đa biến khi có driver liên tục"]
+    when_to_use: "Chia thay đổi của tích nhiều yếu tố; có driver liên tục thì hồi quy (m06)."
+    how_to_apply: ["Chọn phương pháp theo số yếu tố và nhu cầu công bằng", "Kiểm tổng bằng tổng chênh lệch"]
+    how_to_read_results: "Quy ước công bằng, không phải nhân quả."
+    pitfalls: ["Phụ thuộc thứ tự của thay lần lượt", "Bùng nổ n!"]
+    example: "Phễu online: Shapley -12.667/+8.783/-2.917 so thay lần lượt -12.000/+8.000/-2.800."
+  - id: "m02_causal_ladder"
+    name_vi: "Tương quan, nhân quả và các cách bị đánh lừa"
+    name_en: "Correlation vs causation traps"
+    origin: "Nguyên tắc suy luận nhân quả; thí nghiệm ngẫu nhiên có đối chứng là chuẩn vàng (m08)."
+    components: ["Confounder", "Đảo chiều nhân quả", "Ngẫu nhiên/chọn lọc (p-hacking)", "Làm yếu giải thích cạnh tranh: kiểm soát confounder, trước-sau có đối chứng, thứ tự thời gian, cơ chế hợp lý"]
+    when_to_use: "Khi muốn quy kết một yếu tố 'gây ra' kết quả."
+    how_to_apply: ["Liệt kê giải thích cạnh tranh", "Đưa confounder vào mô hình", "Hiệu chỉnh đa so sánh, tách mẫu", "Quyết định lớn thì thí nghiệm"]
+    how_to_read_results: "p thấp chỉ nói khó là nhiễu, không nói nguyên nhân; báo kèm độ lớn hiệu ứng và cỡ mẫu."
+    pitfalls: ["Hồi quy đơn trong confounder mùa vụ", "Lát cắt quá nhiều"]
+    example: "Mô phỏng seed 7: hệ số quảng cáo 2,65 (p~9e-45) về 0,15 (p=0,52) khi thêm mùa vụ."
+  - id: "m02_vs_variance_accounting"
+    name_vi: "Chẩn đoán dữ liệu so với phân tích chênh lệch kế toán"
+    name_en: "Diagnostic analytics vs accounting variance analysis"
+    origin: "Phân vai giữa module này và 4-accounting/05-variance-analysis.md."
+    components: ["So với: tiêu chuẩn/ngân sách (kế toán) vs kỳ trước/nhóm khác/kỳ vọng thống kê", "Đối tượng: giá-lượng vật tư, nhân công vs doanh thu, khách hàng, kênh, hành vi", "Mục tiêu: quy trách nhiệm trung tâm chi phí vs tìm nguyên nhân giải thích bằng dữ liệu", "Phương pháp: variance chuẩn vs PVM, drill-down, phễu, cohort, kiểm định"]
+    when_to_use: "Chọn bộ công cụ theo nơi biến động lợi nhuận truy về."
+    how_to_apply: ["Truy về giá vốn/nhân công thì dùng variance accounting", "Truy về lượng khách, cơ cấu bán, chuyển đổi thì dùng module này"]
+    how_to_read_results: "Hai bộ công cụ bổ sung nhau."
+    pitfalls: ["Chép lại variance accounting thay vì mở rộng"]
+    example: "Lợi nhuận quán giảm: giá vốn tăng thì variance accounting; khách ít qua cửa thì chẩn đoán dữ liệu."
+
+procedures:
+  - id: "m02_proc_diagnostic_30min"
+    name: "Bản chẩn đoán 30 phút (khung dùng lại cho SME)"
+    steps:
+      - "Phút 0-5: xác định biến động, so với kỳ nào; kiểm tra dữ liệu (đối chiếu tổng POS với hóa đơn điện tử và sao kê; lệch quá 1-2% thì xử lý trước). Đầu ra: 1 dòng mô tả"
+      - "Phút 5-12: phân rã Lượng - Giá - Cơ cấu (m02_pvm_decomposition). Đầu ra: bảng 3 dòng"
+      - "Phút 12-20: drill-down cửa hàng/kênh/sản phẩm theo đóng góp (m02_contribution_share). Đầu ra: bảng đóng góp"
+      - "Phút 20-25: phễu của nhóm nổi bật và tìm điểm gãy (m02_funnel_conversion, m02_shewhart_limits). Đầu ra: biểu đồ"
+      - "Phút 25-30: giả thuyết (5 Whys/Ishikawa) + phép kiểm + hành động. Đầu ra: 3 dòng kết luận"
+    outputs: "Một trang: biến động, bảng PVM, bảng đóng góp, phễu, điểm gãy, giả thuyết với mức tin cậy và hành động."
+  - id: "m02_proc_data_check"
+    name: "Bước 2: kiểm tra dữ liệu và định nghĩa biến động"
+    steps:
+      - "Trả lời bốn câu: biến động tuyệt đối/tương đối so với kỳ nào; có vượt biến thiên thông thường không; định nghĩa và nguồn đo có đổi không (đổi POS, đổi cách tính đơn hoàn tạo 'biến động giả'); dữ liệu đầy đủ không (ngày thiếu, đơn trùng, đơn test)"
+      - "Kiểm tra tổng ngày, đếm trùng mã đơn, đối chiếu doanh thu POS với hóa đơn điện tử đã phát hành và với sao kê ngân hàng/ví"
+      - "Lệch quá 1-2% thì xử lý trước rồi mới phân tích nguyên nhân"
+    outputs: "Xác nhận biến động là thật và dữ liệu đáng tin."
+  - id: "m02_proc_daily_alert"
+    name: "Hệ thống cảnh báo ngày bằng z-score (Google Sheets/Excel)"
+    steps:
+      - "Cột A ngày, cột B số đơn; tính trung bình và độ lệch chuẩn mẫu của 28 ngày trước (cùng thứ trong tuần nếu có mùa tuần)"
+      - "Tính z = (B30 - trung bình)/độ lệch chuẩn; cờ 'BÁO ĐỘNG' khi |z|>3, 'Theo dõi' khi |z|>2"
+      - "Gửi cảnh báo qua Zalo/Email bằng Apps Script hoặc dịch vụ tích hợp (chưa chạy thử trong phiên soạn của nguồn)"
+      - "Tránh tự 'dọn' ngoại lệ trong cửa sổ tính"
+    outputs: "Cảnh báo ngày thay vì chỉ xem báo cáo tuần."
+  - id: "m02_proc_anomaly_simulation"
+    name: "Tái lập mô phỏng điểm gãy Mộc Trà (seed 42)"
+    steps:
+      - "numpy default_rng(42): base = poisson(80, 30) (tháng 9, Q7 tại quán); oct_ = nối poisson(80, 10) và poisson(48, 21) (từ ngày 11 giảm còn khoảng 48). Nguồn: mục 2.8.3 file 02-diagnostic-analytics.md; mã dài không chép"
+      - "Tính mu = base.mean() = 80,57; sd = base.std(ddof=1) = 7,07; giới hạn [59,34; 101,79]; z = (oct_ - mu)/sd; ngày đầu tiên |z|>3 là ngày 11 (40 đơn, z = -5,73)"
+      - "IQR kỳ gốc: Q1 = 77, Q3 = 86,5, hàng rào [62,75; 100,75]; ngày 4/10 (62 đơn, z=-2,62) bị IQR cờ nhưng nằm trong 3 sigma (báo động giả nhẹ)"
+      - "Luật chạy: 8 ngày liên tiếp dưới đường tâm cho tín hiệu ngày 17 (muộn hơn điểm vượt giới hạn ngày 11)"
+      - "Welch giữa 21 ngày sau (trung bình 47,8) và tháng 9 (80,6): t=-16,54, p khoảng 1,7e-20"
+    outputs: "Giới hạn kiểm soát, ngày gãy 11, hiệu ứng -32,8 đơn/ngày (kết quả đã chạy lại và khớp nguồn)."
+  - id: "m02_proc_confounder_simulation"
+    name: "Tái lập mô phỏng confounder mùa vụ (seed 7) và p-hacking (seed 2026)"
+    steps:
+      - "Confounder (seed 7, n=104 tuần): season = sin(linspace(0, 4 pi, n)); ad = 50 + 20 season + N(0,5); rev = 300 + 60 season + N(0,12) - doanh thu KHÔNG phụ thuộc ad. Nguồn mục 2.13.1"
+      - "Hồi quy đơn rev ~ ad: tương quan 0,925, hệ số ad 2,65, p khoảng 9e-45 (kết luận sai)"
+      - "Hồi quy rev ~ ad + season: hệ số ad 0,15, p = 0,52 - không còn bằng chứng; ngân sách thường được tăng đúng lúc nhu cầu tăng"
+      - "P-hacking (seed 2026, mục 2.13.2): 20 phân khúc, mỗi phân khúc 2 nhóm 150 người từ N(100, 20) cùng phân phối, Welch t-test: p nhỏ nhất 0,039, đúng 1 phân khúc p<0,05; Bonferroni 0,05/20 = 0,0025 nên không qua; 1-0,95^20 = 64,2%"
+      - "Cách chữa: hiệu chỉnh đa so sánh; tách mẫu (khám phá một nửa, kiểm nửa còn lại); ghi nhật ký mọi lát cắt đã thử; quyết định lớn thì chạy thí nghiệm (m08)"
+    outputs: "Minh họa tương quan giả và dương tính giả (kết quả đã chạy lại và khớp nguồn)."
+  - id: "m02_proc_gft_simulation"
+    name: "Mô phỏng minh họa kiểu Google Flu Trends (seed 5, không phải dữ liệu GFT)"
+    steps:
+      - "156 tuần: 104 huấn luyện, 52 kiểm tra; flu = 100 + 80 max(0, sin(2 pi w/52 - 1,0))^2 + N(0,5); qry = 0,5 flu + N(0,4); từ tuần 105 cộng +30 vào truy vấn ở tuần chu kỳ 10-30 (nhiễu hành vi/truyền thông, số ca không tăng). Nguồn mục 3.2"
+      - "Hồi quy tuyến tính flu ~ qry trên 104 tuần đầu"
+      - "Trong mẫu: tương quan 0,959, sai số tuyệt đối TB 5,4%; ngoài mẫu: tương quan vẫn 0,940 nhưng sai số 18,3%, dự đoán TB cao hơn thực tế 18% (1,18), đỉnh cao hơn 31% (1,31)"
+    outputs: "Bài học: tương quan cao không cảnh báo được; phải kiểm ngoài mẫu và neo vào chỉ số gốc."
+  - id: "m02_proc_hypothesis_testing"
+    name: "Chọn phép kiểm giả thuyết trong chẩn đoán và dùng p-value đúng"
+    steps:
+      - "Doanh thu/đơn TB hai kỳ (liên tục, 2 nhóm): Welch t-test (hoặc Mann-Whitney nếu lệch nhiều)"
+      - "Tỷ lệ chuyển đổi hai kênh: kiểm định hai tỷ lệ/chi-bình phương; cơ cấu khách hai kỳ: chi-bình phương độc lập"
+      - "Điểm gãy tại một ngày: so trước/sau, biểu đồ kiểm soát, hồi quy có biến 'sau'"
+      - "Báo kèm độ lớn hiệu ứng, khoảng tin cậy và cỡ mẫu; khai báo giả thuyết trước; hiệu chỉnh đa so sánh (m06, m08)"
+    outputs: "Kết luận có độ lớn hiệu ứng, không chỉ p-value."
+  - id: "m02_proc_personal_data"
+    name: "Xử lý dữ liệu cá nhân khi phân tích cohort/phễu/attribution"
+    steps:
+      - "Dùng dữ liệu tổng hợp khi đủ"
+      - "Bí danh hóa (băm số điện thoại) trước khi đưa vào bảng phân tích"
+      - "Chỉ dùng cho mục đích đã thông báo"
+      - "Giới hạn quyền truy cập và thời gian lưu"
+      - "Đối chiếu văn bản hiện hành: Luật 91/2025/QH15 và Nghị định 356/2025 thay thế Nghị định 13/2023 (cần đối chiếu văn bản hiện hành); xem 9-business-law-and-ethics/07-data-privacy.md"
+    outputs: "Phân tích khách hàng tuân thủ nguyên tắc tối thiểu hóa dữ liệu."
+  - id: "m02_proc_roadmap_4weeks"
+    name: "Lộ trình 4 tuần dựng năng lực chẩn đoán cho SME"
+    steps:
+      - "Tuần 1: chuẩn hóa dữ liệu POS theo đơn; đối chiếu hóa đơn điện tử"
+      - "Tuần 2: dựng cây driver và bảng PVM tháng; thử trên 3 tháng lịch sử"
+      - "Tuần 3: dựng cảnh báo z-score ngày; xác định ngưỡng"
+      - "Tuần 4: họp chẩn đoán hàng tháng 30 phút theo mẫu m02_proc_diagnostic_30min"
+    outputs: "Nhịp chẩn đoán hàng tháng và cảnh báo ngày hoạt động."
+
+decision_rules:
+  - "Nếu doanh thu đổi thì phân rã Lượng - Giá - Cơ cấu trước khi chọn hành động; nếu Lượng chiếm phần lớn (Mộc Trà 87%) thì không giảm giá đồng loạt."
+  - "Nếu biến động tập trung ở một cửa hàng/kênh (Q7 đóng góp 108%) thì chỉ can thiệp nơi đó, không xử lý đại trà."
+  - "Nếu tỷ lệ vào/mua không xấu đi mà lượng đầu phễu giảm thì nguyên nhân ở khâu tiếp cận (qua cửa, quảng cáo), không phải sức hút quán hay thao tác bán."
+  - "Nếu so tỷ lệ gộp giữa hai nhóm thì so cơ cấu nhóm trước; cơ cấu khác nhau thì chuẩn hóa theo trọng số chung hoặc phân rã Kitagawa."
+  - "Nếu chênh lệch chuyển đổi giữa hai chi nhánh phần lớn do cơ cấu khách (Q1 vs Q7: 86%) thì đổi vị trí/khách mục tiêu, không đổ lỗi đội bán hàng."
+  - "Nếu nhóm là biến gây nhiễu (mùa vụ, khu vực) thì kiểm soát; nếu là biến trung gian (khuyến mãi -> tăng khách) thì không kiểm soát vì xóa hiệu ứng thật."
+  - "Nếu cần xác định tín hiệu hay nhiễu thì tính giới hạn 3 sigma trên kỳ gốc sạch (hoặc IQR) và dùng cả luật vượt giới hạn lẫn luật chạy 8 ngày."
+  - "Nếu nghi masking (ngoại lệ làm sigma phình) thì dùng IQR/MAD hoặc tính ngưỡng trên kỳ gốc đã loại sự cố."
+  - "Nếu dữ liệu có mùa vụ tuần thì so cùng thứ trong tuần hoặc trừ hệ số mùa trước khi tính z-score."
+  - "Nếu soi nhiều lát cắt thì khai báo số lát cắt và hiệu chỉnh đa so sánh (Bonferroni alpha/m); giả thuyết sinh sau khi nhìn dữ liệu chỉ là gợi ý cần kiểm trên dữ liệu mới."
+  - "Nếu tương quan cao giữa chi quảng cáo và doanh thu thì kiểm soát mùa vụ (đưa vào hồi quy) trước khi kết luận kênh hiệu quả; muốn nhân quả thì thí nghiệm có đối chứng (m08)."
+  - "Nếu mô hình/chỉ báo thay thế chạy tốt trong mẫu thì vẫn kiểm trên dữ liệu kỳ sau (out-of-sample) và neo vào chỉ số gốc (bài học Google Flu Trends)."
+  - "Nếu khách quay lại giảm thì dùng cohort: một cohort giảm mạnh gợi ý nguyên nhân gắn thời điểm khách đến (voucher săn ưu đãi), giảm đồng loạt mới là vấn đề giữ chân toàn hệ thống."
+  - "Nếu cần chia công cho kênh thì nêu rõ quy tắc (last/first/linear); không coi phân bổ là nhân quả."
+  - "Nếu lợi nhuận biến động truy về giá vốn hoặc nhân công thì dùng variance accounting (4-accounting/05); nếu truy về lượng khách, cơ cấu bán, chuyển đổi thì dùng công cụ module này."
+  - "Nếu giả thuyết nguyên nhân chưa có bằng chứng ngoài số liệu (hiện trường, nhật ký, khách hàng) thì ghi mức tin cậy trung bình/thấp và xác minh trước khi hành động tốn kém."
+
+benchmarks:
+  - {metric: "Xác suất ngoài +/-3 sigma (phân phối chuẩn)", value: "khoảng 0,27% (1 điểm trong 370)", context: "Kiến thức thống kê chuẩn; Shewhart (1924) chọn 3 sigma như điểm cân bằng thực dụng giữa báo động giả và bỏ sót; dữ liệu thực có đuôi dày/lệch thì khác", confidence: "high"}
+  - {metric: "Ngưỡng cờ z-score", value: "|z|>3 báo động (có thể 2,5); 2<|z|<=3 theo dõi", context: "Nguồn file 02 mục 2.8, 4.2 (quy ước thực hành)", confidence: "medium"}
+  - {metric: "Hàng rào IQR (Tukey, 1977)", value: "Q1 - 1,5 IQR và Q3 + 1,5 IQR", context: "Quy ước Tukey (Exploratory Data Analysis, 1977)", confidence: "high"}
+  - {metric: "Luật chạy biểu đồ kiểm soát", value: "8 ngày liên tiếp cùng một phía đường tâm", context: "Ví dụ dùng trong file 02 (mô phỏng seed 42); số ngày chạy khác nhau giữa các bộ luật", confidence: "medium"}
+  - {metric: "Ngưỡng lệch tổng doanh thu POS với hóa đơn điện tử/sao kê cần xử lý trước", value: "quá 1-2%", context: "Mẹo SME của nguồn (bước kiểm tra dữ liệu); quy ước thực hành, không phải chuẩn", confidence: "low"}
+  - {metric: "Xác suất ít nhất 1 dương tính giả (alpha=5%)", value: "m=20: 64,2%; m=40: 87,1%", context: "Tính từ 1-(1-alpha)^m, giả định các phép kiểm độc lập", confidence: "high"}
+  - {metric: "Số liệu John Snow 1854: Southwark & Vauxhall 40.046 nhà/1.263 tử vong (315/10.000 nhà); Lambeth 26.107 nhà/98 tử vong (37/10.000 nhà)", value: "tỷ số khoảng 8,4 lần", context: "as_of 12/2026. Nguồn: bảng của Snow (1855) trích tại data8.datascience.uchicago.edu và PMC (PMC7150208); trạng thái 'nguồn thứ cấp', cần đối chiếu bản gốc. Nguồn file 02 bỏ dòng 'Rest of London' của bảng vì nguồn lệch (chỉ giữ 2 nhà cung cấp)", confidence: "medium"}
+  - {metric: "Google Flu Trends sai lệch (Lazer, Kennedy, King, Vespignani, Science 343, 14/3/2014)", value: "mùa 2011-2012 ước tính vượt hơn 50%; mùa 2012-2013 cao hơn hơn gấp đôi số liệu CDC", context: "as_of 12/2026. Theo bài Science và tường thuật (Harvard DASH, MIT Technology Review); trạng thái 'nguồn thứ cấp'. Các con số trong khối mã mô phỏng seed 5 là minh họa, không phải dữ liệu GFT", confidence: "medium"}
+  - {metric: "UC Berkeley 1973: nam nhận 1.198/2.691 (44,5%), nữ 557/1.835 (30,4%); chuẩn hóa nam 38,7%, nữ 43,0%", value: "6 khoa lớn nhất (A-F); chi-bình phương gộp 92,2, p khoảng 7,8e-22", context: "as_of 12/2026. Số liệu nhập theo bộ dữ liệu UCBAdmissions phổ biến trong R; trạng thái 'chưa kiểm chứng': chưa đối chiếu lại với bài gốc Bickel, Hammel, O'Connell (Science, 1975)", confidence: "low"}
+  - {metric: "Mộc Trà (SME giả định): doanh thu T9 652.335 nghìn, T10 611.676 nghìn (-40.659, -6,23%); PVM Lượng -35.541, Cơ cấu +3.176, Giá -8.294", context: "Số tự thiết kế để minh họa (seed 42 cho chuỗi theo ngày, bảng tháng nhập tay), không phải dữ liệu doanh nghiệp thật", confidence: "low"}
+  - {metric: "Giá Looker Studio Pro", value: "khoảng $9/người/dự án/tháng (Looker Studio thường miễn phí)", context: "as_of 12/2026. Nguồn: Coupler.io, Google Cloud docs; trạng thái 'mâu thuẫn': một nguồn ghi $7, một nguồn nói tên gói có thể đổi - đối chiếu trang chính thức", confidence: "low"}
+  - {metric: "Giá Power BI", value: "Pro $14/người/tháng; Premium Per User $24/người/tháng (từ 1/4/2025, giá Mỹ, thanh toán năm)", context: "as_of 12/2026. Nguồn: microsoft.com/en-us/power-platform/products/power-bi/pricing; trạng thái 'tra từ trang chính thức'; giá theo vùng khác", confidence: "medium"}
+  - {metric: "Giá Metabase", value: "mã nguồn mở miễn phí (tự host); Cloud Starter khoảng $100/tháng cho 5 người (một nguồn cũ ghi $85)", context: "as_of 12/2026. Nguồn: metabase.com/pricing; trạng thái 'mâu thuẫn' (số liệu lệch giữa các nguồn), đối chiếu trang chính thức", confidence: "low"}
+  - {metric: "Giá Tableau", value: "chưa có số liệu", context: "as_of 12/2026. Nguồn file 02 ghi 'không tra được giá trong phiên soạn'; trạng thái 'chưa kiểm chứng'; xem m05", confidence: "low"}
+  - {metric: "Giá Excel / Google Sheets / Python", value: "Sheets miễn phí cá nhân; Excel theo gói Microsoft 365; Python (numpy/pandas/scipy) miễn phí", context: "as_of 12/2026. Nguồn file 02 mục 5.1; giá Excel thay đổi theo gói; trạng thái 'nguồn thứ cấp' (không dẫn trang giá). Mã trong nguồn đã chạy với numpy 1.26, pandas 2.3, scipy 1.17", confidence: "low"}
+  - {metric: "Căn cứ pháp lý dữ liệu cá nhân (Luật 91/2025/QH15, Nghị định 356/2025 thay Nghị định 13/2023)", value: "tham khảo theo hướng dẫn của dự án", context: "Cần đối chiếu văn bản hiện hành; không phải tư vấn pháp lý chính thức; xem 9-business-law-and-ethics/07-data-privacy.md", confidence: "low"}
+
+pitfalls:
+  - "Hành động đại trà (giảm giá toàn menu, tăng quảng cáo) khi chưa phân rã nguyên nhân: tốn tiền và chữa nhầm bệnh; hạ thêm 1 nghìn/đơn trên 9.944 đơn là mất thêm khoảng 9,9 triệu đồng/tháng mà không chữa được vấn đề lượng."
+  - "Chỉ nhìn tổng doanh thu, chữa nhầm cửa hàng/kênh; luôn drill-down theo đóng góp (không chỉ theo % thay đổi nhóm)."
+  - "Phân tích kỹ trên dữ liệu sai (đổi cách xuất hóa đơn, POS mất đồng bộ, đơn trùng/test): kiểm tra dữ liệu ở bước 2 trước."
+  - "Kết luận từ vài ngày dữ liệu, nhầm nhiễu thành tín hiệu: dùng giới hạn kiểm soát; ngược lại phản ứng với mọi dao động là tampering (Deming)."
+  - "Masking: tính z-score trên dữ liệu đã chứa ngoại lệ nên bỏ sót chính ngoại lệ; dùng IQR hoặc kỳ gốc sạch."
+  - "Dùng z-score trên toàn chuỗi có mùa vụ tuần (cuối tuần luôn đông hơn): báo sai; so cùng thứ hoặc trừ hệ số mùa."
+  - "So tỷ lệ gộp mà không so cơ cấu (Simpson); không phân biệt biến gây nhiễu với biến trung gian khi quyết định gộp hay tách."
+  - "Diễn giải phần 'unexplained' của Oaxaca-Blinder/Kitagawa là kỹ năng tốt hơn hay phân biệt đối xử."
+  - "Coi tương quan là nhân quả (confounder mùa vụ, đảo chiều, ngẫu nhiên): hồi quy đơn cho 'mỗi triệu quảng cáo thêm 2,65 triệu doanh thu' trong khi hiệu ứng thật bằng 0."
+  - "Quá nhiều lát cắt: 20 phép kiểm ở mức 5% cho 64,2% có ít nhất một dương tính giả; khai báo trước, hiệu chỉnh đa so sánh, tách mẫu."
+  - "Báo p-value mà không kèm độ lớn hiệu ứng, khoảng tin cậy và cỡ mẫu; p thấp không nói nguyên nhân."
+  - "Coi attribution là sự thật khách quan; muốn nhân quả của kênh phải thí nghiệm."
+  - "Tin tương quan trong mẫu khi dùng chỉ báo thay thế (Google Flu Trends): mối quan hệ không bất biến, phải kiểm ngoài mẫu và neo vào chỉ số gốc."
+  - "Dừng ở triệu chứng ('do thời tiết'), 5 Whys chỉ đồng thuận bằng miệng không ghép số liệu; nhánh Ishikawa không có phép kiểm."
+  - "Các lỗi: survivorship bias, hồi quy về trung bình, sai kỳ so sánh (Tết với tháng thường), ecological fallacy, số nhỏ (12 đơn)."
+  - "Phân tích cohort/phễu/attribution bằng dữ liệu cá nhân thô (số điện thoại, lịch sử mua) mà không tổng hợp/bí danh hóa."
+  - "Giả thuyết cơ chế (rào chắn thi công) chưa xác minh hiện trường mà đã kết luận chắc."
+
+sme_vn_guidance:
+  - "Chạy bản chẩn đoán 30 phút mỗi tháng bằng Excel/Google Sheets hoặc Python, không cần đội data riêng; lộ trình 4 tuần: chuẩn hóa POS theo đơn -> cây driver và PVM -> cảnh báo z-score ngày -> họp chẩn đoán hàng tháng."
+  - "Nguồn dữ liệu: POS (KiotViet, Sapo, iPOS...) xuất theo đơn không chỉ báo cáo tổng; hóa đơn điện tử để đối chiếu doanh thu; app giao hàng (đơn, đánh giá, hoàn - tên khác nhau theo nền tảng nên chuẩn hóa mã); cảm biến/đếm người qua cửa (đếm tay 1 tuần để hiệu chỉnh); Zalo OA/Facebook/Google Analytics (nguồn khách, chuyển đổi - phân bổ có quy ước)."
+  - "Đối chiếu tổng doanh thu POS với hóa đơn điện tử và sao kê ngân hàng/ví; lệch quá 1-2% thì xử lý trước rồi mới phân tích nguyên nhân."
+  - "Đặt cảm biến hoặc đếm tay lượng người qua cửa để có đầu phễu; không có đầu phễu thì không phân biệt được do lượng tiếp cận hay do sức hút quán."
+  - "Dựng cảnh báo ngày bằng Sheets: AVERAGE/STDEV 28 ngày trước, z-score, IF cờ 'BÁO ĐỘNG'/'Theo dõi'; gửi qua Zalo/Email bằng Apps Script (chưa chạy thử trong nguồn)."
+  - "Dùng công cụ trực quan hóa theo ngân sách: Looker Studio miễn phí cho dashboard từ Sheets/GA; Power BI Pro $14/người/tháng (giá Mỹ); Metabase tự host miễn phí. Giá Looker Studio Pro/Metabase mâu thuẫn giữa các nguồn, Tableau chưa tra được - đối chiếu trang chính thức trước khi mua (xem m05)."
+  - "Dữ liệu cá nhân khách hàng: Luật 91/2025/QH15 và Nghị định 356/2025 thay Nghị định 13/2023 (cần đối chiếu văn bản hiện hành); dùng dữ liệu tổng hợp, bí danh hóa số điện thoại, chỉ dùng cho mục đích đã thông báo, giới hạn quyền truy cập và thời gian lưu; xem 9-business-law-and-ethics/07-data-privacy.md."
+  - "Trước khi giảm giá khi doanh thu giảm: chạy PVM; nhiều SME chữa nhầm vì vấn đề ở lượng tiếp cận chứ không phải giá."
+  - "Khi nghi một chiến dịch (như TD app +27,8% đơn) hiệu quả, thử nghiệm có đối chứng trước khi nhân rộng; tương quan/attribution chưa đủ."
+
+case_lessons:
+  - name: "John Snow và dịch tả London 1854 - chẩn đoán bằng so sánh nhóm"
+    type: "success"
+    setup: "Năm 1854 London có dịch tả; quan điểm chủ đạo cho là 'khí độc' (miasma). Bác sĩ John Snow nghi nguồn nước, có bản đồ ca tử vong quanh phố Broad và một 'thí nghiệm tự nhiên' ở Nam London: hai công ty cấp nước (Southwark & Vauxhall, Lambeth) cấp cho các nhà xen kẽ cùng tuyến phố, nguồn lấy nước khác nhau (S&V lấy nước phía dưới điểm xả thải sông Thames; Lambeth chuyển điểm lấy nước lên thượng nguồn). Số liệu bảng Snow (1855) trích từ nguồn thứ cấp, cần đối chiếu bản gốc; nguồn file 02 bỏ dòng 'Rest of London' vì nguồn lệch."
+    key_calculations:
+      - "Chuẩn hóa theo số nhà: 1.263/40.046 x 10.000 = 315,4; 98/26.107 x 10.000 = 37,5"
+      - "Tỷ số 315,4/37,5 khoảng 8,4 lần"
+      - "Loại giải thích cạnh tranh: nếu 'khí độc'/mức sống là nguyên nhân thì hai nhóm sống xen kẽ cùng khu phố phải có tỷ lệ gần nhau; thiết kế so sánh giống thí nghiệm, giảm confounder"
+      - "Cơ chế hợp lý: nhiều ca quanh một máy bơm; ngoại lệ (người ở xa uống nước máy bơm đó) giải thích bằng thói quen dùng nước"
+    lesson: "Hình mẫu chẩn đoán: chia nhóm theo giả thuyết nguyên nhân, chuẩn hóa trước khi so (trên số nhà, trên 1.000 lượt khách), kiểm cơ chế và nhóm nhiễu; nhóm so sánh càng giống nhau ở mọi thứ trừ yếu tố nghi vấn thì bằng chứng càng mạnh. SME làm tương tự khi so chi nhánh có/không có một yếu tố. Cẩn trọng với giai thoại 'gỡ tay cầm máy bơm chấm dứt dịch': dịch đã giảm sẵn trước đó nên câu chuyện thường bị đơn giản hóa."
+    data_reliability: "unverified"
+  - name: "Google Flu Trends - tương quan trong mẫu không bảo đảm đúng ngoài mẫu"
+    type: "failure"
+    setup: "GFT ước tính mức độ cúm từ tần suất tìm kiếm, nhằm theo dõi nhanh hơn CDC. Lazer, Kennedy, King, Vespignani (Science 343, 14/3/2014, tr. 1203-1205) chỉ ra sai số lớn: mùa 2011-2012 ước tính vượt hơn 50%, mùa 2012-2013 dự đoán số lượt khám cúm cao hơn hơn gấp đôi số liệu CDC; quy cho 'big data hubris' và 'algorithm dynamics' (thuật toán và hành vi tìm kiếm thay đổi theo thời gian). Mô phỏng minh họa kèm theo (seed 5) KHÔNG phải dữ liệu GFT."
+    key_calculations:
+      - "Mô phỏng 156 tuần (104 huấn luyện/52 kiểm tra), từ tuần 105 truy vấn +30 điểm ở mùa cao điểm do 'hoảng cúm' mà số ca không tăng"
+      - "Trong mẫu: tương quan 0,959, sai số trung bình 5,4%"
+      - "Ngoài mẫu: tương quan 0,940 (không cảnh báo được) nhưng sai số 18,3%, dự đoán TB cao hơn 18% (hệ số 1,18), đỉnh cao hơn 31% (1,31)"
+    lesson: "Tương quan cao trong lịch sử là điều kiện cần, không phải đủ, để dùng làm chỉ báo nguyên nhân hay dự báo; mối quan hệ truy vấn-ca bệnh không bất biến (phụ thuộc truyền thông, gợi ý tìm kiếm). Kiểm mô hình ngoài mẫu, neo vào chỉ số gốc (doanh thu thật, đơn thật) và theo dõi sai lệch định kỳ; với SME, lượt tìm kiếm thương hiệu/lượt xem Fanpage tương quan với doanh thu hôm nay không bảo đảm còn đúng khi nền tảng đổi thuật toán."
+    data_reliability: "unverified"
+  - name: "Nghịch lý Simpson ở tuyển sinh sau đại học UC Berkeley (mùa tuyển 1973)"
+    type: "success"
+    setup: "Bickel, Hammel, O'Connell (Science, 1975) phân tích tuyển sinh sau đại học Berkeley khi nhà trường bị nghi thiên vị nam giới; dữ liệu 6 khoa lớn nhất nhập theo bộ UCBAdmissions phổ biến trong R (chưa đối chiếu lại bài gốc)."
+    key_calculations:
+      - "Gộp: nam 1.198/2.691 = 44,5%; nữ 557/1.835 = 30,4%; chênh 14,1 điểm %; chi-bình phương 92,2, p khoảng 7,8e-22"
+      - "Theo khoa: nữ nhận cao hơn ở 4/6 khoa (A 82,4% vs 62,1%; B 68,0% vs 63,0%; D 34,9% vs 33,1%; F 7,0% vs 5,9%), thấp hơn ở C (34,1 vs 36,9) và E (23,9 vs 27,7)"
+      - "Cơ chế: nữ nộp nhiều vào khoa C-F (47-67% hồ sơ) có tỷ lệ nhận thấp; nam nộp nhiều vào A, B (nhận 62-63%)"
+      - "Chuẩn hóa theo tổng hồ sơ mỗi khoa: nam 38,7%, nữ 43,0% (nữ cao hơn 4,3 điểm %)"
+    lesson: "Số gộp kể câu chuyện này, số theo nhóm kể câu chuyện ngược lại; khác biệt gộp phần lớn do lựa chọn khoa (cơ cấu), không phải cách từng khoa đối xử hồ sơ. Kết luận chỉ chuyển câu hỏi sang 'vì sao nữ và nam chọn khoa khác nhau', không chứng minh không có bất bình đẳng ở khâu trước. Trước khi so tỷ lệ gộp giữa kênh/chi nhánh/khách mới-cũ, so cơ cấu; chuẩn hóa theo trọng số chung; chọn gộp hay tách theo cấu trúc nhân quả."
+    data_reliability: "unverified"
+  - name: "Mộc Trà (SME VN giả định): doanh thu giảm 6,2% trong tháng 10"
+    type: "sme"
+    setup: "Chuỗi trà - cà phê giả định 3 cửa hàng (Q1, Q7, Thủ Đức), mỗi nơi bán tại quán và qua app giao hàng; doanh thu tháng 10 giảm so với tháng 9. Chủ chuỗi định giảm giá toàn hệ thống và tăng quảng cáo; kế toán đề nghị chẩn đoán trước. Toàn bộ dữ liệu giả lập (seed 42 cho chuỗi theo ngày, bảng tháng nhập tay), đơn vị nghìn đồng. Giả định tổng POS đã đối chiếu với hóa đơn điện tử và sao kê, lệch dưới 1%."
+    key_calculations:
+      - "Mô tả: 652.335 -> 611.676, Delta = -40.659 nghìn (-6,23%); đơn 10.517 -> 9.944 (-5,45%); AOV 62,03 -> 61,51 (-0,83%)"
+      - "PVM: Lượng -35.541 (87,4%), Cơ cấu +3.176 (-7,8%), Giá -8.294 (20,4%), tổng -40.659"
+      - "Drill-down: Q1 -14.450 (35,5%; -4,8%), Q7 -44.059 (108,4%; -21,0%), TD +17.850 (-43,9%; +12,8%)"
+      - "Phễu Q7 tại quán: qua cửa 30.000 -> 21.000 (-30,0%); vào quán 9,00% -> 9,52%; mua 89,5% -> 89,7%"
+      - "Shapley: -623 đơn = -747,0 (qua cửa) + 119,7 (tỷ lệ vào) + 4,3 (tỷ lệ mua)"
+      - "Điểm gãy: giới hạn kiểm soát [59,3; 101,8]; ngày 11/10 có 40 đơn (z=-5,7); 21 ngày sau TB 47,8 so với 80,6 (-32,8 đơn/ngày; Welch p khoảng 1,7e-20)"
+      - "Kiểm chéo: đơn app Q7 chỉ -9,1% (1.100 -> 1.000) so với -25,8% tại quán (2.417 -> 1.794); có thể app cũng bị ảnh hưởng do giao hàng khó vào đường"
+      - "Kitagawa Q1 vs Q7 (giả định): chênh chuyển đổi app 2,39 điểm % = 2,055 (86%) do cơ cấu khách + 0,335 (14%) do tỷ lệ trong nhóm"
+      - "Giảm giá thêm 1 nghìn/đơn trên 9.944 đơn mất thêm khoảng 9,9 triệu đồng/tháng mà không chữa lượng"
+    lesson: "Giảm do lượng (87%), tập trung ở Q7 tại quán (nơi Q1 ổn, TD đang tốt) nên không giảm giá đồng loạt. Nguyên nhân khả dĩ là rào chắn thi công từ ngày 11 nhưng mới ở mức tin cậy trung bình (giả thuyết khớp thời điểm, cần xác minh hiện trường/nhật ký/ảnh/hỏi nhân viên); hành động: biển báo, khuyến mãi mang đi, đẩy kênh app cho khu Q7. Việc TD app +27,8% đơn nhờ chiến dịch chỉ ở mức tin cậy thấp, cần thử nghiệm có đối chứng trước khi nhân rộng. Chẩn đoán 30 phút bằng bảng và vài dòng mã tránh một đợt giảm giá toàn hệ thống và chỉ rõ nơi đáng can thiệp. Đội Q7 không 'bán kém': vị trí/khách mục tiêu khác."
+    data_reliability: "illustrative"
+
+worked_examples:
+  - name: "Mộc Trà: phân rã Giá - Lượng - Cơ cấu và drill-down cửa hàng"
+    inputs: {q0: [3000, 1500, 2417, 1100, 1600, 900], p0: [62, 78, 55, 70, 50, 66], q1: [2900, 1450, 1794, 1000, 1650, 1150], p1: [61, 77, 54, 69, 50, 65]}
+    steps:
+      - "R0 = 652.335; R1 = 611.676; Delta = -40.659 nghìn (-6,23%)"
+      - "Q0 = 10.517; Q1 = 9.944; p_bar0 = 62,0267"
+      - "Lượng = (9.944 - 10.517) x 62,0267 = -35.541,3 (87,4% tổng thay đổi)"
+      - "Cơ cấu = SUMPRODUCT(q1,p0) - Q1 x p_bar0 = +3.176,3 (do đơn dịch khỏi dòng giá thấp Q7 tại quán sang dòng giá cao hơn như TD app)"
+      - "Giá = SUMPRODUCT(q1, p1-p0) = -8.294 (mỗi đơn rẻ hơn khoảng 1 nghìn do voucher giả định)"
+      - "Tổng = -40.659 khớp Delta (cầu đóng)"
+      - "Drill-down: Q1 303.000 -> 288.550 (-14.450; 35,5%; -4,8%); Q7 209.935 -> 165.876 (-44.059; 108,4%; -21,0%); TD 139.400 -> 157.250 (+17.850; -43,9%; +12,8%)"
+    result: "Giảm do lượng, tập trung ở Q7; không giảm giá toàn hệ thống."
+  - name: "Mộc Trà: phễu Q7 tại quán và Shapley"
+    inputs: {base: [30000, 0.09, 0.8951851851851852], new: [21000, 0.09523809523809523, 0.897]}
+    steps:
+      - "T9: 30.000 x 9,00% = 2.700 vào, x 89,5% = 2.417 đơn; T10: 21.000 x 9,52% = 2.000 vào, x 89,7% = 1.794 đơn; thay đổi -623 đơn"
+      - "Trung bình đóng góp biên trên 6 thứ tự: qua cửa -747,0; tỷ lệ vào +119,7; tỷ lệ mua +4,3"
+      - "Tổng -623 khớp; lưu lượng giải thích 120% mức giảm"
+    result: "Vấn đề ở lượng khách tiếp cận, không phải sức hút quán hay thao tác bán."
+  - name: "Masking: z-score và IQR trên 10 số (bài tập 2 và mục 2.8.2)"
+    inputs: {data: [22, 25, 24, 27, 23, 26, 25, 24, 60, 26]}
+    steps:
+      - "Trung bình 28,2; độ lệch chuẩn mẫu 11,27; z của 60 = (60-28,2)/11,27 = 2,82 (dưới 3, bị masking)"
+      - "Q1 = 24; Q3 = 26; IQR = 2; hàng rào [21; 29] nên 60 bị cờ"
+      - "Bỏ 60: trung bình 24,67; độ lệch chuẩn 1,58; z = 22,3"
+    result: "Thước đo bền (IQR) bắt ngoại lệ mà z-score trên dữ liệu chứa ngoại lệ bỏ sót."
+  - name: "Nghịch lý Simpson: khuyến mãi và không khuyến mãi (bài tập 4)"
+    inputs: {weights_P: [0.8, 0.2], rates_P: [0.05, 0.12], weights_N: [0.2, 0.8], rates_N: [0.04, 0.10]}
+    steps:
+      - "CR gộp P = (800 x 5% + 200 x 12%)/1.000 = 6,4%; N = (200 x 4% + 800 x 10%)/1.000 = 8,8% - nhìn gộp khuyến mãi 'kém hơn'"
+      - "Trong từng nhóm P đều cao hơn N: 5% vs 4% (ngày thường), 12% vs 10% (cuối tuần)"
+      - "Chuẩn hóa cùng trọng số 50/50: P = 8,5%; N = 7,0%"
+    result: "Khác biệt do P chạy chủ yếu ngày thường (CR nền thấp), không phải do khuyến mãi kém."
+  - name: "Berkeley 1973: chuẩn hóa (dữ liệu chưa đối chiếu bài gốc)"
+    inputs: {std_weights: [933, 585, 918, 792, 584, 714], rates_nam: [0.620606, 0.630357, 0.369231, 0.330935, 0.277487, 0.058981], rates_nu: [0.824074, 0.68, 0.340641, 0.349333, 0.239186, 0.070381]}
+    steps:
+      - "Gộp: nam 44,5%, nữ 30,4%"
+      - "Chuẩn hóa theo tổng hồ sơ mỗi khoa: nam 38,7%, nữ 43,0%"
+    result: "Nữ cao hơn nam 4,3 điểm % sau chuẩn hóa."
+  - name: "Phễu online: Shapley và thay lần lượt (bài tập 3)"
+    inputs: {base: [10000, 0.03, 200], new: [8000, 0.035, 190]}
+    steps:
+      - "R0 = 10.000 x 3% x 200 = 60.000; R1 = 8.000 x 3,5% x 190 = 53.200; Delta = -6.800"
+      - "Shapley: lượt -12.667; CR +8.783; AOV -2.917; tổng -6.800"
+      - "Thay lần lượt (lượt -> CR -> AOV): -12.000; +8.000; -2.800 (cùng tổng nhưng phần chia khác - phụ thuộc thứ tự)"
+    result: "Thứ tự thay ảnh hưởng phần chia; Shapley công bằng hơn."
+  - name: "Phân rã PVM quán 2 món (bài tập 1)"
+    inputs: {q0: [1000, 500], p0: [40, 30], q1: [900, 650], p1: [42, 30]}
+    steps:
+      - "R0 = 55.000; R1 = 57.300; Delta = +2.300; p_bar0 = 36,67"
+      - "Lượng = (1.550 - 1.500) x 36,67 = +1.833; Cơ cấu = -1.333; Giá = +1.800; tổng 2.300"
+    result: "Lượng và giá tăng doanh thu nhưng dịch sang món rẻ (trà) kéo đi 1.333."
+  - name: "Confounder mùa vụ (mô phỏng seed 7)"
+    inputs: {seed: 7, n_weeks: 104, true_effect_ad: 0}
+    steps:
+      - "Tương quan chi quảng cáo - doanh thu = 0,925"
+      - "Hồi quy đơn: hệ số ad 2,65, p khoảng 9e-45 (kết luận sai)"
+      - "Thêm biến mùa vụ: hệ số ad 0,15, p = 0,52"
+    result: "Không còn bằng chứng quảng cáo có hiệu ứng khi kiểm soát mùa vụ."
+  - name: "Đa so sánh 40 phân khúc (bài tập 5)"
+    inputs: {alpha: 0.05, m: 40}
+    steps:
+      - "Xác suất ít nhất một dương tính giả = 1 - 0,95^40 = 87,1%"
+      - "Số dương tính giả kỳ vọng = 40 x 0,05 = 2"
+      - "Ngưỡng Bonferroni = 0,05/40 = 0,00125"
+    result: "(87.1%, 2, 0.00125)"
+  - name: "Attribution 4 hành trình"
+    inputs: {journeys: [["FB", "Zalo", "Tại quán"], ["TikTok", "FB"], ["Google", "FB", "Zalo"], ["FB"]]}
+    steps:
+      - "Last-touch: FB 2, Zalo 1, Tại quán 1"
+      - "First-touch: FB 2, TikTok 1, Google 1"
+      - "Linear: FB 2,17; Zalo 0,67; TikTok 0,5; Tại quán 0,33; Google 0,33"
+    result: "Facebook đứng đầu ở cả ba quy tắc; Zalo biến mất ở first-touch, TikTok biến mất ở last-touch."
+  - name: "Cohort giữ chân theo tháng gia nhập (giả định minh họa)"
+    inputs: {cohorts: {T7: [400, 168, 124, 104], T8: [420, 168, 126, 105], T9: [450, 184, 130], T10: [380, 114]}}
+    steps:
+      - "T7: 42,0% / 31,0% / 26,0%; T8: 40,0% / 30,0% / 25,0%; T9: 40,9% / 28,9%; T10: 30,0% (tháng +1)"
+    result: "Cohort T10 giữ chân tháng +1 thấp bất thường (30,0% so với 40-42%), gợi ý voucher lớn thu hút khách săn ưu đãi."
+
+practice_questions:
+  - q: "Quán có hai món: cà phê (T9: 1.000 ly, giá 40 nghìn; T10: 900 ly, 42 nghìn) và trà (T9: 500 ly, 30 nghìn; T10: 650 ly, 30 nghìn). Tính Delta doanh thu, thành phần Lượng, Cơ cấu, Giá."
+    a: "R0 = 55.000, R1 = 57.300, Delta = +2.300. p_bar0 = 36,67. Lượng = (1.550 - 1.500) x 36,67 = +1.833; Cơ cấu = -1.333; Giá = +1.800. Tổng = 2.300. Lượng và giá tăng doanh thu nhưng dịch sang món rẻ hơn (trà) kéo đi 1.333."
+  - q: "Dữ liệu 10 ngày: 22, 25, 24, 27, 23, 26, 25, 24, 60, 26. (a) Tính z của 60. (b) Hàng rào IQR. (c) Giải thích."
+    a: "(a) Trung bình 28,2, độ lệch chuẩn mẫu 11,27 nên z = 2,82 < 3 (bị masking). (b) Q1 = 24, Q3 = 26, IQR = 2, hàng rào [21; 29] nên 60 bị cờ. (c) Bỏ 60: trung bình 24,67, độ lệch chuẩn 1,58, z = 22,3. Thước đo bền (IQR) bắt được ngoại lệ mà z-score trên dữ liệu chứa ngoại lệ bỏ sót."
+  - q: "Cửa hàng online: T9: 10.000 lượt, CR 3%, AOV 200 nghìn; T10: 8.000 lượt, CR 3,5%, AOV 190 nghìn. Tính Delta doanh thu và đóng góp (Shapley) từng yếu tố."
+    a: "R0 = 60.000, R1 = 53.200, Delta = -6.800. Shapley: lượt -12.667; CR +8.783; AOV -2.917; tổng -6.800. Cách thay lần lượt (lượt -> CR -> AOV): -12.000; +8.000; -2.800 (cùng tổng nhưng phần chia khác, thể hiện phụ thuộc thứ tự)."
+  - q: "Khuyến mãi (P) và không (N). Ngày thường: P có 800 lượt, CR 5%; N có 200 lượt, CR 4%. Cuối tuần: P có 200 lượt, CR 12%; N có 800 lượt, CR 10%. So CR gộp và CR chuẩn hóa."
+    a: "CR gộp P = (800x5% + 200x12%)/1.000 = 6,4%; N = (200x4% + 800x10%)/1.000 = 8,8% nên nhìn gộp khuyến mãi 'kém hơn'. Trong từng nhóm P đều cao hơn N (5% vs 4%; 12% vs 10%). Chuẩn hóa cùng trọng số 50/50: P = 8,5%, N = 7,0%. Khác biệt do P chạy chủ yếu ngày thường (CR nền thấp)."
+  - q: "Soi 40 phân khúc khách, mỗi phân khúc một kiểm định ở mức 5%, giả sử không có hiệu ứng thật. (a) Xác suất ít nhất một dương tính giả? (b) Số dương tính giả kỳ vọng? (c) Ngưỡng Bonferroni?"
+    a: "(a) 1 - 0,95^40 = 87,1%. (b) 40 x 0,05 = 2. (c) 0,05/40 = 0,00125."
+
+checklist:
+  - "Đã định nghĩa biến động: bao nhiêu, so với kỳ nào, bắt đầu khi nào"
+  - "Đã kiểm tra dữ liệu (đối chiếu POS - hóa đơn điện tử - sao kê, ngày thiếu, đơn trùng)"
+  - "Đã dựng cây driver với các nút cộng/nhân chính xác"
+  - "Đã phân rã Lượng - Giá - Cơ cấu và kiểm tra tổng bằng đúng Delta R"
+  - "Đã drill-down theo đóng góp (không chỉ theo % thay đổi nhóm)"
+  - "Đã so cơ cấu giữa các nhóm trước khi so tỷ lệ gộp (kiểm tra Simpson)"
+  - "Đã phân tích phễu và so cùng bước giữa hai kỳ"
+  - "Đã tìm điểm gãy bằng z-score/IQR/biểu đồ kiểm soát trên kỳ gốc sạch"
+  - "Đã đặt giả thuyết nguyên nhân (5 Whys/Ishikawa) và gán mỗi giả thuyết một phép kiểm"
+  - "Đã kiểm soát confounder (mùa vụ, khu vực, khuyến mãi) khi quy kết"
+  - "Đã khai báo số lát cắt đã thử và hiệu chỉnh đa so sánh"
+  - "Đã báo kèm độ lớn hiệu ứng và cỡ mẫu, không chỉ p-value"
+  - "Đã xác minh cơ chế ngoài số liệu (hiện trường, nhật ký, khách hàng) trước khi kết luận"
+  - "Đã chọn hành động nhắm đúng nhóm/nguyên nhân và đặt cách đo kết quả sau can thiệp"
+  - "Đã tuân thủ quy định dữ liệu cá nhân (tổng hợp, bí danh hóa, mục đích, quyền truy cập)"
+
+excel_google_sheets_templates:
+  - |
+    Bảng PVM (Sheets/Excel): A-C = Dòng, q0, p0 (kỳ gốc); D-E = q1, p1 (kỳ sau); F = Q0, Q1 (=SUM(B:B) / =SUM(D:D));
+    G = giá TB gốc =SUMPRODUCT(B:B,C:C)/SUM(B:B); H (Lượng) =(SUM(D:D)-SUM(B:B))*G2; I (Cơ cấu) =SUMPRODUCT(D:D,C:C)-SUM(D:D)*G2;
+    J (Giá) =SUMPRODUCT(D:D,E:E-C:C); K =H2+I2+J2 phải bằng SUMPRODUCT(D:D,E:E)-SUMPRODUCT(B:B,C:C)
+  - |
+    Cảnh báo ngày bằng z-score (Sheets/Excel): cột A ngày, cột B số đơn; trung bình 28 ngày trước C30 =AVERAGE(B2:B29);
+    độ lệch chuẩn D30 =STDEV.S(B2:B29) (Sheets: STDEV); z-score E30 =(B30-C30)/D30;
+    cờ F30 =IF(ABS(E30)>3,"BÁO ĐỘNG",IF(ABS(E30)>2,"Theo dõi","")).
+    Gửi cảnh báo qua Zalo/Email bằng Apps Script hoặc dịch vụ tích hợp: chưa chạy thử trong phiên soạn của nguồn. Tránh tự dọn ngoại lệ trong cửa sổ tính.
+  - |
+    SQL doanh thu và đơn theo cửa hàng, kênh, tháng (chưa chạy thử trong phiên soạn của nguồn, cần kiểm tra khi dùng; cú pháp DATE_TRUNC khác nhau giữa các cơ sở dữ liệu):
+    SELECT store, channel, DATE_TRUNC('month', order_date) AS m, COUNT(*) AS orders, SUM(net_amount) AS revenue, SUM(net_amount) * 1.0 / COUNT(*) AS aov
+    FROM orders GROUP BY store, channel, DATE_TRUNC('month', order_date);
+  - "Bảng đóng góp drill-down: cột Nhóm | Doanh thu T9 | Doanh thu T10 | Delta | % đóng góp (=Delta/tổng Delta) | % thay đổi nội bộ (=Delta/Doanh thu T9); tổng % đóng góp phải bằng 100%"
+  - "Bảng phễu: cột Bước | Số lượng | Tỷ lệ chuyển từ bước trước (=C3/C2) | Tỷ lệ rơi (=1-tỷ lệ chuyển); đặt hai kỳ cạnh nhau để so cùng bước"
+  - "Bảng cohort giữ chân: hàng = tháng gia nhập, cột = quy mô cohort và số khách còn thanh toán ở tháng +1, +2, +3 (kèm %); so cùng 'tuổi' giữa các cohort"
+  - "Nguồn dữ liệu SME: POS (KiotViet, Sapo, iPOS...) xuất theo đơn; hóa đơn điện tử đối chiếu; app giao hàng (chuẩn hóa mã); cảm biến đếm người qua cửa (đếm tay 1 tuần để hiệu chỉnh); Zalo OA/Facebook/Google Analytics (phân bổ có quy ước)"
+  - "Công cụ (tra 12/2026, xem benchmarks cho trạng thái nguồn): Excel/Google Sheets cho PVM, z-score, cohort; Python (numpy/pandas/scipy) miễn phí cho mọi phép tính; Looker Studio, Power BI, Metabase, Tableau cho dashboard (xem m05)"

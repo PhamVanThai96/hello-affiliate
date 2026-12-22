@@ -1,0 +1,1906 @@
+id: m08
+name_vi: Thí nghiệm A/B
+name_en: A/B Testing
+source_file: 08-ab-testing.md
+purpose: Dùng thí nghiệm kiểm soát ngẫu nhiên (A/B test) để trả lời câu hỏi nhân quả 'nếu đổi X thì kết quả Y có thật sự thay đổi không?' thay vì quyết định theo ý kiến hay so sánh trước-sau. Cung cấp quy trình 8 bước, cách chọn đơn vị ngẫu nhiên hóa và chỉ số (OEC/guardrail), tính cỡ mẫu/power/MDE và thời lượng, phân tích z-test/t-test/khoảng tin cậy, kiểm tra chất lượng (SRM, A/A), xử lý peeking/nhiều so sánh/novelty, cách làm khi lưu lượng thấp (Bayes Beta-binomial) hoặc thí nghiệm offline theo cửa hàng (DiD, hoán vị), và đạo đức/pháp lý dữ liệu cho SME Việt Nam.
+when_to_use:
+- Chủ shop đổi nút/banner/giá rồi thấy doanh thu tăng và hỏi 'có phải nhờ thay đổi đó không?' - cần tách tác động thật khỏi mùa vụ/chiến dịch/nhiễu
+- Cần tính trước số khách và số ngày để một A/B test đủ sức phát hiện hiệu ứng (cỡ mẫu, power, MDE, làm tròn tuần nguyên)
+- Đã có kết quả A/B (400/14.000 vs 483/14.000) - cần z-test, p-value, khoảng tin cậy của hiệu và của uplift tương đối, quyết định ra mắt
+- 'Nghi ngờ thí nghiệm bị hỏng: chia 50/50 mà ra 50.000 vs 48.800 (SRM), hiệu ứng ''biến mất'' khi mẫu lớn dần (peeking), hiệu ứng tắt dần theo tuần (novelty)'
+- Có nhiều biến thể hoặc nhiều chỉ số và cần hiệu chỉnh (Bonferroni, Holm, Benjamini-Hochberg), hoặc nghi 'lời nguyền người thắng'
+- 'SME lưu lượng thấp (vài trăm phiên/ngày): cần biết MDE khả thi, khi nào nên đổi thiết kế, dùng Bayes (P(B>A), tổn thất kỳ vọng) để quyết định rủi ro thấp'
+- 'Thử combo/giá/bố trí ở chuỗi cửa hàng offline: chọn ngẫu nhiên theo cửa hàng, ghép cặp, switchback, geo, DiD, kiểm định hoán vị chính xác'
+- Cần soạn Experiment Brief, sổ thí nghiệm, quy tắc quyết định ghi trước, và đánh giá đạo đức/dữ liệu cá nhân trước khi chạy
+- Chọn công cụ A/B (GrowthBook, PostHog, VWO, Statsig, Optimizely, bảng tính + Python) theo lưu lượng và ngân sách
+prerequisites:
+- m06
+related_modules:
+- 'm06: Statistical Analysis - lý thuyết kiểm định giả thuyết, p-value, khoảng tin cậy, sai số loại I/II, hồi quy; file này chỉ dùng lại, không chép lại'
+- 'm02: Diagnostic Analytics - tìm nguyên nhân từ dữ liệu quan sát (không ngẫu nhiên hóa), nghịch lý Simpson; sau đó kiểm chứng bằng A/B'
+- 'm03: Predictive Analytics - mô hình dự đoán (đối chiếu: A/B cho nhân quả, mô hình cho dự đoán)'
+- 'm04: Prescriptive Analytics - tối ưu và bandit (học trong khi làm), phương án khi chi phí cơ hội của nhóm đối chứng lớn'
+- 'm05: Data Visualization - vẽ kết quả thí nghiệm (khoảng tin cậy, hiệu ứng theo tuần)'
+- 'm09: KPI Dashboard Design - dashboard theo dõi thí nghiệm (SRM, guardrail)'
+- '8-economics/02-elasticity: ước lượng độ co giãn giá từ dữ liệu quan sát; thí nghiệm giá là cách đo trực tiếp thay thế'
+- '2-marketing/03-customer-lifetime-value: hiệu ứng ngắn hạn vs dài hạn lên CLV, nhóm holdout'
+- '9-business-law-and-ethics/07-data-privacy: dữ liệu cá nhân trong thí nghiệm (cần đối chiếu văn bản hiện hành)'
+concepts:
+- term_vi: Thí nghiệm A/B
+  term_en: A/B Test (Randomized Controlled Experiment / Online Controlled Experiment)
+  definition: 'Chạy đồng thời hai (hoặc nhiều) phiên bản, chia khách ngẫu nhiên: A = đối chứng (control, phiên bản hiện tại), B = biến thể (treatment/variant). Nhiều biến thể gọi là A/B/n; kết hợp nhiều yếu tố là đa biến (multivariate/factorial). Về logic thống kê, tất cả đều là thí nghiệm kiểm soát ngẫu nhiên.'
+  why_it_matters: 'So sánh ''trước và sau'' luôn trộn tác động của thay đổi với mọi thứ khác cùng thay đổi theo thời gian (tuần lương, quảng cáo Facebook mới, đối thủ hết hàng, dao động ngẫu nhiên). Chạy song song + ngẫu nhiên hóa làm các yếu tố đó ảnh hưởng đều lên hai nhóm; chênh lệch còn lại (ngoài nhiễu đo được) chỉ có thể do thay đổi ta thử. Ba cách ra quyết định: ý kiến/HiPPO (nhanh rẻ nhưng con người dự đoán kém hiệu ứng thật), trước-sau (dễ nhưng nhầm mùa vụ), A/B (nhân quả có sai số định lượng nhưng cần lưu lượng và kỷ luật).'
+- term_vi: 'Nguồn gốc: Fisher, RCT y học, thí nghiệm trực tuyến'
+  term_en: 'Origins: Fisher, RCT, Online Controlled Experiments'
+  definition: 'Ronald A. Fisher (1890-1962), trạm nông nghiệp Rothamsted (Anh) thập niên 1920: Statistical Methods for Research Workers (1925), The Design of Experiments (1935) - phân phối ngẫu nhiên phương án cho các mảnh ruộng. Thí nghiệm ''cô gái nếm trà'' (8 tách, 4 mỗi loại): xác suất đoán mò đúng cả 8 là 1/C(8,4) = 1/70 ~ 0,0143 (hình mẫu kiểm định hoán vị; chi tiết bối cảnh Cambridge cần đối chiếu nguồn). RCT y học tiêu biểu: thử nghiệm streptomycin điều trị lao của MRC Anh (công bố 1948). Thí nghiệm trực tuyến: Amazon, Google, Microsoft, Booking.com từ đầu thập niên 2000; tài liệu nền là Kohavi, Tang, Xu (2020), Trustworthy Online Controlled Experiments (Cambridge UP).'
+  why_it_matters: Đất mảnh nào cũng khác nhau nên không thể so mảnh bón phân A với mảnh bón phân B; ngẫu nhiên hóa không làm hai nhóm giống hệt nhưng làm sự khác biệt còn lại không có hệ thống, nhờ đó sai số đo được bằng xác suất. Thí nghiệm trực tuyến rẻ, nhiều đơn vị, có kết quả ngay nhưng có thêm 'bẫy' kỹ thuật (SRM, peeking, hiệu ứng mạng).
+- term_vi: Phản thực và hiệu ứng nhân quả trung bình
+  term_en: Counterfactual and Average Treatment Effect (ATE)
+  definition: 'Với một khách chỉ quan sát được MỘT trong hai kết quả (thấy nút đỏ hoặc nút xám); hiệu ứng nhân quả cá nhân Y_i(đỏ) - Y_i(xám) không bao giờ thấy (Holland 1986, thuật lại mô hình kết quả tiềm năng của Neyman 1923 và Rubin 1974). Cách thoát: đo hiệu ứng trung bình ATE = E[Y(B)] - E[Y(A)]. Nếu việc gán A/B là ngẫu nhiên, chênh lệch trung bình quan sát được là ước lượng không chệch của ATE.'
+  why_it_matters: 'Nếu tự chọn nhóm (cho khách ''có vẻ quan tâm hơn'' xem B) thì mọi khác biệt có thể do chính lựa chọn đó (thiên lệch chọn mẫu). Ngẫu nhiên hóa là cách duy nhất loại bỏ cả các yếu tố nhiễu bạn không biết. Ví dụ: ''khách dùng tích điểm chi gấp 2 lần'' có thể do tích điểm làm họ chi nhiều, hoặc khách vốn chi nhiều mới đăng ký - chỉ ngẫu nhiên hóa lời mời mới tách được hai khả năng.'
+- term_vi: Giả thuyết kinh doanh và HARKing
+  term_en: Business Hypothesis and HARKing
+  definition: 'Giả thuyết tốt có nguyên nhân - thay đổi - kết quả đo được - lý do: ''Vì 31% người bỏ giỏ nêu phí ship bất ngờ, nên nếu hiển thị Freeship từ 299.000đ ngay trên trang sản phẩm thì tỷ lệ chuyển đổi phiên->đơn tăng, MDE +20% tương đối''. Giả thuyết thống kê: H0 không chênh lệch (pB = pA), H1 có chênh lệch. HARKing = Hypothesizing After Results are Known.'
+  why_it_matters: Viết giả thuyết trước buộc trả lời 'nếu kết quả phẳng/xấu đi thì ta học được gì?'; nếu không, sau thí nghiệm bạn sẽ tìm ra câu chuyện giải thích bất cứ kết quả nào. Giả thuyết kinh doanh là lý do nghĩ H1 đúng; phần thống kê chỉ quyết định có bác bỏ H0 hay không.
+- term_vi: Đơn vị ngẫu nhiên hóa và SUTVA
+  term_en: Randomization Unit and SUTVA
+  definition: 'Đơn vị ngẫu nhiên hóa: người dùng (user ID), cookie/thiết bị, phiên, cửa hàng/khu vực, ngày/ca (switchback). SUTVA (Stable Unit Treatment Value Assumption, Rubin): kết quả của một đơn vị chỉ phụ thuộc phương án nó nhận, không bị ảnh hưởng bởi phương án của đơn vị khác. Chia nhóm đáng tin cậy bằng băm (hash) ID cố định cùng ''muối'' riêng của thí nghiệm rồi lấy phần dư; không chia theo ngày chẵn/lẻ hay chữ cái đầu tên.'
+  why_it_matters: 'Đơn vị phải đủ thô để mọi thứ có thể lây từ biến thể sang đối chứng nằm trong cùng đơn vị. Nếu đơn vị phân tích (phiên) nhỏ hơn đơn vị ngẫu nhiên hóa (người dùng), các phiên của cùng một người không độc lập: phải tính sai số chuẩn ở mức đơn vị ngẫu nhiên hóa (delta method hoặc gộp theo người), nếu không p-value quá lạc quan. Cookie: một người nhiều thiết bị/xóa cookie có thể thấy cả A lẫn B.'
+- term_vi: Chỉ số chính (OEC), chỉ số phụ, guardrail
+  term_en: Primary metric / OEC, Secondary, Guardrail
+  definition: 'OEC (Overall Evaluation Criterion, thuật ngữ nhóm Ronny Kohavi): chọn 1 chỉ số (hoặc 1 chỉ số tổng hợp) quyết định ra mắt, nhạy với thay đổi, gắn giá trị dài hạn. Chỉ số phụ (secondary/diagnostic) giải thích ''tại sao'', không dùng để tuyên bố thắng. Guardrail là chỉ số không được xấu đi (tỷ lệ hoàn/hủy đơn, tốc độ tải trang, khiếu nại, biên gộp), có ngưỡng. Với SME: lợi nhuận gộp trên mỗi phiên hoặc đơn hàng không hoàn trên mỗi phiên.'
+  why_it_matters: 'Một chỉ số đơn lẻ dễ bị ''chơi'': tối ưu tỷ lệ nhấp thì dùng tiêu đề giật gân; tối ưu doanh thu quảng cáo thì nhồi quảng cáo hủy trải nghiệm. Chỉ số tỷ số (doanh thu/phiên, đơn/người dùng) có tử và mẫu cùng ngẫu nhiên nên phương sai không phải p(1-p)/n đơn giản; cần delta method hoặc bootstrap.'
+- term_vi: Độ pha loãng và điều kiện kích hoạt
+  term_en: Dilution and Triggering
+  definition: Chỉ đưa vào phân tích những người thật sự chạm vào thay đổi (ví dụ khách xem trang sản phẩm có banner, không tính khách chỉ vào trang chủ); điều kiện kích hoạt (trigger) xác định trước và dựa trên điều kiện xảy ra ở cả A và B.
+  why_it_matters: Đo cả người không bị ảnh hưởng làm hiệu ứng bị pha loãng, MDE tương đối nhỏ lại và cần nhiều mẫu hơn.
+- term_vi: MDE, power, alpha, uplift
+  term_en: Minimum Detectable Effect, Power, Significance Level, Uplift
+  definition: 'MDE: hiệu ứng nhỏ nhất đáng phát hiện (vd +10% tương đối). Power (1-beta): xác suất phát hiện hiệu ứng thật bằng MDE (thường 80%). alpha: xác suất báo ''có hiệu ứng'' khi thật ra không (thường 5%). Uplift (lift) = (pB - pA)/pA. A/A test: chạy hai nhóm giống hệt để kiểm tra hệ thống.'
+  why_it_matters: 'Với mẫu nhỏ phép kiểm định thiếu sức mạnh: hiệu ứng thật +20% vẫn có thể cho p = 0,3. Hệ quả kép: bỏ sót ý tưởng tốt, và các kết quả ''có ý nghĩa'' tìm thấy thường phóng đại hiệu ứng (winner''s curse). Tính cỡ mẫu trước trả lời ''cần bao nhiêu khách và bao nhiêu ngày để biết điều mình muốn biết?''; nếu đáp án là 9 tháng thì đừng làm test. Cỡ mẫu tỷ lệ nghịch với delta^2: muốn phát hiện hiệu ứng nhỏ bằng một nửa thì cần mẫu gấp 4 lần.'
+- term_vi: Thời lượng tuần nguyên, mùa vụ, novelty và primacy
+  term_en: Duration, Seasonality, Novelty and Primacy effects
+  definition: 'Số ngày >= 2n / (số đơn vị đủ điều kiện mỗi ngày x tỷ lệ lưu lượng đưa vào test), làm tròn lên thành số tuần nguyên (tối thiểu 1 tuần, thường 2 tuần). Không chạy xuyên Tết, 11.11, 12.12, Black Friday, đợt xả kho trừ khi chính sự kiện là bối cảnh cần kiểm tra. Novelty: khách thích thử cái mới, hiệu ứng cao rồi giảm dần. Primacy/change aversion: phản ứng tiêu cực rồi thích nghi, hiệu ứng tăng dần.'
+  why_it_matters: 'Hành vi theo chu kỳ tuần (cuối tuần khác ngày thường, ngày lương khác giữa tháng); test 10 ngày chứa 2 cuối tuần + 8 ngày thường đại diện sai chu kỳ. Nếu hiệu ứng suy giảm đều, kết quả toàn kỳ là trung bình của giai đoạn mới lạ và giai đoạn thật nên phóng đại lợi ích dài hạn: mô phỏng cho +25,9%, +12,5%, +6,8%, +0,9% theo tuần nhưng cả kỳ +11,1%.'
+- term_vi: Kiểm định z hai tỷ lệ và Welch t
+  term_en: Two-proportion z-test and Welch t-test
+  definition: z = (pB - pA)/sqrt(p(1-p)(1/nA + 1/nB)) với p gộp = (xA+xB)/(nA+nB); tương đương chi-bình phương 2x2 không hiệu chỉnh liên tục (z^2 = chi^2, ví dụ 8,056). CI hiệu dùng SE không gộp. CI tỷ số (uplift) qua ln r với SE(ln r) = sqrt((1-pB)/(nB pB) + (1-pA)/(nA pA)). Welch t cho trung bình (giá trị đơn hàng) không giả định phương sai bằng nhau.
+  why_it_matters: 'Dùng p gộp ở mẫu số vì kiểm định hỏi ''nếu H0 đúng thì chênh lệch này hiếm đến đâu?'' và dưới H0 cả hai nhóm cùng p. CI dùng SE không gộp vì không còn giả định H0. Không lấy CI của hiệu chia cho pA một cách ngây thơ vì pA cũng có sai số. Mẫu lớn + dữ liệu lệch phải: định lý giới hạn trung tâm giúp t-test dùng được nhưng vài đơn ngoại cỡ có thể chi phối - cần quy tắc cắt đuôi ghi trước.'
+- term_vi: Cách đọc kết quả đúng
+  term_en: Reading A/B results correctly
+  definition: p-value không phải xác suất 'B tốt hơn A'; báo cáo kích thước hiệu ứng + khoảng tin cậy; ý nghĩa thống kê khác ý nghĩa thực tế (mẫu quá lớn làm +0,1% cũng có ý nghĩa); không có ý nghĩa khác không có hiệu ứng (khoảng rộng = 'chưa đủ bằng chứng'); winner's curse.
+  why_it_matters: Khoảng [+6%; +37,6%] cho thấy hiệu ứng dương gần chắc chắn nhưng rất không chắc về độ lớn; kế hoạch tài chính nên dùng cận dưới, không dùng điểm ước lượng +20,75%.
+- term_vi: SRM - lệch tỷ lệ mẫu
+  term_en: Sample Ratio Mismatch (SRM)
+  definition: 'Tỷ lệ mẫu thực tế lệch tỷ lệ thiết kế, kiểm bằng chi-bình phương 1 bậc tự do: chia 50/50 mà ra 50.000 vs 48.800 cho chi2 = 14,57, p = 0,00013. Ngưỡng cảnh báo thực hành thường dùng p < 0,001 (nhiều tài liệu thực hành của Kohavi và cộng sự, cần đối chiếu sách). Nguyên nhân: biến thể tải chậm, redirect khác nhau, bot/crawler, lỗi tracking, gán nhóm không ngẫu nhiên, đổi tỷ lệ giữa chừng.'
+  why_it_matters: 'SRM nghĩa là cơ chế gán hoặc ghi nhận dữ liệu bị lỗi: hai nhóm không còn là mẫu ngẫu nhiên tương đương, mọi kết luận nhân quả mất hiệu lực dù chỉ số trông đẹp. Kiểm tra SRM TRƯỚC khi nhìn kết quả; có SRM thì dừng, tìm nguyên nhân, không báo kết quả. Ví dụ: 14.180/13.820 (p = 0,031) chưa vượt 0,001 nhưng đáng ghi nhận.'
+- term_vi: A/A test và các kiểm tra chất lượng
+  term_en: A/A Test and quality checks
+  definition: 'A/A: hai nhóm giống hệt; kết quả đúng là p-value phân phối đều, chỉ ~5% ''có ý nghĩa'' ở alpha 5% (mô phỏng 4,8%); nếu ~15% thì hệ thống đo/kiểm định có vấn đề. Kiểm tra cân bằng đặc điểm trước thí nghiệm (khách mới/cũ, thiết bị, kênh), tính nhất quán (một người không thấy cả A và B), giám sát guardrail liên tục, và kiểm tra B chỉ khác A ở đúng điều muốn thử.'
+  why_it_matters: Phát hiện sớm lỗi chia nhóm/đo lường, ví dụ phương sai sai vì đơn vị phân tích khác đơn vị ngẫu nhiên.
+- term_vi: Peeking và kiểm định tuần tự
+  term_en: Peeking and Sequential Testing (Pocock, O'Brien-Fleming, SPRT, mSPRT)
+  definition: 'Test thiết kế cho một lần phân tích cuối với n cố định; mở dashboard mỗi ngày và dừng khi p < 0,05 là chạy nhiều kiểm định trên dữ liệu tích lũy. Mô phỏng A/A (3%, 14.000/nhóm): nhìn 1 lần 5,6%, 2 lần 8,9%, 5 lần 14,7%, 10 lần 19,4%, 20 lần 24,8%. Cách làm đúng: nhìn có kế hoạch; group sequential (Bonferroni bảo thủ; Pocock ngưỡng ~2,555 gần như hằng số; O''Brien-Fleming ngưỡng rất cao ở đầu, ~2,04 ở cuối - xấp xỉ minh họa); SPRT (Abraham Wald, 1945) với biên A = ln((1-beta)/alpha), B = ln(beta/(1-alpha)); kiểm định luôn hợp lệ mSPRT (Johari, Pekelis, Walsh 2015, Optimizely).'
+  why_it_matters: Mỗi lần nhìn là một cơ hội báo nhầm; tăng chậm hơn 1-0,95^10 = 40% vì các lần nhìn không độc lập. SPRT tiết kiệm mẫu trung bình ~36-55% (2.404 và 3.398 so với 5.314 quan sát, bài toán so với tỷ lệ đã biết - minh họa nguyên lý). Bayes với ngưỡng cố định để dừng cũng không miễn nhiễm peeking. Hai ngưỡng Pocock/O'Brien-Fleming trong tài liệu là gần đúng minh họa; bảng chính xác cần thư viện chuyên dụng.
+- term_vi: 'Nhiều so sánh: FWER, FDR, Bonferroni, Holm, Benjamini-Hochberg'
+  term_en: 'Multiple comparisons: FWER, FDR, Bonferroni, Holm, BH'
+  definition: 'Với k so sánh độc lập ở alpha 5%, xác suất có ít nhất một báo nhầm (FWER) = 1-0,95^k: k=1: 5,0%; 3: 14,3%; 5: 22,6%; 10: 40,1%; 20: 64,2%. Bonferroni: p_adj = min(1, k p), kiểm soát FWER. Holm (1979): sắp xếp p, p_adj_(i) = max_{j<=i} min(1,(k-j+1) p_(j)), luôn tốt hơn Bonferroni. Benjamini-Hochberg (1995): kiểm soát FDR, p_adj_(i) = min_{j>=i}(p_(j) k/j). Nguyên tắc: một chỉ số chính (không cần hiệu chỉnh), guardrail (hiệu chỉnh hoặc ngưỡng bảo vệ), chỉ số phụ (thăm dò, dùng BH hoặc không tuyên bố thắng).'
+  why_it_matters: 'Nguồn dương tính giả: nhiều biến thể (A/B/C/D/E) và nhiều chỉ số (xem 10 chỉ số rồi chọn chỉ số ''có ý nghĩa'' để kể chuyện). Mô phỏng 5 biến thể vô dụng: 22,4% lần có ít nhất 1 biến thể ''thắng'' (lý thuyết 22,6%).'
+- term_vi: Lời nguyền người thắng
+  term_en: Winner's Curse
+  definition: 'Khi chọn biến thể tốt nhất trong nhiều biến thể, hiệu ứng quan sát của nó phóng đại so với thật vì ta chọn đúng cái có nhiễu dương lớn. Mô phỏng 24 biến thể giống hệt (8,26%, 12.933 khách mỗi biến thể, 20.000 lần): biến thể thắng nhất trung bình cao hơn thật +5,7% tương đối, hoàn toàn do nhiễu.'
+  why_it_matters: Kết quả test đa biến cần kiểm chứng lại bằng một test A/B riêng giữa biến thể thắng và đối chứng trước khi tin con số; kỳ vọng tài chính nên dùng cận dưới.
+- term_vi: Phân đoạn, hiệu ứng không đồng nhất và nghịch lý Simpson
+  term_en: Segmentation, Heterogeneous Treatment Effects (HTE), Simpson's Paradox
+  definition: 'Phân đoạn hỏi hiệu ứng có khác nhau giữa khách mới/cũ, mobile/desktop, tỉnh/thành. Nghịch lý Simpson (Edward Simpson, 1951): xu hướng xuất hiện ở từng nhóm con nhưng đảo ngược khi gộp do thành phần các nhóm con giữa A/B khác nhau. Ví dụ giả lập: B thắng cả mobile (2,5% vs 2,0%) và desktop (7,0% vs 6,0%) nhưng thua khi gộp (3,4% vs 5,2%) vì B nhận 80% mobile.'
+  why_it_matters: Mỗi đoạn là một phép so sánh mới (quay lại nhiều so sánh) và có mẫu nhỏ hơn nên power thấp; chỉ phân tích đoạn xác định trước. Nếu gán nhóm đúng ngẫu nhiên, thành phần mobile/desktop của A và B phải giống nhau - Simpson xuất hiện là dấu hiệu lỗi ngẫu nhiên hóa/SRM theo đoạn; khi đó kiểm tra tỷ lệ chia theo thiết bị, sửa và chạy lại hoặc phân tích phân tầng.
+- term_vi: A/B cho SME lưu lượng thấp
+  term_en: Low-traffic experimentation
+  definition: 'Năm cách: (1) tăng hiệu ứng thử - thay đổi mạnh (MDE +40% cho 3% -> 4,2% chỉ cần 3.782/nhóm so với 13.914 cho +20%); (2) đo chỉ số cao hơn trong phễu (thêm giỏ 10-15% vs mua 3%) nhưng có thể không chuyển thành doanh thu; (3) phân tích Bayes; (4) thí nghiệm theo cửa hàng/ngày; (5) kết hợp định tính (ghi màn hình, phỏng vấn 5-8 khách, khảo sát sau mua). Đừng làm A/B nếu không thể đạt power hợp lý trong hạn quyết định, thay đổi đảo ngược rẻ (cứ đổi và theo dõi), hoặc không thể đo chỉ số.'
+  why_it_matters: 'Nhiều SME chỉ có vài trăm phiên/ngày: với 3% và MDE +20% cần 27.828 phiên tổng, ở 300 phiên/ngày là ~93 ngày - không thể chờ.'
+- term_vi: Bayes Beta-binomial cho A/B
+  term_en: Bayesian A/B with Beta-binomial
+  definition: Tỷ lệ chuyển đổi thật p là đại lượng bất định. Tiên nghiệm Beta(a0, b0); sau x chuyển đổi trong n khách, hậu nghiệm Beta(a0 + x, b0 + n - x) (liên hợp, công thức đóng). Lấy mẫu để tính P(pB > pA), khoảng tin cậy Bayes (credible interval) của uplift, và tổn thất kỳ vọng E[max(pA - pB, 0)] nếu chọn B (Thomas Bayes, 1763).
+  why_it_matters: 'Kết quả diễn giải trực tiếp (''khoảng 93% khả năng B tốt hơn'') và có tổn thất kỳ vọng - thứ chủ SME dùng để quyết định rủi ro. Hạn chế: không tạo thông tin từ không khí; mẫu nhỏ thì khoảng Bayes vẫn rộng và phụ thuộc tiên nghiệm; ngưỡng dừng ''P(B>A) > 95%'' vẫn có tỷ lệ thắng giả (4,5% khi không có hiệu ứng; chỉ thắng 16,8% khi hiệu ứng thật +20% với n = 900/nhóm).'
+- term_vi: 'Thí nghiệm offline: cửa hàng, switchback, geo, DiD, hoán vị'
+  term_en: 'Offline experiments: store-level, matched pairs, switchback, geo, Difference-in-Differences, permutation test'
+  definition: 'Không chia được từng khách cùng một cửa hàng, ít đơn vị (sức mạnh thấp), có hiệu ứng tồn dư (carryover). Thiết kế: ngẫu nhiên theo cửa hàng (>= 10 cửa hàng), ghép cặp (ít cửa hàng), switchback (luân phiên A/B theo ngày/ca, chừa washout), geo experiment, DiD. DiD log: d_i = ln(sau) - ln(trước); tau = mean(d_thử) - mean(d_chứng). Kiểm định hoán vị chính xác (nguyên lý Fisher): thử mọi cách chia (C(12,6) = 924), đếm số cách cho hiệu >= hiệu quan sát = p-value, không cần giả định chuẩn.'
+  why_it_matters: Lấy log để hiệu ứng đọc thành phần trăm và trừ đặc điểm riêng từng cửa hàng (cửa hàng lớn vẫn lớn). DiD cần giả định 'xu hướng song song'. Hiển thị giá khác nhau cho các khách cùng lúc tại cùng điểm bán gây vấn đề niềm tin và pháp lý nên thử giá theo cửa hàng/khu vực/thời điểm.
+- term_vi: Hiệu ứng mạng và nhiễu giữa các đơn vị
+  term_en: Interference / Network effects
+  definition: 'Khi A và B ảnh hưởng lẫn nhau SUTVA bị vi phạm: chương trình giới thiệu bạn bè (đối chứng bị nhiễm), tồn kho/sức chứa hữu hạn, ăn mòn nội bộ (cannibalization), thị trường hai phía (giao hàng, sàn), quảng cáo đấu giá cùng ngân sách.'
+  why_it_matters: 'Nguyên tắc: nâng đơn vị ngẫu nhiên hóa lên cấp chứa được sự lan truyền (cụm bạn bè, cửa hàng, quận, ngày) và chấp nhận mất power; đo OEC ở cấp tổng thể (toàn quán/chuỗi) để tránh ăn mòn.'
+- term_vi: ITT, hợp lệ nội tại/ngoại suy, holdout, chỉ số thay thế
+  term_en: ITT, Internal vs External Validity, Holdout, Surrogate metrics
+  definition: 'ITT (Intention-To-Treat): phân tích theo nhóm được gán; nếu tuân thủ không hoàn toàn có thể dùng ước lượng kiểu Wald (ITT chia tỷ lệ tuân thủ). Hợp lệ nội tại: kết luận nhân quả đúng trong quần thể/thời điểm/bối cảnh của thí nghiệm (Facebook Ads chưa chắc đúng với Google). Holdout 5-10% khách không bao giờ nhận thay đổi để so sánh nhiều tháng. Chỉ số thay thế (surrogate) chỉ hữu ích khi mối liên hệ nhân quả với chỉ số dài hạn đã kiểm chứng.'
+  why_it_matters: Chỉ phân tích người đã bấm/đã dùng tính năng tái tạo thiên lệch chọn mẫu. Giảm giá mạnh tăng chuyển đổi nhưng có thể kéo tụt biên, tăng hoàn đơn, hạ CLV. A/B không nói 'tại sao' - vẫn cần định tính, chẩn đoán, nghiên cứu thị trường; khi chi phí cơ hội của nhóm kém lớn có thể dùng bandit (m04).
+- term_vi: CUPED và giảm phương sai
+  term_en: CUPED / Variance reduction
+  definition: 'CUPED (Deng, Xu, Kohavi, Walker - Microsoft, 2013): hiệu chỉnh bằng giá trị chỉ số của chính người đó trong giai đoạn trước thí nghiệm để giảm phương sai; hiệu quả phụ thuộc mức tương quan trước-sau (nguồn chỉ giới thiệu ở mức khái niệm). Cách giảm phương sai khác: cắt đuôi (winsorize) có quy tắc ghi trước, dùng chỉ số tỷ lệ, chỉ lấy người bị tác động.'
+  why_it_matters: Dữ liệu doanh thu lệch phải (vài đơn rất lớn) nên sigma lớn; thí nghiệm trên doanh thu cần nhiều mẫu hơn thí nghiệm trên tỷ lệ chuyển đổi.
+- term_vi: Đạo đức thí nghiệm và dữ liệu cá nhân
+  term_en: Experiment Ethics, Dark Patterns, Personal Data
+  definition: 'Không thao túng gây hại (khan hiếm giả, đồng hồ đếm ngược giả, phí ẩn lộ ở bước cuối - dark patterns); không thử có hại trên nhóm dễ tổn thương; minh bạch và đồng ý; thử giá theo cửa hàng/khu vực/thời điểm; mỗi thí nghiệm có một dòng ''rủi ro cho khách'' và người thứ hai duyệt. Dữ liệu hành vi gắn danh tính (SĐT, email, ID đăng nhập, ID thiết bị) là dữ liệu cá nhân: mục đích, cơ sở pháp lý/đồng ý, thông báo, giảm thiểu dữ liệu (ID băm/ẩn danh). Ví dụ gây tranh cãi: nghiên cứu ''lây lan cảm xúc'' của Facebook (Kramer, Guillory, Hancock, PNAS 2014; số liệu chi tiết cần đối chiếu bài gốc).'
+  why_it_matters: 'Thí nghiệm là can thiệp lên con người thật. Dark patterns tăng chỉ số ngắn hạn nhưng gây hoàn đơn, khiếu nại, mất niềm tin, rủi ro pháp lý. Khung pháp lý tham khảo: Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15, Nghị định 356/2025/NĐ-CP (thay Nghị định 13/2023) và Luật Bảo vệ quyền lợi người tiêu dùng 2023 - cần đối chiếu văn bản hiện hành, không phải tư vấn pháp lý.'
+- term_vi: Văn hóa thí nghiệm
+  term_en: Experimentation culture (Twyman's law, pre-registration, experiment log)
+  definition: 'Học nhiều hơn thắng: phần lớn ý tưởng không cải thiện chỉ số (tỷ lệ cụ thể phụ thuộc lĩnh vực và mức trưởng thành - nguồn KHÔNG nêu con số; cần đối chiếu sách Kohavi). Định luật Twyman (Kohavi trích): kết quả quá tốt để là thật thường không thật - nghi ngờ trước (bug, SRM, lỗi đo) rồi mới ăn mừng. Sổ thí nghiệm ghi cả thất bại (Booking.com, Kaufman, Pitchforth, Vermeer 2017, arXiv:1710.08217: kho tập trung thành công/thất bại, thư viện mã chung, giám sát chất lượng đường ống dữ liệu, lan can an toàn). Ghi trước (pre-registration). Không dùng thí nghiệm thay tầm nhìn (giai thoại ''41 sắc xanh'').'
+  why_it_matters: 'Kết quả âm là thông tin có giá trị (tránh được thay đổi tốn kém), không phải thất bại cá nhân. Khi kết quả hòa, chi phí thấp và không hại guardrail: chọn phương án hợp thương hiệu/dễ bảo trì và ghi rõ đó là quyết định kinh doanh, không phải ''thắng'' thống kê.'
+- term_vi: Ưu tiên ý tưởng ICE/PIE
+  term_en: ICE / PIE prioritization
+  definition: 'Điểm hóa mỗi ý tưởng 1-10 theo Impact, Confidence, Ease (hoặc PIE) và xếp hạng theo trung bình hoặc tích. Ví dụ: Hiển thị freeship (7,8,10) -> 8,3; Đổi màu nút (2,3,10) -> 5,0; Thêm đánh giá khách thật (7,6,6) -> 6,3; Viết lại toàn bộ trang chủ (8,3,2) -> 4,3.'
+  why_it_matters: Điểm chỉ để xếp hạng thảo luận, không phải khoa học chính xác; bằng chứng (khảo sát, phễu, phản hồi khách) phải đứng sau điểm 'Tin chắc'. Giúp dành thí nghiệm cho thay đổi có hiệu ứng >= MDE khả thi, tránh thử mãi tinh chỉnh nhỏ.
+formulas:
+- id: m08_n_per_arm_prop
+  name_vi: Cỡ mẫu mỗi nhóm cho hai tỷ lệ
+  name_en: Sample size per arm (two proportions)
+  expression_latex: n = \dfrac{\left(z_{1-\alpha/2}\sqrt{2\bar p(1-\bar p)} + z_{1-\beta}\sqrt{p_1(1-p_1)+p_2(1-p_2)}\right)^2}{(p_2-p_1)^2},\quad \bar p = \dfrac{p_1+p_2}{2}
+  expression_python: '(lambda p1, p2, alpha, power: (lambda st, m: (st.norm.ppf(1-alpha/2)*m.sqrt(2*((p1+p2)/2)*(1-(p1+p2)/2)) + st.norm.ppf(power)*m.sqrt(p1*(1-p1)+p2*(1-p2)))**2/(p2-p1)**2)(__import__(''scipy.stats'', fromlist=[''norm'']), __import__(''math'')))(p1, p2, alpha, power)'
+  excel: =((NORM.S.INV(1-alpha/2)*SQRT(2*pbar*(1-pbar))+NORM.S.INV(power)*SQRT(p1*(1-p1)+p2*(1-p2)))^2)/(p2-p1)^2
+  variables:
+  - symbol: p1
+    meaning: Tỷ lệ chuyển đổi nền (đối chứng)
+    unit: tỷ lệ 0-1
+  - symbol: p2
+    meaning: Tỷ lệ mong phát hiện p2 = p1(1+MDE tương đối)
+    unit: tỷ lệ 0-1
+  - symbol: alpha
+    meaning: Mức ý nghĩa hai phía
+    unit: tỷ lệ
+  - symbol: power
+    meaning: Độ mạnh kiểm định 1-beta
+    unit: tỷ lệ
+  when_to_use: 'Trước khi chạy A/B test trên chỉ số tỷ lệ (chuyển đổi, nhấp, mở email): biết cần bao nhiêu khách MỖI nhóm.'
+  why_it_works: 'Cần khoảng cách giữa hai tỷ lệ (delta = p2-p1) lớn hơn ''tổng sai số cho phép'': một phần để giữ alpha (z_{1-alpha/2} nhân sai số dưới H0, dùng p trung bình), một phần để đạt power (z_{1-beta} nhân sai số dưới H1). Cỡ mẫu tỷ lệ nghịch delta^2: muốn phát hiện hiệu ứng bằng một nửa cần mẫu gấp 4 lần. Với alpha 5%, power 80%: z = 1,96 và 0,8416; power 90%: 1,2816.'
+  assumptions:
+  - Hai nhóm cân bằng cùng cỡ mẫu n
+  - Xấp xỉ chuẩn cho hiệu hai tỷ lệ
+  - p nền ước từ dữ liệu lịch sử
+  pitfalls:
+  - Quên đây là số MỖI nhóm (tổng = 2n)
+  - Dùng MDE tuyệt đối thay vì tương đối khi tính p2
+  - Không làm tròn lên
+  interpretation: 'Làm tròn lên. 3% -> 3,6% (+20%): 13.914/nhóm; +10%: 53.211; +5%: 207.938; 10% -> 11%: 14.751; 50% -> 52,5%: 6.275; 3% -> 4,2% (+40%): 3.782; 5% -> 5,5%: 31.234 (power 90%: 41.813; alpha 1%: 46.476).'
+  example:
+    inputs:
+      p1: 0.03
+      p2: 0.036
+      alpha: 0.05
+      power: 0.8
+    steps:
+    - z_{0,975} = 1,95996; z_{0,8} = 0,84162; pbar = 0,033
+    - Tử = (1,95996 x sqrt(2 x 0,033 x 0,967) + 0,84162 x sqrt(0,0291 + 0,034704))^2
+    - Mẫu = (0,006)^2 = 0,000036 -> n = 13.913,58 -> làm tròn lên 13.914
+    result: n = 13.913,58 -> 13.914 khách mỗi nhóm (tổng 27.828)
+- id: m08_n_per_arm_mean
+  name_vi: Cỡ mẫu mỗi nhóm cho trung bình
+  name_en: Sample size per arm (means)
+  expression_latex: n = \dfrac{2\,(z_{1-\alpha/2}+z_{1-\beta})^2\,\sigma^2}{\delta^2}
+  expression_python: '(lambda sd, delta, alpha, power: (lambda st: 2*(st.norm.ppf(1-alpha/2)+st.norm.ppf(power))**2*sd**2/delta**2)(__import__(''scipy.stats'', fromlist=[''norm''])))(sd, delta, alpha, power)'
+  excel: =2*(NORM.S.INV(1-alpha/2)+NORM.S.INV(power))^2*sd^2/delta^2
+  variables:
+  - symbol: sd
+    meaning: Độ lệch chuẩn của chỉ số trên mỗi đơn vị (ước từ dữ liệu lịch sử)
+    unit: cùng đơn vị chỉ số
+  - symbol: delta
+    meaning: Chênh lệch trung bình tối thiểu cần phát hiện
+    unit: cùng đơn vị chỉ số
+  - symbol: alpha
+    meaning: Mức ý nghĩa hai phía
+    unit: tỷ lệ
+  - symbol: power
+    meaning: Độ mạnh kiểm định
+    unit: tỷ lệ
+  when_to_use: Chỉ số liên tục như giá trị đơn hàng (AOV), doanh thu/khách.
+  why_it_works: Hiệu hai trung bình có phương sai 2 sigma^2/n; cần delta lớn hơn (z_alpha + z_beta) lần sai số chuẩn đó. Doanh thu lệch phải nên sigma xấp xỉ bằng hoặc hơn trung bình -> cần nhiều mẫu hơn thí nghiệm tỷ lệ; giảm phương sai bằng cắt đuôi ghi trước, chỉ số tỷ lệ, CUPED.
+  assumptions:
+  - Sigma ước đúng và như nhau hai nhóm
+  - Trung bình xấp xỉ chuẩn (CLT)
+  pitfalls:
+  - Dùng sigma từ mẫu quá nhỏ
+  - Bỏ qua đuôi phải
+  - Đơn vị phân tích khác đơn vị ngẫu nhiên hóa
+  interpretation: 'sigma 300 nghìn, trung bình 450 nghìn: phát hiện +5% (22,5 nghìn) cần 2.791 đơn/nhóm; +10% (45 nghìn) cần 698 đơn/nhóm.'
+  example:
+    inputs:
+      sd: 300
+      delta: 22.5
+      alpha: 0.05
+      power: 0.8
+    steps:
+    - (1,95996 + 0,84162)^2 = 7,8489
+    - 'n = 2 x 7,8489 x 90.000 / 506,25 = 2.790,7 -> 2.791 (đơn vị: nghìn đồng cho sd, delta)'
+    result: n = 2.790,7 -> 2.791 đơn mỗi nhóm
+- id: m08_n_rule_of_thumb
+  name_vi: Quy tắc nhanh n ~ 16 sigma^2/delta^2
+  name_en: Rule of thumb sample size
+  expression_latex: n \approx \dfrac{16\,\sigma^2}{\delta^2}
+  expression_python: 16*sigma2/delta**2
+  excel: =16*sigma2/delta^2
+  variables:
+  - symbol: sigma2
+    meaning: 'Phương sai trên mỗi đơn vị (tỷ lệ: p1(1-p1))'
+    unit: bình phương đơn vị chỉ số
+  - symbol: delta
+    meaning: Hiệu ứng tuyệt đối cần phát hiện
+    unit: đơn vị chỉ số
+  when_to_use: Ước nhanh khi cần con số bậc độ lớn (alpha 5%, power 80%).
+  why_it_works: Hệ số 16 ~ 2 x (1,96+0,84)^2 = 15,7. Cho tỷ lệ dùng sigma^2 = p1(1-p1). Là quy tắc nhanh, sai lệch vài % đến chục %.
+  assumptions:
+  - alpha 5% hai phía, power 80%
+  - Hai nhóm cân bằng
+  pitfalls:
+  - Dùng cho power/alpha khác
+  - Coi là số chính xác (13.914 đúng vs 12.933 quy tắc nhanh)
+  interpretation: 'p1 = 3%, p2 = 3,6%: quy tắc nhanh 12.933 so với công thức đầy đủ 13.914 (thấp hơn ~7%).'
+  example:
+    inputs:
+      sigma2: 0.0291
+      delta: 0.006
+    steps:
+    - sigma^2 = 0,03 x 0,97 = 0,0291
+    - n = 16 x 0,0291 / 0,000036 = 12.933,3
+    result: n ~ 12.933 (xấp xỉ)
+- id: m08_duration_days
+  name_vi: Số ngày chạy thí nghiệm (làm tròn tuần nguyên)
+  name_en: Experiment duration in days (whole weeks)
+  expression_latex: \text{Ngày} = 7\left\lceil \dfrac{2n}{7\cdot u\cdot s}\right\rceil,\quad u=\text{đơn vị đủ điều kiện/ngày},\ s=\text{tỷ lệ lưu lượng vào test}
+  expression_python: __import__('math').ceil(2*n/(units_per_day*traffic_share)/7)*7
+  excel: =ROUNDUP(2*n/(units_per_day*traffic_share)/7,0)*7
+  variables:
+  - symbol: n
+    meaning: Cỡ mẫu mỗi nhóm
+    unit: đơn vị
+  - symbol: units_per_day
+    meaning: Số đơn vị (phiên/khách) đủ điều kiện mỗi ngày
+    unit: đơn vị/ngày
+  - symbol: traffic_share
+    meaning: Tỷ lệ lưu lượng đưa vào test
+    unit: tỷ lệ 0-1
+  when_to_use: Quy cỡ mẫu ra thời gian và kiểm tra tính khả thi.
+  why_it_works: Hành vi khách theo chu kỳ tuần (cuối tuần, ngày lương) nên phải làm tròn lên thành tuần nguyên; tối thiểu 1 tuần, thường 2 tuần để thấy hiệu ứng thích nghi.
+  assumptions:
+  - Lưu lượng ổn định
+  - Chia 50/50 (nhân 2n tổng)
+  pitfalls:
+  - Chạy 10 ngày chứa 2 cuối tuần + 8 ngày thường
+  - Chạy xuyên Tết/11.11 rồi ngoại suy
+  interpretation: 'MDE +20%: 18,6 ngày -> 21 ngày; MDE +10% (53.211): ~71 ngày; MDE +5%: ~277 ngày -> không thực tế, đổi thiết kế (mục 2.9).'
+  example:
+    inputs:
+      n: 13914
+      units_per_day: 1500
+      traffic_share: 1.0
+    steps:
+    - 2n = 27.828 phiên
+    - 27.828 / 1.500 = 18,55 ngày = 2,65 tuần
+    - Làm tròn lên 3 tuần = 21 ngày
+    result: 21 ngày (3 tuần nguyên)
+- id: m08_power_given_n
+  name_vi: Power khi đã biết cỡ mẫu
+  name_en: Power for given sample size
+  expression_latex: 1-\beta = \Phi\!\left(\dfrac{|p_2-p_1|\sqrt{n} - z_{1-\alpha/2}\sqrt{2\bar p(1-\bar p)}}{\sqrt{p_1(1-p_1)+p_2(1-p_2)}}\right)
+  expression_python: '(lambda p1, p2, n, alpha: (lambda st, m: st.norm.cdf((abs(p2-p1)*m.sqrt(n) - st.norm.ppf(1-alpha/2)*m.sqrt(2*((p1+p2)/2)*(1-(p1+p2)/2)))/m.sqrt(p1*(1-p1)+p2*(1-p2))))(__import__(''scipy.stats'', fromlist=[''norm'']), __import__(''math'')))(p1, p2, n, alpha)'
+  variables:
+  - symbol: p1
+    meaning: Tỷ lệ nền
+    unit: tỷ lệ
+  - symbol: p2
+    meaning: Tỷ lệ mong phát hiện
+    unit: tỷ lệ
+  - symbol: n
+    meaning: Cỡ mẫu mỗi nhóm
+    unit: đơn vị
+  - symbol: alpha
+    meaning: Mức ý nghĩa hai phía
+    unit: tỷ lệ
+  when_to_use: 'Khi mẫu đã bị giới hạn: test này có đủ sức không? (đảo ngược công thức cỡ mẫu).'
+  why_it_works: Cùng bất đẳng thức của công thức cỡ mẫu giải theo z_{1-beta}. Dùng chuẩn xấp xỉ.
+  assumptions:
+  - Xấp xỉ chuẩn
+  - Hai nhóm cân bằng
+  pitfalls:
+  - Test 5.000 khách/nhóm bỏ sót hiệu ứng +20% thật tới ~61% số lần
+  interpretation: '3% -> 3,6%: 2.000 -> 18,5%; 5.000 -> 39,0%; 10.000 -> 66,1%; 14.000 -> ~80,2% (nguồn ghi 80,3%); 20.000 -> ~91,9%.'
+  example:
+    inputs:
+      p1: 0.03
+      p2: 0.036
+      n: 10000
+      alpha: 0.05
+    steps:
+    - Tử z = (0,006 x 100 - 1,95996 x sqrt(2 x 0,033 x 0,967)) / sqrt(0,064)
+    - Power = Phi(z) ~ 0,661
+    result: Power ~ 66,1%
+- id: m08_mde_relative
+  name_vi: MDE tương đối phát hiện được với cỡ mẫu cho trước
+  name_en: Achievable relative MDE for a given sample
+  expression_latex: \text{MDE}_{rel}:\ n(p_1,\ p_1(1+\text{MDE}_{rel})) = n_{arm}\ (\text{giải số bằng chia đôi})
+  expression_python: '(lambda p1, n_per_arm, alpha, power: (lambda st, m, so: so.brentq(lambda r: (st.norm.ppf(1-alpha/2)*m.sqrt(2*(p1*(1+r/2))*(1-p1*(1+r/2))) + st.norm.ppf(power)*m.sqrt(p1*(1-p1)+p1*(1+r)*(1-p1*(1+r))))**2/(p1*r)**2 - n_per_arm, 1e-4, 5.0))(__import__(''scipy.stats'', fromlist=[''norm'']), __import__(''math''), __import__(''scipy.optimize'', fromlist=[''brentq''])))(p1, n_per_arm, alpha, power)'
+  variables:
+  - symbol: p1
+    meaning: Tỷ lệ nền
+    unit: tỷ lệ
+  - symbol: n_per_arm
+    meaning: Cỡ mẫu mỗi nhóm có được
+    unit: đơn vị
+  - symbol: alpha
+    meaning: Mức ý nghĩa
+    unit: tỷ lệ
+  - symbol: power
+    meaning: Power
+    unit: tỷ lệ
+  when_to_use: 'SME lưu lượng thấp: biết thay đổi phải có sức mạnh tối thiểu bao nhiêu mới đáng test trong khung thời gian.'
+  why_it_works: 'Đảo ngược công thức cỡ mẫu: tìm MDE sao cho cỡ mẫu cần = cỡ mẫu có.'
+  assumptions:
+  - alpha 5%, power 80% (mặc định bảng nguồn)
+  - Chia 50/50
+  pitfalls:
+  - Test thay đổi nhỏ (đổi màu nút) khi mẫu chỉ đủ phát hiện +38%
+  interpretation: 'Nền 3%, 28 ngày, chia 50/50: 100 phiên/ngày -> ~69,5%; 300 -> ~37,8%; 1.000 -> ~19,9%; 3.000 -> ~11,3%; 10.000 -> ~6,1%.'
+  example:
+    inputs:
+      p1: 0.03
+      n_per_arm: 1400
+      alpha: 0.05
+      power: 0.8
+    steps:
+    - n_per_arm = 100 x 28 / 2 = 1.400
+    - Giải n(r) = 1.400 bằng chia đôi -> r ~ 0,695
+    result: MDE tương đối ~ 69,5%
+- id: m08_p2_from_mde
+  name_vi: Tỷ lệ mục tiêu từ MDE tương đối
+  name_en: Target rate from relative MDE
+  expression_latex: p_2 = p_1(1+\text{MDE}_{rel})
+  expression_python: p1*(1+mde_rel)
+  excel: =p1*(1+mde_rel)
+  variables:
+  - symbol: p1
+    meaning: Tỷ lệ nền
+    unit: tỷ lệ
+  - symbol: mde_rel
+    meaning: MDE tương đối
+    unit: tỷ lệ
+  when_to_use: Bước chuẩn bị trước khi tính cỡ mẫu.
+  why_it_works: MDE ở dạng tương đối dễ trao đổi với kinh doanh (+20%) rồi quy ra p2.
+  assumptions:
+  - MDE đặt theo ý nghĩa kinh tế, không theo mẫu có sẵn
+  pitfalls:
+  - Nhầm +20% tương đối với +20 điểm phần trăm
+  interpretation: 3% với +20% -> 3,6%; +10% -> 3,3%; +5% -> 3,15%.
+  example:
+    inputs:
+      p1: 0.03
+      mde_rel: 0.2
+    steps:
+    - p2 = 0,03 x 1,2 = 0,036
+    result: p2 = 3,6%
+- id: m08_z_two_prop
+  name_vi: Kiểm định z hai tỷ lệ
+  name_en: Two-proportion z-test
+  expression_latex: z = \dfrac{\hat p_B-\hat p_A}{\sqrt{\hat p(1-\hat p)\left(\frac{1}{n_A}+\frac{1}{n_B}\right)}},\quad \hat p = \dfrac{x_A+x_B}{n_A+n_B}
+  expression_python: '(lambda x_a, n_a, x_b, n_b: (lambda m: ((x_b/n_b - x_a/n_a)/m.sqrt(((x_a+x_b)/(n_a+n_b))*(1-(x_a+x_b)/(n_a+n_b))*(1/n_a+1/n_b))))(__import__(''math'')))(x_a, n_a, x_b, n_b)'
+  excel: =(D3-D2)/SQRT(E2*(1-E2)*(1/B2+1/B3))
+  variables:
+  - symbol: x_a
+    meaning: Số chuyển đổi nhóm A
+    unit: đơn/lượt
+  - symbol: n_a
+    meaning: Cỡ mẫu nhóm A
+    unit: phiên/khách
+  - symbol: x_b
+    meaning: Số chuyển đổi nhóm B
+    unit: đơn/lượt
+  - symbol: n_b
+    meaning: Cỡ mẫu nhóm B
+    unit: phiên/khách
+  when_to_use: Phân tích A/B trên tỷ lệ sau khi SRM đạt và đủ mẫu.
+  why_it_works: Kiểm định hỏi 'nếu H0 đúng (hai nhóm cùng p) thì chênh lệch này hiếm đến đâu?'. Dưới H0 ước lượng tốt nhất của p là tỷ lệ gộp nên dùng p gộp ở mẫu số. z^2 = chi-bình phương 2x2 không hiệu chỉnh liên tục (8,056).
+  assumptions:
+  - Quan sát độc lập
+  - Mẫu đủ lớn cho xấp xỉ chuẩn
+  - Đơn vị phân tích = đơn vị ngẫu nhiên hóa
+  pitfalls:
+  - Dùng sai số không gộp cho kiểm định
+  - Dừng khi p < 0,05 giữa chừng
+  interpretation: '|z| > 1,96 ứng với p < 0,05 hai phía. Báo cáo kèm kích thước hiệu ứng và CI.'
+  example:
+    inputs:
+      x_a: 400
+      n_a: 14000
+      x_b: 483
+      n_b: 14000
+    steps:
+    - pA = 2,857%, pB = 3,450%
+    - p gộp = 883/28.000 = 0,031536; SE0 = sqrt(0,031536 x 0,968464 x 2/14.000) = 0,002089
+    - z = 0,005929/0,002089 = 2,838
+    result: z = 2,838; p = 0,0045
+- id: m08_p_value_two_sided
+  name_vi: p-value hai phía từ z
+  name_en: Two-sided p-value from z
+  expression_latex: p = 2\,[1-\Phi(|z|)]
+  expression_python: 2*__import__('scipy.stats', fromlist=['norm']).norm.sf(abs(z))
+  excel: =2*(1-NORM.S.DIST(ABS(z),TRUE))
+  variables:
+  - symbol: z
+    meaning: Thống kê z
+    unit: không đơn vị
+  when_to_use: Đổi z sang p-value.
+  why_it_works: p là xác suất thấy chênh lệch lớn như vậy hoặc hơn NẾU không có hiệu ứng thật; KHÔNG phải xác suất B tốt hơn A.
+  assumptions:
+  - Phân phối chuẩn dưới H0
+  pitfalls:
+  - Diễn giải p là xác suất giả thuyết đúng
+  interpretation: p < 0,05 -> bác H0 ở mức 5%; luôn đọc cùng kích thước hiệu ứng.
+  example:
+    inputs:
+      z: 2.838284566625793
+    steps:
+    - p = 2 x (1 - Phi(2,838)) = 0,004536
+    result: p = 0,0045
+- id: m08_ci_diff_prop
+  name_vi: Khoảng tin cậy 95% của hiệu hai tỷ lệ
+  name_en: 95% CI for difference of proportions
+  expression_latex: (\hat p_B-\hat p_A)\pm 1{,}96\sqrt{\dfrac{\hat p_A(1-\hat p_A)}{n_A}+\dfrac{\hat p_B(1-\hat p_B)}{n_B}}
+  expression_python: '(lambda x_a, n_a, x_b, n_b: (lambda m: [(x_b/n_b - x_a/n_a) - 1.96*m.sqrt((x_a/n_a)*(1-x_a/n_a)/n_a + (x_b/n_b)*(1-x_b/n_b)/n_b), (x_b/n_b - x_a/n_a) + 1.96*m.sqrt((x_a/n_a)*(1-x_a/n_a)/n_a + (x_b/n_b)*(1-x_b/n_b)/n_b)])(__import__(''math'')))(x_a, n_a, x_b, n_b)'
+  excel: =D3-D2-1.96*E6 ; =D3-D2+1.96*E6
+  variables:
+  - symbol: x_a
+    meaning: Số chuyển đổi nhóm A
+    unit: đơn
+  - symbol: n_a
+    meaning: Cỡ mẫu A
+    unit: phiên
+  - symbol: x_b
+    meaning: Số chuyển đổi nhóm B
+    unit: đơn
+  - symbol: n_b
+    meaning: Cỡ mẫu B
+    unit: phiên
+  when_to_use: Báo cáo hiệu ứng tuyệt đối có biên sai số.
+  why_it_works: Dùng SE không gộp vì khi dựng khoảng không còn giả định H0 (hai tỷ lệ có thể khác nhau).
+  assumptions:
+  - Xấp xỉ chuẩn
+  pitfalls:
+  - Chia CI của hiệu cho pA để có CI uplift (sai vì pA cũng có sai số)
+  interpretation: CI không chứa 0 <-> có ý nghĩa; dùng cận dưới lập kế hoạch tài chính.
+  example:
+    inputs:
+      x_a: 400
+      n_a: 14000
+      x_b: 483
+      n_b: 14000
+    steps:
+    - Hiệu = 0,005929
+    - SE = sqrt(0,02857 x 0,97143/14.000 + 0,0345 x 0,9655/14.000) = 0,002088
+    - CI = 0,005929 +/- 1,96 x 0,002088 = [0,001835; 0,010022]
+    result: Hiệu +0,593 điểm %, CI 95% [0,184; 1,002] điểm %
+- id: m08_uplift_relative
+  name_vi: Uplift tương đối
+  name_en: Relative uplift (lift)
+  expression_latex: \text{uplift} = \dfrac{\hat p_B-\hat p_A}{\hat p_A}
+  expression_python: (p_b - p_a)/p_a
+  excel: =(D3-D2)/D2
+  variables:
+  - symbol: p_a
+    meaning: Tỷ lệ nhóm A
+    unit: tỷ lệ
+  - symbol: p_b
+    meaning: Tỷ lệ nhóm B
+    unit: tỷ lệ
+  when_to_use: Báo cáo hiệu ứng dạng phần trăm.
+  why_it_works: Chuẩn hóa hiệu ứng theo mức nền để so sánh giữa thí nghiệm.
+  assumptions:
+  - pA > 0
+  pitfalls:
+  - Không báo CI của uplift
+  interpretation: Dùng cùng CI log của tỷ số.
+  example:
+    inputs:
+      p_a: 0.02857142857142857
+      p_b: 0.0345
+    steps:
+    - uplift = 0,005929/0,028571 = 0,2075
+    result: +20,75%
+- id: m08_ci_uplift_log
+  name_vi: Khoảng tin cậy 95% của uplift tương đối (theo log)
+  name_en: 95% CI for relative uplift (log ratio, delta method)
+  expression_latex: \exp\!\big(\ln r\pm1{,}96\,\mathrm{SE}(\ln r)\big)-1,\quad \mathrm{SE}(\ln r)=\sqrt{\dfrac{1-\hat p_B}{n_B\hat p_B}+\dfrac{1-\hat p_A}{n_A\hat p_A}},\ r=\dfrac{\hat p_B}{\hat p_A}
+  expression_python: '(lambda x_a, n_a, x_b, n_b: (lambda m: [m.exp(m.log((x_b/n_b)/(x_a/n_a)) - 1.96*m.sqrt((1-x_b/n_b)/(n_b*(x_b/n_b)) + (1-x_a/n_a)/(n_a*(x_a/n_a)))) - 1, m.exp(m.log((x_b/n_b)/(x_a/n_a)) + 1.96*m.sqrt((1-x_b/n_b)/(n_b*(x_b/n_b)) + (1-x_a/n_a)/(n_a*(x_a/n_a)))) - 1])(__import__(''math'')))(x_a, n_a, x_b, n_b)'
+  variables:
+  - symbol: x_a
+    meaning: Số chuyển đổi A
+    unit: đơn
+  - symbol: n_a
+    meaning: Cỡ mẫu A
+    unit: phiên
+  - symbol: x_b
+    meaning: Số chuyển đổi B
+    unit: đơn
+  - symbol: n_b
+    meaning: Cỡ mẫu B
+    unit: phiên
+  when_to_use: Khoảng tin cậy cho tỷ số pB/pA (uplift tương đối).
+  why_it_works: Tỷ số có sai số ở cả tử và mẫu; log biến tỷ số thành hiệu nên delta method cho SE đơn giản; lấy mũ trở lại.
+  assumptions:
+  - Mẫu đủ lớn, xấp xỉ chuẩn cho ln r
+  pitfalls:
+  - Lấy CI hiệu chia pA
+  interpretation: 'Khoảng rất rộng ở mẫu nhỏ: bài 4 (4.000/nhóm) CI [+2,9%; +64,3%].'
+  example:
+    inputs:
+      x_a: 400
+      n_a: 14000
+      x_b: 483
+      n_b: 14000
+    steps:
+    - r = 0,0345/0,028571 = 1,2075; ln r = 0,18861
+    - SE(ln r) = sqrt(0,9655/(14.000 x 0,0345) + 0,97143/(14.000 x 0,028571)) = 0,07295
+    - exp(0,18861 +/- 1,96 x 0,07295) - 1 = [0,0599; 0,3757]
+    result: Uplift +20,75%, CI 95% [+6,0%; +37,6%]
+- id: m08_welch_t
+  name_vi: Kiểm định t Welch cho trung bình
+  name_en: Welch t-statistic
+  expression_latex: t=\dfrac{\bar y_B-\bar y_A}{\sqrt{s_A^2/n_A+s_B^2/n_B}}
+  expression_python: (mean_b - mean_a)/__import__('math').sqrt(sd_a**2/n_a + sd_b**2/n_b)
+  excel: =(mean_b-mean_a)/SQRT(sd_a^2/n_a+sd_b^2/n_b)
+  variables:
+  - symbol: mean_a
+    meaning: Trung bình nhóm A
+    unit: đồng
+  - symbol: mean_b
+    meaning: Trung bình nhóm B
+    unit: đồng
+  - symbol: sd_a
+    meaning: Độ lệch chuẩn nhóm A
+    unit: đồng
+  - symbol: sd_b
+    meaning: Độ lệch chuẩn nhóm B
+    unit: đồng
+  - symbol: n_a
+    meaning: Cỡ mẫu A
+    unit: đơn
+  - symbol: n_b
+    meaning: Cỡ mẫu B
+    unit: đơn
+  when_to_use: Chỉ số liên tục (AOV, doanh thu/khách).
+  why_it_works: Không giả định phương sai bằng nhau; mẫu lớn dùng CLT dù dữ liệu lệch phải.
+  assumptions:
+  - Trung bình xấp xỉ chuẩn khi mẫu lớn
+  pitfalls:
+  - Vài đơn ngoại cỡ chi phối
+  - Đơn vị phân tích khác đơn vị ngẫu nhiên hóa
+  interpretation: 'Nguồn (dữ liệu giả lập seed 81, 2.800 đơn/nhóm, SD mẫu thực): A 374.254 đ, B 399.095 đ, t = 3,60, p = 0,0003, chênh +24.841 đ, CI [11.321; 38.362] đ. Ví dụ dưới dùng SD chung 246.776 đ nên t hơi khác (3,77).'
+  example:
+    inputs:
+      mean_a: 374254
+      mean_b: 399095
+      sd_a: 246776
+      sd_b: 246776
+      n_a: 2800
+      n_b: 2800
+    steps:
+    - SE = 246.776 x sqrt(2/2.800) = 6.595,5
+    - t = 24.841/6.595,5 = 3,766 (SD thực của hai nhóm khác nhau nên nguồn có t = 3,60)
+    result: 't ~ 3,77 (ví dụ minh họa với SD chung); nguồn: 3,60'
+- id: m08_srm_chi2
+  name_vi: Thống kê chi-bình phương SRM
+  name_en: SRM chi-square statistic (1:1 design)
+  expression_latex: \chi^2=\sum\dfrac{(O-E)^2}{E},\ E=\dfrac{n_A+n_B}{2}
+  expression_python: ((n_a-(n_a+n_b)/2)**2 + (n_b-(n_a+n_b)/2)**2)/((n_a+n_b)/2)
+  excel: =((B2-(B2+B3)/2)^2+(B3-(B2+B3)/2)^2)/((B2+B3)/2)
+  variables:
+  - symbol: n_a
+    meaning: Số khách thực tế nhóm A
+    unit: khách
+  - symbol: n_b
+    meaning: Số khách thực tế nhóm B
+    unit: khách
+  when_to_use: Kiểm tra SRM trước khi xem kết quả (thiết kế 50/50).
+  why_it_works: Nếu chia thật ngẫu nhiên 50/50, mỗi nhóm kỳ vọng bằng tổng/2; chi-bình phương đo mức lệch; 1 bậc tự do.
+  assumptions:
+  - Thiết kế 50/50
+  - Mẫu đủ lớn
+  pitfalls:
+  - Bỏ qua SRM vì chênh 2,4% 'nhỏ'
+  interpretation: 50.000 vs 48.800 -> 14,57 (p = 0,00013). Ngưỡng cảnh báo thường dùng p < 0,001.
+  example:
+    inputs:
+      n_a: 50000
+      n_b: 48800
+    steps:
+    - E = 49.400
+    - chi2 = (600^2 + 600^2)/49.400 = 14,57
+    result: chi2 = 14,57
+- id: m08_srm_p
+  name_vi: p-value SRM
+  name_en: SRM p-value
+  expression_latex: p = P(\chi^2_1 \ge \chi^2)
+  expression_python: __import__('scipy.stats', fromlist=['chisquare']).chisquare([n_a, n_b]).pvalue
+  excel: =CHISQ.DIST.RT(chi2,1)
+  variables:
+  - symbol: n_a
+    meaning: Số khách nhóm A
+    unit: khách
+  - symbol: n_b
+    meaning: Số khách nhóm B
+    unit: khách
+  when_to_use: Cùng bước kiểm tra SRM.
+  why_it_works: Chuyển chi2 thành xác suất lệch tỷ lệ do ngẫu nhiên thuần.
+  assumptions:
+  - Thiết kế 50/50
+  pitfalls:
+  - Chọn ngưỡng sau khi thấy dữ liệu
+  interpretation: 'p < 0,001: dừng, tìm nguyên nhân (không báo kết quả). 14.180/13.820 -> p = 0,031 (ghi nhận); 5.150/4.850 -> p = 0,0027 (điều tra).'
+  example:
+    inputs:
+      n_a: 14180
+      n_b: 13820
+    steps:
+    - chi2 = (180^2 + 180^2)/14.000 = 4,63
+    - p = 0,0314
+    result: p = 0,031 (chưa vượt 0,001 nhưng đáng ghi nhận)
+- id: m08_fwer
+  name_vi: FWER - xác suất có ít nhất một dương tính giả
+  name_en: Family-wise error rate
+  expression_latex: \text{FWER}=1-(1-\alpha)^k
+  expression_python: 1-(1-alpha)**k
+  excel: =1-(1-alpha)^k
+  variables:
+  - symbol: alpha
+    meaning: Mức ý nghĩa mỗi kiểm định
+    unit: tỷ lệ
+  - symbol: k
+    meaning: Số so sánh độc lập
+    unit: số
+  when_to_use: Đánh giá rủi ro khi so nhiều biến thể/chỉ số.
+  why_it_works: Mỗi kiểm định có xác suất 1-alpha 'không báo nhầm'; k kiểm định độc lập thì cả k không báo nhầm là (1-alpha)^k.
+  assumptions:
+  - Kiểm định độc lập (thực tế chúng tương quan nên con số là cận)
+  pitfalls:
+  - Quên nhiều chỉ số cũng là nhiều so sánh
+  interpretation: 'k = 1, 3, 5, 10, 20, 40: 5,0%, 14,3%, 22,6%, 40,1%, 64,2%, 87,1%.'
+  example:
+    inputs:
+      alpha: 0.05
+      k: 5
+    steps:
+    - 1 - 0,95^5 = 0,2262
+    result: FWER = 22,6%
+- id: m08_bonferroni
+  name_vi: p hiệu chỉnh Bonferroni
+  name_en: Bonferroni adjusted p
+  expression_latex: p^{adj}=\min(1,k\,p)
+  expression_python: min(1, k*p)
+  excel: =MIN(1,k*p)
+  variables:
+  - symbol: p
+    meaning: p-value thô
+    unit: xác suất
+  - symbol: k
+    meaning: Số so sánh
+    unit: số
+  when_to_use: Ít so sánh, cần bảo thủ tối đa (kiểm soát FWER).
+  why_it_works: Chia alpha cho k tương đương nhân p với k.
+  assumptions:
+  - Không đòi giả định thêm
+  pitfalls:
+  - Quá bảo thủ khi k lớn, mất power
+  interpretation: p_adj < 0,05 thì giữ.
+  example:
+    inputs:
+      p: 0.012
+      k: 5
+    steps:
+    - 0,012 x 5 = 0,06
+    result: p_adj = 0,060
+- id: m08_holm
+  name_vi: p hiệu chỉnh Holm
+  name_en: Holm step-down adjusted p-values
+  expression_latex: p^{adj}_{(i)}=\max_{j\le i}\min\{1,(k-j+1)\,p_{(j)}\}
+  expression_python: '(lambda p: (lambda np: (lambda o, k: np.minimum(1, np.maximum.accumulate((k - np.arange(k))*np.array(p)[o]))[np.argsort(o)].tolist())(np.argsort(p), len(p)))(__import__(''numpy'')))(p)'
+  variables:
+  - symbol: p
+    meaning: Danh sách p-value thô
+    unit: danh sách xác suất
+  when_to_use: Nhiều chỉ số/biến thể, kiểm soát FWER nhưng ít bảo thủ hơn Bonferroni.
+  why_it_works: Sắp p tăng dần, nhân p nhỏ nhất với k, p kế với k-1,...; lấy max tích lũy để giữ thứ tự. Luôn tốt hơn Bonferroni, không đòi giả định thêm (Holm 1979).
+  assumptions:
+  - Không giả định độc lập
+  pitfalls:
+  - Quên giữ p hiệu chỉnh đơn điệu
+  interpretation: 'Với 5 p thô mẫu: Holm [0,020; 0,048; 0,090; 0,090; 0,200] -> giữ 2 chỉ số ở ngưỡng 0,05.'
+  example:
+    inputs:
+      p:
+      - 0.004
+      - 0.012
+      - 0.03
+      - 0.041
+      - 0.2
+    steps:
+    - k = 5; 5 x 0,004 = 0,020; 4 x 0,012 = 0,048; 3 x 0,030 = 0,090; 2 x 0,041 = 0,082 -> max tích lũy 0,090; 1 x 0,2 = 0,2
+    result: '[0,020; 0,048; 0,090; 0,090; 0,200]'
+- id: m08_bh
+  name_vi: p hiệu chỉnh Benjamini-Hochberg
+  name_en: Benjamini-Hochberg adjusted p-values (FDR)
+  expression_latex: p^{adj}_{(i)}=\min_{j\ge i}\left\{p_{(j)}\,\dfrac{k}{j}\right\}
+  expression_python: '(lambda p: (lambda np: (lambda o, k: np.minimum(1, np.minimum.accumulate((np.array(p)[o]*k/np.arange(1, k+1))[::-1])[::-1])[np.argsort(o)].tolist())(np.argsort(p), len(p)))(__import__(''numpy'')))(p)'
+  variables:
+  - symbol: p
+    meaning: Danh sách p-value thô
+    unit: danh sách xác suất
+  when_to_use: Nhiều chỉ số phụ khám phá, chấp nhận vài dương tính giả (kiểm soát FDR).
+  why_it_works: FDR kiểm soát tỷ lệ phát hiện sai trong số các phát hiện, ít bảo thủ hơn FWER (Benjamini, Hochberg 1995).
+  assumptions:
+  - Độc lập hoặc phụ thuộc dương
+  pitfalls:
+  - Dùng cho chỉ số chính/guardrail cần FWER
+  interpretation: 'Với 5 p thô mẫu: BH [0,020; 0,030; 0,050; 0,051; 0,200] -> giữ 3 (chỉ số 3 đúng ở 0,05).'
+  example:
+    inputs:
+      p:
+      - 0.004
+      - 0.012
+      - 0.03
+      - 0.041
+      - 0.2
+    steps:
+    - 'p x k/j: 0,020; 0,030; 0,050; 0,0513; 0,200'
+    - min tích lũy từ cuối
+    result: '[0,020; 0,030; 0,050; 0,051; 0,200]'
+- id: m08_sprt_bounds
+  name_vi: Biên SPRT của Wald
+  name_en: Wald SPRT boundaries (log-likelihood ratio)
+  expression_latex: A=\ln\dfrac{1-\beta}{\alpha},\quad B=\ln\dfrac{\beta}{1-\alpha}
+  expression_python: '[__import__(''math'').log((1-beta)/alpha), __import__(''math'').log(beta/(1-alpha))]'
+  variables:
+  - symbol: alpha
+    meaning: Xác suất sai loại I
+    unit: tỷ lệ
+  - symbol: beta
+    meaning: Xác suất sai loại II
+    unit: tỷ lệ
+  when_to_use: 'Kiểm định tuần tự: dừng khi tỷ số hợp lý tích lũy vượt biên.'
+  why_it_works: Sau mỗi quan sát cập nhật log tỷ số hợp lý; vượt A thì bác H0, dưới B thì chấp nhận H0 (Abraham Wald, 1945).
+  assumptions:
+  - Quan sát độc lập
+  - So với tỷ lệ đã biết trong ví dụ minh họa của nguồn
+  pitfalls:
+  - Coi minh họa so với tỷ lệ đã biết là A/B hai nhóm
+  interpretation: 'alpha 5%, beta 20%: A = 2,773, B = -1,558. Mô phỏng p0 = 3% vs p1 = 3,6%: dừng TB 2.404 (H0) và 3.398 (H1) vs 5.314 mẫu cố định.'
+  example:
+    inputs:
+      alpha: 0.05
+      beta: 0.2
+    steps:
+    - A = ln(0,8/0,05) = 2,7726
+    - B = ln(0,2/0,95) = -1,5581
+    result: A = 2,773; B = -1,558
+- id: m08_obf_boundary_approx
+  name_vi: Ngưỡng O'Brien-Fleming (gần đúng minh họa)
+  name_en: O'Brien-Fleming boundary (approximation)
+  expression_latex: z_k \approx c\sqrt{K/k},\ c\approx 2{,}04\ (\text{gần đúng})
+  expression_python: c*__import__('math').sqrt(K/k)
+  excel: =c*SQRT(K/k)
+  variables:
+  - symbol: c
+    meaning: Hằng số cuối kỳ xấp xỉ (~2,04 cho K=10, alpha 5%)
+    unit: không đơn vị
+  - symbol: K
+    meaning: Tổng số lần nhìn
+    unit: số
+  - symbol: k
+    meaning: Lần nhìn hiện tại
+    unit: số
+  when_to_use: Minh họa nguyên lý ngưỡng rất cao ở đầu, hạ dần về cuối.
+  why_it_works: Ít tốn power ở cuối kỳ. Chỉ là xấp xỉ minh họa; bảng chính xác cần thư viện chuyên dụng. Pocock ~2,555 cho 10 lần nhìn cũng là gần đúng.
+  assumptions:
+  - Số lần nhìn định trước, đều nhau
+  pitfalls:
+  - Dùng như bảng chính xác
+  interpretation: 'k=1: 6,45; k=10: 2,04. Mô phỏng 10 lần nhìn: báo nhầm ~6,5% (hơi cao hơn 5% do xấp xỉ).'
+  example:
+    inputs:
+      c: 2.04
+      K: 10
+      k: 1
+    steps:
+    - 2,04 x sqrt(10/1) = 6,451
+    result: Ngưỡng lần nhìn 1 ~ 6,45
+- id: m08_bayes_prob_b_beats_a
+  name_vi: Xác suất B tốt hơn A (Beta-binomial)
+  name_en: Bayesian P(pB > pA) via Beta posteriors (Monte Carlo)
+  expression_latex: p_A\sim\mathrm{Beta}(a_0+x_A,\ b_0+n_A-x_A),\ p_B\sim\mathrm{Beta}(a_0+x_B,\ b_0+n_B-x_B);\ P(p_B>p_A)\approx\overline{\mathbb{1}[s_B>s_A]}
+  expression_python: '(lambda x_a, n_a, x_b, n_b, a0, b0, n_draws, seed: (lambda np: (lambda r: (lambda sa, sb: float((sb > sa).mean()))(r.beta(a0 + x_a, b0 + n_a - x_a, n_draws), r.beta(a0 + x_b, b0 + n_b - x_b, n_draws)))(np.random.default_rng(seed)))(__import__(''numpy'')))(x_a, n_a, x_b, n_b, a0, b0, n_draws, seed)'
+  variables:
+  - symbol: x_a
+    meaning: Chuyển đổi A
+    unit: đơn
+  - symbol: n_a
+    meaning: Cỡ mẫu A
+    unit: khách
+  - symbol: x_b
+    meaning: Chuyển đổi B
+    unit: đơn
+  - symbol: n_b
+    meaning: Cỡ mẫu B
+    unit: khách
+  - symbol: a0
+    meaning: Tham số alpha tiên nghiệm
+    unit: số
+  - symbol: b0
+    meaning: Tham số beta tiên nghiệm
+    unit: số
+  - symbol: n_draws
+    meaning: Số mẫu Monte Carlo
+    unit: số
+  - symbol: seed
+    meaning: Hạt giống ngẫu nhiên
+    unit: số
+  when_to_use: Lưu lượng thấp, cần quyết định rủi ro thay vì 'có ý nghĩa hay không'.
+  why_it_works: Beta liên hợp với Binomial nên hậu nghiệm là Beta(a0+x, b0+n-x), không cần MCMC; lấy mẫu để tính xác suất, khoảng Bayes, tổn thất kỳ vọng.
+  assumptions:
+  - Tiên nghiệm hợp lý (Beta(1,1) phẳng)
+  - Quan sát độc lập
+  pitfalls:
+  - Coi 93% là 'đã chứng minh'
+  - Ngưỡng dừng cố định vẫn có thắng giả
+  - Bỏ qua độ nhạy tiên nghiệm
+  interpretation: 'Case Trà Mộc (900/nhóm, 27 vs 39): P(B>A) ~ 0,933; Beta(3,97) -> 0,927; Beta(30,970) -> 0,863.'
+  example:
+    inputs:
+      x_a: 27
+      n_a: 900
+      x_b: 39
+      n_b: 900
+      a0: 1
+      b0: 1
+      n_draws: 400000
+      seed: 21
+    steps:
+    - 'Hậu nghiệm A: Beta(28, 874); B: Beta(40, 862)'
+    - Lấy 400.000 mẫu mỗi bên (seed 21), P = tỷ lệ mẫu sB > sA
+    result: P(B>A) ~ 0,933
+- id: m08_bayes_expected_loss
+  name_vi: Tổn thất kỳ vọng (điểm %) khi chọn B hoặc A
+  name_en: Bayesian expected loss (percentage points)
+  expression_latex: L_B=100\,E[\max(p_A-p_B,0)],\quad L_A=100\,E[\max(p_B-p_A,0)]
+  expression_python: '(lambda x_a, n_a, x_b, n_b, a0, b0, n_draws, seed: (lambda np: (lambda r: (lambda sa, sb: [float(100*np.maximum(sa - sb, 0).mean()), float(100*np.maximum(sb - sa, 0).mean())])(r.beta(a0 + x_a, b0 + n_a - x_a, n_draws), r.beta(a0 + x_b, b0 + n_b - x_b, n_draws)))(np.random.default_rng(seed)))(__import__(''numpy'')))(x_a, n_a, x_b, n_b, a0, b0, n_draws, seed)'
+  variables:
+  - symbol: x_a
+    meaning: Chuyển đổi A
+    unit: đơn
+  - symbol: n_a
+    meaning: Cỡ mẫu A
+    unit: khách
+  - symbol: x_b
+    meaning: Chuyển đổi B
+    unit: đơn
+  - symbol: n_b
+    meaning: Cỡ mẫu B
+    unit: khách
+  - symbol: a0
+    meaning: Alpha tiên nghiệm
+    unit: số
+  - symbol: b0
+    meaning: Beta tiên nghiệm
+    unit: số
+  - symbol: n_draws
+    meaning: Số mẫu
+    unit: số
+  - symbol: seed
+    meaning: Hạt giống
+    unit: số
+  when_to_use: 'Cho chủ SME biết: nếu chọn B và sai thì mất trung bình bao nhiêu điểm % chuyển đổi.'
+  why_it_works: Hàm tổn thất đo hậu quả của việc chọn sai, kết hợp xác suất và độ lớn.
+  assumptions:
+  - Như m08_bayes_prob_b_beats_a
+  pitfalls:
+  - Dùng khi thay đổi đắt/khó đảo ngược mà mẫu nhỏ
+  interpretation: 'Trà Mộc: chọn B mất TB 0,027 điểm %, chọn A mất 1,36 điểm %.'
+  example:
+    inputs:
+      x_a: 27
+      n_a: 900
+      x_b: 39
+      n_b: 900
+      a0: 1
+      b0: 1
+      n_draws: 400000
+      seed: 21
+    steps:
+    - Lấy mẫu như công thức trước
+    - Tính trung bình max(sA - sB, 0) và max(sB - sA, 0), nhân 100
+    result: '[0,027; 1,358] điểm %'
+- id: m08_did_log
+  name_vi: Khác biệt trong khác biệt (DiD) trên log
+  name_en: Difference-in-Differences on log revenue
+  expression_latex: \hat\tau=\bar d_{thu}-\bar d_{chung},\ d_i=\ln(y_i^{sau}/y_i^{truoc});\quad \text{hiệu ứng}\approx e^{\hat\tau}-1
+  expression_python: '(lambda pre_t, post_t, pre_c, post_c: (lambda m: m.exp(sum(m.log(a/b) for a, b in zip(post_t, pre_t))/len(post_t) - sum(m.log(a/b) for a, b in zip(post_c, pre_c))/len(post_c)) - 1)(__import__(''math'')))(pre_t, post_t, pre_c, post_c)'
+  excel: =EXP(AVERAGE(d_thu)-AVERAGE(d_chung))-1
+  variables:
+  - symbol: pre_t
+    meaning: Doanh thu tuần giai đoạn nền của các quán thử
+    unit: danh sách triệu đồng/tuần
+  - symbol: post_t
+    meaning: Doanh thu giai đoạn thử của các quán thử
+    unit: danh sách triệu đồng/tuần
+  - symbol: pre_c
+    meaning: Doanh thu nền của các quán đối chứng
+    unit: danh sách triệu đồng/tuần
+  - symbol: post_c
+    meaning: Doanh thu giai đoạn thử của quán đối chứng
+    unit: danh sách triệu đồng/tuần
+  when_to_use: Thí nghiệm theo cửa hàng, ít đơn vị, quy mô lệch.
+  why_it_works: Log làm hiệu ứng đọc thành phần trăm và trừ đặc điểm riêng từng quán (quán lớn vẫn lớn); trừ nhóm đối chứng bỏ xu hướng chung theo thời gian. Cần giả định xu hướng song song.
+  assumptions:
+  - Xu hướng song song
+  - Không lây giữa các quán
+  - Ngẫu nhiên hóa cửa hàng
+  pitfalls:
+  - So sánh thô sau-thử bỏ qua nền (sai dấu)
+  - Quên đo lợi nhuận gộp
+  interpretation: 'Case 12 quán (seed 88): DiD = +7,04% (thật đặt +6%); so sánh thô sai dấu -19,2%. Ví dụ dưới là số minh họa nhỏ.'
+  example:
+    inputs:
+      pre_t:
+      - 50.0
+      - 80.0
+      post_t:
+      - 53.0
+      - 84.8
+      pre_c:
+      - 60.0
+      - 40.0
+      post_c:
+      - 60.6
+      - 40.4
+    steps:
+    - d_thử = [ln(53/50), ln(84,8/80)] = [0,05827, 0,05827]; trung bình 0,05827
+    - d_chứng = [ln(60,6/60), ln(40,4/40)] = [0,00995, 0,00995]
+    - tau = 0,04832 -> exp(0,04832) - 1 = 4,95%
+    result: DiD ~ +4,95% (số minh họa)
+- id: m08_permutation_p
+  name_vi: p-value hoán vị chính xác
+  name_en: Exact permutation p-value
+  expression_latex: p=\dfrac{\#\{\text{cách chia có }|\Delta|\ge|\Delta_{obs}|\}}{\binom{N}{k}}
+  expression_python: '(lambda d_treat, d_control: (lambda it, np: (lambda d, k: (lambda n: float((np.abs(np.array([np.mean([d[i] for i in c]) - np.mean([d[i] for i in range(n) if i not in c]) for c in it.combinations(range(n), k)])) >= abs(np.mean(d[:k]) - np.mean(d[k:])) - 1e-12).mean()))(len(d)))(list(d_treat) + list(d_control), len(d_treat)))(__import__(''itertools''), __import__(''numpy'')))(d_treat, d_control)'
+  variables:
+  - symbol: d_treat
+    meaning: Giá trị d_i của các đơn vị thử
+    unit: danh sách
+  - symbol: d_control
+    meaning: Giá trị d_i của các đơn vị đối chứng
+    unit: danh sách
+  when_to_use: 'Ít đơn vị (cửa hàng): p-value không cần giả định chuẩn.'
+  why_it_works: Vì chỉ có C(12,6) = 924 cách chia 12 cửa hàng thành 2 nhóm 6, thử TẤT CẢ, đếm cách cho hiệu >= hiệu quan sát (nguyên lý Fisher, kiểm định hoán vị).
+  assumptions:
+  - Ngẫu nhiên hóa thật sự khi gán
+  pitfalls:
+  - 'Số cách chia ít làm p nhỏ nhất bị giới hạn (4 cặp: 2/16 = 0,125)'
+  interpretation: 'Case 12 quán: p = 0,0022 (2/924). Ví dụ dưới: 3 thử vs 3 chứng.'
+  example:
+    inputs:
+      d_treat:
+      - 0.1
+      - 0.12
+      - 0.11
+      d_control:
+      - 0.0
+      - 0.01
+      - 0.02
+    steps:
+    - N = 6, k = 3 -> C(6,3) = 20 cách chia
+    - Hiệu quan sát = 0,11 - 0,01 = 0,10 là cực đại nên chỉ cách chia thực tế và cách đảo nhóm đạt |hiệu| >= 0,10
+    - p = 2/20 = 0,10
+    result: p hoán vị = 0,10
+- id: m08_lady_tasting_tea
+  name_vi: Xác suất đoán mò đúng toàn bộ (cô gái nếm trà)
+  name_en: Lady tasting tea probability
+  expression_latex: P=\dfrac{1}{\binom{n}{k}}
+  expression_python: 1/__import__('math').comb(n, k)
+  excel: =1/COMBIN(n,k)
+  variables:
+  - symbol: n
+    meaning: Tổng số tách
+    unit: số
+  - symbol: k
+    meaning: Số tách mỗi loại (cần đoán đúng)
+    unit: số
+  when_to_use: 'Minh họa logic kiểm định hoán vị: phân phối dưới H0 suy ra từ chính cách ngẫu nhiên hóa.'
+  why_it_works: '8 tách, 4 mỗi loại, thứ tự ngẫu nhiên: số cách chọn 4 tách ''sữa trước'' là C(8,4) = 70; đoán đúng cả 8 chỉ có 1 cách.'
+  assumptions:
+  - Thứ tự ngẫu nhiên
+  pitfalls:
+  - Chi tiết bối cảnh Cambridge cần đối chiếu nguồn
+  interpretation: 1/70 = 0,0143 < 0,05.
+  example:
+    inputs:
+      n: 8
+      k: 4
+    steps:
+    - C(8,4) = 70
+    - P = 1/70
+    result: P = 0,0143
+- id: m08_ate_estimate
+  name_vi: Ước lượng hiệu ứng nhân quả trung bình (ATE)
+  name_en: ATE estimate
+  expression_latex: \widehat{ATE}=\bar Y_B-\bar Y_A\ (\text{ước lượng không chệch nếu ngẫu nhiên hóa})
+  expression_python: mean_b - mean_a
+  excel: =AVERAGE(B)-AVERAGE(A)
+  variables:
+  - symbol: mean_a
+    meaning: Trung bình kết quả nhóm A
+    unit: đơn vị chỉ số
+  - symbol: mean_b
+    meaning: Trung bình kết quả nhóm B
+    unit: đơn vị chỉ số
+  when_to_use: Định nghĩa đại lượng A/B ước lượng.
+  why_it_works: Ngẫu nhiên hóa làm nhóm A đại diện cho mọi khách nếu họ thấy A và nhóm B đại diện nếu họ thấy B; chênh lệch trung bình là ước lượng không chệch của ATE = E[Y(B)] - E[Y(A)].
+  assumptions:
+  - Ngẫu nhiên hóa đúng
+  - SUTVA
+  pitfalls:
+  - Phân tích chỉ người đã bấm (mất ITT)
+  interpretation: Kèm khoảng tin cậy; chỉ hợp lệ cho quần thể và bối cảnh thí nghiệm.
+  example:
+    inputs:
+      mean_a: 374254
+      mean_b: 399095
+    steps:
+    - ATE hat = 399.095 - 374.254 = 24.841 đồng
+    result: +24.841 đồng/đơn
+- id: m08_wald_itt
+  name_vi: Ước lượng kiểu Wald từ ITT
+  name_en: Wald estimator from ITT
+  expression_latex: \hat\tau_{CACE}=\dfrac{ITT}{\text{tỷ lệ tuân thủ}}
+  expression_python: itt/compliance
+  excel: =itt/compliance
+  variables:
+  - symbol: itt
+    meaning: Hiệu ứng ITT (theo nhóm được gán)
+    unit: đơn vị chỉ số
+  - symbol: compliance
+    meaning: Tỷ lệ tuân thủ (nhận can thiệp khi được gán)
+    unit: tỷ lệ 0-1
+  when_to_use: Tuân thủ không hoàn toàn (không phải ai được gán cũng dùng tính năng).
+  why_it_works: Giữ nguyên bảo đảm ngẫu nhiên bằng phân tích theo nhóm gán, rồi quy đổi theo tỷ lệ tuân thủ (giả định thêm cần cân nhắc - nguồn chỉ nêu khái niệm).
+  assumptions:
+  - Chỉ người được gán mới nhận can thiệp
+  - Giả định loại trừ
+  pitfalls:
+  - Phân tích riêng những người đã dùng tính năng
+  interpretation: Giá trị là hiệu ứng trên nhóm tuân thủ; số liệu ví dụ là minh họa của biên soạn (không có trong nguồn).
+  example:
+    inputs:
+      itt: 0.4
+      compliance: 0.5
+    steps:
+    - 0,4/0,5 = 0,8 (số minh họa tự đặt)
+    result: 0,8 (minh họa)
+- id: m08_annual_incremental_profit
+  name_vi: Lợi nhuận gộp tăng thêm hằng năm từ hiệu ứng A/B
+  name_en: Annualized incremental gross profit
+  expression_latex: \Pi = s\cdot 365\cdot\Delta p\cdot \text{AOV}\cdot m
+  expression_python: sessions_per_day*365*delta_p*aov*margin/1e6
+  excel: =sessions*365*delta_p*aov*margin/1e6
+  variables:
+  - symbol: sessions_per_day
+    meaning: Phiên đủ điều kiện mỗi ngày
+    unit: phiên/ngày
+  - symbol: delta_p
+    meaning: Hiệu ứng tuyệt đối trên tỷ lệ chuyển đổi (điểm phần trăm dạng tỷ lệ)
+    unit: tỷ lệ
+  - symbol: aov
+    meaning: Giá trị đơn trung bình
+    unit: đồng
+  - symbol: margin
+    meaning: Biên lợi nhuận gộp
+    unit: tỷ lệ
+  when_to_use: Quy hiệu ứng thống kê ra tiền để quyết định ra mắt (dùng cận dưới CI).
+  why_it_works: Đơn tăng thêm = phiên x delta p; nhân AOV và biên gộp. Dùng cận dưới CI để ngân sách vì điểm ước lượng có winner's curse nhẹ.
+  assumptions:
+  - Hiệu ứng duy trì sau ra mắt (kiểm tra holdout)
+  - AOV và biên gộp không đổi
+  - Lưu lượng không đổi
+  pitfalls:
+  - Dùng điểm ước lượng thay cận dưới
+  - Quên hoàn đơn
+  interpretation: 'Case Sen Việt (giả định minh họa): điểm ước lượng +2.885 đơn/năm, ~1.096 triệu đ doanh thu, ~383,7 triệu đ lợi nhuận gộp; cận dưới +0,184 điểm % -> ~895 đơn (nguồn ghi 893), ~119 triệu đ (nguồn 118,8).'
+  example:
+    inputs:
+      sessions_per_day: 1333
+      delta_p: 0.005929
+      aov: 380000
+      margin: 0.35
+    steps:
+    - Phiên/năm = 1.333 x 365 = 486.545
+    - Đơn tăng = 486.545 x 0,005929 = 2.885
+    - Doanh thu = 2.885 x 380.000 = 1.096 triệu đ; x 35% = 383,7 triệu đ
+    result: Lợi nhuận gộp tăng ~ 383,7 triệu đồng/năm
+- id: m08_ice_score
+  name_vi: Điểm ưu tiên ICE
+  name_en: ICE score
+  expression_latex: ICE=\dfrac{I+C+E}{3}
+  expression_python: (impact + confidence + ease)/3
+  excel: =AVERAGE(I,C,E)
+  variables:
+  - symbol: impact
+    meaning: Tác động (1-10)
+    unit: điểm
+  - symbol: confidence
+    meaning: Độ tin chắc dựa trên bằng chứng (1-10)
+    unit: điểm
+  - symbol: ease
+    meaning: Độ dễ triển khai (1-10)
+    unit: điểm
+  when_to_use: Xếp hạng ý tưởng thử nghiệm.
+  why_it_works: Cân bằng tác động, độ chắc chắn và chi phí; chỉ để thảo luận, không phải khoa học chính xác.
+  assumptions:
+  - Chấm điểm nhất quán giữa các ý tưởng
+  pitfalls:
+  - Điểm Confidence không dựa trên bằng chứng
+  interpretation: Hiển thị freeship 8,3; thêm đánh giá 6,3; đổi màu nút 5,0; viết lại trang chủ 4,3.
+  example:
+    inputs:
+      impact: 7
+      confidence: 8
+      ease: 10
+    steps:
+    - (7 + 8 + 10)/3 = 8,33
+    result: ICE = 8,3
+frameworks:
+- id: m08_process_8_steps
+  name_vi: Quy trình A/B test 8 bước
+  name_en: 8-step A/B testing process
+  origin: Tổng hợp trong tài liệu nguồn từ thực hành thí nghiệm trực tuyến (Kohavi, Tang, Xu 2020) và thiết kế thí nghiệm của Fisher.
+  components:
+  - 1 Ý tưởng + dữ liệu nền
+  - 2 Giả thuyết cụ thể
+  - 3 Thiết kế (đơn vị, chỉ số, MDE)
+  - 4 Tính cỡ mẫu + thời lượng
+  - 5 Chạy + kiểm tra chất lượng (SRM, A/A, guardrail)
+  - 6 Phân tích (sau khi đủ mẫu)
+  - 7 Quyết định (ra mắt/dừng/lặp lại)
+  - 8 Ghi nhận bài học vào sổ thí nghiệm
+  when_to_use: Mọi A/B test; quy tắc vàng 'quyết định trước, nhìn sau'.
+  how_to_apply:
+  - Viết giả thuyết, chỉ số chính, cỡ mẫu, thời lượng, quy tắc quyết định TRƯỚC khi thấy dữ liệu
+  - Chạy với kiểm tra SRM hằng ngày, chỉ giám sát guardrail
+  - Chỉ phân tích chỉ số chính khi đủ mẫu
+  - Ghi sổ thí nghiệm kể cả kết quả âm
+  how_to_read_results: Quyết định ghi trước được đối chiếu với kết quả cuối kỳ; kết quả phẳng/xấu cũng là bài học.
+  pitfalls:
+  - Dừng ngay khi p < 0,05
+  - Không tính cỡ mẫu
+  - Chọn chỉ số sau khi thấy dữ liệu
+  example: 'Shop ''Sen Việt'' (giả định): giả thuyết freeship -> n = 13.914/nhóm -> 21 ngày -> z = 2,838.'
+- id: m08_metric_taxonomy
+  name_vi: 'Phân loại chỉ số: chính/OEC, phụ, guardrail'
+  name_en: Metric taxonomy (OEC, secondary, guardrail)
+  origin: Thuật ngữ OEC do nhóm Ronny Kohavi (Microsoft) dùng.
+  components:
+  - 'Chỉ số chính/OEC: 1 chỉ số quyết định ra mắt'
+  - 'Chỉ số phụ: giải thích ''tại sao'', không tuyên bố thắng'
+  - 'Guardrail: ngưỡng ''không được xấu hơn X'''
+  when_to_use: Khi thiết kế thí nghiệm, tránh tối ưu một chỉ số đơn lẻ bị 'chơi'.
+  how_to_apply:
+  - Chọn 1 OEC bám giá trị dài hạn (lợi nhuận gộp/phiên hoặc đơn không hoàn/phiên)
+  - Gắn guardrail có ngưỡng (hoàn/hủy đơn, thời gian tải, khiếu nại, biên gộp)
+  - Chỉ số phụ gắn nhãn thăm dò
+  how_to_read_results: Xấu đi ở guardrail thì không ra mắt dù chỉ số chính tốt.
+  pitfalls:
+  - Chỉ số tỷ số cần delta method/bootstrap
+  - Đo cả người không chạm thay đổi gây pha loãng
+  example: 'Shop online: chính = tỷ lệ phiên->đơn; phụ = thêm giỏ, AOV; guardrail = hoàn/hủy 30 ngày, tải trang.'
+- id: m08_randomization_unit
+  name_vi: Chọn đơn vị ngẫu nhiên hóa
+  name_en: Choosing the randomization unit
+  origin: Dựa trên SUTVA của Rubin.
+  components:
+  - Người dùng (nhất quán, cần đăng nhập)
+  - Cookie/thiết bị (dễ, nhưng một người nhiều thiết bị)
+  - Phiên (nhiều mẫu, hiệu ứng ghi nhớ gây nhiễu)
+  - Cửa hàng/khu vực (offline, ít đơn vị)
+  - Ngày/ca switchback (hiệu ứng mạng, hiệu ứng tồn dư)
+  when_to_use: Mọi thí nghiệm - đặc biệt khi nghi có lây lan giữa các đơn vị.
+  how_to_apply:
+  - Chọn đơn vị đủ thô để chứa mọi lây lan
+  - Chia bằng hash(ID + muối riêng thí nghiệm)
+  - Tính sai số ở mức đơn vị ngẫu nhiên hóa nếu đơn vị phân tích nhỏ hơn
+  how_to_read_results: Cùng người luôn rơi cùng nhóm; thí nghiệm khác dùng muối khác để không tương quan.
+  pitfalls:
+  - Chia theo ngày chẵn/lẻ hoặc chữ cái đầu tên
+  - Đơn vị ngẫu nhiên hóa khác đơn vị phân tích -> p-value lạc quan
+  example: 'Cửa hàng: không lộ cho khách thấy hai giá; nhược: rất ít đơn vị.'
+- id: m08_result_decision_table
+  name_vi: Bảng quyết định theo khoảng tin cậy
+  name_en: Decision table by confidence interval
+  origin: Tài liệu nguồn, mục 2.4.4.
+  components:
+  - Có ý nghĩa, cận dưới vượt MDE kinh tế -> ra mắt
+  - Có ý nghĩa, cận dưới > 0 nhưng dưới MDE -> ra mắt nếu chi phí thấp, kỳ vọng sát cận dưới
+  - Không ý nghĩa, khoảng hẹp quanh 0 -> dừng ý tưởng, ghi bài học
+  - 'Không ý nghĩa, khoảng rộng -> chưa kết luận: thu thêm dữ liệu/đổi thiết kế'
+  - Xấu đi ở guardrail -> không ra mắt
+  when_to_use: 'Bước 6-7 của quy trình: phân tích và quyết định.'
+  how_to_apply:
+  - Tính hiệu, CI, uplift + CI
+  - So cận dưới CI với MDE kinh tế/hòa vốn
+  - Kiểm tra guardrail
+  how_to_read_results: Dùng cận dưới để lập kế hoạch tài chính.
+  pitfalls:
+  - Chỉ nhìn p-value
+  - Diễn giải 'không có ý nghĩa' thành 'không có hiệu ứng'
+  example: 'Case 400 vs 483 trên 14.000: CI uplift [+6,0%; +37,6%] -> ra mắt, lập kế hoạch theo +0,18 điểm %.'
+- id: m08_sequential_methods
+  name_vi: Các phương pháp nhìn kết quả giữa chừng
+  name_en: Peeking-safe monitoring methods
+  origin: Pocock; O'Brien-Fleming; Wald (1945) SPRT trong bối cảnh kiểm tra chất lượng thời chiến; Johari, Pekelis, Walsh (2015) mSPRT/always-valid inference (Optimizely).
+  components:
+  - Nhìn có kế hoạch (chỉ SRM/guardrail giữa kỳ)
+  - Bonferroni theo số lần nhìn (bảo thủ)
+  - Pocock (ngưỡng ~2,555 cho 10 lần nhìn - gần đúng)
+  - O'Brien-Fleming (6,45 lần 1 -> ~2,04 cuối - gần đúng)
+  - SPRT (biên A, B)
+  - mSPRT/always-valid (p-value hợp lệ mọi thời điểm dừng)
+  when_to_use: Khi cần nhìn kết quả liên tục hoặc dừng sớm.
+  how_to_apply:
+  - Định trước số lần nhìn
+  - Dùng ngưỡng khắt khe hơn ở lần đầu hoặc chọn chế độ 'tuần tự' trong công cụ
+  how_to_read_results: 'Mô phỏng: Bonferroni 10 lần 2,8% báo nhầm; Pocock-like 5,2%; O''Brien-Fleming gần đúng 6,5%.'
+  pitfalls:
+  - Bayes với ngưỡng dừng cố định vẫn phồng tỷ lệ thắng giả
+  - Coi hằng số 2,555/2,04 là bảng chính xác
+  example: 'Nhìn 10 lần không hiệu chỉnh: 19,4% báo nhầm thay vì 5%.'
+- id: m08_multiple_testing_policy
+  name_vi: Chính sách hiệu chỉnh nhiều so sánh
+  name_en: Multiple testing policy
+  origin: Bonferroni; Holm (1979); Benjamini-Hochberg (1995).
+  components:
+  - 'Chỉ số chính: không hiệu chỉnh'
+  - 'Guardrail: hiệu chỉnh hoặc ngưỡng bảo vệ'
+  - 'Chỉ số phụ/phân đoạn: thăm dò, BH hoặc không tuyên bố thắng'
+  when_to_use: Nhiều biến thể hoặc nhiều chỉ số.
+  how_to_apply:
+  - Xác định số so sánh k trước
+  - Tính p hiệu chỉnh (Holm cho FWER, BH cho FDR)
+  - Kiểm chứng lại người thắng bằng A/B riêng
+  how_to_read_results: 'Cùng p thô 0,004; 0,012; 0,030; 0,041; 0,200: Bonferroni giữ 1, Holm giữ 2, BH giữ 3.'
+  pitfalls:
+  - Chọn chỉ số 'có ý nghĩa' sau khi xem 10 chỉ số
+  - Tin kết quả theo đoạn tìm thấy sau
+  example: '5 biến thể vô dụng: 22,4% lần có ít nhất 1 ''thắng''.'
+- id: m08_offline_designs
+  name_vi: Các thiết kế thí nghiệm offline
+  name_en: Offline experiment designs
+  origin: Kết hợp ngẫu nhiên hóa của Fisher, DiD (khác biệt trong khác biệt) và kiểm định hoán vị.
+  components:
+  - Ngẫu nhiên theo cửa hàng (>= 10 cửa hàng)
+  - Ghép cặp (ít cửa hàng, quy mô lệch)
+  - Switchback (một cửa hàng/hiệu ứng mạng)
+  - Geo experiment
+  - DiD (cần xu hướng song song)
+  when_to_use: Thí nghiệm giá, khuyến mãi, combo, bố trí cửa hàng.
+  how_to_apply:
+  - Có giai đoạn nền (4 tuần trước)
+  - Ghép cặp/phân tầng theo quy mô trước khi ngẫu nhiên hóa
+  - DiD trên log doanh thu
+  - Kiểm định hoán vị chính xác
+  - Đo lợi nhuận gộp ở cấp tổng quán, không chỉ doanh thu món thử
+  how_to_read_results: 'p hoán vị nhỏ nhất có thể đạt phụ thuộc số cách chia (8 quán ghép cặp: 16 cách, p min hai phía 0,125).'
+  pitfalls:
+  - Hiệu ứng tồn dư giữa tuần, mùa vụ
+  - So sánh thô sau-thử bỏ qua nền (sai dấu)
+  - Niêm yết giá khác nhau tại cùng điểm bán
+  example: 'Chuỗi 12 quán: so sánh thô -19,2%; DiD +7,04%, p hoán vị 0,0022.'
+- id: m08_interference_handling
+  name_vi: Xử lý hiệu ứng mạng/nhiễu
+  name_en: Interference handling
+  origin: Từ SUTVA (Rubin).
+  components:
+  - Giới thiệu bạn bè -> ngẫu nhiên theo cụm
+  - Tồn kho hữu hạn -> theo cửa hàng/khu vực
+  - Ăn mòn nội bộ -> OEC cấp tổng thể
+  - Thị trường hai phía -> switchback/geo
+  - Quảng cáo đấu giá -> chia ngân sách riêng/theo địa lý
+  when_to_use: Khi A và B có thể ảnh hưởng lẫn nhau.
+  how_to_apply:
+  - Nhận diện cơ chế lây
+  - Nâng đơn vị ngẫu nhiên hóa lên cấp chứa được lây
+  - Chấp nhận mất power
+  how_to_read_results: Đo OEC ở cấp toàn quán/chuỗi.
+  pitfalls:
+  - Giữ đơn vị là khách khi có tồn kho dùng chung
+  example: Combo sáng kéo khách khỏi món lợi nhuận cao -> đo lợi nhuận gộp tuần toàn quán.
+- id: m08_maturity_ladder
+  name_vi: Thang trưởng thành thí nghiệm theo lưu lượng
+  name_en: Experimentation maturity ladder
+  origin: Tài liệu nguồn, mục 4.1.
+  components:
+  - '0 Quan sát (<100 phiên/ngày): phỏng vấn, ghi màn hình, trước-sau có cảnh báo'
+  - '1 Thí nghiệm theo chu kỳ (100-500/ngày): A/B theo tuần/chiến dịch, thay đổi mạnh, Bayes'
+  - '2 A/B web chuẩn (500-5.000/ngày): cỡ mẫu tính trước, guardrail, sổ thí nghiệm'
+  - '3 Chương trình thí nghiệm (>5.000/ngày): nhiều thí nghiệm song song, SRM tự động, tuần tự, holdout'
+  when_to_use: Chọn bước đi và công cụ phù hợp quy mô.
+  how_to_apply:
+  - Đo lưu lượng đủ điều kiện/ngày
+  - Tra bảng MDE khả thi trong 4 tuần
+  - Chọn giai đoạn
+  how_to_read_results: 'Ví dụ: 300 phiên/ngày chỉ nên thử thay đổi kỳ vọng tăng >= ~38%.'
+  pitfalls:
+  - Bắt chước 24 tổ hợp khi mỗi tổ hợp chỉ vài trăm khách
+  example: 'MDE tương đối phát hiện được trong 28 ngày (3%, 80% power): 100->69,5%; 300->37,8%; 1.000->19,9%; 3.000->11,3%; 10.000->6,1%.'
+- id: m08_ice_prioritization
+  name_vi: Ưu tiên ý tưởng ICE
+  name_en: ICE scoring
+  origin: Phổ biến trong growth hacking; PIE là biến thể (Potential, Importance, Ease).
+  components:
+  - Impact
+  - Confidence
+  - Ease
+  when_to_use: Khi có nhiều ý tưởng thử và năng lực hạn chế.
+  how_to_apply:
+  - Chấm 1-10 từng tiêu chí
+  - Tính trung bình (hoặc tích)
+  - Xếp hạng, thảo luận
+  how_to_read_results: Điểm cao hơn = ưu tiên hơn; bằng chứng phải đứng sau điểm Confidence.
+  pitfalls:
+  - Coi điểm là khoa học chính xác
+  - Thử mãi tinh chỉnh nhỏ
+  example: Hiển thị freeship 8,3 > thêm đánh giá 6,3 > đổi màu nút 5,0 > viết lại trang chủ 4,3.
+procedures:
+- id: m08_design_experiment
+  name: Thiết kế một A/B test (bước 1-4)
+  steps:
+  - Thu thập dữ liệu nền/bằng chứng (khảo sát bỏ giỏ, phễu, ghi màn hình, phản hồi khách)
+  - 'Viết giả thuyết: Vì [bằng chứng] nên nếu [thay đổi] thì [chỉ số] sẽ [hướng/mức]; ghi MDE kinh tế'
+  - Viết dòng rủi ro cho khách hàng/đạo đức/dữ liệu cá nhân; nhờ người thứ hai đọc
+  - Chọn đơn vị ngẫu nhiên hóa đủ thô để chứa lây lan (user/cookie/phiên/cửa hàng/ngày); chia bằng hash(ID + muối riêng)
+  - Xác định điều kiện kích hoạt (trigger) giống nhau cho A và B; tránh pha loãng
+  - Chọn 1 OEC, các chỉ số phụ, guardrail có ngưỡng
+  - Tính cỡ mẫu (m08_n_per_arm_prop hoặc m08_n_per_arm_mean) và số ngày làm tròn tuần nguyên (m08_duration_days)
+  - 'Kiểm tra tính khả thi: nếu số ngày quá dài thì tăng hiệu ứng thử, đo chỉ số cao hơn trong phễu, Bayes, thí nghiệm theo cửa hàng/ngày, hoặc đừng làm'
+  - Ghi trước quy tắc quyết định (ra mắt/dừng/lặp lại) và quy tắc dừng
+  outputs: Experiment Brief hoàn chỉnh (mục 5.2 của nguồn) trước khi chạy.
+- id: m08_sample_size_and_duration
+  name: Tính cỡ mẫu và thời lượng
+  steps:
+  - Lấy tỷ lệ nền p1 từ dữ liệu lịch sử (hoặc sigma cho chỉ số liên tục)
+  - Đặt MDE tương đối có ý nghĩa kinh tế; p2 = p1 x (1 + MDE)
+  - Chọn alpha = 5%, power = 80% (hoặc 90%); tính n mỗi nhóm; làm tròn lên
+  - Số ngày = 2n / (đơn vị đủ điều kiện/ngày x tỷ lệ lưu lượng); làm tròn lên tuần nguyên
+  - Tránh Tết, 11.11, 12.12, Black Friday, đợt xả kho (hoặc ghi rõ bối cảnh)
+  - 'Nếu quá dài: tra bảng MDE khả thi trong 28 ngày (m08_mde_relative) và đổi thiết kế'
+  outputs: 'n mỗi nhóm, số ngày, MDE khả thi. Nhớ: nửa MDE -> mẫu gấp ~4 lần (53.211/13.914 = 3,8).'
+- id: m08_quality_checks
+  name: Kiểm tra chất lượng trước và trong khi chạy
+  steps:
+  - 'A/A test gần đây (hoặc A/A khi mới dựng hệ thống): ~5% ''có ý nghĩa'' ở alpha 5%; ~15% là hệ thống đo/kiểm định có vấn đề'
+  - 'Kiểm tra SRM mỗi ngày (m08_srm_p, ngưỡng p < 0,001); nếu vượt: dừng, tìm nguyên nhân, không báo kết quả'
+  - Kiểm tra cân bằng đặc điểm trước thí nghiệm (khách mới/cũ, thiết bị, kênh)
+  - Kiểm tra tính nhất quán (một người không thấy cả A và B) và tracking từng nhánh
+  - Kiểm tra B chỉ khác A ở đúng điều muốn thử
+  - Giám sát guardrail liên tục; dừng ngay nếu tác hại nghiêm trọng (lỗi thanh toán, hủy đơn tăng vọt)
+  - Không đổi thiết kế, tỷ lệ chia hay điều kiện giữa chừng; ghi chú sự kiện bất thường
+  outputs: Nhật ký chất lượng; SRM p; kết luận 'đủ điều kiện phân tích' hoặc 'dừng điều tra'.
+- id: m08_analyze_two_proportions
+  name: Phân tích A/B hai tỷ lệ (bước 6)
+  steps:
+  - SRM đạt trước khi xem kết quả
+  - Tính pA, pB; z (m08_z_two_prop) và p-value (m08_p_value_two_sided)
+  - CI 95% của hiệu (m08_ci_diff_prop); uplift tương đối (m08_uplift_relative) và CI theo log (m08_ci_uplift_log)
+  - Xem hiệu ứng theo tuần (novelty/primacy)
+  - Hiệu chỉnh nếu nhiều biến thể/chỉ số (Holm/BH); gắn nhãn thăm dò cho phân đoạn
+  - Kiểm tra guardrail; xem lợi nhuận, không chỉ doanh thu
+  - 'Với người thắng của đa biến: dự kiến kiểm chứng lại bằng A/B riêng (winner''s curse)'
+  - Dùng bảng quyết định theo CI (m08_result_decision_table)
+  outputs: 'Báo cáo: n, tỷ lệ, hiệu + CI, uplift + CI, p, guardrail, SRM p, quyết định.'
+- id: m08_analyze_means
+  name: Phân tích chỉ số liên tục (AOV, doanh thu/khách)
+  steps:
+  - Kiểm tra phân phối và quy tắc cắt đuôi ghi trước
+  - Tính Welch t (m08_welch_t) và CI của hiệu trung bình = hiệu +/- 1,96 x SE
+  - 'Nếu đơn vị phân tích (đơn/phiên) nhỏ hơn đơn vị ngẫu nhiên hóa (người): tính sai số ở mức người (delta method/gộp theo người)'
+  - Cân nhắc CUPED (hiệu chỉnh bằng giá trị trước thí nghiệm) nếu có dữ liệu và tương quan trước-sau đủ mạnh
+  outputs: 'Hiệu trung bình + CI; ví dụ nguồn: +24.841 đ, CI [11.321; 38.362] đ.'
+- id: m08_peeking_policy
+  name: Quy trình nhìn kết quả giữa kỳ an toàn
+  steps:
+  - 'Mặc định: chốt n, chỉ phân tích cuối; dashboard giữa kỳ chỉ SRM + guardrail'
+  - 'Nếu cần dừng sớm: định trước số lần nhìn và dùng Pocock/O''Brien-Fleming (gần đúng, dùng thư viện chuyên dụng cho bảng chính xác)'
+  - Hoặc dùng công cụ có chế độ kiểm định tuần tự/luôn hợp lệ (mSPRT)
+  - Không dùng Bayes với ngưỡng cố định như 'giấy phép nhìn tùy ý'
+  outputs: Tỷ lệ báo nhầm được kiểm soát ~5% thay vì 19-25%.
+- id: m08_multiple_correction
+  name: Hiệu chỉnh nhiều so sánh
+  steps:
+  - Đếm số biến thể và số chỉ số; xác định chỉ số chính (không hiệu chỉnh)
+  - 'Guardrail: hiệu chỉnh (Holm) hoặc dùng ngưỡng bảo vệ'
+  - 'Chỉ số phụ/phân đoạn: BH (m08_bh) hoặc báo cáo thăm dò không tuyên bố thắng'
+  - 'Với biến thể thắng nhất: A/B kiểm chứng riêng với đối chứng'
+  outputs: Bảng p thô và p hiệu chỉnh; danh sách phát hiện giữ lại.
+- id: m08_low_traffic_bayes
+  name: Quyết định khi lưu lượng thấp bằng Bayes
+  steps:
+  - Xác nhận thay đổi rẻ và đảo ngược được (nếu đắt/khó đảo ngược thì cần thí nghiệm lớn hơn)
+  - Chọn tiên nghiệm Beta(1,1) (hoặc Beta(3,97) nếu có kỳ vọng 3%); kiểm tra độ nhạy với Beta(30,970)
+  - 'Lấy mẫu hậu nghiệm (m08_bayes_prob_b_beats_a): P(B>A), uplift trung vị, CrI 95%, P(uplift > ngưỡng)'
+  - Tính tổn thất kỳ vọng (m08_bayes_expected_loss) cho cả chọn A và chọn B
+  - 'Báo cáo trung thực: ''B có khả năng cao tốt hơn, quyết định rủi ro thấp'' - không gọi là đã chứng minh'
+  - 'Sau khi chuyển B: giữ nhóm 20% xem A thêm ~4 tuần để cập nhật hậu nghiệm'
+  outputs: 'Quyết định rủi ro thấp kèm số: P(B>A), tổn thất kỳ vọng.'
+- id: m08_offline_store_experiment
+  name: Thí nghiệm offline theo cửa hàng (DiD + hoán vị)
+  steps:
+  - 'Chọn thiết kế: ngẫu nhiên theo cửa hàng (>= 10), ghép cặp (ít cửa hàng), switchback, geo'
+  - Đo giai đoạn nền (4 tuần trước)
+  - Ghép cặp/phân tầng theo quy mô trước khi ngẫu nhiên hóa; ghi SKU và thời điểm áp dụng từng cửa hàng
+  - Tính d_i = ln(sau) - ln(trước); DiD = mean(d_thử) - mean(d_chứng) (m08_did_log)
+  - p-value bằng hoán vị chính xác (m08_permutation_p); CI xấp xỉ bằng t Welch trên d_i (mẫu nhỏ, dùng thận trọng)
+  - 'OEC ở cấp tổng quán: lợi nhuận gộp tuần, kiểm tra ăn mòn; ra mắt theo đợt, đo tiếp'
+  outputs: 'Hiệu ứng % với p hoán vị và CI; case 12 quán: +7,04%, p = 0,0022.'
+- id: m08_ethics_review
+  name: Duyệt đạo đức và dữ liệu cá nhân (1 dòng)
+  steps:
+  - Ghi 'rủi ro cho khách' trong Experiment Brief; người thứ hai ngoài tác giả đọc
+  - Không thử khan hiếm giả, đồng hồ đếm ngược giả, phí ẩn ở bước cuối (dark patterns)
+  - Không thử có hại trên nhóm dễ tổn thương; thử giá theo cửa hàng/khu vực/thời điểm, niêm yết rõ giá tại điểm bán
+  - Xác định mục đích, cơ sở pháp lý/đồng ý, thông báo; chỉ giữ ID băm/ẩn danh khi đủ (cần đối chiếu Luật 91/2025/QH15 và NĐ 356/2025/NĐ-CP)
+  - Đo khiếu nại/hoàn đơn như guardrail để phát hiện dark patterns
+  outputs: Xác nhận đạo đức trong sổ thí nghiệm (cột Người duyệt đạo đức).
+- id: m08_post_launch
+  name: Sau thí nghiệm
+  steps:
+  - Ghi quyết định + lý do vào sổ (kể cả kết quả âm)
+  - Kỳ vọng sau ra mắt dùng cận dưới khoảng tin cậy
+  - Giữ holdout 5-10% (ví dụ 5% trong 2 tháng) hoặc theo dõi sau ra mắt
+  - Chia sẻ bài học; đề xuất thí nghiệm tiếp theo theo phễu
+  outputs: Sổ thí nghiệm cập nhật; kế hoạch holdout.
+- id: m08_reproduce_simulations
+  name: Tái lập các mô phỏng của nguồn (seed)
+  steps:
+  - Tất cả mô phỏng dùng numpy.random.default_rng(seed); mã gốc ở file nguồn 08-ab-testing.md (các mục ghi bên dưới)
+  - 'Cỡ mẫu + power/alpha mô phỏng: mục 2.2.5, seed 2026, n = 13.914, R = 4.000 -> power ~0,797; alpha (A/A) ~0,048'
+  - 'Novelty: mục 2.3.3, seed 3, 28 ngày x 1.000 khách/ngày, lift = 0,30 exp(-t/6) + 0,05 -> uplift tuần +25,9%, +12,5%, +6,8%, +0,9%; cả kỳ +11,1%'
+  - 'Phân tích đầy đủ: mục 2.4.3, seed 8 (n = 14.000, thật 3,0% vs 3,55%) và seed 81 (AOV lognormal, 2.800/nhóm)'
+  - 'Peeking: mục 2.6.1, seed 2027, R = 5.000, N = 14.000, K lần nhìn: 1->5,6%; 2->8,9%; 5->14,7%; 10->19,4%; 20->24,8%'
+  - 'SPRT: seed 5, 1.500 lần chạy; Bayes: mục 2.9.2, seed 21, 400.000 mẫu; Bayes bài 7: seed 31; Winner''s curse: seed 4, 20.000 lần; DiD cửa hàng: mục 2.10.3, seed 88'
+  - 'Lưu ý: khi distill đã tái tính lại các phép tính công thức, novelty (seed 3), Bayes seed 21/31, DiD seed 88 và peeking với R nhỏ; các mô phỏng nặng (peeking R = 5.000 đủ 20 mức, SPRT, winner''s curse) lấy theo nguồn, chưa chạy lại'
+  outputs: Tái lập số liệu minh họa bằng seed; dữ liệu giả lập, không phải số thật của doanh nghiệp.
+decision_rules:
+- Nếu muốn biết tác động nhân quả của một thay đổi và có thể chia ngẫu nhiên khách, thì chạy A/B, không dùng so sánh trước-sau (bị mùa vụ/chiến dịch trộn lẫn).
+- Nếu thay đổi đảo ngược rẻ và đo được dễ, thì cứ đổi và theo dõi; đừng làm A/B tốn công.
+- 'Nếu không thể đạt power hợp lý (80%) trong thời hạn quyết định, thì đừng làm test chuẩn: tăng hiệu ứng thử (thay đổi mạnh), đo chỉ số cao hơn trong phễu, dùng Bayes hoặc đổi thiết kế.'
+- Nếu SRM có p < 0,001 thì dừng, tìm nguyên nhân (tải chậm, redirect, bot, tracking, gán nhóm, đổi tỷ lệ), không báo kết quả.
+- Nếu p SRM trong khoảng 0,001-0,05 (ví dụ 0,0027, 0,031) thì điều tra trước khi tin kết quả; chọn ngưỡng trước khi chạy và giữ nhất quán.
+- Nếu thấy p < 0,05 giữa kỳ thì KHÔNG dừng (trừ khi dùng kiểm định tuần tự/luôn hợp lệ đã định trước).
+- Nếu hiệu ứng suy giảm theo tuần thì dự báo bằng hiệu ứng tuần cuối, không dùng trung bình cả kỳ.
+- Nếu CI của hiệu có cận dưới > 0 và guardrail ổn và chi phí gần 0 thì ra mắt; lập kế hoạch tài chính theo cận dưới.
+- Nếu không có ý nghĩa và khoảng tin cậy rộng thì kết luận 'chưa đủ bằng chứng' (thu thêm dữ liệu/đổi thiết kế), không kết luận 'B vô dụng'.
+- Nếu không có ý nghĩa và khoảng hẹp quanh 0 loại trừ hiệu ứng >= MDE thì dừng ý tưởng và ghi bài học.
+- Nếu guardrail xấu đi (cận trên chạm ngưỡng) thì không ra mắt dù chỉ số chính tốt.
+- Nếu so sánh nhiều biến thể/chỉ số thì hiệu chỉnh (Holm cho FWER, BH cho FDR) và kiểm chứng lại biến thể thắng bằng A/B riêng.
+- Nếu phân đoạn không xác định trước thì coi là giả thuyết cho test sau, không tuyên bố thắng.
+- Nếu nghi ngờ lây lan giữa các đơn vị (giới thiệu bạn bè, tồn kho, ăn mòn, hai phía) thì nâng đơn vị ngẫu nhiên hóa lên cấp cụm/cửa hàng/khu vực/ngày.
+- Nếu kết quả 'quá đẹp để là thật' (Twyman) thì kiểm tra SRM, bug, lỗi đo trước khi ăn mừng.
+- 'Nếu lưu lượng < 100 phiên/ngày thì ở giai đoạn quan sát: định tính + thay đổi lớn đảo ngược được; 100-500: thí nghiệm theo chu kỳ + Bayes; 500-5.000: A/B chuẩn; > 5.000: chương trình thí nghiệm.'
+- 'Nếu thay đổi đắt hoặc khó đảo ngược (đổi mô hình giá) thì Bayes với mẫu nhỏ không đủ: cần thí nghiệm lớn hơn hoặc ngưỡng chặt hơn.'
+- Nếu thử giá/khuyến mãi offline thì ngẫu nhiên theo cửa hàng/khu vực/thời điểm có giai đoạn nền (DiD) và niêm yết rõ giá; không hiển thị hai giá cho khách cùng lúc tại cùng điểm bán.
+- Nếu ít cửa hàng (8) thì ghép cặp (4 cặp) + DiD + hoán vị; chú ý p nhỏ nhất bị giới hạn (0,125 hai phía).
+- Nếu biến thể dựa trên khan hiếm/đếm ngược giả hoặc phí ẩn thì không thử (dark pattern), dù chỉ số chính tăng.
+- Nếu kết quả hòa, chi phí thấp, guardrail ổn thì chọn phương án hợp thương hiệu/dễ bảo trì và ghi rõ là quyết định kinh doanh.
+- Nếu A/B cho nhân quả trong bối cảnh thí nghiệm thì không ngoại suy sang kênh/mùa khác mà không kiểm chứng (hợp lệ ngoại suy).
+- Nếu lợi ích ngắn hạn (giảm giá mạnh) có thể hại biên/hoàn đơn/CLV thì thêm guardrail và holdout 5-10% theo dõi nhiều tháng.
+benchmarks:
+- metric: Mức ý nghĩa alpha, power chuẩn trong thiết kế A/B
+  value: alpha = 5% hai phía (z = 1,96); power 80% (z = 0,8416), có thể 90% (z = 1,2816)
+  context: 'Quy ước thống kê tiêu chuẩn (lý thuyết, tài liệu nguồn). as_of 12/2026. Trạng thái: quy ước; tính được bằng scipy'
+  confidence: high
+- metric: Cỡ mẫu mỗi nhóm cho tỷ lệ nền 3%
+  value: +20% -> 13.914; +10% -> 53.211; +5% -> 207.938; +40% -> 3.782
+  context: 'Tính toán công thức chuẩn (đã verify khi distill). as_of 12/2026. Trạng thái: phép tính thật, không phải số liệu thị trường'
+  confidence: high
+- metric: Cỡ mẫu mỗi nhóm cho các tỷ lệ nền khác
+  value: '10% -> 11%: 14.751; 50% -> 52,5%: 6.275; 5% -> 5,5%: 31.234 (power 90%: 41.813; alpha 1%: 46.476)'
+  context: Phép tính thật, đã verify. as_of 12/2026
+  confidence: high
+- metric: MDE tương đối phát hiện được trong 28 ngày (nền 3%, alpha 5%, power 80%, 50/50)
+  value: '100 phiên/ngày: ~69,5%; 300: ~37,8%; 1.000: ~19,9%; 3.000: ~11,3%; 10.000: ~6,1%'
+  context: Phép tính thật (đã verify). Là giả định minh họa về lưu lượng, không phải số liệu thị trường. as_of 12/2026
+  confidence: high
+- metric: Tỷ lệ báo nhầm khi peeking (A/A, 3%, 14.000/nhóm)
+  value: 1 lần nhìn ~5,6%; 5 lần ~14,7%; 10 lần ~19,4%; 20 lần ~24,8% (sai số mô phỏng +/- 0,3%)
+  context: 'Mô phỏng seed 2027 của nguồn (dữ liệu giả lập; khi distill chạy lại với R nhỏ cho kết quả cùng bậc: 5 lần ~15,7%, 10 lần ~19,8%). as_of 12/2026'
+  confidence: medium
+- metric: FWER theo số so sánh k (alpha 5%)
+  value: 'k = 3: 14,3%; 5: 22,6%; 10: 40,1%; 20: 64,2%; 40: 87,1%'
+  context: Công thức 1-0,95^k (đã verify); giả định các kiểm định độc lập. as_of 12/2026
+  confidence: high
+- metric: Ngưỡng cảnh báo SRM
+  value: p < 0,001
+  context: 'Nguồn: ''nhiều tài liệu thực hành (Kohavi và cộng sự) khuyến nghị ... cần đối chiếu sách'' - chưa kiểm chứng trực tiếp; nên chọn và ghi ngưỡng trước khi chạy. as_of 12/2026. Trạng thái: chưa kiểm chứng'
+  confidence: low
+- metric: Ngưỡng Pocock cho 10 lần nhìn (alpha 5% hai phía)
+  value: ~2,555 (gần như hằng số)
+  context: 'Xấp xỉ minh họa trong nguồn (mô phỏng báo nhầm 5,2%); bảng chính xác cần thư viện chuyên dụng. as_of 12/2026. Trạng thái: gần đúng'
+  confidence: low
+- metric: Ngưỡng O'Brien-Fleming xấp xỉ cho 10 lần nhìn
+  value: '~2,04 x sqrt(10/k): 6,45 ở lần 1 -> 2,04 ở lần 10'
+  context: 'Hằng số 2,04 là xấp xỉ minh họa (mô phỏng báo nhầm 6,5%, hơi cao hơn 5%); cần thư viện chuyên dụng. as_of 12/2026. Trạng thái: gần đúng'
+  confidence: low
+- metric: Biên SPRT (alpha 5%, beta 20%)
+  value: A = 2,773; B = -1,558; mô phỏng tiết kiệm mẫu TB ~36-55% (2.404 và 3.398 vs 5.314) so với cỡ mẫu cố định một mẫu, một phía
+  context: Phép tính + mô phỏng của nguồn (seed 5); bài toán so với tỷ lệ đã biết, minh họa nguyên lý. as_of 12/2026
+  confidence: medium
+- metric: Winner's curse với 24 biến thể giống hệt
+  value: biến thể thắng nhất cao hơn thật ~+5,7% tương đối
+  context: Mô phỏng seed 4 của nguồn (dữ liệu giả lập, chưa chạy lại khi distill). as_of 12/2026
+  confidence: medium
+- metric: 'Bing - tiêu đề quảng cáo dài hơn (khoảng 2012): tăng doanh thu'
+  value: ~12% (nhất quán giữa các nguồn); quy đổi >100 triệu USD/năm (HBR, sách Kohavi-Tang-Xu) hoặc >120 triệu USD (một bài thuyết trình)
+  context: 'Nguồn: Kohavi, Thomke, HBR 9-10/2017; Kohavi, Tang, Xu (2020). Số tiền thay đổi theo nguồn nên chỉ 12% là nhất quán; quy đổi doanh thu nền ~833 triệu USD là suy ra, không phải số công bố. as_of 12/2026. Trạng thái: nguồn thứ cấp, số tiền mâu thuẫn nhẹ'
+  confidence: medium
+- metric: Obama 2008 - trang đăng ký (nguồn nhà cung cấp công cụ)
+  value: 310.382 khách; 8,26% -> 11,6% (uplift 40,6% theo nguồn; tính lại 40,4%); +2,88 triệu email; ~21 USD/email; ~60 triệu USD
+  context: 'Nguồn: Dan Siroker/blog Optimizely (bên có lợi ích thương mại), bên thứ ba lặp lại; thời điểm (cuối 2007) cần đối chiếu. Bước email->tiền là ngoại suy (surrogate). as_of 12/2026. Trạng thái: chưa kiểm chứng độc lập'
+  confidence: low
+- metric: Google Optimize / Optimize 360 ngừng hoạt động
+  value: Ngừng ngày 30/09/2023; Firebase A/B Testing dùng hạ tầng Optimize cho thí nghiệm bắt đầu đến 23/10/2023
+  context: 'Trang hỗ trợ Google (support.google.com/optimize, Sunset September 2023), tra ngày 22/12/2026. as_of 12/2026. Trạng thái: tra từ trang chính thức'
+  confidence: high
+- metric: Giá GrowthBook
+  value: Self-host mã nguồn mở; gói Starter miễn phí (tối đa 3 người dùng theo nguồn thứ ba); gói Pro ~40 USD/người/tháng (một nguồn nêu 20 USD - ngoại lệ)
+  context: 'Chưa đọc được trang giá chính thức (growthbook.io/pricing); giới hạn người dùng của Pro khác nhau giữa nguồn. as_of 12/2026. Trạng thái: nguồn thứ cấp/mâu thuẫn, cần đối chiếu trước khi mua'
+  confidence: low
+- metric: Giá PostHog (thí nghiệm + feature flags)
+  value: Thí nghiệm gộp feature flags, không phí riêng; 1 triệu yêu cầu cờ/tháng miễn phí; không phí theo chỗ ngồi; đơn giá giảm dần khi tăng lượng
+  context: 'Từ posthog.com/pricing và trang thí nghiệm theo nguồn; một số bài bên thứ ba nêu đơn giá khác. as_of 12/2026. Trạng thái: nguồn thứ cấp/cần đối chiếu'
+  confidence: low
+- metric: Giá VWO Testing
+  value: 'Gói Starter miễn phí (50.000 người dùng/tháng) còn hay không: nguồn mâu thuẫn; gói Growth 100K người dùng/tháng ~665-798 USD/tháng (số do một đối thủ nêu)'
+  context: 'Nguồn có lợi ích cạnh tranh, chưa kiểm chứng; liên hệ VWO/xem trang giá chính thức. as_of 12/2026. Trạng thái: mâu thuẫn/chưa kiểm chứng'
+  confidence: low
+- metric: Statsig - mua lại và gói miễn phí
+  value: OpenAI công bố mua lại (tháng 9/2025; Bloomberg nêu 1,1 tỷ USD, thanh toán cổ phiếu); gói Developer miễn phí ~2 triệu sự kiện/tháng, không giới hạn người dùng theo một bài đánh giá
+  context: 'Bloomberg, trang Statsig (thông báo mua lại); giá chưa đọc trực tiếp; rủi ro định hướng sản phẩm sau mua lại chưa rõ. as_of 12/2026. Trạng thái: nguồn thứ cấp'
+  confidence: low
+- metric: Giá Optimizely
+  value: Báo giá theo yêu cầu, hướng doanh nghiệp lớn
+  context: 'Không tra được giá công khai. as_of 12/2026. Trạng thái: chưa kiểm chứng'
+  confidence: low
+- metric: Tỷ lệ ý tưởng thử nghiệm không cải thiện chỉ số
+  value: Không có số
+  context: 'Nguồn chỉ nêu ''phần lớn ý tưởng không cải thiện'' (Kohavi và cộng sự), tỷ lệ cụ thể phụ thuộc lĩnh vực; không đưa con số cụ thể. as_of 12/2026. Trạng thái: chưa kiểm chứng'
+  confidence: low
+- metric: Nghiên cứu lây lan cảm xúc Facebook (Kramer, Guillory, Hancock, PNAS 2014)
+  value: Thay đổi bảng tin của hàng trăm nghìn người dùng không xin đồng ý rõ ràng
+  context: 'Chi tiết số liệu cần đối chiếu bài gốc. as_of 12/2026. Trạng thái: chưa kiểm chứng chi tiết'
+  confidence: low
+pitfalls:
+- 'Dừng ngay khi p < 0,05 (peeking): tỷ lệ báo nhầm lên 19-25% - chốt cỡ mẫu trước, dùng kiểm định tuần tự khi cần.'
+- 'Không tính cỡ mẫu trước: test thiếu power, bỏ sót ý tưởng tốt và phóng đại hiệu ứng tìm thấy.'
+- 'Bỏ qua SRM: kết luận trên mẫu lệch (ví dụ biến thể B tải chậm làm mất khách chuyển đổi thấp, B ''thắng'' giả).'
+- 'Chọn chỉ số sau khi thấy dữ liệu / HARKing: dương tính giả.'
+- 'Chạy ngắn, không đủ tuần nguyên: chu kỳ tuần và novelty làm lệch; kỳ vọng doanh thu cả năm theo trung bình cả kỳ thay vì hiệu ứng tuần cuối.'
+- Quá nhiều biến thể không hiệu chỉnh; không kiểm chứng lại người thắng (winner's curse).
+- Tin kết quả theo đoạn (mẫu nhỏ, nhiều so sánh); nhầm nghịch lý Simpson với phát hiện thật khi gán nhóm lệch.
+- 'Không có guardrail: thắng chỉ số chính nhưng hại hoàn đơn, biên, trải nghiệm.'
+- 'Hai thay đổi trong một biến thể: không biết điều gì tạo tác dụng (một giả thuyết một biến thể hoặc thiết kế đa yếu tố).'
+- 'Đơn vị ngẫu nhiên hóa khác đơn vị phân tích: SE quá nhỏ, p-value lạc quan.'
+- 'Ra mắt rồi không đo lại: không biết hiệu ứng duy trì; thiếu holdout.'
+- 'Thử mãi tinh chỉnh nhỏ (đổi màu nút, ''41 sắc xanh'') khi hiệu ứng thật nhỏ hơn khả năng đo: tối ưu cục bộ, mất tầm nhìn thiết kế.'
+- Diễn giải p-value là xác suất B tốt hơn A; nhầm ý nghĩa thống kê với ý nghĩa thực tế; nhầm không có ý nghĩa với không có hiệu ứng.
+- Phân tích chỉ người đã bấm/đã dùng tính năng (mất ITT) - thiên lệch chọn mẫu.
+- 'Dùng A/B cho thay đổi đảo ngược rẻ hoặc khi không thể đạt power: tốn công vô ích.'
+- Dùng thời gian cao điểm (Tết, 11.11) rồi ngoại suy sang bình thường; ngoại suy kết quả sang kênh/quần thể khác.
+- Đo tổng số chuyển đổi nhưng quên lợi nhuận (giảm giá tăng đơn nhưng giảm biên); quên ăn mòn nội bộ.
+- 'Không ghi sổ thí nghiệm: một năm sau thử lại ý tưởng cũ.'
+- Dùng dữ liệu khách (SĐT, email) chia nhóm mà không có cơ sở pháp lý/thông báo; thử dark patterns hoặc hiển thị hai giá khác nhau tại cùng điểm bán.
+- Bắt chước thiết kế quy mô lớn (24 tổ hợp, 310.000 khách) khi mỗi tổ hợp chỉ nhận vài trăm khách.
+- Tin các con số tiền/uplift từ nguồn nhà cung cấp công cụ (Obama 60 triệu USD) hoặc giá công cụ nguồn thứ ba như dữ kiện đã kiểm chứng.
+sme_vn_guidance:
+- 'Lưu lượng < 100 phiên/ngày: đừng chạy A/B chuẩn; phỏng vấn khách, ghi màn hình, khảo sát sau mua, thay đổi lớn đảo ngược được, so sánh trước-sau có cảnh báo (Google Sheets, Google Analytics, form khảo sát).'
+- '100-500 phiên/ngày: A/B theo tuần/chiến dịch email/Zalo/quảng cáo, thay đổi mạnh (MDE >= 38% ở 300 phiên/ngày), Bayes; dùng công cụ chia thử sẵn có của nền tảng quảng cáo (Meta, Google Ads - tra giao diện hiện hành).'
+- '500-5.000 phiên/ngày và có đội kỹ thuật: GrowthBook (tự lưu trữ hoặc Starter) hoặc PostHog nếu cần cả phân tích hành vi; chi phí thời gian kỹ sư tích hợp thường lớn hơn giá thuê bao. Giá công cụ (GrowthBook, PostHog, VWO, Statsig, Optimizely) từ nguồn thứ ba/mâu thuẫn - cần đối chiếu trang chính thức trước khi mua.'
+- 'Ngân sách nhỏ: bắt đầu bằng bảng tính (Google Sheets) + mã Python numpy/scipy miễn phí để tính cỡ mẫu, z/t, Bayes, hoán vị.'
+- 'Google Optimize đã ngừng 30/09/2023: không còn dùng được; thay bằng công cụ bên thứ ba hoặc các lựa chọn trên.'
+- 'Nơi dễ thử: email/Zalo OA/SMS (đơn vị = người nhận, chia ngẫu nhiên danh sách trước khi gửi); quảng cáo trả phí (chia ngân sách đều giữa hai nội dung sáng tạo, chạy đủ thời lượng, không tắt sớm); trang đích/trang sản phẩm; giá/khuyến mãi theo cửa hàng/khu vực/thời điểm; bố trí cửa hàng/thực đơn (có giai đoạn nền); dữ liệu POS/hóa đơn điện tử làm nguồn kết quả offline.'
+- 'Chuỗi cửa hàng/F&B: ngẫu nhiên theo cửa hàng, ghép cặp theo doanh số/khu vực, giai đoạn nền 4 tuần, DiD + hoán vị; đo lợi nhuận gộp toàn quán, không chỉ doanh thu món thử; ghi SKU và thời điểm áp dụng.'
+- Tránh chạy xuyên Tết, 11.11, 12.12, Black Friday; làm tròn tuần nguyên; ưu tiên ý tưởng bằng ICE.
+- 'Dữ liệu cá nhân (SĐT, email, ID đăng nhập, ID thiết bị, thẻ thành viên): xác định mục đích xử lý, cơ sở pháp lý/đồng ý, thông báo, giảm thiểu dữ liệu. Cơ sở tham khảo: Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP (thay Nghị định 13/2023) - cần đối chiếu văn bản hiện hành, không phải tư vấn pháp lý.'
+- 'Thử giá: hiển thị giá khác nhau cho người tương đương cùng thời điểm có rủi ro với Luật Bảo vệ quyền lợi người tiêu dùng 2023 (niêm yết giá, thông tin gây nhầm lẫn - cần đối chiếu điều khoản hiện hành); an toàn hơn: thử theo cửa hàng/khu vực/thời điểm và niêm yết rõ giá tại điểm bán.'
+- Không dùng khan hiếm giả/đồng hồ đếm ngược giả/phí ẩn (dark patterns) dù tăng chuyển đổi; đo khiếu nại/hoàn đơn làm guardrail.
+case_lessons:
+- name: Bing - thí nghiệm tiêu đề quảng cáo dài hơn (khoảng 2012)
+  type: success
+  setup: 'Ý tưởng nhỏ: ghép thêm văn bản từ dòng mô tả đầu tiên vào tiêu đề quảng cáo. Bị xếp ưu tiên thấp, nằm chờ nhiều tháng; một kỹ sư tự dựng thí nghiệm vì chi phí viết mã nhỏ (Kohavi, Thomke, HBR 9-10/2017; Kohavi, Tang, Xu 2020). Chỉ số chính: doanh thu quảng cáo; guardrail: trải nghiệm người dùng. Một cảnh báo hệ thống đánh dấu kết quả đáng ngờ vì doanh thu bất thường trong vài giờ đầu; nhóm kiểm tra lỗi trước khi tin.'
+  key_calculations:
+  - Tăng doanh thu ~12% (nhất quán giữa nguồn); quy đổi >100 triệu USD/năm chỉ riêng thị trường Mỹ theo HBR/sách, một bài thuyết trình nêu >120 triệu USD - số tiền thay đổi theo nguồn
+  - 'Suy ra quy mô nền (không phải số công bố): 100/0,12 ~ 833 triệu USD/năm doanh thu của phần bị ảnh hưởng'
+  - 'Nghi ngờ trước, ăn mừng sau (Twyman): kiểm tra SRM, lỗi ghi nhận, lỗi tính tiền rồi mới tin'
+  lesson: 'Thay đổi rẻ có thể tạo giá trị khổng lồ: giá trị nằm ở năng lực thử nhanh, rẻ, đáng tin chứ không phải khả năng đoán trúng (trực giác về hiệu ứng thật của ý tưởng kém). Đừng loại ý tưởng ''nghe có vẻ nhỏ'' nếu đo được rẻ; luôn có guardrail; hiệu ứng quá đẹp thì kiểm tra lỗi trước; ghi rõ nguồn khi con số tiền khác nhau.'
+  data_reliability: verified
+- name: Obama 2008 - trang đăng ký 24 tổ hợp (số liệu từ nhà cung cấp công cụ)
+  type: success
+  setup: 'Theo Dan Siroker (Optimizely blog): 4 nút kêu gọi hành động x 6 mục media = 24 tổ hợp, chạy trên Google Website Optimizer (nay đã ngừng); thời điểm cuối 2007 theo một nguồn, cần đối chiếu. Số liệu từ bên có lợi ích thương mại, bên thứ ba lặp lại.'
+  key_calculations:
+  - Tổng khách 310.382; trang gốc 8,26% -> tổ hợp thắng 11,6%; uplift nguồn nêu 40,6% (tính lại 11,6/8,26 - 1 = 40,4%)
+  - 2,88 triệu email thêm x ~21 USD = 60,48 triệu (khớp '60 triệu'); 7,12 x 1,406 ~ 10,01 triệu -> nhất quán nội bộ
+  - 'Mỗi tổ hợp ~12.933 khách; SE gốc 0,00242 -> CI 95% [7,79%; 8,73%]; tổ hợp thắng SE 0,00282 -> [11,05%; 12,15%]: hai khoảng không giao nhau'
+  - 'Winner''s curse với 24 tổ hợp: nhiễu thuần túy cho tổ hợp thắng cao hơn thật ~+5,7% tương đối, nhỏ hơn +40% nên kết luận định tính vững nhưng +40% nhiều khả năng hơi phóng đại; cần test xác nhận'
+  - 'Bước email -> tiền là ngoại suy (surrogate): người đăng ký thêm có thể kém cam kết hơn nên 21 USD có thể phóng đại'
+  lesson: Tối ưu điểm tiếp xúc đầu phễu với lưu lượng rất lớn tạo giá trị lớn nhưng '60 triệu USD' là quy đổi bằng giả định từ nguồn có lợi ích thương mại, không phải kết quả đo. Phân biệt 'đo được' và 'suy ra'; với đa biến ghi số tổ hợp và xác nhận lại người thắng; SME không có 310.000 khách nên đừng bắt chước 24 tổ hợp.
+  data_reliability: unverified
+- name: '''41 sắc xanh'' của Google (giai thoại)'
+  type: failure
+  setup: Tháng 3/2009 Doug Bowman, trưởng thiết kế hình ảnh của Google, rời công ty và chỉ trích văn hóa dữ liệu; theo báo chí về Marissa Mayer, một nhóm thử 41 sắc xanh để xem sắc nào tỷ lệ nhấp tốt nhất và tranh luận viền 3, 4 hay 5 điểm ảnh. Lời Bowman và việc ông rời Google là sự việc có nguồn báo chí; con số '41 sắc' và cách đo cụ thể là giai thoại, chưa kiểm chứng độc lập về kỹ thuật thí nghiệm. Chỉ dùng làm minh họa về lạm dụng dữ liệu.
+  key_calculations:
+  - 'Chi phí cơ hội: MDE nhỏ 20 lần (1% vs 20%) đòi cỡ mẫu gấp ~400 lần (1/delta^2)'
+  - '40 so sánh với đối chứng ở alpha 5%: kỳ vọng ~2 kết quả ''thắng'' do nhiễu; xác suất có ít nhất một = 1 - 0,95^40 = 87,1%'
+  - Nhất quán thương hiệu/thiết kế khó đo bằng A/B ngắn hạn; yêu cầu chứng minh từng quyết định bằng dữ liệu gây tốn thời gian và mất nhân tài (theo lời Bowman)
+  lesson: Cái sai không phải dữ liệu mà là áp dụng thí nghiệm vào quyết định mà hiệu ứng thật nhỏ hơn khả năng đo. Lập danh mục ưu tiên theo giá trị kỳ vọng (tác động x xác suất / chi phí); quyết định thẩm mỹ nhỏ theo nguyên tắc thiết kế/thương hiệu, chỉ A/B nếu có giả thuyết hành vi rõ; hiệu chỉnh khi thử nhiều biến thể.
+  data_reliability: unverified
+- name: Shop mỹ phẩm 'Hoa Sữa' - ba lỗi trong một quý (giả định minh họa)
+  type: failure
+  setup: 'Ba thí nghiệm, mỗi cái một lỗi kinh điển. Số liệu giả lập bằng numpy. (1) Peeking trên dữ liệu A/A (seed 2027, tỷ lệ thật 3% cả hai nhóm). (2) SRM bỏ qua: 50.000 vs 48.800 do B có script nặng nên khách mạng chậm rời trang trước khi sự kiện được ghi (cơ chế là giả định minh họa). (3) Novelty: banner ''Giảm 30% mừng khai trương'' (mô phỏng seed 3).'
+  key_calculations:
+  - 'Peeking: trong 5.000 lần chạy A/A có 361 lần (7,2%) có ít nhất một lần nhìn |z| > 1,96 nhưng lần cuối không; lần chạy đầu: lần nhìn 4 (5.600/nhóm, 134 vs 186) p = 0,003 (+39%), nhưng cuối kỳ (14.000/nhóm, 392 vs 429) p = 0,19'
+  - 'SRM: chi2 = (600^2 + 600^2)/49.400 = 14,57; p = 0,00013 -> ''B thắng +6%'' vô giá trị'
+  - 'Novelty: uplift tuần +25,9%, +12,5%, +6,8%, +0,9%; cả kỳ +11,1% trong khi hiệu ứng thật tắt dần về ~0-5%'
+  lesson: Ba lỗi cho kết luận sai nhưng có vẻ khoa học (có p-value, con số, biểu đồ). Chốt cỡ mẫu/thời lượng, chỉ ra quyết định ở cuối (hoặc kiểm định tuần tự); SRM tự động trước khi xem kết quả (dừng nếu p < 0,001); xem hiệu ứng theo tuần và kỳ vọng theo hiệu ứng tuần cuối.
+  data_reliability: illustrative
+- name: Shop 'Sen Việt' - banner 'Freeship từ 299.000đ' (SME, giả định minh họa)
+  type: sme
+  setup: 'Shop online mỹ phẩm thiên nhiên; freeship cho đơn từ 299.000đ đã có nhưng chỉ ghi ở chân trang; khảo sát 120 khách bỏ giỏ ~31% nêu phí ship bất ngờ; chuyển đổi ~3%; ~1.333 phiên đủ điều kiện/ngày; chỉ lưu ID ẩn danh trong cookie. Thiết kế: cookie hash 50/50; chỉ số chính phiên->đơn; guardrail hoàn/hủy 30 ngày, tải trang; n = 13.914/nhóm (3% -> 3,6%), 667 phiên/nhóm/ngày -> 21 ngày; SRM hằng ngày, không xem kết quả trước ngày 21.'
+  key_calculations:
+  - 'Dữ liệu giả lập seed 8: A 400/14.000 = 2,857%; B 483/14.000 = 3,450%'
+  - p gộp = 883/28.000 = 0,031536; SE0 = 0,002089; z = 0,005929/0,002089 = 2,838; p = 0,0045
+  - 'CI hiệu: 0,593 điểm % +/- 1,96 x 0,2088 = [0,184; 1,002] điểm %; uplift +20,75%, CI log [+6,0%; +37,6%]'
+  - 'Kế hoạch tài chính: 486.545 phiên/năm x 0,593 điểm % = ~2.885 đơn; cận dưới 0,184 điểm % = ~893-895 đơn (nguồn ghi 893, tính lại 895); AOV 380.000 đ, biên gộp 35% -> điểm ước lượng +1.096 triệu đ doanh thu, +383,6 triệu đ lợi nhuận gộp; cận dưới +339-340 triệu đ doanh thu, +118,8-119,1 triệu đ lợi nhuận gộp'
+  - 'Thí nghiệm thứ hai (gợi ý mua kèm, 2.800 đơn/nhóm, seed 81): AOV A 374.254 đ, B 399.095 đ; t Welch = 3,60; p = 0,0003; +24.841 đ, CI [11.321; 38.362] đ'
+  lesson: Ra mắt banner cho 100% khách, giữ holdout 5% trong 2 tháng; dùng cận dưới để ngân sách (winner's curse nhẹ); chuyển sang thí nghiệm kế tiếp theo phễu (đánh giá có ảnh khách thật, thời gian giao hàng ước tính); ghi sổ thí nghiệm gồm điều chưa biết (khách vãng lai vs quay lại).
+  data_reliability: illustrative
+- name: Shop 'Trà Mộc' - lưu lượng thấp, quyết định bằng Bayes (SME, giả định minh họa)
+  type: sme
+  setup: 'Landing page chạy Facebook Ads ~150 khách/ngày; trang A (ảnh studio) vs trang B (ảnh khách thật + đánh giá); sau 6 tuần mỗi nhóm 900 khách: A 27 đơn (3,00%), B 39 đơn (4,33%).'
+  key_calculations:
+  - 'z-test: z = 1,505; p = 0,132; Fisher p = 0,167 - không có ý nghĩa; mẫu thực 900 chỉ bằng 6,5% của 13.914 cần cho +20%'
+  - 'Bayes Beta(1,1) (seed 21, 400.000 mẫu): P(B>A) = 0,933; uplift trung vị +43% (TB +48%); CrI 95% [-10,5%; +133%]; hiệu tuyệt đối [-0,42; +3,11] điểm %; P(uplift > 10%) = 0,864'
+  - 'Tổn thất kỳ vọng: chọn B mà sai mất TB 0,027 điểm %; chọn A mà B tốt hơn mất 1,36 điểm %'
+  - 'Độ nhạy tiên nghiệm: Beta(1,1) 0,932; Beta(3,97) 0,927; Beta(30,970) 0,863'
+  - 'Quy tắc dừng P(B>A) > 95% ở n = 900/nhóm (3.000 mô phỏng): thắng giả 4,5% khi không có hiệu ứng; chỉ thắng 16,8% khi hiệu ứng thật +20%'
+  lesson: 'Chọn B là quyết định hợp lý vì chi phí đổi thấp, đảo ngược được, xác suất ~93% và tổn thất kỳ vọng nhỏ - nhưng báo cáo trung thực: ''chưa đủ bằng chứng thống kê chuẩn, B có khả năng cao tốt hơn, quyết định rủi ro thấp'', không gọi là đã chứng minh. Giữ nhóm 20% xem A thêm 4 tuần để cập nhật hậu nghiệm; nếu thay đổi đắt/khó đảo ngược thì mẫu nhỏ + Bayes không đủ.'
+  data_reliability: illustrative
+- name: Chuỗi 12 quán 'Cà Phê Sáng' - thử combo sáng theo cửa hàng (SME, giả định minh họa)
+  type: sme
+  setup: '12 quán TP.HCM, doanh thu tuần ~35-100 triệu đ; không chia được từng khách nên ngẫu nhiên theo cửa hàng: 6 thử, 6 đối chứng, 4 tuần nền + 4 tuần thử. Dữ liệu giả lập seed 88; nền (triệu đ/tuần): 46,4; 49,7; 41,4; 70,0; 52,2; 82,9; 83,8; 50,2; 101,4; 41,3; 35,4; 43,0; nhóm thử gồm quán chỉ số 0,1,2,3,4,10; hiệu ứng thật đặt +6%.'
+  key_calculations:
+  - 'So sánh thô giai đoạn thử (bỏ nền): -19,2% (p hoán vị 0,292) - sai dấu vì nhóm thử gồm nhiều quán nhỏ'
+  - 'DiD trên log: tau = 0,0680 -> +7,04% (thật +6%); p hoán vị chính xác trên C(12,6) = 924 cách chia = 0,0022 (2/924); SD của tau qua hoán vị 0,0213'
+  - 'CI xấp xỉ Welch t trên d_i (df ~9,2): t = 10,9; [+5,5%; +8,6%] (mẫu nhỏ, dùng thận trọng)'
+  - DiD giảm SD ~9 lần (0,192 -> 0,0213) vì trừ mức nền từng quán
+  lesson: 'Combo tăng doanh thu tuần ~5-8% (ước lượng thận trọng 5,5%) nhưng mới đo doanh thu: phải kiểm tra biên lợi nhuận (giá ưu đãi, nguyên liệu) và ăn mòn (khách chuyển từ món lợi nhuận cao) bằng lợi nhuận gộp tuần toàn quán. Với ít đơn vị luôn dùng giai đoạn nền (DiD) + ghép cặp/phân tầng; hoán vị cho p hợp lệ không cần giả định chuẩn; ra mắt theo đợt, lưu ý ngoại suy theo khu vực.'
+  data_reliability: illustrative
+worked_examples:
+- name: Cỡ mẫu và thời lượng cho shop 1.500 phiên/ngày
+  inputs:
+    p1: 0.03
+    mde_rel: 0.2
+    alpha: 0.05
+    power: 0.8
+    units_per_day: 1500
+    traffic_share: 1.0
+  steps:
+  - p2 = 0,03 x 1,2 = 0,036
+  - n = 13.914 mỗi nhóm (m08_n_per_arm_prop), tổng 27.828
+  - Ngày = 27.828/1.500 = 18,6 -> 21 ngày (3 tuần)
+  - 'Nếu MDE +10%: 53.211/nhóm -> ~71 ngày; +5%: ~277 ngày (không thực tế)'
+  result: 13.914 khách mỗi nhóm; chạy 21 ngày
+- name: Đường power theo cỡ mẫu (3% -> 3,6%)
+  inputs:
+    p1: 0.03
+    p2: 0.036
+    n_list:
+    - 2000
+    - 5000
+    - 10000
+    - 14000
+    - 20000
+  steps:
+  - Power = Phi((delta sqrt(n) - 1,96 sqrt(2 pbar(1-pbar)))/sqrt(p1(1-p1)+p2(1-p2)))
+  - 'Kết quả: 2.000 -> 18,5%; 5.000 -> 39,0%; 10.000 -> 66,1%; 14.000 -> ~80,2%; 20.000 -> ~91,9%'
+  - Test 5.000/nhóm bỏ sót hiệu ứng +20% thật ~61% số lần
+  result: Cần ~14.000/nhóm để đạt power 80%
+- name: Phân tích A/B đầy đủ 400/14.000 vs 483/14.000
+  inputs:
+    x_a: 400
+    n_a: 14000
+    x_b: 483
+    n_b: 14000
+  steps:
+  - 'SRM: 14.000 vs 14.000 -> p = 1'
+  - z = 2,838; p = 0,0045
+  - Hiệu +0,593 điểm %, CI [0,184; 1,002] điểm %
+  - Uplift +20,75%, CI log [+6,0%; +37,6%]
+  - 'Kiểm tra tương đương: z^2 = 8,056 = chi-bình phương 2x2'
+  result: Có ý nghĩa thống kê; lập kế hoạch theo cận dưới +0,184 điểm %
+- name: 'Bài 4: 120/4.000 vs 156/4.000'
+  inputs:
+    x_a: 120
+    n_a: 4000
+    x_b: 156
+    n_b: 4000
+  steps:
+  - pA = 3,0%, pB = 3,9%
+  - z = 2,205; p = 0,027
+  - Hiệu +0,9 điểm %, CI [0,10; 1,70] điểm %
+  - r = 1,30; CI uplift log [+2,9%; +64,3%]
+  - Nếu chi phí ~0 và guardrail ổn thì ra mắt, kế hoạch tài chính theo +0,10 điểm %
+  result: Ra mắt nhưng không kỳ vọng +0,9 điểm %
+- name: Hiệu chỉnh 5 chỉ số
+  inputs:
+    p:
+    - 0.004
+    - 0.012
+    - 0.03
+    - 0.041
+    - 0.2
+  steps:
+  - 'Bonferroni: 0,020; 0,060; 0,150; 0,205; 1,000 -> giữ 1'
+  - 'Holm: 0,020; 0,048; 0,090; 0,090; 0,200 -> giữ 2'
+  - 'BH: 0,020; 0,030; 0,050; 0,051; 0,200 -> giữ 3 (chỉ số 3 đúng ở 0,05)'
+  result: Bonferroni 1, Holm 2, BH 3 phát hiện ở ngưỡng 0,05
+- name: Nghịch lý Simpson - B thắng từng đoạn nhưng thua gộp
+  inputs:
+    A:
+      mobile:
+      - 40
+      - 2000
+      desktop:
+      - 480
+      - 8000
+    B:
+      mobile:
+      - 200
+      - 8000
+      desktop:
+      - 140
+      - 2000
+  steps:
+  - 'Mobile: A 2,0% < B 2,5%'
+  - 'Desktop: A 6,0% < B 7,0%'
+  - 'Gộp: A 520/10.000 = 5,2% > B 340/10.000 = 3,4% vì B nhận 80% mobile'
+  - 'Kết luận: dấu hiệu lỗi ngẫu nhiên hóa/SRM theo thiết bị; kiểm tra tỷ lệ mobile/desktop mỗi nhóm; sửa gán và chạy lại hoặc phân tầng'
+  result: Gộp đảo chiều so với từng đoạn - số liệu giả lập
+- name: MDE khả thi theo lưu lượng (4 tuần)
+  inputs:
+    p1: 0.03
+    days: 28
+    sessions_per_day:
+    - 100
+    - 300
+    - 1000
+    - 3000
+    - 10000
+  steps:
+  - n_per_arm = phiên/ngày x 28 / 2
+  - Giải MDE từ công thức cỡ mẫu (chia đôi)
+  - 'Kết quả: 69,5%; 37,8%; 19,9%; 11,3%; 6,1%'
+  result: 300 phiên/ngày chỉ nên thử thay đổi kỳ vọng >= ~38%
+- name: 'Bayes bài 7: 20/500 vs 30/500'
+  inputs:
+    x_a: 20
+    n_a: 500
+    x_b: 30
+    n_b: 500
+    a0: 1
+    b0: 1
+    seed: 31
+    n_draws: 400000
+  steps:
+  - 'Hậu nghiệm A: Beta(21, 481); B: Beta(31, 471)'
+  - P(B>A) = 0,926; uplift trung vị +48,5%; CrI 95% [-13,0%; +159%]
+  - 'z-test: z = 1,451; p = 0,147'
+  result: Bayes ~93% nhưng không có bằng chứng thống kê chuẩn; B rẻ/đảo ngược được thì có thể chọn và theo dõi
+- name: 'Bài 2: SRM 5.150 vs 4.850'
+  inputs:
+    n_a: 5150
+    n_b: 4850
+  steps:
+  - E = 5.000; chi2 = (150^2 + 150^2)/5.000 = 9,0
+  - 'p = 0,0027: chưa vượt 0,001 nhưng vượt 0,05'
+  - Điều tra trước khi tin kết quả (tỷ lệ mất theo nhóm, bot, redirect, tracking)
+  result: p SRM = 0,0027 -> điều tra
+- name: 'Bài 3: thời lượng với 400 phiên/ngày'
+  inputs:
+    p1: 0.03
+    traffic: 400
+  steps:
+  - 'MDE +20%: 27.828/400 = 69,6 ngày (~10 tuần) -> không khả thi'
+  - 'MDE +40% (p2 = 4,2%): 3.782/nhóm, tổng 7.564; 7.564/400 = 18,9 ngày -> 21 ngày (3 tuần)'
+  - 'Cái giá: chỉ phát hiện thay đổi tác động rất lớn'
+  result: Thử thay đổi lớn để khả thi trong 3 tuần
+- name: Ước lượng tài chính case Sen Việt
+  inputs:
+    sessions_per_day: 1333
+    delta_p: 0.005929
+    delta_p_lower: 0.001835
+    aov: 380000
+    margin: 0.35
+  steps:
+  - Phiên/năm = 1.333 x 365 = 486.545
+  - 'Điểm ước lượng: 2.885 đơn -> doanh thu 1.096 triệu đ, lợi nhuận gộp 383,7 triệu đ'
+  - 'Cận dưới: ~895 đơn -> doanh thu ~340 triệu đ, lợi nhuận gộp ~119 triệu đ (nguồn ghi 893/339/118,8: lệch do làm tròn)'
+  result: Lập ngân sách theo cận dưới ~119 triệu đ lợi nhuận gộp/năm (giả định minh họa)
+practice_questions:
+- q: Bài 1 (cỡ mẫu). Tỷ lệ nền 5%, muốn phát hiện +10% tương đối (p2 = 5,5%). Tính cỡ mẫu mỗi nhóm với (a) alpha 5%, power 80%; (b) power 90%; (c) alpha 1%, power 80%.
+  a: (a) 31.234; (b) 41.813; (c) 46.476 mỗi nhóm (làm tròn lên). Power 80% -> 90% tốn thêm ~34% mẫu; alpha 5% -> 1% tốn thêm ~49%; mỗi lần đòi chắc chắn hơn đều phải đổi bằng mẫu hoặc MDE lớn hơn.
+- q: Bài 2 (SRM). Thiết kế 50/50, thu 5.150 ở A và 4.850 ở B. Có SRM không (ngưỡng 0,001)? Nếu ngưỡng 0,05? Nên làm gì?
+  a: 'chi2 = (150^2 + 150^2)/5.000 = 9,0; p = 0,0027. Ngưỡng 0,001: chưa vượt; ngưỡng 0,05: có. p đủ thấp để điều tra trước khi tin kết quả (tỷ lệ mất theo nhóm, bot, redirect, tracking); chọn ngưỡng trước khi chạy và giữ nhất quán.'
+- q: Bài 3 (thời lượng và khả thi). 400 phiên/ngày đủ điều kiện, nền 3%. (a) MDE +20% cần bao nhiêu ngày? (b) MDE +40%?
+  a: '(a) 13.914/nhóm, tổng 27.828; 27.828/400 = 69,6 ngày ~ 10 tuần: không khả thi. (b) 3.782/nhóm, tổng 7.564; 18,9 ngày -> 21 ngày (3 tuần): khả thi nhưng chỉ phát hiện thay đổi rất lớn.'
+- q: 'Bài 4 (phân tích). A: 120 đơn/4.000 phiên; B: 156 đơn/4.000 phiên. Tính tỷ lệ, z, p, CI 95% của hiệu. Ra mắt không nếu chi phí ~0?'
+  a: 'pA = 3,0%, pB = 3,9%; z = 2,205; p = 0,027; hiệu +0,9 điểm %, CI [0,10; 1,70] điểm %; CI uplift (log) [+2,9%; +64,3%] rất rộng vì mẫu 4.000. Chi phí ~0 và guardrail ổn: ra mắt, lập kế hoạch theo cận dưới +0,10 điểm %.'
+- q: Bài 5 (peeking). Nhân viên xem kết quả mỗi ngày 10 ngày, dừng khi p < 0,05. Xác suất báo thắng khi không có hiệu ứng? Đề xuất 2 cách khắc phục.
+  a: 'Mô phỏng 10 lần nhìn đều nhau ~19,4% thay vì 5%. Khắc phục: (1) chốt cỡ mẫu/thời lượng, chỉ phân tích cuối; (2) ngưỡng tuần tự (Pocock ~2,56 cho 10 lần nhìn - gần đúng; hoặc O''Brien-Fleming) hoặc công cụ kiểm định luôn hợp lệ.'
+- q: 'Bài 6 (nhiều chỉ số). 5 chỉ số p thô: 0,004; 0,012; 0,030; 0,041; 0,200. Chỉ số nào còn ý nghĩa ở 5% theo Bonferroni, Holm, BH?'
+  a: 'Bonferroni: 0,020; 0,060; 0,150; 0,205; 1,000 -> chỉ số 1. Holm: 0,020; 0,048; 0,090; 0,090; 0,200 -> chỉ số 1, 2. BH: 0,020; 0,030; 0,050; 0,051; 0,200 -> chỉ số 1, 2, 3 (chỉ số 4 sát 0,051 không đạt). BH kiểm soát FDR nên ít bảo thủ hơn FWER.'
+- q: 'Bài 7 (Bayes). 500/nhóm: A 20 đơn, B 30 đơn, tiên nghiệm Beta(1,1). Tính P(B>A), uplift trung vị; so với z-test.'
+  a: (seed 31, 400.000 mẫu) P(B>A) = 0,926; uplift trung vị +48,5%, CrI 95% [-13,0%; +159%]; z = 1,451, p = 0,147. Bayes nói ~93% khả năng B tốt hơn nhưng khoảng rất rộng; không có bằng chứng thống kê chuẩn. B rẻ/đảo ngược được thì có thể chọn và theo dõi; nếu đắt cần thêm dữ liệu.
+- q: 'Bài 8 (Simpson). B: mobile 200/8.000, desktop 140/2.000; A: mobile 40/2.000, desktop 480/8.000. Tính theo đoạn và gộp. Vấn đề là gì?'
+  a: 'Mobile A 2,0% < B 2,5%; desktop A 6,0% < B 7,0%; gộp A 5,2% > B 3,4% vì B nhận 80% mobile. Dấu hiệu lỗi ngẫu nhiên hóa/SRM theo thiết bị: kiểm tra tỷ lệ mobile/desktop mỗi nhóm; sửa gán nhóm rồi chạy lại hoặc phân tích phân tầng.'
+- q: 'Bài 9 (thiết kế offline). Chuỗi 8 quán muốn thử giá mới: ngẫu nhiên theo cửa hàng, ghép cặp hay switchback? Rủi ro?'
+  a: 'Nên ghép cặp theo doanh số/khu vực (4 cặp), ngẫu nhiên trong từng cặp, có giai đoạn nền (DiD) và kiểm định hoán vị (2^4 = 16 cách chia; p nhỏ nhất hai phía 2/16 = 0,125 nên cần hiệu ứng rất lớn hoặc nhiều chu kỳ). Switchback kết hợp (luân phiên theo tuần) tăng số quan sát. Rủi ro: hiệu ứng tồn dư giữa tuần, mùa vụ, khách đi giữa các quán, niêm yết giá khác nhau (cần đối chiếu quy định).'
+- q: Bài 10 (đạo đức). Đề xuất hiển thị đồng hồ đếm ngược 15 phút 'ưu đãi kết thúc' dù ưu đãi kéo dài cả ngày vì thử nghiệm cho thấy tăng chuyển đổi. Đánh giá.
+  a: 'Đây là dark pattern (thông tin sai lệch ép quyết định). Dù chỉ số chính tăng: rủi ro hoàn đơn/khiếu nại, mất niềm tin, rủi ro pháp lý về thông tin sai lệch cho người tiêu dùng (đối chiếu Luật Bảo vệ quyền lợi người tiêu dùng hiện hành). Không nên thử; thay bằng đồng hồ phản ánh thời hạn thật hoặc ưu đãi thật có giới hạn rõ ràng.'
+checklist:
+- 'Trước khi chạy: Giả thuyết viết đủ - bằng chứng, thay đổi, chỉ số, mức kỳ vọng'
+- 'Trước khi chạy: Một chỉ số chính (OEC); chỉ số phụ; guardrail có ngưỡng'
+- 'Trước khi chạy: Đơn vị ngẫu nhiên hóa đủ thô để chứa lây lan; đơn vị phân tích khớp (hoặc tính sai số đúng mức)'
+- 'Trước khi chạy: Điều kiện đưa vào thí nghiệm (trigger) xác định trước, giống nhau cho cả hai nhóm'
+- 'Trước khi chạy: Đã tính cỡ mẫu (p nền, MDE, alpha, power) và quy ra số ngày làm tròn tuần nguyên'
+- 'Trước khi chạy: Tránh Tết, 11.11, đợt khuyến mãi lớn (hoặc ghi rõ bối cảnh)'
+- 'Trước khi chạy: Quy tắc quyết định và quy tắc dừng ghi trước'
+- 'Trước khi chạy: Đã đánh giá rủi ro cho khách hàng và dữ liệu cá nhân; người thứ hai đã duyệt'
+- 'Trước khi chạy: Có kế hoạch kiểm tra SRM và A/A (hoặc A/A gần đây của hệ thống)'
+- 'Trong khi chạy: Kiểm tra SRM mỗi ngày (ngưỡng p < 0,001)'
+- 'Trong khi chạy: Chỉ giám sát guardrail; không dừng khi thấy p < 0,05 (trừ khi dùng kiểm định tuần tự)'
+- 'Trong khi chạy: Không thay đổi thiết kế, tỷ lệ chia hay điều kiện giữa chừng'
+- 'Trong khi chạy: Ghi chú sự kiện bất thường (sự cố, chiến dịch khác, hết hàng)'
+- 'Phân tích: SRM đạt trước khi xem kết quả'
+- 'Phân tích: Báo cáo hiệu tuyệt đối, uplift tương đối, khoảng tin cậy (không chỉ p-value)'
+- 'Phân tích: Xem hiệu ứng theo tuần (novelty/primacy)'
+- 'Phân tích: Hiệu chỉnh nếu nhiều biến thể/chỉ số; gắn nhãn thăm dò cho phân đoạn'
+- 'Phân tích: Kiểm tra guardrail; xem lợi nhuận, không chỉ doanh thu'
+- 'Phân tích: Với người thắng của đa biến, dự kiến kiểm chứng lại (winner''s curse)'
+- 'Sau thí nghiệm: Quyết định + lý do ghi vào sổ thí nghiệm (kể cả kết quả âm)'
+- 'Sau thí nghiệm: Kỳ vọng sau ra mắt dùng cận dưới khoảng tin cậy'
+- 'Sau thí nghiệm: Giữ nhóm holdout hoặc theo dõi sau ra mắt'
+- 'Sau thí nghiệm: Chia sẻ bài học; đề xuất thí nghiệm tiếp theo'
+excel_google_sheets_templates:
+- name: Experiment Brief (mẫu bản mô tả thí nghiệm)
+  kind: text_template
+  content: 'THÍ NGHIỆM #___ Tên: ___ Người phụ trách: ___ Ngày bắt đầu: ___ | 1 GIẢ THUYẾT: Vì ___ (bằng chứng), nên nếu ___ (thay đổi), thì ___ (chỉ số) sẽ ___ (hướng/mức) | 2 RỦI RO CHO KHÁCH HÀNG & ĐẠO ĐỨC (1 dòng; người thứ hai đã đọc: ___) | 3 ĐƠN VỊ NGẪU NHIÊN HÓA: ___; đối tượng đủ điều kiện (trigger): ___; tỷ lệ chia __/__ | 4 CHỈ SỐ: Chính (OEC) ___ | Phụ ___ | Guardrail & ngưỡng ___ | 5 CỠ MẪU: p nền = __; MDE = __% tương đối; alpha = __; power = __ => n/nhóm = ___; thời lượng = __ ngày (tuần nguyên) | 6 QUY TẮC QUYẾT ĐỊNH (trước khi thấy dữ liệu): Ra mắt nếu ___; Dừng nếu ___; Lặp lại nếu ___ | 7 KIỂM TRA CHẤT LƯỢNG: SRM (p < 0,001); A/A gần đây; ghi nhận sự kiện | 8 KẾT QUẢ: n_A, n_B; chỉ số chính A/B; hiệu & CI; uplift & CI; guardrail; SRM p | 9 QUYẾT ĐỊNH & BÀI HỌC: ___; kỳ vọng sau ra mắt (cận dưới CI): ___; việc tiếp theo: ___'
+- name: Sổ thí nghiệm (Google Sheets)
+  kind: sheet_columns
+  content: 'Cột: ID, Tên, Giai đoạn phễu | Giả thuyết (một câu) | Ngày bắt đầu/kết thúc, thời lượng (tuần nguyên) | n_A, n_B, p_SRM | Chỉ số chính A / B | Hiệu, CI dưới, CI trên, p | Uplift tương đối (+ CI) | Guardrail (đạt/không đạt) | Quyết định (ra mắt/dừng/lặp lại) | Bài học | Người duyệt đạo đức'
+- name: Phân tích hai tỷ lệ trong Excel/Google Sheets (gợi ý, chưa kiểm tra trên mọi phiên bản bảng tính)
+  kind: sheet_formulas
+  content: 'B2,B3 = số phiên A,B; C2,C3 = số đơn A,B; D2 = C2/B2, D3 = C3/B3 (tỷ lệ); E2 = (C2+C3)/(B2+B3) (tỷ lệ gộp); E3 = SQRT(E2*(1-E2)*(1/B2+1/B3)) (SE dưới H0); E4 = (D3-D2)/E3 (z); E5 = 2*(1-NORM.S.DIST(ABS(E4),TRUE)) (p hai phía); E6 = SQRT(D2*(1-D2)/B2 + D3*(1-D3)/B3) (SE không gộp); E7 = D3-D2-1.96*E6, E8 = D3-D2+1.96*E6 (CI hiệu); E9 = CHISQ.TEST(...) hoặc E9 = 1-CHISQ.DIST(((B2-(B2+B3)/2)^2+(B3-(B2+B3)/2)^2)/((B2+B3)/2),1,TRUE) (p SRM). Nhãn nguồn: công thức gợi ý, chưa kiểm tra trên mọi phiên bản bảng tính.'
+- name: 'Hàm Python tái dùng: cỡ mẫu và MDE khả thi (numpy/scipy; nguồn ghi ''đã chạy'', numpy 1.26, scipy 1.17)'
+  kind: python_summary
+  content: 'n_prop(p1, p2, alpha, power) theo m08_n_per_arm_prop; mde_rel(p1, n_per_arm) giải bằng chia đôi 80 lần trên khoảng (1e-4, 5) (hoặc brentq - m08_mde_relative); ví dụ lặp: for s in (100, 300, 1000, 3000, 10000): n = s*28/2 -> mde_rel(0.03, n)*100 cho 69,5; 37,8; 19,9; 11,3; 6,1. Mã đầy đủ ở mục 5.4 của file nguồn 08-ab-testing.md.'
+- name: Ma trận ưu tiên ICE (Google Sheets)
+  kind: sheet_formulas
+  content: 'Cột: Ý tưởng | Tác động (1-10) | Tin chắc (1-10) | Dễ (1-10) | ICE = AVERAGE(B2:D2). Ví dụ: Hiển thị freeship 7/8/10 = 8,3; Đổi màu nút 2/3/10 = 5,0; Thêm đánh giá khách thật 7/6/6 = 6,3; Viết lại trang chủ 8/3/2 = 4,3.'
+- name: Bảng MDE khả thi theo lưu lượng (4 tuần, nền 3%)
+  kind: reference_table
+  content: 'Phiên/ngày -> mỗi nhóm sau 28 ngày -> MDE tương đối: 100 -> 1.400 -> ~69,5%; 300 -> 4.200 -> ~37,8%; 1.000 -> 14.000 -> ~19,9%; 3.000 -> 42.000 -> ~11,3%; 10.000 -> 140.000 -> ~6,1%. (Phép tính thật, đã verify.)'
+- name: Lựa chọn công cụ A/B (tra ngày 22/12/2026, giá có thể thay đổi - cần đối chiếu trang chính thức)
+  kind: tool_comparison
+  content: 'Google Optimize/Optimize 360: đã ngừng 30/09/2023 (trang hỗ trợ Google). GrowthBook: self-host mã nguồn mở, Starter miễn phí, Pro ~40 USD/người/tháng (nguồn thứ ba, chưa đọc trang giá). PostHog: thí nghiệm gộp feature flags, 1 triệu yêu cầu cờ/tháng miễn phí (nguồn thứ cấp). VWO: nguồn mâu thuẫn về gói miễn phí; Growth ~665-798 USD/tháng do đối thủ nêu (chưa kiểm chứng). Statsig: OpenAI mua lại (9/2025), Developer miễn phí ~2 triệu sự kiện/tháng (nguồn thứ cấp). Optimizely: báo giá theo yêu cầu. Nền tảng quảng cáo/email: công cụ chia thử sẵn có (mở giao diện hiện hành). Sheets/Excel + Python: miễn phí. Giá công cụ: độ tin cậy THẤP.'
+- name: Mã SQL/DAX
+  kind: note
+  content: Nguồn không cung cấp mã SQL/DAX cho A/B testing; chỉ có Python numpy/scipy (đã chạy theo nguồn) và công thức bảng tính (gợi ý, chưa kiểm tra trên mọi phiên bản).
