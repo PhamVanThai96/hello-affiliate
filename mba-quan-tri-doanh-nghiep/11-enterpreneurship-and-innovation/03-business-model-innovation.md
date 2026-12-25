@@ -716,6 +716,8 @@ Nhóm đối chứng (không làm chương trình) cho biên đóng góp khách 
 | Tháng 3-4 | Quảng cáo nhỏ, 20-40 thuê bao mới/tháng | CAC ≤ 250.000; ≥ 17 thuê bao mới/tháng |
 | Quyết định | Đầu tư tự động hóa hoặc dừng | Biên thuê bao ≥ 100.000 đồng/tháng |
 
+Lưu ý: ngưỡng ≥ 17 thuê bao mới/tháng chỉ đúng với rời bỏ 6% và CAC 180.000 đồng. Nếu rời bỏ hoặc CAC chạm mức trần trong bảng (10%, 250.000 đồng) thì cần nhiều hơn, phải tính lại trước khi quyết định.
+
 #### Bài học và hành động
 1. Tính cannibalization *trước*; **đừng kỳ vọng khách cũ chuyển** là lợi nhuận.
 2. Theo dõi **ba chỉ số**: thuê bao mới/tháng, rời bỏ thuê bao, biên mỗi thuê bao-tháng.
@@ -901,7 +903,7 @@ BT6 co mau/nhom=5301
 2. **Bài 2**: LTV = 1,8 triệu, LTV/CAC = **6,67**, payback **3 tháng**. Nếu rời bỏ 10%: LTV = 900.000, LTV/CAC = 3,33 (vẫn trên 3 nhưng sát ngưỡng): kết luận chuyển từ "rất tốt" sang "chấp nhận được" - quan sát rời bỏ chặt hơn.
 3. **Bài 3**: hoa hồng cần ≈ **12,7%** (= (15.000 + 3.750 + 8.000 + 5.000)/250.000).
 4. **Bài 4**: hệ số annuity 30,1075; NPV thuê ≈ **2,54 triệu**; biên bán 7 triệu; cần mở rộng thị trường ≥ **2,76 lần**.
-5. **Bài 5**: thiệt hại = $200 \times 0{,}4 \times 10.000 = 800.000$/tháng; thuê bao mới cần ≈ **8,89, tức 9 người/tháng** (chưa tính CAC; tính CAC thì cần nhiều hơn).
+5. **Bài 5**: thiệt hại = $200 \times 0{,}4 \times 10.000 = 800.000$/tháng; thuê bao mới cần ≈ **8,89, tức cần khoảng 9 thuê bao mới đang hoạt động** (số tích lũy để bù thiệt hại hàng tháng, không phải tuyển thêm 9 người mỗi tháng) (chưa tính CAC; tính CAC thì cần nhiều hơn).
 6. **Bài 6**: ≈ **5.301** khách mỗi nhóm.
 7. **Bài 7 (gợi ý)**: (i) gia sư *thích* thuê bao cố định hơn hoa hồng (mong muốn) - thử bằng bán trước cho 20 gia sư; (ii) doanh thu nền tảng không giảm (khả sinh lời) - tính doanh thu thuê bao vs hoa hồng theo phân bố doanh thu gia sư (gia sư doanh thu thấp có thể rời, gia sư doanh thu cao sẽ chuyển - nền tảng mất phần lớn hoa hồng của họ); (iii) tỷ lệ **giao dịch ngoài sàn** tăng khi không còn hoa hồng theo giao dịch (rò rỉ). Thử bằng nhóm nhỏ 30 gia sư với hai kế hoạch giá ngẫu nhiên trong 4 tuần.
 8. **Bài 8 (gợi ý)**: huyền thoại chưa kiểm chứng về nguồn gốc; mẫu chỉ hiệu quả khi vật tư được bảo vệ khỏi thay thế (bằng sáng chế, chip, định dạng) và khách bị khóa; giữ chân quyết định giá trị (khối A: 324.189 → 765.322 đồng).

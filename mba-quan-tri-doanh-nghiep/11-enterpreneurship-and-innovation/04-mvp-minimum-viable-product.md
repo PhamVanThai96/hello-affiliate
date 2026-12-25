@@ -379,7 +379,7 @@ Khám phá   Chọn      Đặt hàng    Nhận hàng   Dùng      Mua lại
 
 ### 2.7. Thời gian - chi phí - độ tin cậy
 
-Mỗi MVP là sự đánh đổi ba trục: **thời gian, chi phí, độ mạnh của bằng chứng**. Bảng so sánh *chi phí cho mỗi lần kiểm chứng* (số liệu minh họa dùng chung với case 3.7; mức chi phí là ước tính giả định):
+Mỗi MVP là sự đánh đổi ba trục: **thời gian, chi phí, độ mạnh của bằng chứng**. Bảng so sánh *chi phí cho mỗi lần kiểm chứng* (số liệu minh họa cho một sản phẩm lớn hơn case 3.7, nơi làm đầy đủ chỉ cần 120 triệu; mức chi phí là ước tính giả định):
 
 | Phương án kiểm chứng | Chi phí (đ) | Thời gian | Bằng chứng thu được |
 |----------------------|-------------|-----------|---------------------|
@@ -689,7 +689,7 @@ Sau 2 tuần, **1.714 lượt nhấp**, **51 đơn đặt trước** có cọc.
 
 1. **Không đầu tư 120 triệu ngay**. Quyết định: **GO có điều kiện** - tiếp tục thử nhưng đổi phương trình kinh tế.
 2. **Ba thí nghiệm kế tiếp** (mỗi cái có thẻ giả thuyết và ngưỡng riêng):
-   - **Combo 3 hộp** giá cao hơn (nâng contribution trên một đơn) - ngưỡng: AOV ≥ 2 hộp/đơn ở ≥ 30% đơn (kiểm định hai nhóm xem file 08).
+   - **Combo 3 hộp** giá cao hơn (nâng contribution trên một đơn) - ngưỡng: mua ≥ 2 hộp/đơn ở ≥ 30% đơn (kiểm định hai nhóm xem file 08).
    - **Đăng ký hàng tháng** (subscription) để tăng đơn/khách (xem [`10-pricing-strategies.md`](../2-marketing-management/10-pricing-strategies.md)).
    - **Kênh hữu cơ/giới thiệu** (nhóm Zalo công ty, phòng gym) để giảm CAC.
 3. **Điều kiện dừng**: sau 2 vòng, nếu CAC vẫn > 1,5 × contribution đơn đầu và không có dấu hiệu mua lại, **dừng**; số tiền mất khoảng 12-18 triệu thay vì 120 triệu.

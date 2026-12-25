@@ -1,0 +1,1462 @@
+id: sc-m12
+title: "Chuỗi cung ứng m12: Đo lường hiệu quả chuỗi cung ứng và S&OP / IBP"
+summary: "Đo đúng hiệu quả chuỗi cung ứng (SCOR Digital Standard, OTIF, perfect order, chu kỳ tiền CCC, cost-to-serve), thiết kế dashboard không tự đánh lừa và vận hành chu trình S&OP/IBP hàng tháng để Kinh doanh, Sản xuất, Mua hàng, Tài chính cùng làm theo một kế hoạch. Không phải tư vấn…"
+agents: ["ops_expert"]
+order: 32
+when: ["otif", "scor", "dashboard", "cash to cash", "perfect order", "kpi chuoi cung ung", "khach nao lo", "kenh nao lai", "cost to serve", "chi phi phuc vu", "s&op", "can doi cung cau", "ke hoach san xuat", "hop ke hoach thang", "do luong hieu qua chuoi cung ung va s&op / ibp", "supply chain performance measurement and s&op / ibp"]
+body_max: 2605
+sections:
+  - id: "m12-tong-quan"
+    title: "Tổng quan m12"
+    tags: ["m12", "đo", "lường", "hiệu", "quả", "chuỗi", "cung", "ứng", "và", "op", "ibp", "supply"]
+    text: |-
+      Đo lường hiệu quả chuỗi cung ứng và S&OP / IBP (Supply Chain Performance Measurement and S&OP / IBP) — module m12
+
+      Mục đích: Đo đúng hiệu quả chuỗi cung ứng (SCOR Digital Standard, OTIF, perfect order, chu kỳ tiền CCC, cost-to-serve), thiết kế dashboard không tự đánh lừa và vận hành chu trình S&OP/IBP hàng tháng để Kinh doanh, Sản xuất, Mua hàng, Tài chính cùng làm theo một kế hoạch. Không phải tư vấn đầu tư, pháp lý hay thuế.
+
+      Dùng khi:
+      - Các phòng ban đổ lỗi nhau, mỗi người một con số (giao thiếu, tồn nhiều, hết tiền)
+      - Cần định nghĩa và tính OTIF, perfect order, fill rate, cycle service level
+      - Tính CCC, DIO, DSO, DPO và tiền giải phóng khi giảm tồn hoặc công nợ
+      - Khách hoặc kênh có biên gộp cao nhưng nghi lỗ (cost-to-serve)
+      - Thiết kế dashboard 6-8 chỉ số, chọn KPI, gắn thưởng phạt
+      - Lập hoặc sửa chu trình S&OP/IBP, so phương án năng lực mùa cao điểm
+      - Bị nhà bán lẻ phạt OTIF
+      - Trích dẫn khung SCOR hiện hành
+
+      Nên nắm trước: - m04; - m10
+
+      Module liên quan: - 'm01: thiết kế chuỗi cung ứng' - 'm02: mua hàng và tìm nguồn' - 'm03: vận tải, chi phí giao' - 'm04: dự báo, dự báo đồng thuận, WAPE và Bias' - 'm05: scorecard nhà cung cấp; rủi ro khi kéo dài DPO' - 'm06: kho, độ chính xác tồn' - 'm07: chặng cuối' - 'm08: chỉ số môi trường và xã hội' - 'm09: hiệu ứng roi da (bullwhip)' - 'm10: tồn kho an toàn, fill rate, ABC-XYZ' - 'm11: rủi ro 3-6 tháng đưa v…
+
+      Công thức (tra chi tiết bằng skill_search("<id>")):
+      - m12_perfect_order: Đơn hàng hoàn hảo đo trên từng đơn
+      - m12_perfect_order_product: Ước lượng perfect order bằng phép nhân
+      - m12_otif: OTIF cấp đơn
+      - m12_cycle_service_level: Mức phục vụ theo chu kỳ
+      - m12_fill_rate: Tỷ lệ đáp ứng theo đơn vị
+      - m12_ccc: Chu kỳ tiền (DIO, DSO, DPO, CCC)
+      - m12_cash_released_days: Tiền giải phóng khi giảm ngày tồn kho
+      - m12_cash_released_balances: Tiền giải phóng và lợi ích vốn hàng năm từ thay đổi số dư
+      - m12_wape_bias: WAPE và Bias
+      - m12_cost_to_serve: Cost-to-serve và lãi sau phục vụ
+      - m12_sop_capacity_plan: Chi phí phương án năng lực trong S&OP
+      - m12_closing_inventory: Tồn cuối kỳ trong hồ sơ S&OP
+      - m12_otif_penalty: Tiền phạt OTIF theo giá vốn
+      - m12_cycle_time_stats: Trung bình, trung vị và tỷ lệ đuôi của thời gian chu kỳ đơn
+
+      Kho tra cứu của module: Khái niệm 17, Công thức 14, frameworks 6, Quy trình 4, Quy tắc quyết định 13, Chuẩn so sánh 7, Lỗi thường gặp 12, Lưu ý SME Việt Nam 7, Bài học case 4, Ví dụ có lời giải 3, Câu hỏi luyện tập 6, Checklist 14, Mẫu Excel/Sheets 7. Tra bằng skill_search với từ khoá chủ đề (vd "ví dụ TCO", "lỗi thường gặp tồn kho an toàn").
+  - id: "m12-concepts-1"
+    title: "Khái niệm: Đo lường chuỗi cung ứng"
+    tags: ["khái", "niệm", "đo", "lường", "chuỗi", "cung", "ứng"]
+    text: |-
+      term_vi: Đo lường chuỗi cung ứng
+      term_en: Supply chain performance measurement
+      definition: (1) Tạo một định nghĩa chung, (2) nối chỉ số vận hành với tiền và khách hàng, (3) biến con số thành quyết định có người chịu trách nhiệm.
+      why_it_matters: Mỗi phòng đo một thứ ở một điểm khác nhau của chuỗi nên có thể cùng đúng mà vẫn mâu thuẫn. Đo mà không dẫn đến quyết định chỉ là trang trí.
+  - id: "m12-concepts-2"
+    title: "Khái niệm: Đánh đổi giữa chỉ số"
+    tags: ["khái", "niệm", "đánh", "đổi", "giữa", "chỉ", "số"]
+    text: |-
+      term_vi: Đánh đổi giữa chỉ số
+      term_en: Metric trade-off
+      definition: Giao đúng hạn, tồn kho, chi phí vận tải và chu kỳ tiền kéo nhau.
+      why_it_matters: Tăng tồn thì dễ giao đủ nhưng chôn tiền; phải nhìn một bộ cân bằng, không tối ưu từng số.
+  - id: "m12-concepts-3"
+    title: "Khái niệm: Chỉ số dẫn và chỉ số trễ"
+    tags: ["khái", "niệm", "chỉ", "số", "dẫn", "và", "trễ"]
+    text: |-
+      term_vi: Chỉ số dẫn và chỉ số trễ
+      term_en: Leading vs lagging indicators
+      definition: Trễ (lợi nhuận quý) báo kết quả đã xảy ra; dẫn (độ lệch dự báo, SKU dưới điểm đặt hàng, lead time NCC kéo dài) báo sớm.
+      why_it_matters: Chỉ số dẫn cho thời gian sửa.
+  - id: "m12-concepts-4"
+    title: "Khái niệm: Định luật Goodhart"
+    tags: ["khái", "niệm", "định", "luật", "goodhart"]
+    text: |-
+      term_vi: Định luật Goodhart
+      term_en: Goodhart's law
+      definition: Khi thước đo thành mục tiêu (nhất là gắn thưởng phạt), người ta tối ưu thước đo thay vì mục đích.
+      why_it_matters: 'Biểu hiện: đẩy hàng sớm cuối tháng, sửa ngày hứa giao, tách đơn. Chống bằng định nghĩa rõ, chỉ số đối trọng, kiểm tra ngẫu nhiên dữ liệu gốc.'
+  - id: "m12-concepts-5"
+    title: "Khái niệm: SCOR Digital Standard (SCOR DS)"
+    tags: ["khái", "niệm", "scor", "digital", "standard", "ds"]
+    text: |-
+      term_vi: SCOR Digital Standard (SCOR DS)
+      term_en: Supply Chain Operations Reference - Digital Standard
+      definition: 'Khung ngôn ngữ chung và chỉ số phân cấp. Bản tra tại 12/2026 là SCOR DS 14.0 (ASCM, 2025), 7 quy trình: Orchestrate, Plan, Order, Source, Transform, Fulfill, Return.'
+      why_it_matters: SCOR gốc do Supply Chain Council (PRTM, AMR Research cùng doanh nghiệp) lập 1996, nay thuộc ASCM. Giáo trình cũ còn ghi Plan-Source-Make-Deliver-Return-Enable. Cần đối chiếu scor.ascm.org trước khi trích dẫn.
+  - id: "m12-concepts-6"
+    title: "Khái niệm: Giao đúng hạn và đủ hàng"
+    tags: ["khái", "niệm", "giao", "đúng", "hạn", "và", "đủ", "hàng"]
+    text: |-
+      term_vi: Giao đúng hạn và đủ hàng
+      term_en: OTIF (On-Time In-Full)
+      definition: Tỷ lệ đơn (hoặc dòng, thùng) vừa đúng hạn vừa đủ số lượng.
+      why_it_matters: Góc nhìn của khách; đủ mà trễ hay đúng ngày mà thiếu đều làm khách thiệt.
+  - id: "m12-concepts-7"
+    title: "Khái niệm: Đơn hàng hoàn hảo"
+    tags: ["khái", "niệm", "đơn", "hàng", "hoàn", "hảo"]
+    text: |-
+      term_vi: Đơn hàng hoàn hảo
+      term_en: Perfect Order Fulfillment (RL.1.1)
+      definition: Đơn đồng thời đúng hạn (OT), đủ (IF), không hỏng (ND), đúng chứng từ (CD).
+      why_it_matters: Phải tính trên từng đơn; nhân 4 tỷ lệ chỉ đúng khi 4 loại lỗi độc lập.
+  - id: "m12-concepts-8"
+    title: "Khái niệm: Mức phục vụ theo chu kỳ"
+    tags: ["khái", "niệm", "mức", "phục", "vụ", "theo", "chu", "kỳ"]
+    text: |-
+      term_vi: Mức phục vụ theo chu kỳ
+      term_en: Cycle service level
+      definition: Phần trăm chu kỳ bổ sung không bị hết hàng.
+      why_it_matters: Khác fill rate; nói "mức phục vụ 98%" không nêu loại là vô nghĩa.
+  - id: "m12-concepts-9"
+    title: "Khái niệm: Tỷ lệ đáp ứng nhu cầu"
+    tags: ["khái", "niệm", "tỷ", "lệ", "đáp", "ứng", "nhu", "cầu"]
+    text: |-
+      term_vi: Tỷ lệ đáp ứng nhu cầu
+      term_en: Fill rate
+      definition: Phần trăm đơn vị nhu cầu được đáp ứng ngay.
+      why_it_matters: Có thể đạt cycle service level 80% mà fill rate 98% vì mỗi lần hết chỉ thiếu ít. OTIF còn phụ thuộc vận tải.
+  - id: "m12-concepts-10"
+    title: "Khái niệm: Chu kỳ tiền"
+    tags: ["khái", "niệm", "chu", "kỳ", "tiền"]
+    text: |-
+      term_vi: Chu kỳ tiền
+      term_en: Cash-to-Cash Cycle Time (CCC, AM.1.1)
+      definition: DIO + DSO - DPO; số ngày vốn bị chôn từ lúc trả tiền mua đến lúc thu tiền khách.
+      why_it_matters: DPO là tiền NCC tài trợ cho bạn. CCC âm nghĩa là thu tiền khách trước khi phải trả NCC.
+  - id: "m12-concepts-11"
+    title: "Khái niệm: Chi phí phục vụ khách hàng"
+    tags: ["khái", "niệm", "chi", "phí", "phục", "vụ", "khách", "hàng"]
+    text: |-
+      term_vi: Chi phí phục vụ khách hàng
+      term_en: Cost-to-serve
+      definition: Phân bổ chi phí theo hoạt động gây ra chi phí (đơn, dòng, chuyến, đơn trả, ngày nợ, phí kênh) cho từng khách/kênh.
+      why_it_matters: Biên gộp chỉ trừ giá vốn. Braithwaite và Samakh (1998), cùng họ với ABC; Kaplan và Anderson (2004) đề xuất time-driven ABC.
+  - id: "m12-concepts-12"
+    title: "Khái niệm: Hoạch định bán hàng và vận hành"
+    tags: ["khái", "niệm", "hoạch", "định", "bán", "hàng", "và", "vận", "hành"]
+    text: |-
+      term_vi: Hoạch định bán hàng và vận hành
+      term_en: S&OP (Sales and Operations Planning)
+      definition: Chu trình tháng cân cung-cầu ở cấp lãnh đạo, nhìn 3-18 tháng, ở mức nhóm sản phẩm, gắn tài chính.
+      why_it_matters: Đưa đánh đổi lên bàn trước khi thiếu hàng, tăng ca gấp, gửi máy bay. Gắn với Dick Ling và Oliver Wight, thập niên 1980 (Orchestrating Success, Ling và Goddard, 1988).
+  - id: "m12-concepts-13"
+    title: "Khái niệm: Hoạch định kinh doanh tích hợp"
+    tags: ["khái", "niệm", "hoạch", "định", "kinh", "doanh", "tích", "hợp"]
+    text: |-
+      term_vi: Hoạch định kinh doanh tích hợp
+      term_en: IBP (Integrated Business Planning)
+      definition: S&OP cộng thêm danh mục sản phẩm, tài chính, chiến lược, dùng chung số tiền (doanh thu, biên, dòng tiền).
+      why_it_matters: Phổ biến từ khoảng những năm 2000; thực chất là S&OP trưởng thành hơn. SME cứ gọi S&OP và đưa tiền vào từ đầu.
+  - id: "m12-concepts-14"
+    title: "Khái niệm: Điều hành bán hàng và vận hành"
+    tags: ["khái", "niệm", "điều", "hành", "bán", "hàng", "và", "vận"]
+    text: |-
+      term_vi: Điều hành bán hàng và vận hành
+      term_en: S&OE (Sales and Operations Execution)
+      definition: Điều chỉnh ngắn hạn theo tuần/ngày.
+      why_it_matters: Tách việc chữa cháy khỏi họp kế hoạch tháng.
+  - id: "m12-concepts-15"
+    title: "Khái niệm: Dự báo không ràng buộc"
+    tags: ["khái", "niệm", "dự", "báo", "không", "ràng", "buộc"]
+    text: |-
+      term_vi: Dự báo không ràng buộc
+      term_en: Unconstrained demand forecast
+      definition: Dự báo nhu cầu không bị bóp theo năng lực; ràng buộc xử lý ở bước cung ứng và tiền S&OP.
+      why_it_matters: Nếu bóp thì không bao giờ biết đang mất bao nhiêu nhu cầu.
+  - id: "m12-concepts-16"
+    title: "Khái niệm: Sai số dự báo WAPE và độ chệch Bias"
+    tags: ["khái", "niệm", "sai", "số", "dự", "báo", "wape", "và", "độ", "chệch", "bias"]
+    text: |-
+      term_vi: Sai số dự báo WAPE và độ chệch Bias
+      term_en: WAPE and forecast bias
+      definition: WAPE = tổng trị tuyệt đối sai lệch / tổng thực tế; Bias = tổng (dự báo - thực tế) / tổng thực tế.
+      why_it_matters: WAPE nói sai bao nhiêu, Bias nói sai một chiều; Bias dương kéo dài thường do mục tiêu kinh doanh bị biến thành dự báo.
+  - id: "m12-concepts-17"
+    title: "Khái niệm: Bằng chứng về S&OP"
+    tags: ["khái", "niệm", "bằng", "chứng", "về", "op"]
+    text: |-
+      term_vi: Bằng chứng về S&OP
+      term_en: Evidence on S&OP
+      definition: Tổng quan Thomé và cộng sự (2012, IJPE) cho thấy S&OP liên quan đến phối hợp và hiệu quả tốt hơn, nhưng chủ yếu từ nghiên cứu tình huống và khảo sát.
+      why_it_matters: Con số "giảm X% tồn kho nhờ S&OP" của tư vấn/nhà bán phần mềm là quảng bá cần kiểm chứng.
+  - id: "m12-formulas-1"
+    title: "Công thức: m12_perfect_order — Đơn hàng hoàn hảo đo trên từng đơn"
+    tags: ["công", "thức", "m12_perfect_order", "đơn", "hàng", "hoàn", "hảo", "đo", "trên", "từng"]
+    text: |-
+      id: m12_perfect_order
+      name_vi: Đơn hàng hoàn hảo đo trên từng đơn
+      name_en: Perfect order rate (order level)
+      expression_latex: POF = 1 - \frac{N_{bad}}{N}
+      expression_python: 1 - bad_orders / total_orders
+      excel: =1-COUNTIFS(CotCoLoi,1)/COUNTA(MaDon)
+      variables:
+      - symbol: bad_orders
+        meaning: Số đơn có ít nhất một lỗi (OT/IF/ND/CD)
+        unit: đơn
+      - symbol: total_orders
+        meaning: Tổng số đơn
+        unit: đơn
+      when_to_use: Khi có dữ liệu lỗi gắn theo từng đơn.
+      why_it_works: Mỗi đơn lỗi chỉ đếm một lần dù dính nhiều lỗi.
+      assumptions:
+      - Định nghĩa 4 loại lỗi đã viết rõ
+      pitfalls:
+      - Cộng số lỗi thay vì số đơn lỗi
+      - Thay bằng tích 4 tỷ lệ
+      interpretation: Càng cao càng tốt; lỗi hay đi cùng nhau gợi ý nguyên nhân gốc chung.
+      example:
+        inputs:
+          bad_orders: 78
+          total_orders: 400
+        steps:
+        - 1 - 78/400 = 0,805
+        result: '0.805'
+  - id: "m12-formulas-2"
+    title: "Công thức: m12_perfect_order_product — Ước lượng perfect order bằng phép nhân"
+    tags: ["công", "thức", "m12_perfect_order_product", "ước", "lượng", "perfect", "order", "bằng", "phép", "nhân"]
+    text: |-
+      id: m12_perfect_order_product
+      name_vi: Ước lượng perfect order bằng phép nhân
+      name_en: Perfect order product estimate
+      expression_latex: POF_{est} = p_{OT}\, p_{IF}\, p_{ND}\, p_{CD}
+      expression_python: p_ot * p_if * p_nd * p_cd
+      excel: =PRODUCT(p_OT,p_IF,p_ND,p_CD)
+      variables:
+      - symbol: p_ot
+        meaning: Tỷ lệ đơn đúng hạn
+        unit: tỷ lệ 0-1
+      - symbol: p_if
+        meaning: Tỷ lệ đơn đủ
+        unit: tỷ lệ 0-1
+      - symbol: p_nd
+        meaning: Tỷ lệ đơn không hỏng
+        unit: tỷ lệ 0-1
+      - symbol: p_cd
+        meaning: Tỷ lệ đơn đúng chứng từ
+        unit: tỷ lệ 0-1
+      when_to_use: Chỉ khi không có dữ liệu cấp đơn; phải ghi rõ là ước lượng.
+      why_it_works: Xác suất đồng thời bằng tích khi các sự kiện độc lập.
+      assumptions:
+      - 4 loại lỗi độc lập
+      pitfalls:
+      - Lỗi thường dính nhau (kho thiếu vừa thiếu vừa trễ) nên ước lượng lệch
+      interpretation: Ví dụ cho 75,3% trong khi đo thật 80,5% (lệch khoảng 5 điểm phần trăm).
+      example:
+        inputs:
+          p_ot: 0.88
+          p_if: 0.9
+          p_nd: 0.98
+          p_cd: 0.97
+        steps:
+        - 0,88 x 0,90 x 0,98 x 0,97 = 0,7529
+        result: '0.7529'
+  - id: "m12-formulas-3"
+    title: "Công thức: m12_otif — OTIF cấp đơn"
+    tags: ["công", "thức", "m12_otif", "otif", "cấp", "đơn"]
+    text: |-
+      id: m12_otif
+      name_vi: OTIF cấp đơn
+      name_en: On-Time In-Full
+      expression_latex: OTIF = 1 - \frac{N_{late} + N_{short} - N_{both}}{N}
+      expression_python: 1 - (late_orders + short_orders - both_orders) / total_orders
+      excel: =COUNTIFS(Dung_han,1,Du,1)/COUNTA(Ma_don)
+      variables:
+      - symbol: late_orders
+        meaning: Số đơn trễ (gồm cả đơn vừa trễ vừa thiếu)
+        unit: đơn
+      - symbol: short_orders
+        meaning: Số đơn thiếu (gồm cả đơn vừa trễ vừa thiếu)
+        unit: đơn
+      - symbol: both_orders
+        meaning: Số đơn vừa trễ vừa thiếu
+        unit: đơn
+      - symbol: total_orders
+        meaning: Tổng đơn đến hạn
+        unit: đơn
+      when_to_use: Báo cáo tuần về độ tin cậy giao hàng.
+      why_it_works: Nguyên lý bù trừ, đơn dính cả hai lỗi không bị trừ hai lần.
+      assumptions:
+      - Đã chốt đơn vị đếm, mốc ngày, cửa sổ giao, ngưỡng đủ, nơi ghi nhận, xử lý đơn đổi/hủy
+      pitfalls:
+      - Đổi ngày hứa giao để đẹp số
+      - Tách/hủy đơn thiếu khỏi mẫu số
+      - Dữ liệu cấp dòng mà đếm COUNTA(mã đơn) sẽ sai mẫu số
+      interpretation: Ghép cùng DIO và chi phí giao/đơn; dưới ngưỡng nội bộ (mẫu từ điển dùng dưới 90%) thì lập Pareto trong 48 giờ.
+      example:
+        inputs:
+          late_orders: 40
+          short_orders: 35
+          both_orders: 20
+          total_orders: 500
+        steps:
+        - Đơn lỗi = 40 + 35 - 20 = 55
+        - OTIF = 1 - 55/500 = 0,89
+        - 'So sánh ước lượng nhân: 0,92 x 0,93 = 0,856'
+        result: '0.89'
+  - id: "m12-formulas-4"
+    title: "Công thức: m12_cycle_service_level — Mức phục vụ theo chu kỳ"
+    tags: ["công", "thức", "m12_cycle_service_level", "mức", "phục", "vụ", "theo", "chu", "kỳ"]
+    text: |-
+      id: m12_cycle_service_level
+      name_vi: Mức phục vụ theo chu kỳ
+      name_en: Cycle service level
+      expression_latex: CSL = 1 - \frac{C_{out}}{C}
+      expression_python: 1 - stockout_cycles / total_cycles
+      excel: =1-ChuKyHetHang/TongChuKy
+      variables:
+      - symbol: stockout_cycles
+        meaning: Số chu kỳ bổ sung có hết hàng
+        unit: chu kỳ
+      - symbol: total_cycles
+        meaning: Tổng số chu kỳ bổ sung
+        unit: chu kỳ
+      when_to_use: Đánh giá chính sách tái đặt hàng.
+      why_it_works: Đếm tần suất hết hàng, không đếm lượng thiếu.
+      assumptions:
+      - Xác định được ranh giới chu kỳ
+      pitfalls:
+      - Gọi nhầm là fill rate
+      interpretation: Công thức tồn kho an toàn theo từng loại mức phục vụ xem m10.
+      example:
+        inputs:
+          stockout_cycles: 4
+          total_cycles: 20
+        steps:
+        - 1 - 4/20 = 0,80
+        result: '0.8'
+  - id: "m12-formulas-5"
+    title: "Công thức: m12_fill_rate — Tỷ lệ đáp ứng theo đơn vị"
+    tags: ["công", "thức", "m12_fill_rate", "tỷ", "lệ", "đáp", "ứng", "theo", "đơn", "vị"]
+    text: |-
+      id: m12_fill_rate
+      name_vi: Tỷ lệ đáp ứng theo đơn vị
+      name_en: Unit fill rate
+      expression_latex: FR = 1 - \frac{U_{short}}{D}
+      expression_python: 1 - short_units / demand_units
+      excel: =1-LuongThieu/LuongCau
+      variables:
+      - symbol: short_units
+        meaning: Số đơn vị thiếu
+        unit: đơn vị
+      - symbol: demand_units
+        meaning: Tổng nhu cầu
+        unit: đơn vị
+      when_to_use: Đo phần nhu cầu được đáp ứng ngay.
+      why_it_works: Tính theo lượng nên phản ánh độ sâu của thiếu hàng.
+      assumptions:
+      - Ghi nhận được nhu cầu thiếu (kể cả đơn mất)
+      pitfalls:
+      - Chỉ tính trên đơn đã nhận nên bỏ sót nhu cầu mất
+      interpretation: Có thể rất cao (98%) dù CSL chỉ 80%.
+      example:
+        inputs:
+          short_units: 200
+          demand_units: 10000
+        steps:
+        - 1 - 200/10000 = 0,98
+        result: '0.98'
+  - id: "m12-formulas-6"
+    title: "Công thức: m12_ccc — Chu kỳ tiền (DIO, DSO, DPO, CCC)"
+    tags: ["công", "thức", "m12_ccc", "chu", "kỳ", "tiền", "dio", "dso", "dpo", "ccc"]
+    text: |-
+      id: m12_ccc
+      name_vi: Chu kỳ tiền (DIO, DSO, DPO, CCC)
+      name_en: Cash-to-Cash Cycle Time
+      expression_latex: CCC = \frac{Inv}{COGS}\cdot 365 + \frac{AR}{Rev}\cdot 365 - \frac{AP}{COGS}\cdot 365
+      expression_python: |
+        def ccc(avg_inventory, avg_receivable, avg_payable, cogs, revenue, days=365):
+            dio = avg_inventory / cogs * days
+            dso = avg_receivable / revenue * days
+            dpo = avg_payable / cogs * days
+            return dio, dso, dpo, dio + dso - dpo
+        ccc(avg_inventory, avg_receivable, avg_payable, cogs, revenue)
+      excel: =AVERAGE(TonKho)/GiaVon*365+AVERAGE(PhaiThu)/DoanhThu*365-AVERAGE(PhaiTra)/GiaVon*365
+      variables:
+      - symbol: avg_inventory
+        meaning: Tồn kho bình quân
+        unit: tiền
+      - symbol: avg_receivable
+        meaning: Phải thu bình quân
+        unit: tiền
+      - symbol: avg_payable
+        meaning: Phải trả người bán bình quân
+        unit: tiền
+      - symbol: cogs
+        meaning: Giá vốn cả năm
+        unit: tiền/năm
+      - symbol: revenue
+        meaning: Doanh thu cả năm
+        unit: tiền/năm
+      when_to_use: Đo vốn lưu động bị chôn trong chuỗi.
+      why_it_works: Tiền nằm trong kho (DIO) rồi nằm ở khách (DSO); phần NCC cho nợ (DPO) được trừ ra.
+      assumptions:
+      - DPO dùng giá vốn là xấp xỉ; chuẩn hơn là so với giá trị mua hàng
+      - Dùng số bình quân
+      pitfalls:
+      - Dùng số cuối kỳ (dễ bị làm đẹp)
+      - Ép NCC nhỏ trả chậm làm họ kiệt vốn/tăng giá/gián đoạn
+      - Xem CCC tách khỏi biên lợi nhuận
+      interpretation: Thấp hơn là vốn quay nhanh hơn; âm là NCC và khách tài trợ vốn. Luôn đọc cùng biên lợi nhuận.
+      example:
+        inputs:
+          avg_inventory: 7.5
+          avg_receivable: 6.4
+          avg_payable: 3.0
+          cogs: 36
+          revenue: 48
+        steps:
+        - DIO = 7,5/36 x 365 = 76,0
+        - DSO = 6,4/48 x 365 = 48,7
+        - DPO = 3,0/36 x 365 = 30,4
+        - CCC = 76,0 + 48,7 - 30,4 = 94,3 (tỷ đồng, illustrative)
+        result: DIO 76.04, DSO 48.67, DPO 30.42, CCC 94.29 ngày
+  - id: "m12-formulas-7"
+    title: "Công thức: m12_cash_released_days — Tiền giải phóng khi giảm ngày tồn kho"
+    tags: ["công", "thức", "m12_cash_released_days", "tiền", "giải", "phóng", "khi", "giảm", "ngày", "tồn", "kho"]
+    text: |-
+      id: m12_cash_released_days
+      name_vi: Tiền giải phóng khi giảm ngày tồn kho
+      name_en: Cash released from DIO reduction
+      expression_latex: Cash = COGS \cdot \frac{\Delta DIO}{365}
+      expression_python: cogs * days_reduced / 365
+      excel: =GiaVon*SoNgayGiam/365
+      variables:
+      - symbol: cogs
+        meaning: Giá vốn cả năm
+        unit: tiền/năm
+      - symbol: days_reduced
+        meaning: Số ngày DIO giảm
+        unit: ngày
+      when_to_use: Quy mục tiêu ngày tồn ra tiền.
+      why_it_works: Mỗi ngày tồn tương đương một ngày giá vốn nằm trong kho.
+      assumptions:
+      - Giá vốn không đổi
+      pitfalls:
+      - Bỏ qua rủi ro thiếu hàng khi cắt tồn
+      interpretation: Là tiền giải phóng một lần, không phải lợi nhuận mỗi năm.
+      example:
+        inputs:
+          cogs: 21
+          days_reduced: 15
+        steps:
+        - 21 x 15/365 = 0,863 tỷ đồng
+        result: '0.863'
+  - id: "m12-formulas-8"
+    title: "Công thức: m12_cash_released_balances — Tiền giải phóng và lợi ích vốn hàng năm từ thay đổi số dư"
+    tags: ["công", "thức", "m12_cash_released_balances", "tiền", "giải", "phóng", "và", "lợi", "ích", "vốn", "hàng", "năm"]
+    text: |-
+      id: m12_cash_released_balances
+      name_vi: Tiền giải phóng và lợi ích vốn hàng năm từ thay đổi số dư
+      name_en: Working capital released and carrying benefit
+      expression_latex: Cash = (Inv_0 - Inv_1) + (AR_0 - AR_1) + (AP_1 - AP_0); \; Benefit = Cash \cdot k
+      expression_python: |
+        def release(inv0, inv1, ar0, ar1, ap0, ap1, k):
+            cash = (inv0 - inv1) + (ar0 - ar1) + (ap1 - ap0)
+            return cash, cash * k
+        release(inv0, inv1, ar0, ar1, ap0, ap1, k)
+      excel: =(Inv0-Inv1)+(AR0-AR1)+(AP1-AP0)
+      variables:
+      - symbol: inv0
+        meaning: Tồn kho hiện tại
+        unit: tiền
+      - symbol: inv1
+        meaning: Tồn kho mục tiêu
+        unit: tiền
+      - symbol: ar0
+        meaning: Phải thu hiện tại
+        unit: tiền
+      - symbol: ar1
+        meaning: Phải thu mục tiêu
+        unit: tiền
+      - symbol: ap0
+        meaning: Phải trả hiện tại
+        unit: tiền
+      - symbol: ap1
+        meaning: Phải trả mục tiêu
+        unit: tiền
+      - symbol: k
+        meaning: Chi phí vốn năm
+        unit: tỷ lệ
+      when_to_use: Đặt mục tiêu vốn lưu động và ước lợi ích.
+      why_it_works: Giảm tài sản ngắn hạn hoặc tăng nợ NCC đều trả lại tiền mặt.
+      assumptions:
+      - Doanh thu và giá vốn không đổi
+      pitfalls:
+      - Chưa trừ chi phí triển khai và rủi ro thiếu hàng
+      interpretation: Lợi ích = chi phí vốn tiết kiệm mỗi năm.
+      example:
+        inputs:
+          inv0: 7.5
+          inv1: 6.0
+          ar0: 6.4
+          ar1: 5.6
+          ap0: 3.0
+          ap1: 3.4
+          k: 0.1
+        steps:
+        - Tiền = 1,5 + 0,8 + 0,4 = 2,7 tỷ
+        - Lợi ích = 2,7 x 10% = 0,27 tỷ/năm (illustrative)
+        result: 2.7 tỷ; 0.27 tỷ/năm
+  - id: "m12-formulas-9"
+    title: "Công thức: m12_wape_bias — WAPE và Bias"
+    tags: ["công", "thức", "m12_wape_bias", "wape", "và", "bias"]
+    text: |-
+      id: m12_wape_bias
+      name_vi: WAPE và Bias
+      name_en: WAPE and forecast bias
+      expression_latex: WAPE = \frac{\sum |A_t - F_t|}{\sum A_t}, \; Bias = \frac{\sum (F_t - A_t)}{\sum A_t}
+      expression_python: |
+        def wape_bias(actual, forecast):
+            total = sum(actual)
+            wape = sum(abs(a - f) for a, f in zip(actual, forecast)) / total
+            bias = (sum(forecast) - total) / total
+            return wape, bias
+        wape_bias(actual, forecast)
+      excel: =SUMPRODUCT(ABS(ThucTe-DuBao))/SUM(ThucTe) ; =(SUM(DuBao)-SUM(ThucTe))/SUM(ThucTe)
+      variables:
+      - symbol: actual
+        meaning: Dãy nhu cầu thực tế
+        unit: đơn vị
+      - symbol: forecast
+        meaning: Dãy dự báo cùng kỳ
+        unit: đơn vị
+      when_to_use: Chỉ số dẫn trong dashboard và rà soát S&OP.
+      why_it_works: WAPE lấy trị tuyệt đối nên sai số không triệt tiêu; Bias giữ dấu để lộ xu hướng.
+      assumptions:
+      - Tổng thực tế > 0
+      pitfalls:
+      - Chỉ đo mức tổng làm che sai lệch SKU
+      interpretation: Bias dương là dự báo thừa; đo cả mức tổng và SKU.
+      example:
+        inputs:
+          actual:
+          - 100
+          - 120
+          - 80
+          forecast:
+          - 110
+          - 100
+          - 100
+        steps:
+        - Sai lệch tuyệt đối = 10 + 20 + 20 = 50; WAPE = 50/300 = 16,7%
+        - Bias = (310 - 300)/300 = +3,3% (số illustrative do người soạn YAML đặt để minh họa công thức)
+        result: WAPE 0.1667, Bias 0.0333
+  - id: "m12-formulas-10"
+    title: "Công thức: m12_cost_to_serve — Cost-to-serve và lãi sau phục vụ"
+    tags: ["công", "thức", "m12_cost_to_serve", "cost", "to", "serve", "và", "lãi", "sau", "phục", "vụ"]
+    text: |-
+      id: m12_cost_to_serve
+      name_vi: Cost-to-serve và lãi sau phục vụ
+      name_en: Cost-to-serve and net profit after serving
+      expression_latex: Net = Rev - COGS - \sum_i n_i c_i - Rev\cdot r \cdot \frac{d}{30} - Rev \cdot f
+      expression_python: |
+        def net_after_serve(revenue, gross_margin, activity_counts, unit_costs, ar_days, capital_rate_30d, channel_fee):
+            gp = revenue * gross_margin
+            activity = sum(n * c for n, c in zip(activity_counts, unit_costs))
+            cts = activity + revenue * capital_rate_30d * ar_days / 30 + revenue * channel_fee
+            return gp, cts, gp - cts, (gp - cts) / revenue
+        net_after_serve(revenue, gross_margin, activity_counts, unit_costs, ar_days, capital_rate_30d, channel_fee)
+      excel: =DoanhThu*BienGop - SUMPRODUCT(SoLan,DonGia) - DoanhThu*1%*NgayNo/30 - DoanhThu*PhiKenh
+      variables:
+      - symbol: revenue
+        meaning: Doanh thu kỳ
+        unit: triệu đồng
+      - symbol: gross_margin
+        meaning: Biên gộp
+        unit: tỷ lệ
+      - symbol: activity_counts
+        meaning: Số lần mỗi hoạt động [đơn, dòng, chuyến/đơn giao, lần trả]
+        unit: lần
+      - symbol: unit_costs
+        meaning: Đơn giá tương ứng
+        unit: triệu đồng/lần
+      - symbol: ar_days
+        meaning: Số ngày nợ
+        unit: ngày
+      - symbol: capital_rate_30d
+        meaning: Chi phí vốn công nợ cho 30 ngày
+        unit: tỷ lệ
+      - symbol: channel_fee
+        meaning: Phí kênh theo doanh thu
+        unit: tỷ lệ
+      when_to_use: Khi cần biết khách/kênh nào thực sự lãi.
+      why_it_works: Gán chi phí cho hoạt động gây ra nó thay vì chia đều.
+      assumptions:
+      - Đơn giá hoạt động là ước lượng
+      - Công nợ tính theo doanh thu x lãi 30 ngày x ngày nợ/30
+      pitfalls:
+      - Chi phí cố định không biến mất khi bỏ khách - kiểm tra chi phí tránh được trước khi quyết
+      interpretation: Âm thì sửa quy trình, đơn tối thiểu, thu phí giao trước; không cắt ngay.
+      example:
+        inputs:
+          revenue: 500
+          gross_margin: 0.35
+          activity_counts:
+          - 1500
+          - 2400
+          - 1500
+          - 90
+          unit_costs:
+          - 0.08
+          - 0.004
+          - 0.035
+          - 0.09
+          ar_days: 7
+          capital_rate_30d: 0.01
+          channel_fee: 0.08
+        steps:
+        - Lãi gộp = 175,0
+        - Đơn 120 + nhặt 9,6 + giao 52,5 + trả 8,1 = 190,2
+        - Vốn công nợ 1,17 + phí kênh 40
+        - Tổng 231,4; lãi = -56,4 (-11,3%) (illustrative, kênh online)
+        result: gp 175.0, cts 231.37, net -56.37, -11.27%
+  - id: "m12-formulas-11"
+    title: "Công thức: m12_sop_capacity_plan — Chi phí phương án năng lực trong S&OP"
+    tags: ["công", "thức", "m12_sop_capacity_plan", "chi", "phí", "phương", "án", "năng", "lực", "trong", "op"]
+    text: |-
+      id: m12_sop_capacity_plan
+      name_vi: Chi phí phương án năng lực trong S&OP
+      name_en: S&OP capacity plan relevant cost
+      expression_latex: C = \sum_t [\max(0, P_t - R) c_{OT} + I_t h + L_t m], \; I_t = I_{t-1} + P_t - S_t, \; S_t = \min(D_t, I_{t-1}+P_t)
+      expression_python: |
+        def run(demand, prod, inv0, regular_cap, ot_premium, holding, lost_margin):
+            inv, ot, h, lost = inv0, 0, 0, 0
+            ending = []
+            for d, p in zip(demand, prod):
+                ot += max(0, p - regular_cap) * ot_premium
+                sold = min(d, inv + p)
+                lost += (d - sold) * lost_margin
+                inv = inv + p - sold
+                h += inv * holding
+                ending.append(inv)
+            return ot, h, lost, ot + h + lost, ending
+        run(demand, prod, inv0, regular_cap, ot_premium, holding, lost_margin)
+      excel: 'Mỗi tháng: tồn cuối = tồn đầu + sản xuất - MIN(cầu, tồn đầu + sản xuất); chi phí = MAX(0,SX-NL)*phụ trội + tồn cuối*phí giữ + thiếu*biên'
+      variables:
+      - symbol: demand
+        meaning: Nhu cầu từng tháng
+        unit: thùng
+      - symbol: prod
+        meaning: Kế hoạch sản xuất từng tháng (phải tự kiểm tra không vượt năng lực tối đa)
+        unit: thùng
+      - symbol: inv0
+        meaning: Tồn đầu kỳ
+        unit: thùng
+      - symbol: regular_cap
+        meaning: Năng lực thường mỗi tháng
+        unit: thùng
+      - symbol: ot_premium
+        meaning: Phụ trội tăng ca
+        unit: đồng/thùng
+      - symbol: holding
+        meaning: Phí giữ tồn mỗi tháng (tính trên tồn cuối)
+        unit: đồng/thùng/tháng
+      - symbol: lost_margin
+        meaning: Biên mất khi mất một thùng bán
+        unit: đồng/thùng
+      when_to_use: Bước tiền S&OP, so 2-3 phương án trước mùa cao điểm.
+      why_it_works: Chỉ cộng các chi phí khác nhau giữa phương án (tăng ca, giữ tồn, mất bán).
+      assumptions:
+      - Thiếu là mất bán (không nợ đơn)
+      - Không gồm chi phí biến đổi sản xuất và giá trị tồn cuối kỳ
+      pitfalls:
+      - So phương án có tồn cuối kỳ khác nhau
+      - Không kiểm tra hạn dùng, tiền mua vật tư, sức chứa kho, kịch bản cầu thấp/cao
+      interpretation: Chọn tổng thấp nhất trong số phương án khả thi, kèm phân tích kịch bản.
+      example:
+        inputs:
+          demand:
+          - 9000
+          - 9500
+          - 10500
+          - 12500
+          - 13000
+          - 7000
+          prod:
+          - 10000
+          - 10000
+          - 11500
+          - 11500
+          - 11500
+          - 7000
+          inv0: 1000
+          regular_cap: 10000
+          ot_premium: 25000
+          holding: 6000
+          lost_margin: 90000
+        steps:
+        - Tăng ca 4.500 thùng = 112,5 triệu
+        - Tồn cuối 2000, 2500, 3500, 2500, 1000, 1000 = 75 triệu
+        - Mất bán 0; tổng 187,5 triệu (illustrative)
+        result: 112.5tr, 75tr, 0, tổng 187.5tr
+  - id: "m12-formulas-12"
+    title: "Công thức: m12_closing_inventory — Tồn cuối kỳ trong hồ sơ S&OP"
+    tags: ["công", "thức", "m12_closing_inventory", "tồn", "cuối", "kỳ", "trong", "hồ", "sơ", "op"]
+    text: |-
+      id: m12_closing_inventory
+      name_vi: Tồn cuối kỳ trong hồ sơ S&OP
+      name_en: Closing inventory balance
+      expression_latex: I_{end} = I_{begin} + P - S
+      expression_python: opening + supply - sold
+      excel: =TonDau+SanXuatMua-LuongBan
+      variables:
+      - symbol: opening
+        meaning: Tồn đầu
+        unit: đơn vị
+      - symbol: supply
+        meaning: Sản xuất/mua vào
+        unit: đơn vị
+      - symbol: sold
+        meaning: Lượng bán (không vượt tồn đầu + cung)
+        unit: đơn vị
+      when_to_use: Lập bảng T+1..T+6 theo nhóm sản phẩm.
+      why_it_works: Cân bằng vật chất.
+      assumptions:
+      - Không tính hao hụt
+      pitfalls:
+      - Trừ nhu cầu thay vì lượng bán làm tồn âm
+      interpretation: Gap = nhu cầu - lượng bán được.
+      example:
+        inputs:
+          opening: 1000
+          supply: 10000
+          sold: 9000
+        steps:
+        - 1000 + 10000 - 9000 = 2000
+        result: '2000'
+  - id: "m12-formulas-13"
+    title: "Công thức: m12_otif_penalty — Tiền phạt OTIF theo giá vốn"
+    tags: ["công", "thức", "m12_otif_penalty", "tiền", "phạt", "otif", "theo", "giá", "vốn"]
+    text: |-
+      id: m12_otif_penalty
+      name_vi: Tiền phạt OTIF theo giá vốn
+      name_en: OTIF fine
+      expression_latex: Fine = N_{fail} \cdot c \cdot r
+      expression_python: failed_cases * cost_per_case * penalty_rate
+      excel: =ThungKhongDat*GiaVonThung*TyLePhat
+      variables:
+      - symbol: failed_cases
+        meaning: Số thùng không đạt
+        unit: thùng
+      - symbol: cost_per_case
+        meaning: Giá vốn một thùng
+        unit: USD
+      - symbol: penalty_rate
+        meaning: Tỷ lệ phạt (nguồn nêu Walmart 3%, unverified)
+        unit: tỷ lệ
+      when_to_use: Ước chi phí trực tiếp khi không đạt cửa sổ của nhà bán lẻ.
+      why_it_works: Phạt tỷ lệ với giá trị hàng không đạt.
+      assumptions:
+      - Điều khoản phạt theo giá vốn; cần đối chiếu hướng dẫn hiện hành
+      pitfalls:
+      - Chỉ nhìn tiền phạt mà quên rủi ro mất khách/vị trí kệ
+      interpretation: Số phạt thường nhỏ so với chi phí mất khách.
+      example:
+        inputs:
+          failed_cases: 500
+          cost_per_case: 20
+          penalty_rate: 0.03
+        steps:
+        - 500 x 20 x 3% = 300 USD (illustrative)
+        result: '300'
+  - id: "m12-formulas-14"
+    title: "Công thức: m12_cycle_time_stats — Trung bình, trung vị và tỷ lệ đuôi của thời gian chu kỳ đơn"
+    tags: ["công", "thức", "m12_cycle_time_stats", "trung", "bình", "vị", "và", "tỷ", "lệ", "đuôi", "của", "thời"]
+    text: |-
+      id: m12_cycle_time_stats
+      name_vi: Trung bình, trung vị và tỷ lệ đuôi của thời gian chu kỳ đơn
+      name_en: Order fulfillment cycle time distribution
+      expression_latex: \bar{x}, \; median(x), \; \frac{\#\{x \ge T\}}{n}
+      expression_python: |
+        import statistics
+        def cycle_stats(times, threshold):
+            return statistics.mean(times), statistics.median(times), sum(t >= threshold for t in times) / len(times)
+        cycle_stats(times, threshold)
+      excel: =AVERAGE(T) ; =MEDIAN(T) ; =PERCENTILE(T,0.9) ; =COUNTIF(T,">="&Nguong)/COUNT(T)
+      variables:
+      - symbol: times
+        meaning: Thời gian từ đặt đến nhận của từng đơn
+        unit: ngày
+      - symbol: threshold
+        meaning: Ngưỡng coi là chậm
+        unit: ngày
+      when_to_use: Báo cáo RS.1.1 Order Fulfillment Cycle Time.
+      why_it_works: Phân bố lệch nên trung bình che vài đơn rất chậm.
+      assumptions:
+      - Có mốc thời gian đặt và nhận
+      pitfalls:
+      - Chỉ báo trung bình
+      interpretation: Báo trung vị cùng phân vị 90% hoặc % đúng cam kết; tách theo chặng (nhận đơn, chờ hàng, nhặt, vận chuyển).
+      example:
+        inputs:
+          times:
+          - 2
+          - 2
+          - 2
+          - 3
+          - 3
+          - 3
+          - 3
+          - 4
+          - 9
+          - 14
+          threshold: 9
+        steps:
+        - Trung bình 4,5
+        - Trung vị 3
+        - 2/10 đơn >= 9 ngày (illustrative)
+        result: mean 4.5, median 3, tail 0.2
+  - id: "m12-frameworks-1"
+    title: "Frameworks: m12_scor_ds — SCOR Digital Standard"
+    tags: ["frameworks", "m12_scor_ds", "scor", "digital", "standard"]
+    text: |-
+      id: m12_scor_ds
+      name_vi: SCOR Digital Standard
+      name_en: SCOR DS
+      origin: SCOR 1996 (Supply Chain Council); nay ASCM. SCOR DS 14.0 (2025, CC BY-NC-ND 4.0), tra 12/2026 - cần đối chiếu bản gốc.
+      components:
+      - 'Orchestrate: chiến lược, quy tắc, dữ liệu, rủi ro, hợp đồng, nhân lực (mở rộng từ Enable)'
+      - 'Plan: cân đối cung-cầu'
+      - 'Order: nhận, cấu hình, quản lý đơn khách (một phần Deliver cũ)'
+      - 'Source: tìm nguồn, mua'
+      - 'Transform: sản xuất, sửa chữa, chế biến (Make cũ)'
+      - 'Fulfill: lấy, đóng gói, vận chuyển, giao'
+      - 'Return: trả hàng, thu hồi, tái chế'
+      - '8 thuộc tính: RL Reliability (RL.1.1 Perfect Order); RS Responsiveness (RS.1.1 cycle time); AG Agility; CO Cost (CO.1.1 total SCM cost); PR Profit (EBIT %); AM Asset management (AM.1.1 CCC, ROFA); EV Environmental; SC Social'
+      - 'Chỉ số phân cấp: cấp 1 báo có vấn đề, cấp 2-3 chỉ ra ở đâu'
+      when_to_use: Cần ngôn ngữ chung, chọn chỉ số, truy từ triệu chứng đến nguyên nhân.
+      how_to_apply:
+      - Vẽ luồng theo 7 quy trình (NCC - Source - Transform - Fulfill - Khách; Order, Plan nối; Orchestrate bao trên; Return ngược)
+      - Chọn 5-8 chỉ số, không triển khai cả bộ (với SME)
+      - 'Khi chỉ số cấp 1 xấu (vd Perfect Order 80%) tách: đủ, đúng hạn, tình trạng, chứng từ; rồi nguyên nhân (dự báo, tồn ảo, nhặt sai, NCC trễ, hệ thống giữ hàng sai)'
+      how_to_read_results: So benchmark chỉ có nghĩa khi định nghĩa trùng và cùng mô hình kinh doanh.
+      pitfalls:
+      - Dùng bản 5-6 quy trình cũ mà không nói rõ
+      - Coi SCOR là chiến lược
+      - Đòi dữ liệu quá nhiều
+      example: Perfect order 80% -> đủ thấp -> truy tồn ảo hay NCC trễ.
+  - id: "m12-frameworks-2"
+    title: "Frameworks: m12_otif_definition — 6 lựa chọn định nghĩa OTIF"
+    tags: ["frameworks", "m12_otif_definition", "lựa", "chọn", "định", "nghĩa", "otif"]
+    text: |-
+      id: m12_otif_definition
+      name_vi: 6 lựa chọn định nghĩa OTIF
+      name_en: OTIF definition checklist
+      origin: Thực hành ngành bán lẻ/logistics; nhà bán lẻ lớn dùng để tránh kệ trống và tắc kho.
+      components:
+      - 'Đơn vị đếm: đơn (khắt khe, sát trải nghiệm) / dòng / thùng / đơn vị'
+      - 'Đúng hạn so với: ngày khách yêu cầu (nên), ghi thêm ngày hứa'
+      - 'Cửa sổ giao: vd -1/+0 ngày; giao sớm cũng có thể là lỗi'
+      - 'Đủ: nên 100% ở mức đơn, theo dõi fill rate riêng'
+      - 'Ghi nhận thời điểm: khách ký nhận (không phải rời kho)'
+      - 'Đơn khách tự đổi/hủy: quy tắc rõ, ghi lý do'
+      when_to_use: Trước khi đo hoặc khi hai bộ phận ra hai con số.
+      how_to_apply:
+      - Chốt 6 lựa chọn bằng văn bản
+      - Gắn chủ sở hữu và nguồn dữ liệu
+      - Đo trên bảng đơn + phiếu giao
+      how_to_read_results: Chỉ so sánh khi cùng định nghĩa.
+      pitfalls:
+      - Sửa ngày hứa giao
+      - Loại đơn thiếu khỏi mẫu số
+      example: 'Mẫu: đơn đủ 100% và đến trong cửa sổ ngày khách yêu cầu -1/+0 / tổng đơn đến hạn; dưới 90% lập Pareto trong 48 giờ.'
+  - id: "m12-frameworks-3"
+    title: "Frameworks: m12_pareto_reason_code — Mã nguyên nhân và Pareto"
+    tags: ["frameworks", "m12_pareto_reason_code", "mã", "nguyên", "nhân", "và", "pareto"]
+    text: |-
+      id: m12_pareto_reason_code
+      name_vi: Mã nguyên nhân và Pareto
+      name_en: Reason codes and Pareto
+      origin: Kỹ thuật cải tiến chất lượng áp dụng cho đơn lỗi.
+      components:
+      - 'Một mã nguyên nhân chính mỗi đơn lỗi: hết tồn, tồn ảo, nhặt sai, trễ sản xuất, hãng vận chuyển, địa chỉ sai, lỗi hóa đơn, khác'
+      - Danh sách dưới 10 mã
+      when_to_use: Biến chỉ số xấu thành hành động.
+      how_to_apply:
+      - Gắn mã từng đơn
+      - Xếp giảm dần theo số đơn
+      - Xử lý 1-2 nguyên nhân đầu
+      how_to_read_results: '"Khác" vượt 15% thì định nghĩa lại mã.'
+      pitfalls:
+      - Người ghi mã cũng là người bị đánh giá theo mã đó
+      example: 22 đơn vừa trễ vừa thiếu gợi ý thiếu tồn SKU bán chạy, cần mã nguyên nhân xác nhận.
+  - id: "m12-frameworks-4"
+    title: "Frameworks: m12_dashboard — Dashboard chuỗi cung ứng cân bằng"
+    tags: ["frameworks", "m12_dashboard", "dashboard", "chuỗi", "cung", "ứng", "cân", "bằng"]
+    text: |-
+      id: m12_dashboard
+      name_vi: Dashboard chuỗi cung ứng cân bằng
+      name_en: Balanced supply chain dashboard
+      origin: Cùng tinh thần Balanced Scorecard (Kaplan và Norton, 1992) - tránh chỉ nhìn chỉ số tài chính trễ.
+      components:
+      - 'Khách hàng: OTIF, perfect order'
+      - 'Tiền: CCC, DIO'
+      - 'Chi phí: chi phí giao/đơn, cost-to-serve'
+      - 'Kế hoạch (dẫn): WAPE, Bias, số SKU dưới điểm đặt hàng, NCC trễ'
+      when_to_use: Theo dõi tuần/tháng.
+      how_to_apply:
+      - Mỗi chỉ số có định nghĩa, công thức, nguồn, chủ sở hữu, tần suất, ngưỡng, hành động
+      - Tối đa 6-8 chỉ số một trang
+      - Hiển thị xu hướng 12-13 kỳ
+      - Ghép đối trọng (OTIF với DIO và chi phí giao/đơn)
+      - Lưu danh sách đơn lỗi kèm mã để vẽ Pareto
+      how_to_read_results: Chỉ bàn ngoại lệ; xem cả xu hướng và đối trọng.
+      pitfalls:
+      - 40 chỉ số không ai hành động
+      - Không có chủ sở hữu
+      example: OTIF 83,5% giảm, CCC 94 ngày tăng, DIO 76 ngày (illustrative).
+  - id: "m12-frameworks-5"
+    title: "Frameworks: m12_sop_cycle — Chu trình S&OP 5 bước hàng tháng"
+    tags: ["frameworks", "m12_sop_cycle", "chu", "trình", "op", "bước", "hàng", "tháng"]
+    text: |-
+      id: m12_sop_cycle
+      name_vi: Chu trình S&OP 5 bước hàng tháng
+      name_en: Monthly S&OP cycle
+      origin: Dick Ling và Oliver Wight, thập niên 1980; IBP mở rộng từ khoảng những năm 2000.
+      components:
+      - 'Ngày 1-5 Rà soát danh mục (Sản phẩm/Marketing): SKU vào/ra, lịch khuyến mãi'
+      - 'Ngày 4-10 Rà soát nhu cầu (Sales + Planner): dự báo đồng thuận không ràng buộc + giả định + rủi ro'
+      - 'Ngày 10-16 Rà soát cung ứng (Sản xuất + Mua + Kho): kế hoạch cung, gap, phương án'
+      - 'Ngày 17-20 Tiền S&OP (Planner + Tài chính): 2-3 kịch bản có số tiền, khuyến nghị'
+      - 'Ngày 22-25 S&OP điều hành (Giám đốc): quyết định, người chịu, hạn'
+      when_to_use: Cân cung-cầu 3-18 tháng theo nhóm sản phẩm.
+      how_to_apply:
+      - Cố định lịch tháng, giám đốc dự họp điều hành
+      - 'Họp 90 phút: 10 việc tồn; 15 KPI ngoại lệ (OTIF, CCC, Bias); 40 quyết định (2-3 phương án + tiền); 15 rủi ro 3-6 tháng; 10 chốt người, hạn, con số công bố'
+      - Giữ dự báo không ràng buộc, xử lý ràng buộc ở bước 3-4
+      - Trình kèm kịch bản cầu thấp/cao
+      how_to_read_results: Thành công khi có một con số chung và quyết định có chủ.
+      pitfalls:
+      - Lãnh đạo không dự
+      - Họp thành đọc báo cáo quá khứ
+      - Dữ liệu cãi nhau
+      - Thưởng phạt trái chiều
+      - Mua phần mềm trước khi có quy trình
+      example: SME 4 tuần - Sales gửi dự báo 3 nhóm (60 phút), Sản xuất+mua (60), Kế toán tính tiền (45), Giám đốc chốt 6 tháng (60).
+  - id: "m12-frameworks-6"
+    title: "Frameworks: m12_sop_maturity — Mức trưởng thành S&OP"
+    tags: ["frameworks", "m12_sop_maturity", "mức", "trưởng", "thành", "op"]
+    text: |-
+      id: m12_sop_maturity
+      name_vi: Mức trưởng thành S&OP
+      name_en: S&OP maturity levels
+      origin: Khung thực hành (nguồn không nêu tác giả).
+      components:
+      - '1 Phản ứng: mỗi phòng một số, họp khi cháy'
+      - '2 Họp cân cung-cầu: có lịch, chủ yếu báo cáo quá khứ'
+      - '3 S&OP thật: một dự báo, có phương án, có quyết định'
+      - '4 IBP: kế hoạch bằng tiền, gắn ngân sách và chiến lược'
+      when_to_use: Tự chẩn đoán trước khi cải tiến.
+      how_to_apply:
+      - Đối chiếu dấu hiệu
+      - Chỉ nâng một mức mỗi lần
+      how_to_read_results: Mức 2 chưa phải S&OP thật vì thiếu quyết định.
+      pitfalls:
+      - Mua công cụ IBP khi đang ở mức 1
+      example: SME gửi kế hoạch qua tin nhắn là mức 1.
+  - id: "m12-procedures-1"
+    title: "Quy trình: m12_proc_baseline — Lập đường cơ sở đo lường"
+    tags: ["quy", "trình", "m12_proc_baseline", "lập", "đường", "cơ", "sở", "đo", "lường"]
+    text: |-
+      id: m12_proc_baseline
+      name: Lập đường cơ sở đo lường
+      steps:
+      - Viết định nghĩa OTIF, perfect order, tồn kho; chọn 6 chỉ số (từ điển 1 trang)
+      - Lấy bảng đơn hàng thật (vd một tháng) kèm phiếu giao; đánh dấu OT, IF, ND, CD từng đơn
+      - Tính OTIF và perfect order trên từng đơn
+      - Tính CCC 12 tháng bằng số bình quân
+      - Cost-to-serve cho top khách/kênh
+      - Gắn mã nguyên nhân 4 tuần, vẽ Pareto
+      outputs: Từ điển chỉ số, baseline, Pareto, danh sách kênh lỗ.
+  - id: "m12-procedures-2"
+    title: "Quy trình: m12_proc_90days — Lộ trình 90 ngày cho SME"
+    tags: ["quy", "trình", "m12_proc_90days", "lộ", "90", "ngày", "cho", "sme"]
+    text: |-
+      id: m12_proc_90days
+      name: Lộ trình 90 ngày cho SME
+      steps:
+      - 'Ngày 1-15: định nghĩa và 6 chỉ số'
+      - 'Ngày 16-45: mã nguyên nhân, CCC 12 tháng'
+      - 'Ngày 30-60: S&OP thử 2 vòng, 3-5 nhóm sản phẩm, kế hoạch 6 tháng'
+      - 'Ngày 60-90: cost-to-serve top 10 khách/kênh; điều chỉnh giá, đơn tối thiểu'
+      outputs: Quyết định cụ thể sau 90 ngày.
+  - id: "m12-procedures-3"
+    title: "Quy trình: m12_proc_cost_to_serve — Phân tích cost-to-serve"
+    tags: ["quy", "trình", "m12_proc_cost_to_serve", "phân", "tích", "cost", "to", "serve"]
+    text: |-
+      id: m12_proc_cost_to_serve
+      name: Phân tích cost-to-serve
+      steps:
+      - Liệt kê hoạt động gây chi phí (đơn, dòng, chuyến, trả hàng, ngày nợ, phí kênh) và đơn giá
+      - Đếm số lần theo khách/kênh
+      - Lãi sau phục vụ = DT - giá vốn - tổng (số lần x đơn giá) - vốn công nợ - phí kênh
+      - Tìm khoản lớn nhất ở khách lỗ; thử sửa quy trình/đơn tối thiểu/phí giao
+      - Kiểm tra chi phí tránh được trước khi bỏ khách
+      outputs: Bảng lãi theo khách/kênh và hành động.
+  - id: "m12-procedures-4"
+    title: "Quy trình: m12_proc_capacity_options — So phương án năng lực mùa cao điểm"
+    tags: ["quy", "trình", "m12_proc_capacity_options", "so", "phương", "án", "năng", "lực", "mùa", "cao", "điểm"]
+    text: |-
+      id: m12_proc_capacity_options
+      name: So phương án năng lực mùa cao điểm
+      steps:
+      - Lấy nhu cầu không ràng buộc, năng lực thường và tối đa, tồn đầu, phụ trội tăng ca, phí giữ, biên mất
+      - 'Dựng 3 phương án: bám cầu không tăng ca; tăng ca tháng cao điểm; xây tồn trước + tăng ca'
+      - Chạy m12_sop_capacity_plan cho từng phương án, so tồn cuối kỳ
+      - Kiểm tra hạn dùng, tiền mua vật tư, sức chứa kho, kịch bản cầu +/-
+      - Trình lãnh đạo chọn, ghi điều kiện và chu kỳ rà lại
+      outputs: Bảng phương án bằng tiền kèm khuyến nghị.
+  - id: "m12-decision_rules-1"
+    title: "Quy tắc quyết định: Nếu chỉ số không dẫn đến quyết định và không có chủ sở hữu thì bỏ hoặc định nghĩa lại"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "chỉ", "số", "không", "dẫn", "đến", "và", "có"]
+    text: |-
+      Nếu chỉ số không dẫn đến quyết định và không có chủ sở hữu thì bỏ hoặc định nghĩa lại
+  - id: "m12-decision_rules-2"
+    title: "Quy tắc quyết định: Nếu hai bộ phận ra hai số OTIF thì chốt 6 lựa chọn định nghĩa trước khi tranh luận"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "hai", "bộ", "phận", "ra", "số", "otif", "thì"]
+    text: |-
+      Nếu hai bộ phận ra hai số OTIF thì chốt 6 lựa chọn định nghĩa trước khi tranh luận
+  - id: "m12-decision_rules-3"
+    title: "Quy tắc quyết định: Nếu có dữ liệu cấp đơn thì tính perfect order trên từng đơn, không nhân tỷ lệ"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "có", "dữ", "liệu", "cấp", "đơn", "thì", "tính"]
+    text: |-
+      Nếu có dữ liệu cấp đơn thì tính perfect order trên từng đơn, không nhân tỷ lệ
+  - id: "m12-decision_rules-4"
+    title: "Quy tắc quyết định: Nếu OTIF thấp và nhiều đơn vừa trễ vừa thiếu thì nghi nguyên nhân gốc chung (tồn SKU bán chạy), xác…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "otif", "thấp", "và", "nhiều", "đơn", "vừa", "trễ"]
+    text: |-
+      Nếu OTIF thấp và nhiều đơn vừa trễ vừa thiếu thì nghi nguyên nhân gốc chung (tồn SKU bán chạy), xác nhận bằng mã nguyên nhân
+  - id: "m12-decision_rules-5"
+    title: "Quy tắc quyết định: Nếu DIO cao mà vẫn thiếu hàng thì nghi tồn sai thứ, làm ABC-XYZ (m10)"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "dio", "cao", "mà", "vẫn", "thiếu", "hàng", "thì"]
+    text: |-
+      Nếu DIO cao mà vẫn thiếu hàng thì nghi tồn sai thứ, làm ABC-XYZ (m10)
+  - id: "m12-decision_rules-6"
+    title: "Quy tắc quyết định: Nếu kênh/khách lỗ sau cost-to-serve thì sửa quy trình, đơn tối thiểu hoặc phí giao và thử vài tháng…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "kênh", "khách", "lỗ", "sau", "cost", "to", "serve"]
+    text: |-
+      Nếu kênh/khách lỗ sau cost-to-serve thì sửa quy trình, đơn tối thiểu hoặc phí giao và thử vài tháng trước khi cắt
+  - id: "m12-decision_rules-7"
+    title: "Quy tắc quyết định: Nếu Sales đòi hạ dự báo bằng năng lực thì giữ dự báo không ràng buộc, ghi phần vượt là gap và trình…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "sales", "đòi", "hạ", "dự", "báo", "bằng", "năng"]
+    text: |-
+      Nếu Sales đòi hạ dự báo bằng năng lực thì giữ dự báo không ràng buộc, ghi phần vượt là gap và trình phương án (tăng ca, gia công, xây tồn, ưu tiên khách)
+  - id: "m12-decision_rules-8"
+    title: "Quy tắc quyết định: Nếu Bias dương kéo dài thì kiểm tra mục tiêu bán hàng có bị dùng làm dự báo"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "bias", "dương", "kéo", "dài", "thì", "kiểm", "tra"]
+    text: |-
+      Nếu Bias dương kéo dài thì kiểm tra mục tiêu bán hàng có bị dùng làm dự báo
+  - id: "m12-decision_rules-9"
+    title: "Quy tắc quyết định: Nếu dự báo SKU lệch hơn 30% so với lịch sử (ngưỡng ví dụ) thì bắt buộc người duyệt"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "dự", "báo", "sku", "lệch", "hơn", "30", "so"]
+    text: |-
+      Nếu dự báo SKU lệch hơn 30% so với lịch sử (ngưỡng ví dụ) thì bắt buộc người duyệt
+  - id: "m12-decision_rules-10"
+    title: "Quy tắc quyết định: Nếu đổi hệ thống hoạch định thì chạy song song ít nhất một chu kỳ, so WAPE và Bias theo SKU, không …"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "đổi", "hệ", "thống", "hoạch", "thì", "chạy", "song"]
+    text: |-
+      Nếu đổi hệ thống hoạch định thì chạy song song ít nhất một chu kỳ, so WAPE và Bias theo SKU, không chuyển đổi đúng mùa cao điểm
+  - id: "m12-decision_rules-11"
+    title: "Quy tắc quyết định: Nếu muốn gắn thưởng thì đo ít nhất một quý trước, thưởng theo bộ đôi đối trọng (vd OTIF và DIO), có…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "muốn", "gắn", "thưởng", "thì", "đo", "ít", "nhất"]
+    text: |-
+      Nếu muốn gắn thưởng thì đo ít nhất một quý trước, thưởng theo bộ đôi đối trọng (vd OTIF và DIO), có chỉ số chung Sales-Vận hành-Tài chính
+  - id: "m12-decision_rules-12"
+    title: "Quy tắc quyết định: Nếu thưởng theo OTIF làm số đẹp mà khách vẫn kêu thì kiểm ngày hứa giao, điểm đo, đơn bị loại khỏi …"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "thưởng", "theo", "otif", "làm", "số", "đẹp", "mà"]
+    text: |-
+      Nếu thưởng theo OTIF làm số đẹp mà khách vẫn kêu thì kiểm ngày hứa giao, điểm đo, đơn bị loại khỏi mẫu số, hỏng/sai chứng từ; đối chiếu ngẫu nhiên 30 đơn với phiếu ký nhận
+  - id: "m12-decision_rules-13"
+    title: "Quy tắc quyết định: Nếu chưa có dữ liệu tồn chính xác và quy trình chưa ổn 6 tháng thì chưa mua phần mềm IBP/APS"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "chưa", "có", "dữ", "liệu", "tồn", "chính", "xác"]
+    text: |-
+      Nếu chưa có dữ liệu tồn chính xác và quy trình chưa ổn 6 tháng thì chưa mua phần mềm IBP/APS
+  - id: "m12-benchmarks-1"
+    title: "Chuẩn so sánh: Số chỉ số trên một trang dashboard"
+    tags: ["chuẩn", "so", "sánh", "số", "chỉ", "trên", "một", "trang", "dashboard"]
+    text: |-
+      metric: Số chỉ số trên một trang dashboard
+      value: tối đa 6-8
+      context: Thiết kế dashboard
+      confidence: medium
+  - id: "m12-benchmarks-2"
+    title: "Chuẩn so sánh: Số kỳ hiển thị xu hướng"
+    tags: ["chuẩn", "so", "sánh", "số", "kỳ", "hiển", "thị", "xu", "hướng"]
+    text: |-
+      metric: Số kỳ hiển thị xu hướng
+      value: 12-13 kỳ
+      context: Dashboard
+      confidence: medium
+  - id: "m12-benchmarks-3"
+    title: "Chuẩn so sánh: Tỷ trọng mã nguyên nhân \"khác\""
+    tags: ["chuẩn", "so", "sánh", "tỷ", "trọng", "mã", "nguyên", "nhân", "khác"]
+    text: |-
+      metric: Tỷ trọng mã nguyên nhân "khác"
+      value: trên 15% thì định nghĩa lại
+      context: Quy tắc thực hành
+      confidence: low
+  - id: "m12-benchmarks-4"
+    title: "Chuẩn so sánh: Tầm nhìn S&OP"
+    tags: ["chuẩn", "so", "sánh", "tầm", "nhìn", "op"]
+    text: |-
+      metric: Tầm nhìn S&OP
+      value: 3-18 tháng theo nhóm sản phẩm
+      context: S&OP
+      confidence: medium
+  - id: "m12-benchmarks-5"
+    title: "Chuẩn so sánh: Ngưỡng cảnh báo OTIF"
+    tags: ["chuẩn", "so", "sánh", "ngưỡng", "cảnh", "báo", "otif"]
+    text: |-
+      metric: Ngưỡng cảnh báo OTIF
+      value: dưới 90% lập Pareto trong 48 giờ
+      context: Mẫu từ điển chỉ số minh họa; không phải chuẩn ngành
+      confidence: low
+  - id: "m12-benchmarks-6"
+    title: "Chuẩn so sánh: Yêu cầu OTIF của Walmart"
+    tags: ["chuẩn", "so", "sánh", "yêu", "cầu", "otif", "của", "walmart"]
+    text: |-
+      metric: Yêu cầu OTIF của Walmart
+      value: áp dụng 2017; 98% từ 9/2020; từ đầu 2024 khoảng 90% đúng hạn và 95% đủ (có nguồn nêu khác theo ngành hàng); phạt 3% giá vốn thùng không đạt
+      context: Theo tường thuật báo chí, unverified; cần đối chiếu cổng NCC hiện hành (mốc 12/2026)
+      confidence: low
+  - id: "m12-benchmarks-7"
+    title: "Chuẩn so sánh: SCOR DS phiên bản"
+    tags: ["chuẩn", "so", "sánh", "scor", "ds", "phiên", "bản"]
+    text: |-
+      metric: SCOR DS phiên bản
+      value: 14.0 (2025)
+      context: Tra 12/2026; cần đối chiếu scor.ascm.org
+      confidence: medium
+  - id: "m12-pitfalls-1"
+    title: "Lỗi thường gặp: Nhân 4 tỷ lệ rồi gọi là perfect order"
+    tags: ["lỗi", "thường", "gặp", "nhân", "tỷ", "lệ", "rồi", "gọi", "là", "perfect", "order"]
+    text: |-
+      Nhân 4 tỷ lệ rồi gọi là perfect order
+  - id: "m12-pitfalls-2"
+    title: "Lỗi thường gặp: Tự đổi ngày hứa giao để OTIF đẹp"
+    tags: ["lỗi", "thường", "gặp", "tự", "đổi", "ngày", "hứa", "giao", "để", "otif", "đẹp"]
+    text: |-
+      Tự đổi ngày hứa giao để OTIF đẹp
+  - id: "m12-pitfalls-3"
+    title: "Lỗi thường gặp: Gọi cycle service level là fill rate"
+    tags: ["lỗi", "thường", "gặp", "gọi", "cycle", "service", "level", "là", "fill", "rate"]
+    text: |-
+      Gọi cycle service level là fill rate
+  - id: "m12-pitfalls-4"
+    title: "Lỗi thường gặp: Dashboard 40 chỉ số, không ai hành động"
+    tags: ["lỗi", "thường", "gặp", "dashboard", "40", "chỉ", "số", "không", "ai", "hành", "động"]
+    text: |-
+      Dashboard 40 chỉ số, không ai hành động
+  - id: "m12-pitfalls-5"
+    title: "Lỗi thường gặp: Mua phần mềm IBP khi chưa có dữ liệu tồn kho chính xác"
+    tags: ["lỗi", "thường", "gặp", "mua", "phần", "mềm", "ibp", "khi", "chưa", "có", "dữ", "liệu"]
+    text: |-
+      Mua phần mềm IBP khi chưa có dữ liệu tồn kho chính xác
+  - id: "m12-pitfalls-6"
+    title: "Lỗi thường gặp: Dùng số cuối kỳ để đánh giá CCC"
+    tags: ["lỗi", "thường", "gặp", "dùng", "số", "cuối", "kỳ", "để", "đánh", "giá", "ccc"]
+    text: |-
+      Dùng số cuối kỳ để đánh giá CCC
+  - id: "m12-pitfalls-7"
+    title: "Lỗi thường gặp: Ép NCC nhỏ nhận trả chậm mà không tính rủi ro"
+    tags: ["lỗi", "thường", "gặp", "ép", "ncc", "nhỏ", "nhận", "trả", "chậm", "mà", "không", "tính"]
+    text: |-
+      Ép NCC nhỏ nhận trả chậm mà không tính rủi ro
+  - id: "m12-pitfalls-8"
+    title: "Lỗi thường gặp: Đo OTIF tại lúc rời kho thay vì khách ký nhận"
+    tags: ["lỗi", "thường", "gặp", "đo", "otif", "tại", "lúc", "rời", "kho", "thay", "vì", "khách"]
+    text: |-
+      Đo OTIF tại lúc rời kho thay vì khách ký nhận
+  - id: "m12-pitfalls-9"
+    title: "Lỗi thường gặp: Chỉ báo trung bình thời gian chu kỳ đơn"
+    tags: ["lỗi", "thường", "gặp", "chỉ", "báo", "trung", "bình", "thời", "gian", "chu", "kỳ", "đơn"]
+    text: |-
+      Chỉ báo trung bình thời gian chu kỳ đơn
+  - id: "m12-pitfalls-10"
+    title: "Lỗi thường gặp: Bỏ khách dựa trên cost-to-serve mà không kiểm tra chi phí tránh được"
+    tags: ["lỗi", "thường", "gặp", "bỏ", "khách", "dựa", "trên", "cost", "to", "serve", "mà", "không"]
+    text: |-
+      Bỏ khách dựa trên cost-to-serve mà không kiểm tra chi phí tránh được
+  - id: "m12-pitfalls-11"
+    title: "Lỗi thường gặp: Trộn DIO bình quân của năm này với DIO cuối kỳ của năm khác khi so sánh"
+    tags: ["lỗi", "thường", "gặp", "trộn", "dio", "bình", "quân", "của", "năm", "này", "với", "cuối"]
+    text: |-
+      Trộn DIO bình quân của năm này với DIO cuối kỳ của năm khác khi so sánh
+  - id: "m12-pitfalls-12"
+    title: "Lỗi thường gặp: Gắn thưởng phạt khi mới đo"
+    tags: ["lỗi", "thường", "gặp", "gắn", "thưởng", "phạt", "khi", "mới", "đo"]
+    text: |-
+      Gắn thưởng phạt khi mới đo
+  - id: "m12-sme_vn_guidance-1"
+    title: "Lưu ý SME Việt Nam: Bắt đầu bằng Google Sheets/Excel cho 6 chỉ số và S&OP nhóm sản phẩm; Power BI hoặc Looker Studio kh…"
+    tags: ["lưu", "sme", "việt", "nam", "bắt", "đầu", "bằng", "google", "sheets", "excel", "cho", "chỉ"]
+    text: |-
+      Bắt đầu bằng Google Sheets/Excel cho 6 chỉ số và S&OP nhóm sản phẩm; Power BI hoặc Looker Studio khi cần tự động hóa; ERP/POS là nguồn dữ liệu gốc; phần mềm IBP/APS chỉ khi quy trình ổn 6 tháng. Giá thay đổi, xem báo giá hiện hành
+  - id: "m12-sme_vn_guidance-2"
+    title: "Lưu ý SME Việt Nam: Bộ 6 chỉ số (tần suất, chủ, hành động): OTIF (tuần, trưởng kho/giao, Pareto); Perfect order (tháng,…"
+    tags: ["lưu", "sme", "việt", "nam", "bộ", "chỉ", "số", "tần", "suất", "chủ", "hành", "động"]
+    text: |-
+      Bộ 6 chỉ số (tần suất, chủ, hành động): OTIF (tuần, trưởng kho/giao, Pareto); Perfect order (tháng, vận hành, xử lý lỗi trùng); WAPE+Bias (tháng, planner/sales, sửa giả định); DIO theo nhóm (tháng, mua hàng, xả/ngừng đặt SKU chậm); CCC (tháng, kế toán, rà công nợ); Chi phí giao/đơn (tháng, logistics, gộp tuyến/đổi hãng)
+  - id: "m12-sme_vn_guidance-3"
+    title: "Lưu ý SME Việt Nam: Lãnh đạo dự họp S&OP là điều kiện; không cần phần mềm mới"
+    tags: ["lưu", "sme", "việt", "nam", "lãnh", "đạo", "dự", "họp", "op", "là", "điều", "kiện"]
+    text: |-
+      Lãnh đạo dự họp S&OP là điều kiện; không cần phần mềm mới
+  - id: "m12-sme_vn_guidance-4"
+    title: "Lưu ý SME Việt Nam: Số đo đầu tiên phải từ dữ liệu đơn hàng thật, không từ cảm giác"
+    tags: ["lưu", "sme", "việt", "nam", "số", "đo", "đầu", "tiên", "phải", "từ", "dữ", "liệu"]
+    text: |-
+      Số đo đầu tiên phải từ dữ liệu đơn hàng thật, không từ cảm giác
+  - id: "m12-sme_vn_guidance-5"
+    title: "Lưu ý SME Việt Nam: Mượn ngôn ngữ SCOR và 5-8 chỉ số, không triển khai cả bộ"
+    tags: ["lưu", "sme", "việt", "nam", "mượn", "ngôn", "ngữ", "scor", "và", "chỉ", "số", "không"]
+    text: |-
+      Mượn ngôn ngữ SCOR và 5-8 chỉ số, không triển khai cả bộ
+  - id: "m12-sme_vn_guidance-6"
+    title: "Lưu ý SME Việt Nam: Mục tiêu phải kèm giả thuyết nguyên nhân; sau 3 tháng không đổi thì giả thuyết sai"
+    tags: ["lưu", "sme", "việt", "nam", "mục", "tiêu", "phải", "kèm", "giả", "thuyết", "nguyên", "nhân"]
+    text: |-
+      Mục tiêu phải kèm giả thuyết nguyên nhân; sau 3 tháng không đổi thì giả thuyết sai
+  - id: "m12-sme_vn_guidance-7"
+    title: "Lưu ý SME Việt Nam: Mùa Tết chỉ xây tồn trước cho SKU hạn dài, chốt lại kế hoạch mỗi 2 tuần"
+    tags: ["lưu", "sme", "việt", "nam", "mùa", "tết", "chỉ", "xây", "tồn", "trước", "cho", "sku"]
+    text: |-
+      Mùa Tết chỉ xây tồn trước cho SKU hạn dài, chốt lại kế hoạch mỗi 2 tuần
+  - id: "m12-case_lessons-1"
+    title: "Bài học case: Dell - chu kỳ tiền âm (FY1999-FY2001)"
+    tags: ["bài", "học", "case", "dell", "chu", "kỳ", "tiền", "âm", "fy1999", "fy2001"]
+    text: |-
+      name: Dell - chu kỳ tiền âm (FY1999-FY2001)
+      type: success
+      setup: Bán trực tiếp build-to-order, thu tiền sớm, giữ rất ít linh kiện (nguồn dẫn 10-K FY2001, SEC).
+      key_calculations:
+      - 'CCC = DSO + DIO - DPO: 36+6-54 = -12; 34+6-58 = -18; 32+5-58 = -21 ngày'
+      - Doanh thu 18.243 -> 25.265 -> 31.888 triệu USD; biên hoạt động 11,2% -> 9,0% -> 8,4%
+      lesson: CCC âm đến từ cả mô hình bán, sản phẩm cấu hình và NCC đặt gần (chi tiết nên đọc nguồn gốc); đo CCC cùng biên lợi nhuận; đừng sao chép DPO dài nếu không có sức mua; lợi thế mô hình có thời hạn (bán lẻ, laptop).
+      data_reliability: unverified
+  - id: "m12-case_lessons-2"
+    title: "Bài học case: Nike 2000-2001 - hệ thống hoạch định nhu cầu mới"
+    tags: ["bài", "học", "case", "nike", "2000", "2001", "hệ", "thống", "hoạch", "định", "nhu", "cầu"]
+    text: |-
+      name: Nike 2000-2001 - hệ thống hoạch định nhu cầu mới
+      type: failure
+      setup: Triển khai hệ thống hoạch định cung-cầu mới (mô-đun i2) trong chương trình khoảng 400 triệu USD (các nguồn không thống nhất); thiếu mẫu này, thừa mẫu khác, giao muộn. i2 không đồng ý phần mềm là nguyên nhân.
+      key_calculations:
+      - 'EPS quý 3 FY2001: dự báo trước 0,50-0,55; sau cảnh báo 2/2001 0,34-0,38; thực tế 0,35 (cùng kỳ 0,52)'
+      - '0,35 so với giữa khoảng 0,525: khoảng -33%; so cùng kỳ: -33%'
+      - Doanh thu quý khoảng 2,2 tỷ USD đi ngang; doanh thu mất khoảng 80-100 triệu USD (báo chí)
+      lesson: Vừa thừa vừa thiếu là sai ở mức SKU, đo tổng không thấy; quy trình và dữ liệu quyết định hơn phần mềm; chạy song song, đặt ngưỡng ngoại lệ, không chuyển đổi mùa cao điểm. Phần phân tích nguyên nhân là suy luận, chưa xác nhận.
+      data_reliability: unverified
+  - id: "m12-case_lessons-3"
+    title: "Bài học case: Thế Giới Di Động (MWG) 2023 - giảm tồn kho trong năm cạnh tranh giá"
+    tags: ["bài", "học", "case", "thế", "giới", "di", "động", "mwg", "2023", "giảm", "tồn", "kho"]
+    text: |-
+      name: Thế Giới Di Động (MWG) 2023 - giảm tồn kho trong năm cạnh tranh giá
+      type: failure
+      setup: Ngành điện máy khó khăn, MWG cạnh tranh giá, giảm tồn. Số từ báo chí/công ty chứng khoán dẫn BCTC, cần đối chiếu BCTC kiểm toán. (Nguồn không kết luận tốt hay xấu; type chọn theo schema, đọc là case cảnh báo đo lường.)
+      key_calculations:
+      - Doanh thu 133.405 -> 118.280 tỷ; lãi gộp 30.782 -> 22.521; giá vốn 102.623 -> 95.759; biên gộp 23,1% -> 19,0%
+      - Tồn cuối 2023 21.824; cuối 2022 suy ngược 21.824/0,85 = 25.675 (nguồn khác nói giảm 18%)
+      - 'DIO cuối kỳ: 91 -> 83 ngày; DIO 2023 theo bình quân = 90,5 ngày; tồn giảm khoảng 3.850 tỷ; LNST 2023 khoảng 168 tỷ (báo chí)'
+      lesson: Ghi rõ cuối kỳ hay bình quân trước khi so; đi kèm DIO với biên gộp và doanh thu mất do hết hàng; phân tích theo nhóm hàng. Lưu ý 90,5 (bình quân) không so trực tiếp được với 91 (cuối kỳ 2022).
+      data_reliability: unverified
+  - id: "m12-case_lessons-4"
+    title: "Bài học case: An Phúc (hư cấu, Bình Dương) - xây S&OP và bộ đo lường"
+    tags: ["bài", "học", "case", "an", "phúc", "hư", "cấu", "bình", "dương", "xây", "op", "và"]
+    text: |-
+      name: An Phúc (hư cấu, Bình Dương) - xây S&OP và bộ đo lường
+      type: sme
+      setup: Sốt gia vị, DT 48 tỷ/năm, giá vốn 36 tỷ, khoảng 60 người, bán MT/GT/online; cuối 2026 giao thiếu trước Tết và thiếu tiền mặt; chưa có S&OP.
+      key_calculations:
+      - 'Baseline (400 đơn): OTIF 83,5%, perfect order 80,5%; CCC 94,3 ngày (DIO 76,0, DSO 48,7, DPO 30,4)'
+      - 'Cost-to-serve tháng (triệu): MT lãi 235,2 (13,1%); GT 235,3 (13,8%); online -56,4 (-11,3%); tự động hóa đơn 80 -> 20 nghìn đưa online thành +33,6'
+      - 'Phương án Tết: xây tồn + tăng ca 187,5 triệu so với 465 triệu không làm gì'
+      - 'Mục tiêu 6 tháng: CCC 94,3 -> 68,9 ngày (DIO 60,8, DSO 42,6, DPO 34,5), OTIF 93%; giải phóng 2,7 tỷ, khoảng 270 triệu/năm ở chi phí vốn 10%'
+      lesson: Dữ liệu đơn thật trước, lãnh đạo dự họp, không cần phần mềm mới; DIO cao mà vẫn thiếu là tồn sai thứ; mục tiêu là kịch bản, chưa phải kết quả đạt.
+      data_reliability: illustrative
+  - id: "m12-worked_examples-1"
+    title: "Ví dụ có lời giải: OTIF và perfect order từ 400 đơn theo tổ hợp lỗi (illustrative)"
+    tags: ["ví", "dụ", "có", "lời", "giải", "otif", "và", "perfect", "order", "từ", "400", "đơn"]
+    text: |-
+      name: OTIF và perfect order từ 400 đơn theo tổ hợp lỗi (illustrative)
+      inputs: OT 22, IF 14, OT+IF 22, ND 6, CD 6, OT+CD 4, IF+ND 2, IF+CD 2; N = 400
+      steps:
+      - Tổng đơn lỗi = 78
+      - 'Lỗi theo loại: OT 48, IF 40, ND 8, CD 12 -> 88%, 90%, 98%, 97%'
+      - Ước lượng nhân = 75,3%
+      - Perfect order thật = 1 - 78/400 = 80,5%
+      - Đơn lỗi OTIF = 66 -> OTIF = 83,5%
+      result: Perfect order 80,5% (không phải 75,3%); OTIF 83,5%; trễ và thiếu đi cùng 22 đơn.
+  - id: "m12-worked_examples-2"
+    title: "Ví dụ có lời giải: Ba phương án năng lực 6 tháng (illustrative)"
+    tags: ["ví", "dụ", "có", "lời", "giải", "ba", "phương", "án", "năng", "lực", "tháng", "illustrative"]
+    text: |-
+      name: Ba phương án năng lực 6 tháng (illustrative)
+      inputs: 'Năng lực thường 10.000, tăng ca tối đa 1.500 (phụ trội 25.000đ), giữ tồn 6.000đ/thùng/tháng, mất biên 90.000đ, tồn đầu 1.000, cầu T10-T3: 9.000; 9.500; 10.500; 12.500; 13.000; 7.000 (61.500)'
+      steps:
+      - 'A (bám cầu, không tăng ca): 0 + 15 + 450 (5.000 thùng mất) = 465 triệu'
+      - 'B (SX 9.000; 9.500; 10.500; 11.500; 11.500; 7.000): 87,5 + 18 + 135 (1.500 thùng) = 240,5 triệu'
+      - 'C (SX 10.000; 10.000; 11.500; 11.500; 11.500; 7.000): 112,5 + 75 + 0 = 187,5 triệu'
+      - 'Lưu ý: C còn tồn cuối 1.000 thùng (A, B còn 0). Nếu tháng 3 chỉ sản xuất 6.000 thì C còn 181,5 triệu (tính thêm khi distill)'
+      - 'Trước khi chọn: cầu Tết thấp hơn 15% thì hạn dùng, tiền vật tư, chỗ kho ra sao'
+      result: Chọn C trong giả định, kèm kịch bản cầu thấp/cao.
+  - id: "m12-worked_examples-3"
+    title: "Ví dụ có lời giải: Cost-to-serve ba kênh (illustrative, triệu đồng/tháng)"
+    tags: ["ví", "dụ", "có", "lời", "giải", "cost", "to", "serve", "ba", "kênh", "illustrative", "triệu"]
+    text: |-
+      name: Cost-to-serve ba kênh (illustrative, triệu đồng/tháng)
+      inputs: 'Đơn giá: đơn 0,08; dòng 0,004; chuyến MT 0,9, GT 0,45, lẻ 0,035; trả 0,6 (lẻ 0,09); vốn 1%/30 ngày; phí MT 5%, online 8%. MT: DT 1.800, biên 28%, 120 đơn/1.800 dòng/120 chuyến, 30 trả, 60 ngày. GT: 1.700, 22%, 240/1.920/200, 8, 30. Online: 500, 35%, 1.500/2.400/1.500, 90, 7'
+      steps:
+      - 'MT: gộp 504; phục vụ 9,6+7,2+108+18+36+90 = 268,8; lãi 235,2'
+      - 'GT: gộp 374; phục vụ 19,2+7,7+90+4,8+17+0 = 138,7; lãi 235,3'
+      - 'Online: gộp 175; phục vụ 120+9,6+52,5+8,1+1,2+40 = 231,4; lãi -56,4'
+      - 'Online sau khi đơn giá xử lý còn 0,02: tiết kiệm 90 -> lãi 33,6'
+      result: Biên gộp online cao nhất nhưng lỗ; sửa quy trình trước khi cắt kênh.
+  - id: "m12-practice_questions-1"
+    title: "Câu hỏi luyện tập: 500 đơn: 40 trễ, 35 thiếu, 20 vừa trễ vừa thiếu. OTIF và ước lượng nhân?"
+    tags: ["câu", "hỏi", "luyện", "tập", "500", "đơn", "40", "trễ", "35", "thiếu", "20", "vừa"]
+    text: |-
+      q: '500 đơn: 40 trễ, 35 thiếu, 20 vừa trễ vừa thiếu. OTIF và ước lượng nhân?'
+      a: Đơn lỗi 55, OTIF = 89%. Nhân = 0,92 x 0,93 = 85,6% (thấp hơn do lỗi trùng).
+  - id: "m12-practice_questions-2"
+    title: "Câu hỏi luyện tập: DT 30 tỷ, giá vốn 21 tỷ, tồn 4,2, phải thu 3,0, phải trả 2,1. CCC? Giảm DIO 15 ngày giải phóng bao …"
+    tags: ["câu", "hỏi", "luyện", "tập", "dt", "30", "tỷ", "giá", "vốn", "21", "tồn", "phải"]
+    text: |-
+      q: DT 30 tỷ, giá vốn 21 tỷ, tồn 4,2, phải thu 3,0, phải trả 2,1. CCC? Giảm DIO 15 ngày giải phóng bao nhiêu?
+      a: DIO 73, DSO 36,5, DPO 36,5, CCC 73 ngày; giải phóng 21 x 15/365 = 0,86 tỷ.
+  - id: "m12-practice_questions-3"
+    title: "Câu hỏi luyện tập: Khách X: DT 200 triệu, biên gộp 18%, 50 đơn (80 nghìn), 20 chuyến (900 nghìn), 10 lần trả (600 nghì…"
+    tags: ["câu", "hỏi", "luyện", "tập", "khách", "dt", "200", "triệu", "biên", "gộp", "18", "50"]
+    text: |-
+      q: 'Khách X: DT 200 triệu, biên gộp 18%, 50 đơn (80 nghìn), 20 chuyến (900 nghìn), 10 lần trả (600 nghìn), nợ 90 ngày (1%/30 ngày). Lãi sau phục vụ?'
+      a: Gộp 36; chi phí 4+18+6+6 = 34; lãi 2 triệu (1%). Đàm phán gộp chuyến, rút hạn nợ trước khi giữ nguyên trạng.
+  - id: "m12-practice_questions-4"
+    title: "Câu hỏi luyện tập: 20 chu kỳ bổ sung có 4 chu kỳ hết hàng; cầu 10.000, thiếu 200. CSL và fill rate?"
+    tags: ["câu", "hỏi", "luyện", "tập", "20", "chu", "kỳ", "bổ", "sung", "có", "hết", "hàng"]
+    text: |-
+      q: 20 chu kỳ bổ sung có 4 chu kỳ hết hàng; cầu 10.000, thiếu 200. CSL và fill rate?
+      a: CSL 80%; fill rate 98%.
+  - id: "m12-practice_questions-5"
+    title: "Câu hỏi luyện tập: Sales đề nghị hạ dự báo bằng năng lực nhà máy \"cho thực tế\". Trả lời thế nào?"
+    tags: ["câu", "hỏi", "luyện", "tập", "sales", "đề", "nghị", "hạ", "dự", "báo", "bằng", "năng"]
+    text: |-
+      q: Sales đề nghị hạ dự báo bằng năng lực nhà máy "cho thực tế". Trả lời thế nào?
+      a: Giữ dự báo không ràng buộc, ghi phần vượt là gap, trình phương án (tăng ca, gia công, xây tồn, ưu tiên khách).
+  - id: "m12-practice_questions-6"
+    title: "Câu hỏi luyện tập: Kho đạt OTIF 99% sau khi thưởng theo OTIF, khách vẫn kêu. Kiểm gì?"
+    tags: ["câu", "hỏi", "luyện", "tập", "kho", "đạt", "otif", "99", "sau", "khi", "thưởng", "theo"]
+    text: |-
+      q: Kho đạt OTIF 99% sau khi thưởng theo OTIF, khách vẫn kêu. Kiểm gì?
+      a: Ai đổi ngày hứa; đo ở rời kho hay khách nhận; đơn thiếu có bị tách/hủy khỏi mẫu số; hỏng/sai chứng từ; đối chiếu ngẫu nhiên 30 đơn với phiếu ký nhận.
+  - id: "m12-checklist-1"
+    title: "Checklist: Mỗi chỉ số có định nghĩa viết, chủ sở hữu, nguồn, tần suất, ngưỡng, hành động"
+    tags: ["checklist", "mỗi", "chỉ", "số", "có", "định", "nghĩa", "viết", "chủ", "sở", "hữu", "nguồn"]
+    text: |-
+      Mỗi chỉ số có định nghĩa viết, chủ sở hữu, nguồn, tần suất, ngưỡng, hành động
+  - id: "m12-checklist-2"
+    title: "Checklist: OTIF đo theo ngày khách yêu cầu, tại điểm khách nhận"
+    tags: ["checklist", "otif", "đo", "theo", "ngày", "khách", "yêu", "cầu", "tại", "điểm", "nhận"]
+    text: |-
+      OTIF đo theo ngày khách yêu cầu, tại điểm khách nhận
+  - id: "m12-checklist-3"
+    title: "Checklist: Perfect order tính trên từng đơn, không nhân tỷ lệ"
+    tags: ["checklist", "perfect", "order", "tính", "trên", "từng", "đơn", "không", "nhân", "tỷ", "lệ"]
+    text: |-
+      Perfect order tính trên từng đơn, không nhân tỷ lệ
+  - id: "m12-checklist-4"
+    title: "Checklist: Phân biệt cycle service level, fill rate, OTIF"
+    tags: ["checklist", "phân", "biệt", "cycle", "service", "level", "fill", "rate", "otif"]
+    text: |-
+      Phân biệt cycle service level, fill rate, OTIF
+  - id: "m12-checklist-5"
+    title: "Checklist: CCC dùng số bình quân; ghi rõ công thức"
+    tags: ["checklist", "ccc", "dùng", "số", "bình", "quân", "ghi", "rõ", "công", "thức"]
+    text: |-
+      CCC dùng số bình quân; ghi rõ công thức
+  - id: "m12-checklist-6"
+    title: "Checklist: Trích dẫn SCOR theo SCOR DS 7 quy trình"
+    tags: ["checklist", "trích", "dẫn", "scor", "theo", "ds", "quy", "trình"]
+    text: |-
+      Trích dẫn SCOR theo SCOR DS 7 quy trình
+  - id: "m12-checklist-7"
+    title: "Checklist: Đơn lỗi có mã nguyên nhân, Pareto hàng tuần"
+    tags: ["checklist", "đơn", "lỗi", "có", "mã", "nguyên", "nhân", "pareto", "hàng", "tuần"]
+    text: |-
+      Đơn lỗi có mã nguyên nhân, Pareto hàng tuần
+  - id: "m12-checklist-8"
+    title: "Checklist: Cost-to-serve cho top khách/kênh; kiểm tra chi phí tránh được trước khi bỏ"
+    tags: ["checklist", "cost", "to", "serve", "cho", "top", "khách", "kênh", "kiểm", "tra", "chi", "phí"]
+    text: |-
+      Cost-to-serve cho top khách/kênh; kiểm tra chi phí tránh được trước khi bỏ
+  - id: "m12-checklist-9"
+    title: "Checklist: Chỉ số có đối trọng; không gắn thưởng ngay khi mới đo"
+    tags: ["checklist", "chỉ", "số", "có", "đối", "trọng", "không", "gắn", "thưởng", "ngay", "khi", "mới"]
+    text: |-
+      Chỉ số có đối trọng; không gắn thưởng ngay khi mới đo
+  - id: "m12-checklist-10"
+    title: "Checklist: Lịch S&OP tháng cố định; giám đốc dự họp điều hành"
+    tags: ["checklist", "lịch", "op", "tháng", "cố", "định", "giám", "đốc", "dự", "họp", "điều", "hành"]
+    text: |-
+      Lịch S&OP tháng cố định; giám đốc dự họp điều hành
+  - id: "m12-checklist-11"
+    title: "Checklist: Dự báo không ràng buộc; một con số sau cùng"
+    tags: ["checklist", "dự", "báo", "không", "ràng", "buộc", "một", "con", "số", "sau", "cùng"]
+    text: |-
+      Dự báo không ràng buộc; một con số sau cùng
+  - id: "m12-checklist-12"
+    title: "Checklist: Nhìn 3-18 tháng theo nhóm sản phẩm"
+    tags: ["checklist", "nhìn", "18", "tháng", "theo", "nhóm", "sản", "phẩm"]
+    text: |-
+      Nhìn 3-18 tháng theo nhóm sản phẩm
+  - id: "m12-checklist-13"
+    title: "Checklist: Mỗi quyết định có 2-3 phương án bằng tiền, người chịu, hạn"
+    tags: ["checklist", "mỗi", "quyết", "định", "có", "phương", "án", "bằng", "tiền", "người", "chịu", "hạn"]
+    text: |-
+      Mỗi quyết định có 2-3 phương án bằng tiền, người chịu, hạn
+  - id: "m12-checklist-14"
+    title: "Checklist: Rà WAPE và Bias; ghi giả định để kiểm tra lại"
+    tags: ["checklist", "rà", "wape", "và", "bias", "ghi", "giả", "định", "để", "kiểm", "tra", "lại"]
+    text: |-
+      Rà WAPE và Bias; ghi giả định để kiểm tra lại
+  - id: "m12-excel_google_sheets_templates-1"
+    title: "Mẫu Excel/Sheets: Từ điển chỉ số: Tên | Công thức | Cửa sổ | Thời điểm ghi | Loại trừ | Nguồn | Chủ | Tần suất | Ngưỡ…"
+    tags: ["mẫu", "excel", "sheets", "từ", "điển", "chỉ", "số", "tên", "công", "thức", "cửa", "sổ"]
+    text: |-
+      Từ điển chỉ số: Tên | Công thức | Cửa sổ | Thời điểm ghi | Loại trừ | Nguồn | Chủ | Tần suất | Ngưỡng và hành động
+  - id: "m12-excel_google_sheets_templates-2"
+    title: "Mẫu Excel/Sheets: Bảng đơn hàng: Mã đơn | Ngày yêu cầu | Ngày hứa | Ngày khách ký nhận | OT | IF | ND | CD | Mã nguyê…"
+    tags: ["mẫu", "excel", "sheets", "bảng", "đơn", "hàng", "mã", "ngày", "yêu", "cầu", "hứa", "khách"]
+    text: |-
+      Bảng đơn hàng: Mã đơn | Ngày yêu cầu | Ngày hứa | Ngày khách ký nhận | OT | IF | ND | CD | Mã nguyên nhân
+  - id: "m12-excel_google_sheets_templates-3"
+    title: "Mẫu Excel/Sheets: Hồ sơ S&OP (1 trang mỗi nhóm SP), cột T+1..T+6: nhu cầu không ràng buộc; năng lực thường/tối đa; sả…"
+    tags: ["mẫu", "excel", "sheets", "hồ", "sơ", "op", "trang", "mỗi", "nhóm", "sp", "cột", "nhu"]
+    text: |-
+      Hồ sơ S&OP (1 trang mỗi nhóm SP), cột T+1..T+6: nhu cầu không ràng buộc; năng lực thường/tối đa; sản xuất/mua; tồn cuối; gap; doanh thu, biên, tiền bị chôn; giả định và rủi ro
+  - id: "m12-excel_google_sheets_templates-4"
+    title: "Mẫu Excel/Sheets: Cost-to-serve: cột theo kênh; dòng DT, biên gộp, số đơn/dòng/chuyến/trả, ngày nợ, chi phí từng hoạt…"
+    tags: ["mẫu", "excel", "sheets", "cost", "to", "serve", "cột", "theo", "kênh", "dòng", "dt", "biên"]
+    text: |-
+      Cost-to-serve: cột theo kênh; dòng DT, biên gộp, số đơn/dòng/chuyến/trả, ngày nợ, chi phí từng hoạt động, vốn công nợ, phí kênh, lãi sau phục vụ
+  - id: "m12-excel_google_sheets_templates-5"
+    title: "Mẫu Excel/Sheets: OTIF: =COUNTIFS(Dung_han,1,Du,1)/COUNTA(Ma_don)"
+    tags: ["mẫu", "excel", "sheets", "otif", "countifs", "dung_han", "du", "counta", "ma_don"]
+    text: |-
+      OTIF: =COUNTIFS(Dung_han,1,Du,1)/COUNTA(Ma_don)
+  - id: "m12-excel_google_sheets_templates-6"
+    title: "Mẫu Excel/Sheets: CCC: =AVERAGE(TonKho)/GiaVon*365+AVERAGE(PhaiThu)/DoanhThu*365-AVERAGE(PhaiTra)/GiaVon*365"
+    tags: ["mẫu", "excel", "sheets", "ccc", "average", "tonkho", "giavon", "365", "phaithu", "doanhthu", "phaitra"]
+    text: |-
+      CCC: =AVERAGE(TonKho)/GiaVon*365+AVERAGE(PhaiThu)/DoanhThu*365-AVERAGE(PhaiTra)/GiaVon*365
+  - id: "m12-excel_google_sheets_templates-7"
+    title: "Mẫu Excel/Sheets: WAPE: =SUMPRODUCT(ABS(ThucTe-DuBao))/SUM(ThucTe) ; Bias: =(SUM(DuBao)-SUM(ThucTe))/SUM(ThucTe)"
+    tags: ["mẫu", "excel", "sheets", "wape", "sumproduct", "abs", "thucte", "dubao", "sum", "bias"]
+    text: |-
+      WAPE: =SUMPRODUCT(ABS(ThucTe-DuBao))/SUM(ThucTe) ; Bias: =(SUM(DuBao)-SUM(ThucTe))/SUM(ThucTe)
+  - id: "m12-nguon"
+    title: "Nguồn"
+    tags: ["nguồn"]
+    text: |-
+      source_file: 12-performance-measurement-and-sop.md

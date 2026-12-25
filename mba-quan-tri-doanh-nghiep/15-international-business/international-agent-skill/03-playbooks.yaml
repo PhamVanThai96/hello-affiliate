@@ -1,0 +1,1136 @@
+# 03-playbooks.yaml — Kịch bản kinh doanh quốc tế end-to-end (intake -> tính -> diễn giải -> khuyến nghị). Mọi id trỏ tới modules/.
+playbooks:
+  pb_entry_market:
+    name: Đánh giá và chọn cách vào một thị trường nước ngoài
+    when: Định bán, mở điểm, đặt đại lý hoặc đầu tư ở một nước mới và cần quyết định có đi không, đi bằng cách nào
+    modules:
+    - m09
+    - m02
+    - m06
+    - m03
+    - m05
+    - m10
+    - m11
+    formulas:
+    - m09_attractiveness
+    - m09_cage_distance
+    - m09_adjusted_market_score
+    - m06_scorecard
+    - m02_weighted_score
+    - m02_npv
+    - m02_expected_npv
+    - m02_npv_per_capital
+    - m02_breakeven_volume
+    procedures:
+    - m02_select_mode
+    - m02_financial_comparison
+    - m02_partner_dd
+    - m06_one_week
+    - m09_entry_strategy_process
+    frameworks:
+    - m09_cage
+    - m09_oli
+    - m02_control_risk_matrix
+    - m02_commitment_ladder
+    - m02_weighted_scoring
+    - m06_four_responses
+    intake:
+    - sản phẩm, công suất, lợi thế so với đối thủ tại chỗ
+    - 2-3 thị trường ứng viên và lý do
+    - trần vốn, mức lỗ chịu được, thời gian chờ hồi vốn
+    - giá, chi phí, sản lượng kỳ vọng và nguồn
+    - tài sản lõi cần giữ (công thức, thương hiệu, khách)
+    - đối tác đã có
+    steps:
+    - 'Kiểm tra sẵn sàng: vốn, người phụ trách, chất lượng, chứng nhận; chưa đạt thì dừng ở việc chuẩn bị'
+    - Loại thị trường có rào cản chặn đứng (cấm nhập, không đạt chứng nhận, cấm vận), sau đó chấm hấp dẫn và khoảng cách CAGE
+    - Đánh giá rủi ro quốc gia 1-2 thị trường còn lại (scorecard và thử đổi trọng số)
+    - 'Lọc phương thức (xuất khẩu, cấp phép, nhượng quyền, JV, FDI) theo ràng buộc cứng: trần vốn, luật sở hữu, IP; rồi mới
+      chấm điểm'
+    - Lập dòng tiền và NPV 3 kịch bản cho các phương án còn lại; tính điểm hòa vốn sản lượng và ảnh hưởng tỷ giá
+    - Thẩm định đối tác; chốt Incoterms, thanh toán, thuế và điều khoản chấm dứt
+    - Đề xuất bước thử dễ đảo ngược, cổng kiểm tra, trần lỗ, điều kiện mở rộng/đổi phương thức/rút
+    outputs: rpt_entry_decision
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+    - Phương án vượt trần vốn hoặc trái luật sở hữu bị loại trước khi chấm điểm
+  pb_choose_market:
+    name: Sàng lọc và chọn thị trường
+    when: Chưa biết nên đi nước nào
+    modules:
+    - m09
+    - m04
+    - m03
+    - m06
+    formulas:
+    - m09_attractiveness
+    - m09_cage_distance
+    - m09_adjusted_market_score
+    - m09_gravity_distance_ratio
+    - m03_weighted_market_score
+    - m04_rca
+    procedures:
+    - m04_market_screen
+    - m01_choose_market
+    frameworks:
+    - m09_cage
+    - m09_concentration_diversification
+    intake:
+    - mã HS/ngành
+    - danh sách nước
+    - dữ liệu nhập khẩu, thuế, khoảng cách
+    - ngân sách
+    steps:
+    - Lấy dữ liệu cùng kỳ, cùng nguồn (ITC Trade Map, Market Access Map)
+    - Loại nước có rào cản chặn đứng
+    - Chấm điểm hấp dẫn và điều chỉnh theo CAGE
+    - Thử đổi trọng số; chênh nhỏ thì thu thêm dữ liệu
+    - Chọn 1-2 thị trường và kế hoạch kiểm chứng
+    outputs: rpt_entry_decision
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+  pb_mode_compare:
+    name: So sánh tài chính các phương thức thâm nhập
+    when: Đã chọn nước, cần so xuất khẩu, cấp phép, JV, FDI bằng số
+    modules:
+    - m02
+    - m09
+    formulas:
+    - m02_npv
+    - m02_irr
+    - m02_expected_npv
+    - m02_npv_per_capital
+    - m02_breakeven_volume
+    - m02_total_cost
+    - m02_export_cf
+    - m02_license_cf
+    - m02_jv_partner_cf
+    - m09_indifference_quantity
+    procedures:
+    - m02_financial_comparison
+    - m09_distributor_vs_subsidiary
+    frameworks:
+    - m02_greenfield_vs_ma
+    - m02_tce
+    - m09_oli
+    intake:
+    - vốn, dòng tiền từng phương án
+    - suất chiết khấu
+    - xác suất kịch bản và nguồn
+    steps:
+    - Đưa mọi phương án về cùng kỳ, đơn vị tiền, suất chiết khấu
+    - Tính NPV, IRR, NPV trên đồng vốn, 3 kịch bản
+    - Tính sản lượng hòa vốn giữa các phương án
+    - Xem phần NPV phụ thuộc giá trị cuối
+    - Kết luận kèm ngưỡng đảo quyết định
+    outputs: rpt_entry_decision
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+  pb_partner_contract:
+    name: Thẩm định đối tác và chốt điều khoản hợp tác
+    when: Sắp ký phân phối, đại lý, cấp phép, nhượng quyền, liên doanh
+    modules:
+    - m02
+    - m11
+    formulas: []
+    procedures:
+    - m02_partner_dd
+    - m02_protect_ip_contract
+    - m11_p_dai_ly
+    frameworks:
+    - m02_jv_clauses
+    - m11_dieu_khoan_hop_dong
+    - m11_trong_tai
+    - m11_chong_hoi_lo
+    intake:
+    - loại hợp tác
+    - thông tin đối tác
+    - tài sản lõi
+    - độc quyền và doanh số đề xuất
+    steps:
+    - Kiểm chứng pháp nhân, chủ sở hữu thực, năng lực qua nguồn độc lập
+    - Sàng lọc cấm vận và cờ đỏ hối lộ
+    - Liệt kê tài sản lõi, đăng ký nhãn hiệu trước khi chia sẻ
+    - Gắn độc quyền với doanh số tối thiểu và quyền chấm dứt; JV thêm quyền chọn mua/bán, phá bế tắc
+    - Chuyển danh mục điều khoản cho luật sư
+    outputs: rpt_partner_dd
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+  pb_change_or_exit:
+    name: Đổi phương thức, mở rộng hay rút
+    when: Thị trường đang chạy không đạt kế hoạch
+    modules:
+    - m02
+    - m09
+    formulas:
+    - m02_expected_npv
+    - m09_presence_npv
+    - m09_expected_value
+    procedures:
+    - m02_change_or_exit
+    frameworks:
+    - m02_commitment_ladder
+    - m09_uppsala
+    intake:
+    - kế hoạch và thực tế
+    - chi phí rút
+    - hợp đồng đang ràng buộc
+    - cổng và trần lỗ đã đặt
+    steps:
+    - So thực tế với cổng đã đặt trước
+    - Tách chi phí chìm khỏi dòng tiền tương lai
+    - So NPV tiếp tục, đổi phương thức, rút (gồm chi phí chấm dứt)
+    - Rà nghĩa vụ lao động, thuế, hợp đồng với chuyên gia
+    - Đề xuất và lịch thực hiện
+    outputs: rpt_entry_decision
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+  pb_culture_hypothesis:
+    name: Lập giả thuyết văn hóa trước khi vào thị trường
+    when: Cần điều chỉnh sản phẩm, thông điệp, cách làm việc theo nước đích
+    modules:
+    - m03
+    - m09
+    formulas:
+    - m03_score_gap
+    - m03_kogut_singh
+    - m03_euclidean_distance
+    - m03_vsm_pdi
+    procedures:
+    - m03_p1_four_weeks
+    - m03_p2_interview
+    - m03_p5_hypothesis_card
+    frameworks:
+    - m03_hofstede_6d
+    - m03_globe
+    - m03_country_pair_table
+    - m03_marketing_hypothesis_map
+    - m09_integration_responsiveness
+    intake:
+    - cặp nước
+    - phân khúc thật
+    - quyết định cần điều chỉnh
+    - bộ điểm và phiên bản dùng
+    steps:
+    - Lấy điểm hai nước từ cùng một bộ, ghi phiên bản
+    - Xử lý ràng buộc cứng (tôn giáo, luật, ngôn ngữ) trước
+    - Viết giả thuyết có thể sai cho từng chênh lệch đáng kể
+    - Phỏng vấn hành vi và thử nhỏ
+    - Giữ hoặc bỏ giả thuyết theo dữ liệu
+    outputs: rpt_culture_card
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+    - Không dán nhãn một cá nhân theo quốc tịch; không dùng điểm quốc gia để tuyển chọn hay đánh giá người
+  pb_message_ab_test:
+    name: Thử thông điệp và địa phương hóa bằng A/B test
+    when: Muốn biết thông điệp hay trang bán nào hiệu quả ở nước đích
+    modules:
+    - m03
+    - m08
+    formulas:
+    - m03_two_proportion_test
+    - m03_sample_size_two_proportions
+    - m03_visits_per_arm
+    - m03_success_order_margin
+    - m03_return_order_loss
+    - m03_contribution_per_1000_visits
+    - m03_breakeven_conversion
+    procedures:
+    - m03_p3_ab_test
+    frameworks:
+    - m03_marketing_hypothesis_map
+    intake:
+    - tỷ lệ chuyển đổi nền
+    - mức tăng muốn phát hiện
+    - ngân sách, giá mỗi lượt
+    - giá, giá vốn, tỷ lệ hoàn
+    steps:
+    - Viết giả thuyết, chỉ tiêu chính và điểm dừng trước khi chạy
+    - Tính cỡ mẫu và kiểm tra ngân sách
+    - Chạy đủ mẫu, không dừng sớm
+    - Kiểm định, khoảng tin cậy và lãi góp
+    - Quyết định mở rộng, thử thêm hay bỏ
+    outputs: rpt_culture_card
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+  pb_multicultural_team:
+    name: Quản lý đội đa quốc gia và cử người đi
+    when: Đội nhiều quốc tịch hoặc cử quản lý ra nước ngoài
+    modules:
+    - m03
+    - m09
+    formulas:
+    - m09_expat_annual_cost
+    procedures:
+    - m03_p4_multicultural_team
+    - m09_expat_cycle
+    frameworks:
+    - m09_eprg
+    - m03_hofstede_6d
+    intake:
+    - vai trò, quốc tịch đội
+    - vấn đề đang gặp
+    - lương, phụ cấp, thời hạn nhiệm kỳ
+    steps:
+    - Mô tả hành vi cụ thể gây vướng, không quy cho quốc tịch
+    - Thống nhất quy tắc họp, phản hồi, ra quyết định
+    - So cử đi với tuyển tại chỗ bằng tổng chi phí
+    - Chọn, chuẩn bị, hỗ trợ và kế hoạch hồi hương
+    - Rà luật lao động, giấy phép, thuế cư trú với chuyên gia
+    outputs: rpt_culture_card
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+  pb_trade_position:
+    name: Xác định lợi thế so sánh và vị trí trong chuỗi giá trị
+    when: Hỏi nên làm gì, xuất gì, đang giữ phần giá trị nào
+    modules:
+    - m04
+    - m01
+    formulas:
+    - m04_opportunity_cost
+    - m04_rca
+    - m04_diamond_score
+    - m04_domestic_value_share
+    - m04_gravity_ratio
+    - m01_grubel_lloyd
+    procedures:
+    - m04_sme_6step
+    - m04_diagnostic_90min
+    frameworks:
+    - m04_porter_diamond
+    - m04_competitive_stages
+    - m04_lens_selector
+    - m01_smiling_curve
+    intake:
+    - ngành, mã HS
+    - giờ công/năng suất
+    - giá trị đầu vào nhập
+    - khách lớn nhất
+    steps:
+    - Chọn đúng lăng kính lý thuyết cho câu hỏi
+    - Tính RCA và tỷ trọng giá trị trong nước
+    - Chấm kim cương, thử đổi trọng số
+    - Đánh dấu cờ đỏ và phụ thuộc khách
+    - Đề xuất việc sửa vận hành trước khi mở rộng
+    outputs: rpt_trade_diagnostic
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+  pb_upgrade_oem:
+    name: Từ gia công (OEM) lên ODM/OBM
+    when: SME đang gia công muốn giữ thêm giá trị
+    modules:
+    - m04
+    formulas:
+    - m04_capacity_profit
+    - m04_npv
+    - m04_breakeven_units
+    - m04_breakeven_price
+    - m04_expected_value
+    procedures:
+    - m04_90day_oem
+    frameworks:
+    - m04_upgrading
+    intake:
+    - lãi góp đơn OEM
+    - công suất
+    - định phí và khuôn mẫu
+    - giá, sản lượng dự kiến và nguồn
+    steps:
+    - Đo công suất trống và lãi góp OEM bị chen mất
+    - Tính hòa vốn và NPV tăng thêm hai kịch bản
+    - Kiểm tra năng lực thiết kế, marketing, kho
+    - Thử mẫu và đơn nhỏ
+    - Đặt cổng và giữ khách OEM trong lộ trình
+    outputs: rpt_trade_diagnostic
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+  pb_exposure_diagnosis:
+    name: Chẩn đoán phơi nhiễm toàn cầu
+    when: Muốn biết phụ thuộc thị trường, khách, nguồn cung nào và chịu cú sốc ra sao
+    modules:
+    - m01
+    - m07
+    formulas:
+    - m01_hhi
+    - m01_share
+    - m01_trade_openness
+    - m01_exposure_score
+    - m01_input_cost_shock
+    - m01_npv_diversification
+    procedures:
+    - m01_90day
+    - m01_choose_market
+    frameworks:
+    - m01_exposure_scorecard
+    - m01_country_indices
+    - m01_baldwin_unbundling
+    - m01_rodrik_trilemma
+    intake:
+    - doanh thu theo thị trường/khách
+    - mua theo nguồn
+    - biên lãi
+    - đồng tiền thu chi
+    steps:
+    - Lập bảng doanh thu và mua hàng theo nước, khách, đồng tiền
+    - Tính HHI, tỷ trọng, điểm phơi nhiễm
+    - Stress giá đầu vào, thuế, tỷ giá
+    - So phương án đa dạng hóa bằng NPV
+    - Lộ trình 90 ngày
+    outputs: rpt_exposure
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+  pb_tariff_scenario:
+    name: Kịch bản thuế quan và phản hồi khách đòi giảm giá
+    when: Thị trường đích đổi hoặc dọa đổi thuế
+    modules:
+    - m01
+    - m06
+    - m07
+    - m10
+    formulas:
+    - m01_fob_price_ratio
+    - m01_quantity_ratio
+    - m01_tariff_ebit
+    - m01_breakeven_tariff
+    - m06_fob_after_tariff
+    - m06_fob_shared_tariff
+    - m06_unit_margin
+    - m07_tariff_per_unit
+    procedures:
+    - m01_tariff_scenario
+    - m01_price_cut_request
+    - m06_tariff_stress
+    frameworks:
+    - m01_tariff_clause
+    intake:
+    - mã HS
+    - thị trường
+    - thuế đang hiệu lực và nguồn
+    - giá, biến phí, sản lượng
+    - điều khoản hợp đồng
+    steps:
+    - Tra thuế theo mã HS tại nguồn chính thức, tách đã hiệu lực với đề xuất
+    - Dựng kịch bản và tính giá, EBIT, mức thuế hòa vốn
+    - Tính phần chia sẻ tối đa chịu được
+    - Soạn điều khoản chia sẻ thuế và rà soát giá
+    - Kích hoạt đa dạng hóa nếu kịch bản xấu lỗ
+    outputs: rpt_exposure
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+    - Không đổi nhãn hoặc chuyển tải để né thuế
+  pb_fx_exposure:
+    name: Đo phơi nhiễm tỷ giá
+    when: Có thu, chi, vay hoặc tài sản ngoại tệ
+    modules:
+    - m05
+    formulas:
+    - m05_net_exposure
+    - m05_profit_sensitivity
+    - m05_breakeven_rate_move
+    - m05_var
+    - m05_var_schedule
+    - m05_translation_exposure
+    - m05_multilateral_netting
+    - m05_netting_spread_saving
+    procedures:
+    - m05_analyze_exposure
+    frameworks:
+    - m05_three_exposures
+    - m05_position_table
+    - m05_internal_netting
+    intake:
+    - thu/chi theo đồng và tháng, mức chắc chắn
+    - tỷ giá kế hoạch
+    - biên lãi
+    steps:
+    - Lập bảng vị thế theo đồng, tháng, mức A/B/C
+    - Netting trước
+    - Tính độ nhạy, mức hòa vốn, VaR và stress nhảy mạnh
+    - Phân biệt phơi nhiễm giao dịch, chuyển đổi, kinh tế
+    - Nêu phần cần phòng
+    outputs: rpt_fx_position
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+  pb_fx_hedge:
+    name: Lập chính sách và chọn công cụ phòng ngừa tỷ giá
+    when: Cần quyết phòng bao nhiêu, bằng gì
+    modules:
+    - m05
+    formulas:
+    - m05_hedge_ratio
+    - m05_layered_hedge
+    - m05_min_variance_hedge
+    - m05_forward_value
+    - m05_put_value
+    - m05_collar_value
+    - m05_overhedge_loss
+    - m05_leveraged_forward_payoff
+    procedures:
+    - m05_p90_days
+    - m05_ask_bank
+    frameworks:
+    - m05_hedging_policy
+    - m05_instrument_choice
+    - m05_segregation_of_duties
+    - m05_merck_five_steps
+    intake:
+    - bảng vị thế
+    - khả năng chịu lỗ
+    - báo giá kỳ hạn/quyền chọn của ngân hàng kèm ngày
+    steps:
+    - Đặt mục tiêu dòng tiền và mức xấu nhất chịu được
+    - Netting và điều khoản hợp đồng trước phái sinh
+    - Tỷ lệ phòng theo mức chắc chắn, không vượt 100% phơi nhiễm ròng
+    - Lập lãi/lỗ 5 mức tỷ giá và kịch bản đơn hủy
+    - Tách vai trò, duyệt, MTM
+    outputs: rpt_fx_policy
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+    - Không dùng sản phẩm đòn bẩy hoặc dự đoán tỷ giá để đầu cơ
+  pb_fx_loan:
+    name: Đánh giá vay ngoại tệ
+    when: Định vay ngoại tệ vì lãi thấp
+    modules:
+    - m05
+    formulas:
+    - m05_fx_loan_cost
+    - m05_fx_loan_breakeven
+    - m05_var
+    procedures:
+    - m05_ask_bank
+    frameworks:
+    - m05_three_exposures
+    intake:
+    - số tiền, kỳ hạn, lãi VND và ngoại tệ, doanh thu ngoại tệ, điều kiện vay
+    steps:
+    - Kiểm tra điều kiện được vay theo quy định hiện hành
+    - So chi phí quy VND và mức mất giá hòa vốn
+    - Stress tỷ giá lên dòng tiền trả nợ
+    - Không có thu ngoại tệ thì không vay chỉ vì lãi thấp
+    - Ghi việc cần hỏi ngân hàng
+    outputs: rpt_fx_policy
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+  pb_country_risk:
+    name: Đánh giá rủi ro một quốc gia
+    when: Trước khi bán, đầu tư hoặc giữ tiền ở nước khác
+    modules:
+    - m06
+    formulas:
+    - m06_scorecard
+    - m06_scorecard_reweight
+    - m06_expected_loss
+    - m06_loss_given_default_amount
+    - m06_portfolio_el
+    procedures:
+    - m06_one_week
+    - m06_roadmap_90d
+    frameworks:
+    - m06_process
+    - m06_risk_taxonomy
+    - m06_indices
+    - m06_scorecard_fw
+    - m06_four_responses
+    - m06_early_warning
+    intake:
+    - nước, hình thức hiện diện, số tiền chịu rủi ro, thời hạn
+    steps:
+    - Xác định thứ ta có thể mất và tối đa bao nhiêu
+    - Thu chỉ số mới nhất kèm ngày và nguồn
+    - Chấm scorecard, ngưỡng loại, thử trọng số
+    - Chọn tránh, giảm, chuyển giao, chấp nhận
+    - Đặt tín hiệu sớm và hành động
+    outputs: rpt_country_risk
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+  pb_country_investment:
+    name: Thẩm định dự án đầu tư ở nước rủi ro
+    when: Đặt xưởng, mở công ty, góp vốn ở nước ngoài
+    modules:
+    - m06
+    - m02
+    - m09
+    - m11
+    formulas:
+    - m06_crp_damodaran
+    - m06_total_erp
+    - m06_cost_of_equity_lambda
+    - m06_cost_of_equity_beta
+    - m06_npv
+    - m06_expected_npv
+    - m06_sd_npv
+    - m06_breakeven_expropriation_prob
+    - m06_pri_premium
+    - m06_breakeven_premium
+    procedures:
+    - m06_investment_eval
+    frameworks:
+    - m06_damodaran
+    - m06_scenario
+    - m06_obsolescing
+    - m06_pri
+    - m06_entry_matrix
+    intake:
+    - vốn, dòng tiền, đồng tiền
+    - kịch bản
+    - báo giá bảo hiểm rủi ro chính trị
+    steps:
+    - Kiểm tra được phép đầu tư và chuyển lợi nhuận về (cần đối chiếu)
+    - Thống nhất đồng tiền của dòng tiền và suất chiết khấu
+    - NPV theo kịch bản; không tính trùng rủi ro bằng CRP
+    - Kiểm tra mức lỗ kịch bản xấu và bảo hiểm
+    - Đề xuất cấu trúc theo giai đoạn
+    outputs: rpt_country_risk
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+  pb_credit_insurance:
+    name: Bảo hiểm tín dụng và giới hạn công nợ xuất khẩu
+    when: Bán trả chậm cho khách nước ngoài
+    modules:
+    - m06
+    - m10
+    formulas:
+    - m06_expected_loss
+    - m06_loss_given_default_amount
+    - m06_portfolio_el
+    - m06_credit_insurance_net_value
+    - m10_delay_capital_cost
+    procedures:
+    - m10_p_payment
+    frameworks:
+    - m10_payment_risk_ladder
+    - m06_four_responses
+    intake:
+    - công nợ theo khách/nước
+    - xác suất và tỷ lệ mất (nguồn)
+    - phí bảo hiểm
+    - tiền mặt
+    steps:
+    - Lập bảng công nợ theo khách, nước
+    - Tính EL và khoản mất nếu sự cố
+    - So phí với EL và khả năng sống sót
+    - Đặt trần tín dụng và đặt cọc
+    - Ghi thời hạn báo tổn thất theo đơn bảo hiểm
+    outputs: rpt_credit_limit
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+  pb_sanction_screen:
+    name: Sàng lọc cấm vận và kiểm soát xuất khẩu
+    when: Khách, ngân hàng, tuyến hàng, công nghệ có dấu hiệu rủi ro
+    modules:
+    - m06
+    - m11
+    formulas: []
+    procedures:
+    - m06_sanction_screen
+    frameworks:
+    - m11_sang_loc_xuat_khau
+    intake:
+    - tên, chủ sở hữu, ngân hàng, hãng tàu, người dùng cuối, mã hàng
+    steps:
+    - Sàng lọc trên danh sách chính thức trước khi ký và trước khi giao
+    - Xác định chủ sở hữu thực
+    - Kiểm tra hàng lưỡng dụng/chiến lược
+    - Có cờ đỏ thì giữ đơn, hỏi luật sư
+    - Lưu vết kết quả và ngày tra
+    outputs: rpt_sanction_log
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+    - Tuyệt đối không tư vấn cách vượt cấm vận, giấu người mua hay đổi tuyến để qua mặt kiểm soát
+  pb_sourcing_tlc:
+    name: Chọn nguồn cung bằng tổng chi phí đến kho
+    when: So nhà cung cấp/nước, tự làm hay mua, China+1
+    modules:
+    - m07
+    formulas:
+    - m07_total_landed_cost
+    - m07_pipeline_cost
+    - m07_breakeven_plus_one
+    - m07_dual_source_threshold
+    - m07_sourcing_expected_cost
+    - m07_location_score
+    procedures:
+    - m07_choose_supplier_tlc
+    frameworks:
+    - m07_make_buy
+    - m07_plus_one_tree
+    - m07_gvc_governance
+    intake:
+    - báo giá, Incoterms, cước, thuế, lead time, lỗi, sản lượng
+    steps:
+    - Đưa mọi báo giá về cùng điểm giao
+    - Tính TLC gồm vốn hàng đi đường, tồn kho, lỗi
+    - Tính ngưỡng song nguồn và cơ sở +1
+    - Kiểm tra nguồn chung thượng nguồn
+    - Đề xuất và lộ trình chuyển
+    outputs: rpt_tlc
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+  pb_network_design:
+    name: Thiết kế mạng lưới kho, nhà máy
+    when: Chọn địa điểm, số kho
+    modules:
+    - m07
+    formulas:
+    - m07_location_score
+    - m07_center_of_gravity
+    - m07_sqrt_safety_stock
+    - m07_warehouse_total_cost
+    - m07_pipeline_cost
+    procedures:
+    - m07_switch_logistics
+    frameworks:
+    - m07_network_design
+    - m07_ferdows
+    intake:
+    - nhu cầu theo điểm
+    - chi phí kho, vận chuyển
+    - dịch vụ cam kết
+    steps:
+    - Xác định mức dịch vụ
+    - Tính trọng tâm làm điểm khởi đầu
+    - So tổng chi phí theo số kho
+    - Chấm địa điểm và thử trọng số
+    - Chuyển theo giai đoạn, giữ đường lui
+    outputs: rpt_tlc
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+  pb_supply_disruption:
+    name: Quản trị rủi ro đứt gãy chuỗi cung ứng
+    when: Phụ thuộc một nguồn hoặc vừa bị đứt gãy
+    modules:
+    - m07
+    formulas:
+    - m07_recovery_gap
+    - m07_max_mitigation_spend
+    - m07_dual_source_threshold
+    procedures:
+    - m07_risk_register
+    - m07_six_step_roadmap
+    frameworks:
+    - m07_resilience_levers
+    - m07_traceability_core
+    intake:
+    - vật tư trọng yếu
+    - TTR, TTS
+    - lợi nhuận mất mỗi tuần
+    - nguồn dự phòng
+    steps:
+    - Liệt kê vật tư và nguồn cấp 1-2
+    - Đo TTR, TTS và khoảng hở
+    - Tính chi tối đa cho biện pháp giảm
+    - Chọn tồn kho, song nguồn, thay thế
+    - Giao người theo dõi và diễn tập
+    outputs: rpt_risk_register
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+  pb_cbam_eudr:
+    name: Đáp ứng yêu cầu CBAM, EUDR, truy xuất
+    when: Khách EU đòi dữ liệu phát thải, tọa độ, truy xuất
+    modules:
+    - m07
+    formulas:
+    - m07_cbam_cost
+    - m07_max_premium_low_carbon
+    procedures:
+    - m07_cbam_response
+    - m07_eudr_two_weeks
+    frameworks:
+    - m07_traceability_core
+    intake:
+    - mã HS
+    - sản lượng sang EU
+    - dữ liệu nhà cung cấp
+    - yêu cầu của khách
+    steps:
+    - Đối chiếu phạm vi và lịch áp dụng tại nguồn EU
+    - Lập danh mục dữ liệu theo lô
+    - Ước chi phí CBAM theo kịch bản giá
+    - Thu dữ liệu từ khâu mua nguyên liệu
+    - Trả lời khách trung thực về phần còn thiếu
+    outputs: rpt_risk_register
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+    - Không tạo hoặc sửa dữ liệu tọa độ, phát thải, truy xuất
+  pb_cbec_unit_economics:
+    name: Unit economics một SKU thương mại điện tử xuyên biên giới
+    when: Định bán trên sàn/website nước ngoài
+    modules:
+    - m08
+    formulas:
+    - m08_landed_cost
+    - m08_return_loss
+    - m08_return_rate
+    - m08_contribution_margin
+    - m08_breakeven_units
+    - m08_monthly_profit
+    - m08_tacos
+    - m08_breakeven_tacos
+    - m08_weighted_score
+    procedures:
+    - m08_unit_economics
+    frameworks:
+    - m08_channel_models
+    - m08_product_screen
+    - m08_fee_structure
+    - m08_logistics_legs
+    - m08_de_minimis_snapshot
+    - m08_duty_responsibility
+    intake:
+    - giá bán, giá vốn, cước, phí sàn, thuế, hoàn hàng, quảng cáo, chi phí cố định
+    steps:
+    - 'Sàng sản phẩm: cấm/hạn chế, chứng nhận, SHTT'
+    - Tra biểu phí và thuế chính thức kèm ngày; không giả định còn miễn thuế kiện nhỏ
+    - Tính landed cost, CM, TACoS và hòa vốn
+    - Stress hoàn hàng, phí, tỷ giá
+    - Qua cổng 0 hay sửa giá/kênh
+    outputs: rpt_unit_economics
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+  pb_cbec_cash_test:
+    name: Thử thị trường online 90 ngày và kế hoạch tiền
+    when: Sắp đặt lô hàng đầu hoặc muốn tăng ngân sách
+    modules:
+    - m08
+    formulas:
+    - m08_cash_locked
+    - m08_inventory_days
+    - m08_monthly_profit
+    - m08_tacos
+    procedures:
+    - m08_cash_planning
+    - m08_90_day_test
+    - m08_weekly_dashboard
+    - m08_team_roles
+    frameworks:
+    - m08_stage_gate
+    - m08_risk_register
+    - m08_incident_plan
+    intake:
+    - lô đầu, thời gian sản xuất/vận chuyển, chu kỳ sàn trả tiền, reserve, vốn có
+    steps:
+    - Dự báo tiền 13 tuần
+    - Đặt lô nhỏ và trần lỗ
+    - Cổng 30/60/90 ngày
+    - 'Theo dõi tuần: CM, TACoS, hoàn, tồn'
+    - Kế hoạch khóa tài khoản, hàng kẹt
+    outputs: rpt_cbec_dashboard
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+    - Không dùng review giả, tài khoản ảo hay khai thấp giá hàng
+  pb_export_quote:
+    name: Báo giá xuất khẩu và chọn Incoterms
+    when: Khách hỏi giá FOB, CIF, DAP
+    modules:
+    - m10
+    formulas:
+    - m10_price_ladder
+    - m10_cif_from_cfr
+    - m10_contribution_cif
+    - m05_breakeven_rate_move
+    procedures:
+    - m10_p_quote
+    frameworks:
+    - m10_incoterms_2020
+    - m10_price_ladder_fw
+    intake:
+    - giá xưởng, chi phí từng chặng, cảng, phương thức vận tải, hạn giá
+    steps:
+    - Chọn điều kiện theo năng lực kiểm soát và loại hàng
+    - Lập thang giá, ghi Incoterms 2020 và địa điểm
+    - Tính lãi góp và đệm tỷ giá
+    - Ghi hiệu lực giá/cước, thuế bên nào chịu
+    - Soạn báo giá
+    outputs: rpt_export_quote
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+    - Không ghi trị giá thấp hơn thực tế trên hóa đơn
+  pb_payment_terms:
+    name: Chọn phương thức thanh toán quốc tế
+    when: Khách đòi D/P, D/A, trả chậm, L/C
+    modules:
+    - m10
+    - m06
+    formulas:
+    - m10_payment_total_cost
+    - m10_worst_loss
+    - m10_breakeven_default_prob
+    - m10_min_deposit
+    - m10_delay_capital_cost
+    procedures:
+    - m10_p_payment
+    - m10_p_dp_control
+    frameworks:
+    - m10_payment_risk_ladder
+    intake:
+    - giá trị đơn, khách, ngân hàng, nước
+    - phí ngân hàng
+    - mức mất chịu được
+    steps:
+    - Thẩm định khách qua nguồn độc lập
+    - Xác định mức mất chịu được
+    - Tính mất tệ nhất và tổng chi phí từng phương án
+    - Loại phương án vượt ngưỡng
+    - Chốt cọc, xác nhận đổi tài khoản qua số đã biết
+    outputs: rpt_credit_limit
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+  pb_lc_documents:
+    name: Kiểm tra L/C và bộ chứng từ
+    when: Nhận L/C hoặc bị ngân hàng báo bất hợp lệ
+    modules:
+    - m10
+    formulas:
+    - m10_presentation_deadline
+    - m10_stuck_cargo_cost
+    procedures:
+    - m10_p_lc_check
+    frameworks:
+    - m10_lc_process
+    - m10_document_set
+    intake:
+    - nội dung L/C, hợp đồng, lịch giao, chứng từ hiện có
+    steps:
+    - Đối chiếu L/C với hợp đồng trong 48 giờ
+    - Đánh dấu điều khoản không thể đáp ứng, yêu cầu tu chỉnh
+    - Tính hạn xuất trình
+    - Kiểm tra khớp giữa các chứng từ
+    - Phương án khi bất hợp lệ, hàng kẹt
+    outputs: rpt_lc_checklist
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+  pb_customs_fta:
+    name: Thông quan, xuất xứ và ưu đãi FTA
+    when: Lần đầu xuất/nhập hoặc muốn hưởng thuế ưu đãi
+    modules:
+    - m10
+    - m07
+    formulas:
+    - m10_import_tax_vnd
+    - m10_rvc_indirect
+    - m10_rvc_direct
+    - m10_vnm_max
+    - m10_fta_net_benefit
+    procedures:
+    - m10_p_first_export_90d
+    - m10_p_import
+    - m07_origin_check
+    frameworks:
+    - m10_vn_customs_flow
+    - m10_origin_criteria
+    - m10_fta_selection
+    intake:
+    - mã HS, nước, BOM, công đoạn tại Việt Nam, trị giá
+    steps:
+    - Xác nhận mã HS và giấy phép
+    - So MFN với từng FTA tại nguồn chính thức
+    - Kiểm quy tắc xuất xứ bằng BOM thật
+    - Tính lợi ròng gồm chi phí chứng từ
+    - Lập bộ hồ sơ, hỏi đại lý hải quan; xác nhận tình trạng hệ thống khai
+    outputs: rpt_lc_checklist
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+    - Không hợp thức hóa xuất xứ bằng thay nhãn hay giấy tờ giả
+  pb_cross_border_tax:
+    name: 'Thu nhập và thanh toán xuyên biên giới: thuế hai lần'
+    when: Nhận tiền bản quyền, lãi, cổ tức, phí dịch vụ hoặc trả nhà cung cấp ngoại
+    modules:
+    - m11
+    formulas:
+    - m11_thue_duoc_tru
+    - m11_tong_thue_khau_tru
+    - m11_gross_up
+    procedures:
+    - m11_p_khu_trung
+    frameworks:
+    - m11_bon_cau_hoi
+    intake:
+    - loại thu nhập, nước, hợp đồng, số tiền, chứng từ nộp thuế
+    steps:
+    - Xác định loại thu nhập và nơi cư trú
+    - Kiểm tra hiệp định đã hiệu lực chưa
+    - Tính minh họa khấu trừ hoặc gross-up
+    - Lập hồ sơ chứng từ
+    - Chuyển tư vấn thuế xác nhận
+    outputs: rpt_tax_memo
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+  pb_transfer_pricing:
+    name: Rà giá chuyển nhượng, lãi vay liên kết, thuế tối thiểu
+    when: Có giao dịch liên kết hoặc tập đoàn khách đòi dữ liệu Pillar Two
+    modules:
+    - m11
+    formulas:
+    - m11_markup_chi_phi
+    - m11_phan_vi_bo_so_sanh
+    - m11_dieu_chinh_gia
+    - m11_phoi_nhiem_mot_nam
+    - m11_tran_lai_vay
+    - m11_etr_globe
+    - m11_sbie
+    - m11_thue_bu
+    procedures:
+    - m11_p_chuyen_gia
+    frameworks:
+    - m11_nam_phuong_phap_tp
+    - m11_ho_so_tp
+    - m11_bang_pe
+    - m11_cong_cu_pillar_two
+    intake:
+    - sơ đồ công ty, giao dịch liên kết, chức năng-tài sản-rủi ro, BCTC
+    steps:
+    - Xác định bên liên kết và nghĩa vụ kê khai
+    - Phân tích chức năng, tài sản, rủi ro
+    - Đặt tỷ suất trong bộ so sánh có nguồn
+    - Ước phơi nhiễm
+    - Giao tư vấn thuế lập hồ sơ
+    outputs: rpt_tax_memo
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+    - Không dựng chức năng giả hay chuyển lợi nhuận để né thuế
+  pb_compliance_program:
+    name: Chương trình tuân thủ quốc tế vừa sức SME
+    when: Cần chống hối lộ, dữ liệu, SHTT, kiểm soát xuất khẩu
+    modules:
+    - m11
+    formulas: []
+    procedures:
+    - m11_p_90_ngay
+    - m11_p_dai_ly
+    frameworks:
+    - m11_chong_hoi_lo
+    - m11_sang_loc_xuat_khau
+    - m11_du_lieu_shtt
+    intake:
+    - thị trường, đại lý, dữ liệu thu thập, sản phẩm
+    steps:
+    - Lập bản đồ nghĩa vụ và rủi ro
+    - Ưu tiên việc hậu quả lớn
+    - Quy tắc không phí bôi trơn, thẩm định đại lý
+    - Lộ trình 90 ngày, người chịu trách nhiệm
+    - Danh mục việc cần luật sư
+    outputs: rpt_sanction_log
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia
+  pb_dispute:
+    name: 'Tranh chấp quốc tế: dàn xếp, trọng tài hay kiện'
+    when: Đối tác nước ngoài không trả tiền hoặc vi phạm
+    modules:
+    - m11
+    formulas:
+    - m11_ev_tranh_chap
+    - m11_nguong_thi_hanh
+    procedures: []
+    frameworks:
+    - m11_trong_tai
+    - m11_dieu_khoan_hop_dong
+    intake:
+    - điều khoản luật và trọng tài, số tiền, chứng cứ, tài sản đối phương, thời hiệu
+    steps:
+    - Kiểm tra thời hiệu và điều khoản giải quyết tranh chấp ngay
+    - Bảo quản chứng cứ
+    - Ước giá trị kỳ vọng và khả năng thi hành
+    - So dàn xếp với trọng tài/kiện
+    - Chuyển luật sư
+    outputs: rpt_dispute_options
+    guardrails:
+    - Không bịa số liệu, giá, thuế suất, tỷ giá; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+    - Số liệu thuế, pháp lý, hải quan, tỷ giá, cước, phí sàn mốc 12/2026 phải đối chiếu nguồn hiện hành trước khi dùng
+    - Số cần tính thì chạy run_command và báo kết quả đã chạy
+    - Không tư vấn đầu tư/pháp lý/thuế chính thức; không hướng dẫn lách cấm vận, thuế, xuất xứ; chỉ sang chuyên gia

@@ -443,7 +443,7 @@ Paid CAC = 323,077
 2. Facebook Ads: $CAC = 12.000.000/40 = 300.000$; payback $=300.000/150.000=2{,}0$ tháng; LTV/CAC = 6,25.
 3. Referral có CAC thấp nhất (150.000) và LTV/CAC 12,5, **nhưng**: (a) quy mô nhỏ (20 khách); (b) chi phí 3 triệu chỉ là phần thưởng, **chưa tính nhân công quản lý và cái giá của khuyến mãi cho khách vốn sẽ đến**; (c) đây là CAC **trung bình**, không phải **biên** (xem 2.8.4).
 4. Blended CAC = 35.000.000/107 = 327.103 (số này giấu sự khác nhau giữa kênh; đừng chỉ nhìn một con số).
-5. **Quyết định**: kênh nào được tăng ngân sách? Nhìn payback ≤ 3 tháng và LTV/CAC ≥ 3: cả 5 đạt, nhưng kênh có CAC thấp hơn thường bão hòa sớm; vấn đề là **quy mô**: tăng ngân sách Facebook từ 12 lên 24 triệu thường làm CAC tăng (đối tượng rẻ nhất đã hết), nên cần đo lại.
+5. **Quyết định**: kênh nào được tăng ngân sách? Nhìn payback ≤ 3 tháng và LTV/CAC ≥ 3: 3/5 kênh đạt (Facebook Ads, Google Search, Referral; SEO/Content và Đối tác/KOC có payback 3,33 tháng), nhưng kênh có CAC thấp hơn thường bão hòa sớm; vấn đề là **quy mô**: tăng ngân sách Facebook từ 12 lên 24 triệu thường làm CAC tăng (đối tượng rẻ nhất đã hết), nên cần đo lại.
 
 #### 2.8.4. CAC trung bình và CAC biên (incremental)
 
@@ -538,7 +538,7 @@ Dropbox (đồng sáng lập Drew Houston) ra mắt công khai khoảng 2008. Ho
 
 #### Diễn giải
 
-Dropbox cho thấy mô hình **nhúng thưởng vào sản phẩm** khi sản phẩm tự nhiên có tính chia sẻ và chi phí biên của thưởng thấp. Nó **không** chứng minh rằng "thêm nút referral" nâng ba chục lần tăng trưởng cho sản phẩm khác. Số liệu 3900% đã được các bài blog "kinh điển hóa" từ một bài nói của founder.
+Dropbox cho thấy mô hình **nhúng thưởng vào sản phẩm** khi sản phẩm tự nhiên có tính chia sẻ và chi phí biên của thưởng thấp. Nó **không** chứng minh rằng "thêm nút referral" nâng khoảng 40 lần tăng trưởng cho sản phẩm khác. Số liệu 3900% đã được các bài blog "kinh điển hóa" từ một bài nói của founder.
 
 #### Bài học và hành động
 

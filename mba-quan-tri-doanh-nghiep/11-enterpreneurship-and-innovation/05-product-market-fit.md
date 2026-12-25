@@ -636,7 +636,7 @@ Nhóm giá gốc: churn giảm dần, đi ngang quanh 60% (từ tháng 4 → 5 �
 #### Bước 4: Unit economics
 - Đóng góp/tháng/khách $=380.000\times0{,}42=159.600$đ.
 - Payback $=420.000/159.600=2{,}63$ tháng.
-- LTV theo cửa sổ **6 tháng thực tế** (giá gốc): tổng khách-tháng $=766$ trên 150 khách ⇒ 5,107 đơn/khách; $5{,}107\times159.600\approx 815.024$đ ⇒ **LTV₆/CAC = 1,94**.
+- LTV theo cửa sổ **6 tháng thực tế** (giá gốc): tổng khách-tháng $=766$ trên 150 khách ⇒ 5,107 đơn/khách; $5{,}107\times159.600\approx 815.024$đ ⇒ **LTV₆/CAC = 1,94**. Lưu ý: 766 khách-tháng gồm M0 đến M6, tức 7 kỳ mua; nếu chỉ lấy 6 kỳ (M0-M5, 677 khách-tháng) thì LTV/CAC khoảng 1,72. Kết luận "chưa đạt 3" không đổi.
 - Nhóm khuyến mãi: 2,487 đơn/khách ⇒ LTV₆/CAC = **0,94** (chưa trừ giá khuyến mãi, thực tế còn thấp hơn).
 - Cách tính theo churn ổn định 4%/tháng cho LTV $=\dfrac{159.600}{0{,}04}=3.990.000$đ và LTV/CAC = 9,5 là **lạc quan** vì churn tháng đầu cao hơn nhiều; ta không dùng làm căn cứ.
 

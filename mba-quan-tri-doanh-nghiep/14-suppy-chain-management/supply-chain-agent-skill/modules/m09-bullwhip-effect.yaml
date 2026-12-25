@@ -1,0 +1,678 @@
+id: "m09"
+name_vi: 'Hiệu ứng roi da'
+name_en: 'Bullwhip Effect'
+purpose: >-
+  Trả lời "vì sao khách mua đều mà đơn thượng nguồn giật cục?": đo độ khuếch đại đơn hàng so với nhu cầu, chẩn đoán
+  nguyên nhân (4 nguyên nhân Lee-Padmanabhan-Whang + hành vi), tính cận dưới lý thuyết, chọn biện pháp giảm và
+  ước tính cái giá/lợi ích cho SME.
+when_to_use:
+- 'Nhà cung cấp/xưởng tăng ca rồi ngồi chơi dù khách cuối mua đều; thừa mã này thiếu mã kia'
+- 'Cần đo hiệu ứng roi da từ số liệu bán ra và đơn đặt'
+- 'Đơn tăng đột biến và chủ muốn mua thêm máy/mở công suất'
+- 'Khuyến mãi theo đợt, chạy số cuối kỳ, MOQ, gom đơn cho đầy xe'
+- 'Thiếu hàng, phân bổ theo số đặt, khách đặt khống rồi hủy'
+- 'Thiết kế quy tắc đặt hàng, chia sẻ dữ liệu, VMI, CPFR'
+- 'Chơi/giải thích beer game; hỏi công thức Chen, LPW'
+prerequisites:
+- m04
+related_modules:
+- 'm02: Mua hàng - MOQ, điều kiện đơn hàng'
+- 'm04: Dự báo cầu - trung bình động, làm mượt hàm mũ là đầu vào của roi da'
+- 'm05: Quan hệ nhà cung cấp - hợp đồng, khuyến khích, chia sẻ dữ liệu, VMI'
+- 'm10: Tối ưu tồn kho - tồn an toàn khi cầu và lead time biến động'
+- 'm11: Rủi ro chuỗi - cú sốc cầu, phân bổ khi thiếu'
+- 'm12: Đo hiệu suất và S&OP - họp tuần, KPI không thưởng chạy số'
+
+concepts:
+- term_vi: 'Hiệu ứng roi da'
+  term_en: 'Bullwhip effect'
+  definition: 'Biến động của đơn đặt hàng lớn hơn biến động của nhu cầu, thường lớn dần khi đi lên thượng nguồn.'
+  why_it_matters: >-
+    Gây tồn đệm và hàng cận hạn (tồn an toàn tỷ lệ với độ lệch chuẩn cầu trong lead time), công suất thiết kế cho
+    đỉnh rồi để trống, xe gấp/nửa tải, vừa thừa vừa thiếu, kẹt vốn. Forrester (MIT, Industrial Dynamics, 1961) chỉ ra
+    độ trễ và phản hồi khuếch đại dao động ("Forrester effect"); Lee-Padmanabhan-Whang (LPW, 1997) hệ thống hóa.
+- term_vi: 'Roi da khác nhu cầu biến động'
+  term_en: 'Amplification vs demand variability'
+  definition: 'Cầu tăng theo mùa là thị trường; roi da là phần dao động do chính chuỗi tạo thêm khi biến cầu thành đơn.'
+  why_it_matters: 'Mỗi công ty hành động hợp lý (gom lô, mua khi giảm giá, đặt dư khi sợ thiếu) mà chuỗi vẫn rối; chi phí đổ sang người khác.'
+- term_vi: 'Xử lý tín hiệu nhu cầu'
+  term_en: 'Demand signal processing'
+  definition: 'Thượng nguồn chỉ thấy đơn của tầng dưới rồi dự báo trên đơn đó; người đặt bù phần đã bán VÀ nâng mức tồn mục tiêu cho toàn lead time.'
+  why_it_matters: 'Minh họa: cầu 100, tuần này bán 120, dự báo nâng lên 105, lead time 4 tuần -> đơn 120+4*5=140 (cầu +20%, đơn +40%); tuần sau đơn tụt dưới 100. Tầng trên nhân tiếp.'
+- term_vi: 'Đặt hàng theo lô'
+  term_en: 'Order batching'
+  definition: 'Gom đơn vì chi phí cố định mỗi đơn (cước, thời gian, MOQ) biến cầu đều thành đơn "0, 0, 0, rất nhiều".'
+  why_it_matters: 'Hại nhất là nhiều khách gom cùng thời điểm; thường chỉ cần xếp lịch đặt lệch nhau, không nhất thiết ép đặt nhỏ.'
+- term_vi: 'Biến động giá và khuyến mãi'
+  term_en: 'Price fluctuation / forward buying'
+  definition: 'Giảm giá tạm thời khiến người mua mua trước; kỳ KM đơn vọt, các kỳ sau gần 0 dù khách cuối mua như cũ.'
+  why_it_matters: 'KPI doanh số tháng/quý ("chạy số cuối kỳ") là khuyến mãi tự gây roi da; phải sửa cả cách giao chỉ tiêu.'
+- term_vi: 'Trò chơi phân bổ khi thiếu hàng'
+  term_en: 'Rationing and shortage gaming'
+  definition: 'Nhà cung cấp chia theo tỷ lệ số đặt nên khách đặt khống, rồi hủy khi hàng về đủ.'
+  why_it_matters: 'Nhà sản xuất tưởng cầu bùng nổ, đầu tư công suất; đơn ảo biến mất cùng lúc.'
+- term_vi: 'Bỏ qua hàng đang trên đường'
+  term_en: 'Supply line underweighting'
+  definition: 'Thấy kho vơi thì đặt tiếp, quên lượng đã đặt chưa về. Sterman (1989); Croson & Donohue (2006) vẫn thấy khi cầu ổn định và đã biết.'
+  why_it_matters: >-
+    Nguyên nhân hành vi độc lập với cấu trúc: chỉ sửa hệ thống thông tin là chưa đủ, phải sửa quy tắc đặt và đào tạo.
+    Lệch khác: phản ứng quá mức với tin gần nhất; không tin đối tác đặt hợp lý nên giữ thêm tồn.
+- term_vi: 'Chính sách đặt đến mức mục tiêu'
+  term_en: 'Order-up-to policy'
+  definition: 'Mỗi kỳ đặt để đưa vị thế tồn về mức mục tiêu (bù phần đã bán + thay đổi mức mục tiêu).'
+  why_it_matters: 'Là giả định của công thức Chen/LPW; Dejonckheere và cộng sự (2003) cho thấy bản thuần luôn tạo roi da trong mô hình của họ.'
+- term_vi: 'Vị thế tồn'
+  term_en: 'Inventory position (IP)'
+  definition: 'Tồn trong kho + hàng đang trên đường - đơn nợ.'
+  why_it_matters: 'Đặt dựa trên IP thay vì tồn trong kho sửa lỗi bỏ qua supply line.'
+- term_vi: 'Làm mượt đơn hàng'
+  term_en: 'Order smoothing (proportional order-up-to)'
+  definition: 'Mỗi kỳ chỉ sửa một phần β của khoảng thiếu.'
+  why_it_matters: 'Đơn êm hơn nhưng tồn hấp thụ dao động, cần thêm chút tồn an toàn; chọn β theo đổi công suất đắt hay giữ hàng đắt.'
+- term_vi: 'VMI'
+  term_en: 'Vendor Managed Inventory'
+  definition: 'Nhà cung cấp xem tồn và bán ra của khách, tự quyết lượng bổ sung trong khoảng min-max đã thỏa thuận.'
+  why_it_matters: 'Hợp khi nhà cung cấp có năng lực hoạch định và hai bên chịu chia dữ liệu.'
+- term_vi: 'CPFR'
+  term_en: 'Collaborative Planning, Forecasting and Replenishment'
+  definition: 'Hai bên cùng lập kế hoạch, dự báo, chỉ xử lý ngoại lệ trước khi đặt.'
+  why_it_matters: 'Bỏ việc đoán trên đơn méo và báo trước khuyến mãi; tốn công và cần tin nhau.'
+- term_vi: 'Beer game'
+  term_en: 'Beer distribution game'
+  definition: >-
+    4 vai (bán lẻ, bán buôn, phân phối, nhà máy), chỉ thấy đơn người ngay dưới, không bàn bạc, có độ trễ đơn và hàng.
+    Theo trang Sterman (MIT): tồn đầu 12, cầu 4/tuần tăng một lần lên 8 từ tuần 5, giữ hàng 0,5 USD, nợ đơn 1 USD mỗi thùng/tuần, 36 tuần.
+  why_it_matters: 'Chi phí đội thường ~2.000 USD so với tối ưu ~200 USD (cần đối chiếu nguồn); người chơi đổ lỗi cho khách dù cầu chỉ đổi một lần.'
+- term_vi: 'Bằng chứng thực nghiệm'
+  term_en: 'Empirical evidence'
+  definition: >-
+    Cachon-Randall-Schmidt (2007, số liệu ngành Mỹ 1992-2006): bán buôn có khuếch đại, bán lẻ và phần lớn sản xuất không,
+    mùa vụ giải thích nhiều. Bray-Mendelson (2012, 4.689 công ty 1974-2008): có thật nhưng vừa phải. Thí nghiệm: khuếch đại mạnh.
+  why_it_matters: >-
+    Không mâu thuẫn hẳn: số gộp theo ngành che dao động công ty; DN đổi công suất đắt chủ động làm mượt; định nghĩa đo khác nhau.
+    Kết luận: là rủi ro phải kiểm bằng số của chính mình, không phải định luật.
+
+formulas:
+- id: "m09_bw_variance"
+  name_vi: 'Tỷ số roi da theo phương sai'
+  name_en: 'Bullwhip ratio (variance)'
+  expression_latex: 'BW=\dfrac{Var(q)}{Var(D)}'
+  expression_python: 'statistics.pvariance(orders)/statistics.pvariance(demand)'
+  excel: '=VARP(C2:C53)/VARP(B2:B53)'
+  variables:
+  - {symbol: "orders", meaning: "đơn đặt đi theo kỳ (đơn gốc, không phải hàng giao)", unit: "số lượng"}
+  - {symbol: "demand", meaning: "nhu cầu nhận vào cùng kỳ", unit: "số lượng"}
+  when_to_use: 'Đo khuếch đại từng tầng, từng SKU.'
+  why_it_works: '"Giật cục" là giá trị tản xa trung bình; phương sai đo đúng điều đó.'
+  assumptions:
+  - 'Cùng đơn vị, cùng chu kỳ, phương sai tổng thể; >= 26 kỳ (tốt hơn 52)'
+  pitfalls:
+  - 'Đo trên doanh thu; gộp tháng/quý; chuỗi ngắn; không đánh dấu tuần hết hàng'
+  - 'Cầu gần như không đổi làm mẫu số nhỏ, tỷ số cực lớn'
+  interpretation: '>1 khuếch đại; =1 truyền nguyên; <1 làm mượt.'
+  example:
+    inputs:
+      demand: [100, 110, 90, 105, 95, 100, 110, 90]
+      orders: [100, 140, 40, 130, 80, 110, 140, 60]
+    steps:
+    - 'Var cầu = 56,25; Var đơn = 1.225'
+    - '1225/56,25'
+    result: '21.78'
+- id: "m09_bw_cv"
+  name_vi: 'Tỷ số roi da theo hệ số biến thiên'
+  name_en: 'Bullwhip ratio (CV)'
+  expression_latex: 'BW_{CV}=\dfrac{\sigma_q/\bar q}{\sigma_D/\bar D}'
+  expression_python: '(statistics.pstdev(orders)/statistics.mean(orders))/(statistics.pstdev(demand)/statistics.mean(demand))'
+  excel: '=(STDEVP(C2:C53)/AVERAGE(C2:C53))/(STDEVP(B2:B53)/AVERAGE(B2:B53))'
+  variables:
+  - {symbol: "orders", meaning: "đơn đặt đi", unit: "tùy"}
+  - {symbol: "demand", meaning: "nhu cầu nhận vào", unit: "tùy"}
+  when_to_use: 'Hai đại lượng khác quy mô/đơn vị (tiền và kg, giai đoạn tăng trưởng).'
+  why_it_works: 'Chuẩn hóa độ lệch chuẩn theo trung bình.'
+  assumptions: ['Trung bình > 0']
+  pitfalls:
+  - 'Không so với tỷ số phương sai; trung bình bằng nhau thì BW_CV = sqrt(BW)'
+  interpretation: '>1 khuếch đại; luôn ghi rõ đang dùng loại nào.'
+  example:
+    inputs:
+      demand: [100, 110, 90, 105, 95, 100, 110, 90]
+      orders: [100, 140, 40, 130, 80, 110, 140, 60]
+    steps: ['sqrt(1225/56,25)']
+    result: '4.67'
+- id: "m09_chain_bw"
+  name_vi: 'Khuếch đại toàn chuỗi'
+  name_en: 'Chain bullwhip'
+  expression_latex: 'BW_{chain}=\prod_i BW_i'
+  expression_python: 'math.prod(stage_bw)'
+  excel: '=PRODUCT(range)'
+  variables:
+  - {symbol: "stage_bw", meaning: "BW phương sai của từng tầng", unit: "lần"}
+  when_to_use: 'Ghép các tầng để tìm nơi khuếch đại.'
+  why_it_works: 'Đơn tầng dưới chính là cầu tầng trên nên các phương sai trung gian triệt tiêu.'
+  assumptions: ['Đơn tầng dưới = cầu tầng trên; cùng kỳ đo']
+  pitfalls: ['Tầng trên còn có cầu từ khách khác thì không nhân được']
+  interpretation: 'Tầng có BW_i lớn nhất xử lý trước.'
+  example:
+    inputs:
+      stage_bw: [104.93, 1.655]
+    steps: ['104,93 x 1,655 (case Lâm Phong: đại lý x xưởng)']
+    result: '173.66'
+- id: "m09_signal_order"
+  name_vi: 'Đơn đặt khi nâng dự báo (minh họa khuếch đại)'
+  name_en: 'Order with forecast update'
+  expression_latex: 'q=D+L\,(\hat D_{new}-\hat D_{old})'
+  expression_python: 'sold + lead_time*(forecast_new - forecast_old)'
+  excel: '=sold+L*(new-old)'
+  variables:
+  - {symbol: "sold", meaning: "lượng vừa bán", unit: "đơn vị/kỳ"}
+  - {symbol: "lead_time", meaning: "số kỳ lead time tính tồn mục tiêu", unit: "kỳ"}
+  - {symbol: "forecast_new", meaning: "dự báo mới", unit: "đơn vị/kỳ"}
+  - {symbol: "forecast_old", meaning: "dự báo cũ", unit: "đơn vị/kỳ"}
+  when_to_use: 'Giải thích trực giác vì sao đơn tăng mạnh hơn cầu.'
+  why_it_works: 'Bù phần đã bán cộng phần nâng mức tồn mục tiêu cho cả lead time.'
+  assumptions: ['Mức mục tiêu = lead_time x dự báo; tồn an toàn không đổi']
+  pitfalls: ['Quên rằng kỳ sau đơn tụt xuống dưới cầu để xả dư']
+  interpretation: 'So q với sold và với mức bán bình thường.'
+  example:
+    inputs: {sold: 120, lead_time: 4, forecast_new: 105, forecast_old: 100}
+    steps: ['120 + 4 x 5']
+    result: '140'
+- id: "m09_chen_ma"
+  name_vi: 'Cận dưới Chen - trung bình động'
+  name_en: 'Chen et al. lower bound (moving average)'
+  expression_latex: '\dfrac{Var(q)}{Var(D)}\ge 1+\dfrac{2L}{p}+\dfrac{2L^2}{p^2}'
+  expression_python: '1 + 2*L/p + 2*L**2/p**2'
+  excel: '=1+2*L/p+2*L^2/p^2'
+  variables:
+  - {symbol: "L", meaning: "số kỳ từ lúc đặt đến lúc dùng được hàng (L=1: về kịp đầu kỳ sau)", unit: "kỳ"}
+  - {symbol: "p", meaning: "số kỳ trung bình động", unit: "kỳ"}
+  when_to_use: 'Ước lượng khuếch đại do riêng dự báo + order-up-to; so kịch bản lead time / cửa sổ dự báo.'
+  why_it_works: >-
+    Cầu độc lập, mức mục tiêu L x trung bình p kỳ: q_t=(1+L/p)D_{t-1} - (L/p)D_{t-p-1}; hai số hạng độc lập nên
+    phương sai cộng: (1+L/p)^2+(L/p)^2.
+  assumptions:
+  - 'Một nhà bán lẻ, cầu ổn định, order-up-to; đơn được âm (trả hàng tự do)'
+  - 'Dấu >= do thực tế còn phải ước lượng tồn an toàn'
+  pitfalls:
+  - 'Không đo roi da thực tế; không gồm lô, khuyến mãi, thiếu hàng, hành vi'
+  - 'p dài làm êm nhưng phát hiện thay đổi thật chậm - không có p tốt nhất cho mọi mã'
+  interpretation: 'L dài khuếch đại mạnh (số hạng bình phương). Bảng: L=1: p4 1,62, p8 1,28; L=2: p4 2,50, p13 1,36; L=4: p4 5,00, p26 1,36.'
+  example:
+    inputs: {L: 3, p: 6}
+    steps: ['1 + 6/6 + 18/36', 'L=1: 1+1/3+1/18 = 1,39']
+    result: '2.5'
+- id: "m09_chen_ses"
+  name_vi: 'Cận Chen - làm mượt hàm mũ'
+  name_en: 'Amplification with exponential smoothing'
+  expression_latex: '1+2L\alpha+\dfrac{2L^2\alpha^2}{2-\alpha}'
+  expression_python: '1 + 2*L*alpha + 2*L**2*alpha**2/(2-alpha)'
+  excel: '=1+2*L*a+2*L^2*a^2/(2-a)'
+  variables:
+  - {symbol: "L", meaning: "lead time theo quy ước Chen", unit: "kỳ"}
+  - {symbol: "alpha", meaning: "hệ số làm mượt", unit: "0-1"}
+  when_to_use: 'Dự báo bằng làm mượt hàm mũ, cầu độc lập.'
+  why_it_works: 'alpha lớn thì dự báo chạy theo tin mới, mức mục tiêu đổi mạnh.'
+  assumptions: ['Cầu i.i.d., order-up-to']
+  pitfalls: ['Dùng cho cầu có xu hướng/tự tương quan mạnh']
+  interpretation: 'L=2: alpha 0,1 -> 1,44; 0,2 -> 1,98; 0,4 -> 3,40. L=4, alpha 0,4 -> 7,40.'
+  example:
+    inputs: {L: 2, alpha: 0.2}
+    steps: ['1 + 0,8 + 0,32/1,8']
+    result: '1.98'
+- id: "m09_lpw_ar1"
+  name_vi: 'Khuếch đại với cầu tự tương quan AR(1) (LPW)'
+  name_en: 'LPW AR(1) amplification'
+  expression_latex: '1+\dfrac{2\rho(1-\rho^{L+1})(1-\rho^{L+2})}{1-\rho}'
+  expression_python: '1 + 2*rho*(1-rho**(L+1))*(1-rho**(L+2))/(1-rho)'
+  excel: '=1+2*r*(1-r^(L+1))*(1-r^(L+2))/(1-r)'
+  variables:
+  - {symbol: "rho", meaning: "hệ số tự tương quan bậc 1 của cầu", unit: "-1..1"}
+  - {symbol: "L", meaning: "lead time theo quy ước LPW (khác quy ước Chen)", unit: "kỳ"}
+  when_to_use: 'Cầu tuần này liên quan tuần trước.'
+  why_it_works: 'rho>0: bán tốt báo hiệu kỳ sau tốt nên nâng đơn mạnh; rho<0: ngược lại, làm mượt.'
+  assumptions: ['Dự báo tối ưu, order-up-to, |rho|<1']
+  pitfalls: ['Giả định luôn khuếch đại; không trộn L của LPW với L của Chen']
+  interpretation: 'L=1/L=4: rho -0,3: 0,57/0,54; 0: 1/1; 0,3: 1,76/1,85; 0,6: 2,51/3,64.'
+  example:
+    inputs: {rho: 0.6, L: 4}
+    steps: ['1 + 1,2 x (1-0,6^5) x (1-0,6^6) / 0,4']
+    result: '3.64'
+- id: "m09_multi_decentral"
+  name_vi: 'Cận dưới nhiều tầng - mỗi tầng chỉ thấy đơn tầng dưới'
+  name_en: 'Multi-stage, decentralized information'
+  expression_latex: '\prod_{i=1}^{k}\left(1+\dfrac{2L_i}{p}+\dfrac{2L_i^2}{p^2}\right)'
+  expression_python: 'math.prod(1 + 2*L/p + 2*L**2/p**2 for L in lead_times)'
+  excel: '=PRODUCT(cột 1+2*Li/p+2*Li^2/p^2)'
+  variables:
+  - {symbol: "lead_times", meaning: "lead time từng tầng", unit: "kỳ"}
+  - {symbol: "p", meaning: "cửa sổ trung bình động chung", unit: "kỳ"}
+  when_to_use: 'Chuỗi không chia sẻ bán ra cuối.'
+  why_it_works: 'Mỗi tầng khuếch đại tín hiệu đã bị khuếch đại nên nhân dồn.'
+  assumptions: ['Giả định Chen; cùng p']
+  pitfalls: ['Coi là số đo thực tế']
+  interpretation: 'So với phương án chia sẻ để thấy giá trị thông tin.'
+  example:
+    inputs: {lead_times: [2, 2, 2], p: 8}
+    steps: ['1,625^3']
+    result: '4.29'
+- id: "m09_multi_shared"
+  name_vi: 'Cận dưới nhiều tầng - mọi tầng thấy cầu cuối'
+  name_en: 'Multi-stage, centralized information'
+  expression_latex: '1+\dfrac{2\sum L_i}{p}+\dfrac{2(\sum L_i)^2}{p^2}'
+  expression_python: '1 + 2*sum(lead_times)/p + 2*sum(lead_times)**2/p**2'
+  excel: '=1+2*SUM(L)/p+2*SUM(L)^2/p^2'
+  variables:
+  - {symbol: "lead_times", meaning: "lead time từng tầng", unit: "kỳ"}
+  - {symbol: "p", meaning: "cửa sổ trung bình động", unit: "kỳ"}
+  when_to_use: 'Đánh giá lợi ích chia sẻ POS/sell-out.'
+  why_it_works: 'Bỏ phần đoán trên đơn méo, chỉ còn khuếch đại do tổng lead time.'
+  assumptions: ['Giả định Chen; thông tin cầu cuối được dùng thật']
+  pitfalls: ['Tưởng chia sẻ dữ liệu xóa hết roi da - lead time vẫn còn']
+  interpretation: '3 tầng L=2, p=8: 3,62 so với 4,29; 2 tầng L=2, p=4: 5,0 so với 6,25.'
+  example:
+    inputs: {lead_times: [2, 2, 2], p: 8}
+    steps: ['1 + 12/8 + 72/64']
+    result: '3.625'
+- id: "m09_smoothed_order"
+  name_vi: 'Quy tắc đặt hàng làm mượt (có tính hàng đang đi)'
+  name_en: 'Smoothed order-up-to rule'
+  expression_latex: 'q=\max\{0,\hat D+\beta(\hat D(LT+1)+SS-IP-\hat D)\}\ \text{làm tròn lên theo lô}'
+  expression_python: |-
+    def order(forecast, lead_time, safety_stock, on_hand, pipeline, backlog, beta, batch):
+        target = forecast*(lead_time+1) + safety_stock
+        ip = on_hand + pipeline - backlog
+        q = max(0, forecast + beta*(target - ip - forecast))
+        return math.ceil(q/batch - 1e-9)*batch
+    order(forecast, lead_time, safety_stock, on_hand, pipeline, backlog, beta, batch)
+  excel: '=CEILING(MAX(0,F+b*(F*(LT+1)+SS-(TON+DANGDI-NO)-F)),lo)'
+  variables:
+  - {symbol: "forecast", meaning: "dự báo 1 kỳ", unit: "đơn vị/kỳ"}
+  - {symbol: "lead_time", meaning: "số kỳ vận chuyển/lead time (chưa gồm kỳ xem xét)", unit: "kỳ"}
+  - {symbol: "safety_stock", meaning: "tồn an toàn (xem m10)", unit: "đơn vị"}
+  - {symbol: "on_hand", meaning: "tồn trong kho", unit: "đơn vị"}
+  - {symbol: "pipeline", meaning: "hàng đang trên đường", unit: "đơn vị"}
+  - {symbol: "backlog", meaning: "đơn nợ", unit: "đơn vị"}
+  - {symbol: "beta", meaning: "phần khoảng thiếu được sửa mỗi kỳ; gợi ý 0,3-0,7", unit: "0-1"}
+  - {symbol: "batch", meaning: "cỡ lô làm tròn (1 nếu không có)", unit: "đơn vị"}
+  when_to_use: 'Quy tắc đặt viết sẵn cho SME; thử β trên dữ liệu cũ trước.'
+  why_it_works: 'Nhớ hàng đang đi và chỉ sửa một phần khoảng thiếu nên không đặt trùng, đơn êm.'
+  assumptions: ['Xem xét định kỳ 1 kỳ; dự báo ổn định']
+  pitfalls: ['Quên pipeline; β quá nhỏ đẩy dao động vào tồn và giảm phục vụ']
+  interpretation: 'β=1 là order-up-to thuần; β nhỏ đơn êm hơn, tồn dao động hơn.'
+  example:
+    inputs: {forecast: 50, lead_time: 2, safety_stock: 30, on_hand: 40, pipeline: 90, backlog: 0, beta: 0.5, batch: 1}
+    steps:
+    - 'Mục tiêu = 50x3+30 = 180; IP = 130'
+    - '50 + 0,5 x (180-130-50) = 50'
+    - 'Quên hàng đang đi (pipeline=0) và β=1: 140, gần gấp ba'
+    result: '50'
+- id: "m09_sterman_order"
+  name_vi: 'Quy tắc neo và điều chỉnh của Sterman (mô phỏng người chơi)'
+  name_en: 'Sterman anchoring-and-adjustment rule'
+  expression_latex: 'O=\max(0,\hat L+\alpha_S(S''-S-\beta\,SL))'
+  expression_python: 'max(0, L_hat + alpha_s*(S_target - stock - beta*supply_line))'
+  excel: '=MAX(0,Lhat+aS*(Sp-S-b*SL))'
+  variables:
+  - {symbol: "L_hat", meaning: "dự báo đơn đến = theta*đơn kỳ trước + (1-theta)*dự báo cũ", unit: "thùng"}
+  - {symbol: "alpha_s", meaning: "tốc độ điều chỉnh tồn", unit: "0-1"}
+  - {symbol: "S_target", meaning: "mức neo mong muốn S'", unit: "thùng"}
+  - {symbol: "stock", meaning: "tồn trừ đơn nợ", unit: "thùng"}
+  - {symbol: "beta", meaning: "mức NHỚ hàng đang trên đường (1 = nhớ đủ)", unit: "0-1"}
+  - {symbol: "supply_line", meaning: "hàng đang trên đường", unit: "thùng"}
+  when_to_use: 'Mô phỏng hành vi đặt hàng; không dùng làm quy tắc vận hành.'
+  why_it_works: 'β<1 làm người chơi đặt trùng phần đã đặt.'
+  assumptions: ['theta=0,36, alpha_s=0,26, beta=0,34, S''=17 là giá trị chọn cho mô phỏng, cần đối chiếu bài gốc']
+  pitfalls: ['β này khác ý nghĩa β của quy tắc làm mượt']
+  interpretation: 'Mô phỏng 36 tuần: chi phí 2.698 (β=0,34) so với 2.077 (β=1), 983 (thấy cầu cuối), 894,5 (độ trễ giảm nửa) USD.'
+  example:
+    inputs: {L_hat: 8, alpha_s: 0.26, S_target: 17, stock: 0, beta: 0.34, supply_line: 20}
+    steps: ['8 + 0,26 x (17 - 0 - 6,8)']
+    result: '10.652'
+- id: "m09_rationing_order"
+  name_vi: 'Số đặt khống để nhận đủ'
+  name_en: 'Inflated order under rationing'
+  expression_latex: 'q=\dfrac{need}{fill}'
+  expression_python: 'need/fill_rate'
+  excel: '=need/fill'
+  variables:
+  - {symbol: "need", meaning: "nhu cầu thật", unit: "thùng"}
+  - {symbol: "fill_rate", meaning: "tỷ lệ được giao dự đoán", unit: "0-1"}
+  when_to_use: 'Ước lượng độ phồng đơn khi thiếu hàng.'
+  why_it_works: 'Phân bổ tỷ lệ theo số đặt thưởng cho người đặt nhiều.'
+  assumptions: ['Phân bổ đúng tỷ lệ số đặt']
+  pitfalls: ['Đọc đơn phồng thành cầu thật']
+  interpretation: 'Cần 1.000: fill 80% đặt 1.250; 60% đặt 1.667 (+67%).'
+  example:
+    inputs: {need: 600, fill_rate: 0.75}
+    steps: ['600/0,75']
+    result: '800'
+- id: "m09_implied_purchases"
+  name_vi: 'Lượng nhập ước tính từ BCTC'
+  name_en: 'Implied purchases'
+  expression_latex: 'P=COGS+Inv_{end}-Inv_{begin}'
+  expression_python: 'cogs + inv_end - inv_begin'
+  excel: '=COGS+end-begin'
+  variables:
+  - {symbol: "cogs", meaning: "giá vốn trong kỳ", unit: "tiền"}
+  - {symbol: "inv_end", meaning: "tồn cuối kỳ", unit: "tiền"}
+  - {symbol: "inv_begin", meaning: "tồn đầu kỳ", unit: "tiền"}
+  when_to_use: 'Xem khách lớn đang xả tồn hay tích tồn từ số công khai.'
+  why_it_works: 'Đẳng thức tồn kho.'
+  assumptions: ['Bỏ qua dự phòng/ghi giảm tồn và thay đổi giá']
+  pitfalls: ['Không tính được BW thật; số năm che dao động quý']
+  interpretation: 'P/COGS < 1: lấy bớt từ kho, đơn nhà cung cấp giảm sâu hơn bán ra.'
+  example:
+    inputs: {cogs: 95759, inv_end: 21824, inv_begin: 25696}
+    steps: ['95759+21824-25696', 'P/COGS ≈ 96%']
+    result: '91887'
+- id: "m09_inventory_days"
+  name_vi: 'Số ngày tồn kho (theo tồn cuối kỳ)'
+  name_en: 'Days inventory (ending)'
+  expression_latex: 'DIO=\dfrac{Inv}{COGS}\times 365'
+  expression_python: 'inventory/cogs*365'
+  excel: '=inv/cogs*365'
+  variables:
+  - {symbol: "inventory", meaning: "tồn cuối năm", unit: "tiền"}
+  - {symbol: "cogs", meaning: "giá vốn năm", unit: "tiền"}
+  when_to_use: 'Theo dõi xả/tích tồn của đối tác.'
+  why_it_works: 'Quy tồn về số ngày bán.'
+  assumptions: ['Dùng tồn cuối kỳ, không phải bình quân']
+  pitfalls: ['Mùa vụ cuối năm làm lệch']
+  interpretation: 'Số ngày giảm = đang xả tồn.'
+  example:
+    inputs: {inventory: 21824, cogs: 95759}
+    steps: ['21824/95759 x 365']
+    result: '83.2'
+- id: "m09_policy_cost"
+  name_vi: 'Chi phí giữ hàng + phụ trội vượt công suất'
+  name_en: 'Holding and overcapacity cost'
+  expression_latex: 'C=h\cdot c\cdot\bar I+pr\cdot Q_{over}'
+  expression_python: 'holding_rate*unit_cost*avg_inventory + premium*over_qty'
+  excel: '=h*c*I+pr*Qover'
+  variables:
+  - {symbol: "holding_rate", meaning: "chi phí giữ hàng năm", unit: "%/năm"}
+  - {symbol: "unit_cost", meaning: "giá vốn đơn vị", unit: "đồng"}
+  - {symbol: "avg_inventory", meaning: "tồn bình quân (cộng các tầng)", unit: "đơn vị"}
+  - {symbol: "premium", meaning: "phụ trội mỗi đơn vị vượt công suất", unit: "đồng"}
+  - {symbol: "over_qty", meaning: "sản lượng vượt công suất trong năm", unit: "đơn vị"}
+  when_to_use: 'So trước - sau khi giảm roi da; cộng thêm cước, chiết khấu, công người, phần mềm, đào tạo.'
+  why_it_works: 'Hai chi phí trực tiếp tăng theo dao động.'
+  assumptions: ['Chi phí tuyến tính']
+  pitfalls: ['Xưởng dư công suất thì phần phụ trội bằng 0, lợi ích giảm mạnh']
+  interpretation: 'Case Lâm Phong trước: 98,2 + 146,1 = 244,3 triệu (illustrative).'
+  example:
+    inputs: {holding_rate: 0.25, unit_cost: 220000, avg_inventory: 1786, premium: 15000, over_qty: 9740}
+    steps: ['98.230.000 + 146.100.000']
+    result: '244330000'
+- id: "m09_breakeven_volume_loss"
+  name_vi: 'Mức mất sản lượng hòa vốn khi bỏ khuyến mãi'
+  name_en: 'Break-even volume loss'
+  expression_latex: 'x^*=\dfrac{saving}{Q_{year}\cdot margin}'
+  expression_python: 'saving/(weekly_qty*52*margin)'
+  excel: '=saving/(q*52*m)'
+  variables:
+  - {symbol: "saving", meaning: "tiết kiệm năm của phương án", unit: "đồng"}
+  - {symbol: "weekly_qty", meaning: "sản lượng tuần", unit: "kg"}
+  - {symbol: "margin", meaning: "lãi gộp đơn vị", unit: "đồng/kg"}
+  when_to_use: 'Thử độ bền khi sợ bỏ khuyến mãi làm mất khách.'
+  why_it_works: 'Lãi gộp mất không được vượt tiết kiệm.'
+  assumptions: ['Xấp xỉ: chi phí khác không đổi theo sản lượng']
+  pitfalls: ['Không đo sản lượng thật trong thử nghiệm']
+  interpretation: 'Mất dưới x* thì vẫn lãi hơn hiện trạng.'
+  example:
+    inputs: {saving: 226100000, weekly_qty: 400, margin: 60000}
+    steps: ['226,1 / 1.248 triệu']
+    result: '0.181'
+
+frameworks:
+- id: "m09_lpw_four_causes"
+  name_vi: '4 nguyên nhân roi da'
+  name_en: 'Lee-Padmanabhan-Whang four causes'
+  origin: 'Lee, Padmanabhan, Whang (1997, Management Science 43(4) và Sloan Management Review): roi da xảy ra ngay cả khi mọi người hành xử hợp lý.'
+  components:
+  - 'Xử lý tín hiệu -> chia sẻ sell-out/POS, VMI, CPFR, một dự báo chung, rút lead time (giá: niềm tin, chuẩn dữ liệu)'
+  - 'Đặt theo lô -> đơn điện tử, giao ghép, milk run, giảm MOQ, lịch lệch nhau (giá: nhiều chuyến hơn)'
+  - 'Biến động giá -> EDLP, thưởng theo lượng cả kỳ (giá: có thể mất doanh số ngắn hạn)'
+  - 'Gaming khi thiếu -> phân bổ theo lịch sử bán ra, công bố cung, điều kiện hủy (giá: khách mới bị thiệt)'
+  - 'Bổ sung hành vi -> bắt buộc xem hàng đang đi, quy tắc viết sẵn, chơi beer game (giá: thời gian đào tạo)'
+  - 'Lead time dài -> xử lý đơn nhanh, nguồn gần, postponement (giá: mua/cước cao hơn)'
+  when_to_use: 'Sau khi đo thấy BW > 1 cần tìm nguyên nhân.'
+  how_to_apply:
+  - 'Chấm 6 câu (0 không, 1 đôi khi, 2 thường xuyên): dự báo từ đơn tầng dưới? (tín hiệu) lead time > 2 chu kỳ đặt? (tín hiệu) MOQ/chốt cuối tháng/gom đầy xe? (lô) khuyến mãi đợt/thưởng cuối kỳ? (giá) chia theo số đặt/hủy tự do? (gaming) người đặt có xem hàng đang đi? (không=2, hành vi)'
+  - 'Xử lý dòng điểm 2 trước; thử 1-2 thay đổi, đo lại'
+  how_to_read_results: 'Tách mùa vụ/Tết trước khi quy cho nguyên nhân.'
+  pitfalls:
+  - 'Mua phần mềm mà giữ KPI chạy số cuối tháng'
+  - 'Cắt tồn đột ngột cũng là cú giật đơn'
+  example: 'Xưởng Lâm Phong (illustrative): khuyến mãi là thủ phạm lớn nhất, rồi cỡ lô.'
+- id: "m09_beer_game"
+  name_vi: 'Beer game'
+  name_en: 'Beer distribution game'
+  origin: 'Trò chơi MIT; Sterman (1989) dùng làm thí nghiệm cho thấy người chơi bỏ qua supply line.'
+  components: ['4 vai', 'độ trễ đơn và hàng', 'chi phí giữ 0,5 và nợ 1 USD/thùng/tuần', 'cầu đổi một lần 4 -> 8']
+  when_to_use: 'Đào tạo người đặt hàng.'
+  how_to_apply:
+  - 'Chơi 36 tuần không bàn bạc'
+  - 'Vẽ đơn 4 tầng, tính BW, tổng chi phí'
+  - 'Chơi lại với bảng hàng đang đi / thấy cầu cuối / độ trễ ngắn'
+  how_to_read_results: >-
+    Mô phỏng (độ trễ giản lược) BW bán lẻ/buôn/phân phối/nhà máy: điển hình 5,5/25,8/55,9/82,6; nhớ đủ 1,9/3,7/5,9/7,9;
+    thấy cầu cuối 2,3/4,9/7,8/6,7; độ trễ nửa 0,9/1,2/2,0/3,4. Đọc thứ tự và xu hướng, không mang con số sang DN.
+  pitfalls: ['Đổ lỗi cho khách thất thường']
+  example: 'Đơn đỉnh 4 tầng điển hình 11/17/27/33 khi cầu chỉ lên 8.'
+- id: "m09_cpfr_vmi"
+  name_vi: 'Cộng tác bổ sung hàng (VMI / CPFR)'
+  name_en: 'Collaborative replenishment'
+  origin: 'Thí điểm Walmart - Warner-Lambert (Listerine, giữa thập niên 1990) là một trong các CPFR đầu tiên.'
+  components: ['chia sẻ bán ra và tồn', 'dự báo chung', 'xử lý ngoại lệ', 'cam kết giao hàng', 'min-max (VMI)', 'rà soát định kỳ']
+  when_to_use: 'Có đối tác chính chịu chia dữ liệu.'
+  how_to_apply:
+  - 'Một nhà cung cấp, vài SKU; đo in-stock và ngày tồn trước'
+  - 'Thỏa thuận 1 trang: dữ liệu và hạn gửi; chỉ dùng để bổ sung hàng (không ép giá, không chuyển bên thứ ba); cam kết giao; quy tắc min-max và ngưỡng duyệt; báo trước khuyến mãi; rà soát 3 tháng, điều kiện dừng'
+  - 'Chỉ họp về chênh lệch quá ngưỡng; pháp lý bảo mật/cạnh tranh cần chuyên gia rà soát'
+  how_to_read_results: 'So in-stock, ngày tồn, BW trước - sau.'
+  pitfalls: ['Đòi đại lý chia dữ liệu mà không cho lợi ích', 'Kỳ vọng nhân rộng nhanh']
+  example: 'Barilla (Just-in-Time Distribution, case HBS): bị nhà phân phối và chính đội bán phản đối - quản trị thay đổi là then chốt.'
+
+procedures:
+- id: "m09_measure"
+  name: 'Đo roi da 6 bước'
+  steps:
+  - 'Chọn 3-10 SKU quan trọng (không gộp danh mục)'
+  - 'Lấy bán ra cuối và đơn đặt gốc, cùng đơn vị số lượng, >= 26 kỳ (tốt hơn 52)'
+  - 'Đánh dấu tuần hết hàng (cầu bị cắt cụt)'
+  - 'Tính BW theo tuần VÀ theo khối 4 tuần'
+  - 'Tách mùa vụ, Tết, khuyến mãi'
+  - 'Đo từng tầng; nhân BW các tầng để ra BW chuỗi'
+  outputs: 'Bảng BW tuần/4 tuần theo SKU và tầng, ghi rõ phương sai hay CV và độ không chắc.'
+- id: "m09_90days"
+  name: 'Lộ trình 90 ngày cho SME'
+  steps:
+  - 'Tuần 1-2: 5 SKU, 26-52 tuần dữ liệu, bảng BW'
+  - 'Tuần 3: sơ đồ 1 trang dòng thông tin (ai đặt, khi nào, dựa vào gì, lead time từng bước)'
+  - 'Tuần 4: chấm 4 nguyên nhân, chọn 1-2'
+  - 'Tuần 5-8: thử 1-2 thay đổi với một đối tác (lịch cố định, giá ổn định, lô nhỏ), số trước-sau'
+  - 'Tuần 9-12: họp tuần, chia sẻ bán ra, quy tắc đặt có hàng đang đi'
+  - 'Sau 90 ngày: mở rộng, cân nhắc VMI, thỏa thuận văn bản'
+  outputs: 'Quy trình đặt hàng viết sẵn và so sánh trước-sau.'
+- id: "m09_order_spike"
+  name: 'Xử lý khi đơn tăng đột biến'
+  steps:
+  - 'Hỏi: bán ra cuối có tăng không? đại lý đang tồn bao nhiêu? khuyến mãi/sợ thiếu/đổi giá? đơn có được hủy?'
+  - 'Khi hàng khan: đặt cọc hoặc đơn không hủy, phân bổ theo lịch sử, hỏi khách đang đặt ở đâu khác'
+  - 'Ưu tiên phương án đảo ngược được (tăng ca, thuê ngoài) trước khi mua máy'
+  - 'Đặt ngưỡng: đơn tăng nhanh hơn bán ra quá X% trong Y tuần thì dừng mở công suất (X, Y do DN chọn)'
+  outputs: 'Quyết định công suất kèm điều kiện.'
+- id: "m09_simulate"
+  name: 'Mô phỏng một tầng đặt hàng để bật/tắt từng thay đổi'
+  steps:
+  - |-
+    Mã (numpy; promo: tuần t%4==2 cộng thêm 1,5 tuần hàng):
+    def node(incoming, signal, batch, p, beta, L, ss, promo=False, init=0):
+        up = lambda x, m: math.ceil(max(0, x)/m - 1e-9)*m
+        inv, bl, pipe = init, 0, [incoming[:4].mean()]*L
+        O, H = np.zeros(len(incoming)), np.zeros(len(incoming))
+        for t in range(len(incoming)):
+            inv += pipe.pop(0)
+            need = incoming[t] + bl; s = min(inv, need); inv -= s; bl = need - s
+            F = signal[max(0, t-p+1):t+1].mean()
+            IP = inv + sum(pipe) - bl
+            o = up(F + beta*(F*(L+1) + ss - IP - F), batch)
+            if promo and t % 4 == 2: o += up(1.5*F, batch)
+            pipe.append(o); O[t], H[t] = o, inv
+        return O, H
+  - 'Bỏ các tuần khởi động (16); thay từng thông số (khuyến mãi, lô, p, β, nguồn tín hiệu) và ghi BW, tồn TB, số chuyến, sản lượng vượt công suất'
+  - 'Chạy nhiều bộ cầu (vd 200 seed), đọc trung vị; thứ tự bật tắt ảnh hưởng phần đóng góp từng bước'
+  outputs: 'Bảng kịch bản và độ bền kết luận.'
+
+decision_rules:
+- 'Nếu chưa đo BW thì đo trước, đừng mặc định mình bị roi da.'
+- 'Nếu BW>1 chủ yếu ở một tầng thì sửa chính sách đặt/bán của tầng đó trước.'
+- 'Nếu có khuyến mãi theo đợt thì thử đổi sang chiết khấu ổn định với một đại lý, đo sản lượng 8 tuần.'
+- 'Nếu nhiều khách đặt cùng một tuần (chốt cuối tháng) thì xếp lịch lệch nhau.'
+- 'Nếu người đặt không nhìn hàng đang đi thì bắt buộc bảng hàng đang đi trước khi đặt.'
+- 'Nếu thiếu hàng thì phân bổ theo tỷ trọng bán ra quá khứ (không theo số đặt), công bố lượng cung, hạn chế hủy.'
+- 'Nếu đổi công suất đắt hơn giữ hàng thì giảm β (vd 0,3-0,5); nếu giữ hàng/hàng cận hạn đắt hơn thì tăng β.'
+- 'Nếu là gia công cho khách lớn thì xin dự báo lăn, điều khoản khối lượng tối thiểu/hủy đơn, không đầu tư công suất theo một đợt đơn.'
+- 'Nếu cước tăng mạnh và lô nhỏ làm tăng chuyến thì thử giao 2 tuần/lần nhưng lịch cố định.'
+- 'Nếu đơn khách lớn giảm thì phân biệt "khách cuối mua ít" với "khách đang xả tồn": hỏi số ngày tồn và bán ra.'
+- 'Nếu là Tết/mùa cao điểm thì lập kế hoạch riêng, chốt sớm có mốc điều chỉnh, không đưa tuần Tết vào trung bình động ngày thường.'
+
+benchmarks:
+- {metric: "Roi da trung bình (Bray & Mendelson 2012)", value: "15,8% tổng biến động cầu (trung vị 6,7%); giảm khoảng một phần ba giữa 1974-1994 và 1995-2008", context: "4.689 công ty niêm yết Mỹ 1974-2008; định nghĩa đo khác tỷ số phương sai", confidence: "medium"}
+- {metric: "Phạm vi ngành có khuếch đại (Cachon et al. 2007)", value: "bán buôn có; bán lẻ và phần lớn sản xuất không", context: "số liệu gộp ngành Mỹ 1992-2006", confidence: "medium"}
+- {metric: "Chi phí beer game", value: "thường ~2.000 USD so với tối ưu ~200 USD", context: "trang Sterman tại MIT; cần đối chiếu", confidence: "medium"}
+- {metric: "Đặt 2 / 4 tuần một lần (một người bán, cầu 100, sd 30)", value: "tỷ số phương sai 11,95 / 33,99 (đặt hàng tuần 1,00)", context: "illustrative; mô phỏng nguồn không kèm mã", confidence: "low"}
+- {metric: "Cỡ lô 25 / 100 / 200 / 400", value: "1,12 / 2,60 / 11,09 / 33,16", context: "illustrative, không kèm mã", confidence: "low"}
+- {metric: "8 khách đặt 4 tuần/lần", value: "cùng tuần 271,65; chia đều 1,01", context: "illustrative, không kèm mã", confidence: "low"}
+- {metric: "Mua trước 1 / 2 / 3 tuần, KM mỗi 4 tuần", value: "6,48 / 17,43 / 33,96", context: "illustrative, không kèm mã", confidence: "low"}
+- {metric: "Làm mượt β=1 / 0,5 / 0,25 / 0,1", value: "BW 2,03 / 0,83 / 0,48 / 0,28; sd tồn cuối kỳ 17,6 / 18,2 / 19,3 / 20,0", context: "cầu 100 sd 10, MA 8, 2 kỳ vận chuyển; illustrative", confidence: "low"}
+- {metric: "Sapo gói bán lẻ (tra 12/2026)", value: "170.000 - 999.000 đồng/tháng", context: "sapo.vn/bang-gia; cần đối chiếu thời hạn, phí khởi tạo", confidence: "low"}
+- {metric: "KiotViet (tra 12/2026)", value: "270.000 - 490.000 đồng/tháng", context: "nguồn bên thứ ba Quasa; cần xác nhận", confidence: "low"}
+
+pitfalls:
+- 'Coi mọi biến động nhu cầu là roi da.'
+- 'Đo bằng hàng giao thay đơn đặt (tồn kho che đơn khống).'
+- 'Gộp tháng/quý làm BW giảm mạnh (Lâm Phong: tuần 104,9, 4 tuần 8,91).'
+- 'Đo trên doanh thu/giá trị kế toán bị đổi giá; đo theo số lượng.'
+- 'Coi tuần hết hàng là tuần cầu thấp.'
+- 'Đặt thêm vì thấy kho trống mà không xem đơn đang về.'
+- 'Vừa chạy khuyến mãi vừa đổ lỗi khách thất thường.'
+- 'Cắt tồn đột ngột cuối năm để đẹp báo cáo.'
+- 'Nghĩ BW càng gần 0 càng tốt: làm mượt quá đẩy dao động vào tồn, giảm phục vụ.'
+- 'Hàng nhập khẩu lead time dài: quên mỗi tuần lead time thêm đều khuếch đại.'
+
+sme_vn_guidance:
+- 'Bán lẻ/quán: là nguồn phát tín hiệu - đặt đều, không đặt khống, chia sẻ bán ra.'
+- 'Đại lý/phân phối: chịu tồn và vốn - chỉnh cỡ lô, khuyến mãi cấp dưới, cách dự báo.'
+- 'Xưởng nhỏ: công suất giật - đổi điều kiện đơn, giá ổn định, lịch nhận đơn.'
+- 'Gia công khách lớn: gần như không kiểm soát - xin dự báo lăn, điều khoản tối thiểu/hủy.'
+- 'Công cụ đủ dùng: Google Sheets/Excel, Python; Sapo/KiotViet ghi bán ra (giá tra 12/2026, cần đối chiếu); APS/IBP thường chưa cần.'
+- 'Thỏa thuận chia sẻ dữ liệu: điều khoản bảo mật và cạnh tranh cần người có chuyên môn pháp lý rà soát theo văn bản hiện hành.'
+
+case_lessons:
+- name: 'Walmart - Warner-Lambert CPFR (Listerine)'
+  type: "success"
+  setup: 'Thí điểm 5 tháng từ 4/1996 (nguồn khác ghi 1995); mỗi bên tự dự báo, nhà sản xuất lead time dài. Theo Supermarket News 16/06/1997.'
+  key_calculations:
+  - 'In-stock 87% -> 98% (hết hàng 13% -> 2%, giảm ~85%); tồn 12 sản phẩm giảm ~20%'
+  - 'Giả định minh họa: khách gặp kệ trống bỏ đi hoàn toàn thì bán +12,6% (87 -> 98); thực tế thấp hơn'
+  lesson: 'Có hàng tăng mà tồn giảm nghĩa là tồn cũ sai chỗ/mã/lúc. Bắt đầu một đối tác, vài SKU. Không nhóm đối chứng, một dòng hàng, hai công ty lớn - bằng chứng yếu.'
+  data_reliability: "unverified"
+- name: 'Cisco Systems FY2001'
+  type: "failure"
+  setup: 'Cầu nóng năm 2000, tăng tồn và công suất, rồi cầu giảm đột ngột (thông cáo 16/04/2001, hồ sơ SEC).'
+  key_calculations:
+  - 'Doanh thu Q2 ~6,7 -> Q3 4,73 tỷ USD: -29,4%'
+  - 'Trích tồn dư 2,249 tỷ = 47,5% doanh thu Q3'
+  - 'Tồn thuần 1,232 (29/07/2000) -> 1,913 tỷ (28/04/2001), +55% dù đã trích'
+  - 'Cắt ~8.500 người (gồm ~2.500 tạm thời/hợp đồng)'
+  lesson: >-
+    Có cú sốc cầu thật; roi da (lead time linh kiện dài, đơn trùng, dự báo nối đà) làm cú sốc đắt hơn. Armony & Plambeck (2005):
+    bỏ qua đơn trùng thì ước cao cầu và tỷ lệ hủy; tỷ trọng khoản trích do đơn trùng không tách được.
+  data_reliability: "unverified"
+- name: 'Thế Giới Di Động (MWG) 2022-2023'
+  type: "success"
+  setup: >-
+    Điều chỉnh tồn khi sức mua yếu từ Q4/2022, cạnh tranh giá 2023. Loại "success" chỉ để khớp schema: nguồn KHÔNG kết luận công ty
+    đúng hay mắc lỗi; dùng để học đo lường. Số từ BCTC tổng hợp lại, cần đối chiếu bản kiểm toán.
+  key_calculations:
+  - 'Doanh thu ~133.400 -> 118.280 tỷ; giá vốn ~102.500 -> 95.759; tồn cuối 25.696 -> 21.824; LNST 2023 168 tỷ (giảm ~96%)'
+  - 'Nhập ước tính 91.887 tỷ = 96% giá vốn (lấy kho ~3.872 tỷ)'
+  - 'Ngày tồn 91,5 -> 83,2; tồn cuối Q1/2023 ~20,5-21 nghìn tỷ (giảm ~18-20% trong một quý, hai nguồn lệch); cuối Q2 ~22 nghìn tỷ'
+  lesson: 'Chu kỳ gộp dài che dao động. Nhà cung cấp: đơn có thể giảm sâu hơn bán ra. Nhà bán lẻ: báo sớm mức tồn mục tiêu, giảm dần thay vì dừng đặt.'
+  data_reliability: "unverified"
+- name: 'Barilla (mì Ý)'
+  type: "failure"
+  setup: 'Case HBS: đề xuất Just-in-Time Distribution, nhà sản xuất quyết lượng giao theo xuất kho của nhà phân phối.'
+  key_calculations: []
+  lesson: 'Vấp phản đối từ nhà phân phối và đội bán hàng nội bộ. Số kết quả trên mạng chưa kiểm chứng nên không dùng. (type failure chỉ phản ánh trở ngại triển khai.)'
+  data_reliability: "unverified"
+- name: 'Xưởng rang cà phê Lâm Phong (Đắk Lắk) - đại lý TP.HCM'
+  type: "sme"
+  setup: >-
+    Giả định minh họa. Quán mua ~400 kg/tuần (sd ~40); đại lý đặt hàng tuần MA 4, lô 200, KM "mua 50 tặng 5" mỗi 4 tuần kèm
+    mua thêm 1,5 tuần; xưởng MA 4 trên đơn đại lý, mẻ 500, lead time nhân 2 tuần; công suất 520/tuần, vượt +15.000 đ/kg;
+    giá vốn 220.000 đ/kg, giữ 25%/năm, chuyến 600.000 đ, giá bán 280.000, lãi gộp 60.000.
+  key_calculations:
+  - '52 tuần: CV quán 0,103, đơn đại lý 1,079, lệnh rang 1,374; BW tuần 104,9 và 173,7; khối 4 tuần 8,91 và 43,79'
+  - 'Cộng dồn (BW đại lý/xưởng): hiện trạng 104,93/173,65; bỏ KM 6,90/48,99; lô 25 và 100: 2,54/10,46; MA 8 + β 0,5: 0,85/2,16; xưởng dùng dữ liệu quán 0,85/1,82'
+  - 'Tồn TB đại lý/xưởng 884/902 -> 558/707 kg; vượt công suất 9.740 -> 80 kg/năm; chuyến 32 -> 52'
+  - 'Chi phí năm (triệu) trước 435,1: giữ 98,2, phụ trội 146,1, chuyến 19,2, hàng tặng 171,6'
+  - 'Sau 209,0: giữ 69,6, phụ trội 1,2, chuyến 31,2, chiết khấu ổn định 1% 58,2, công dữ liệu 20,8, phần mềm 3,0, đào tạo một lần 25'
+  - 'Lợi 226,1 triệu/năm; giải phóng vốn một lần ~114,5 triệu; bỏ KM hòa vốn nếu mất sản lượng < ~18%; nếu xưởng dư công suất lợi còn ~81,2'
+  - '200 bộ cầu giả lập: trung vị BW đại lý ~129 -> ~0,7; xưởng ~162 -> ~1,5'
+  lesson: 'Chủ đổ lỗi thị trường nhưng dao động do chính sách bán và đặt của mình. Kết luận định tính bền, con số cụ thể thì không; lợi ích phụ thuộc mạnh giả định công suất.'
+  data_reliability: "illustrative"
+
+worked_examples:
+- title: 'Đo BW 8 tuần'
+  inputs: {demand: [100, 110, 90, 105, 95, 100, 110, 90], orders: [100, 140, 40, 130, 80, 110, 140, 60]}
+  steps: ['Trung bình đều 100', 'Var cầu 450/8=56,25; Var đơn 9800/8=1225', 'BW=21,78; BW_CV=4,67']
+  result: 'Khuếch đại rõ (chuỗi quá ngắn, chỉ để minh họa; cần >= 26 kỳ).'
+- title: 'Phân tán so với chia sẻ, 2 tầng'
+  inputs: {lead_times: [2, 2], p: 4}
+  steps: ['Mỗi tầng 1+1+0,5=2,5; phân tán 6,25', 'Chia sẻ tổng L=4: 1+2+2=5,0']
+  result: '6,25 so với 5,0: chia sẻ giảm nhưng không xóa.'
+- title: 'Đặt hàng tuần với hàng đang đi'
+  inputs: {forecast: 50, lead_time: 2, safety_stock: 30, on_hand: 40, pipeline: 90, backlog: 0, beta: 0.5}
+  steps: ['Mục tiêu 180; IP 130', 'q=50+0,5x(180-130-50)=50', 'Nếu quên pipeline, β=1: q=50+(180-40-50)=140']
+  result: 'Đặt 50.'
+
+practice_questions:
+- q: 'L=3, p=6: cận dưới Chen? Giảm L còn 1?'
+  a: '2,5; L=1: 1,39.'
+- q: 'Hai tầng L=2, p=4: phân tán và chia sẻ?'
+  a: '6,25 và 5,0.'
+- q: 'Cần 600 thùng, đoán được giao 75%: đặt bao nhiêu, quy tắc nào triệt động cơ?'
+  a: '800; phân bổ theo tỷ trọng bán ra trước đó, công bố lượng cung, hạn chế hủy.'
+- q: 'Cầu 50/tuần, lead time 2, xem xét tuần, SS 30, tồn 40, đang đi 90, β 0,5?'
+  a: '50; quên hàng đang đi và β=1: 140.'
+- q: 'Xưởng bánh kẹo: đơn đại lý +60% trong 3 tuần, chủ muốn mua máy. Hỏi gì trước?'
+  a: 'Bán ra cuối có tăng? đại lý tồn bao nhiêu? khuyến mãi/sợ thiếu/đổi giá? đơn hủy được không? Tạm tăng ca/thuê ngoài trước.'
+- q: 'ρ=0,6, L=4 (quy ước LPW): tỷ số?'
+  a: '≈3,64; nếu ρ=-0,3 thì ≈0,54 (làm mượt).'
+
+checklist:
+- 'Chọn SKU chính, đo theo số lượng'
+- 'Có bán ra cuối và đơn đặt gốc, >= 26 kỳ'
+- 'Đánh dấu tuần hết hàng, khuyến mãi, Tết'
+- 'BW theo tuần và 4 tuần; ghi rõ phương sai hay CV; đo từng tầng'
+- 'Người đặt thấy hàng đang đi và đơn nợ'
+- 'Lead time từng bước được ghi, có mục tiêu rút ngắn'
+- 'Lịch đặt cố định, lệch nhau; MOQ đã rà'
+- 'Khuyến mãi/KPI không khuyến khích dồn đơn cuối kỳ'
+- 'Quy tắc phân bổ khi thiếu dựa trên bán ra, công bố trước'
+- 'Chia sẻ bán ra với ít nhất một đối tác chính'
+- 'Quy tắc đặt viết sẵn, đã thử trên dữ liệu cũ'
+- 'Đã tính cái giá: chuyến xe, chiết khấu, công người'
+- 'Trước khi đầu tư công suất: bán ra cuối tăng tương ứng, không có đơn trùng/khống, đã thử phương án đảo ngược được'
+
+excel_google_sheets_templates:
+- 'Bảng đo: A Tuần | B Bán ra | C Đơn đặt đi | D Tồn cuối tuần | E Hàng đang đi (dữ liệu dòng 2-53)'
+- 'BW tuần: =VARP(C2:C53)/VARP(B2:B53)'
+- 'CV bán ra: =STDEVP(B2:B53)/AVERAGE(B2:B53); CV đơn: =STDEVP(C2:C53)/AVERAGE(C2:C53)'
+- 'Gộp 4 tuần: sheet phụ SUM từng khối 4 dòng rồi tính lại BW'
+- 'Bảng đặt hàng: Dự báo | Mục tiêu =F*(LT+1)+SS | IP =Tồn+Đang đi-Nợ | Đặt =MAX(0,F+β*(Mục tiêu-IP-F)) làm tròn lô bằng CEILING'
+- 'Bảng chẩn đoán 6 câu, chấm 0/1/2'
+source_file: "09-bullwhip-effect.md"

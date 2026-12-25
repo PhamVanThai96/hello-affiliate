@@ -685,7 +685,7 @@ NôngSố là startup SaaS quản lý nông trại/ chuỗi cung ứng nông s�
 | Series A | 18,80% | 11,28% | 7,52% | **37,60%** | 10,00% | 10,74% | 18,59% | 23,08% |
 
 #### Phân tích từng bước
-1. **Vòng Angel**: tỷ lệ nhà đầu tư = 3.000 / 15.000 = 20%. Nhưng founders từ 100% còn **70%** (không phải 80%) vì pool ESOP 10% nằm trong pre-money: tổng pha loãng = 20% + 10% = 30%. Nếu so term sheet theo "pre-money 12.000 tỷ" mà bỏ qua pool, bạn đánh giá sai chi phí thật. Trong mã có `assert` kiểm tra tỷ lệ nhà đầu tư = tiền/post và pool = 10%.
+1. **Vòng Angel**: tỷ lệ nhà đầu tư = 3.000 / 15.000 = 20%. Nhưng founders từ 100% còn **70%** (không phải 80%) vì pool ESOP 10% nằm trong pre-money: tổng pha loãng = 20% + 10% = 30%. Nếu so term sheet theo "pre-money 12.000 triệu (12 tỷ)" mà bỏ qua pool, bạn đánh giá sai chi phí thật. Trong mã có `assert` kiểm tra tỷ lệ nhà đầu tư = tiền/post và pool = 10%.
 2. **Vòng Seed**: nhà đầu tư 15.000 / 60.000 = 25%, cộng khoảng 2,8% top-up pool ESOP, nên mọi cổ đông cũ nhân với khoảng 0,722. Founders từ 70% còn 50,56% (70 x 0,722).
 3. **Vòng Series A**: 60.000 / 260.000 = 23,08%; founders còn **37,60%**.
 4. **Giá trị trên giấy** của founders sau Series A: 37,60% x 260.000 ≈ **97.740 triệu VND** (khoảng 97,7 tỷ VND). Ban đầu họ nắm 100% công ty giá trị 12.000 triệu pre-angel (giả định), nghĩa là giá trị phần founder tăng nhanh hơn nhiều so với tỷ lệ giảm: **giảm tỷ lệ nhưng tăng giá trị**.

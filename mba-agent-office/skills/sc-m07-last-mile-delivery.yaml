@@ -1,0 +1,1369 @@
+id: sc-m07
+title: "Chuỗi cung ứng m07: Giao hàng chặng cuối"
+summary: "Tính chi phí mỗi đơn GIAO THÀNH CÔNG (không phải mỗi đơn gửi), giảm giao thất bại/hoàn COD, tăng mật độ điểm giao và chọn giữa hãng chuyển phát, shipper riêng, hybrid, điểm tự nhận. Đoạn ngắn nhất của chuỗi thường khó sinh lời nhất vì mỗi điểm dừng chỉ có khoảng 1 kiện."
+agents: ["ops_expert"]
+order: 27
+when: ["bom hang", "hoan hang", "giao that bai", "ty le hoan cao", "locker", "tu giao", "phi ship", "last mile", "chang cuoi", "dark store", "shipper rieng", "giao hang chang cuoi", "last-mile delivery"]
+body_max: 2611
+sections:
+  - id: "m07-tong-quan"
+    title: "Tổng quan m07"
+    tags: ["m07", "giao", "hàng", "chặng", "cuối", "last", "mile", "delivery"]
+    text: |-
+      Giao hàng chặng cuối (Last-mile Delivery) — module m07
+
+      Mục đích: Tính chi phí mỗi đơn GIAO THÀNH CÔNG (không phải mỗi đơn gửi), giảm giao thất bại/hoàn COD, tăng mật độ điểm giao và chọn giữa hãng chuyển phát, shipper riêng, hybrid, điểm tự nhận. Đoạn ngắn nhất của chuỗi thường khó sinh lời nhất vì mỗi điểm dừng chỉ có khoảng 1 kiện.
+
+      Dùng khi:
+      - Chi phí giao hàng ăn hết lãi gộp; muốn biết chi phí thật mỗi đơn
+      - Tỷ lệ hoàn/từ chối nhận COD cao; có nên gọi/nhắn xác nhận, ưu đãi trả trước, đặt cọc
+      - Có nên tự thuê shipper thay vì dùng hãng; cần bao nhiêu đơn/ngày để hòa vốn
+      - Chọn và so sánh hãng vận chuyển, đàm phán hợp đồng, tính khối lượng quy đổi
+      - Xếp tuyến giao nhiều điểm; chia khu vực để tăng mật độ
+      - Đánh giá giao nhanh, dark store, freeship, hứa thời gian giao
+      - Lập KPI giao hàng, đối soát COD, lộ trình cải tiến 90 ngày
+
+      Nên nắm trước: - m03
+
+      Module liên quan: - 'm03: Logistics & Distribution - đường dài, phương thức, cước, 3PL tổng quát' - 'm02: Procurement - TCO khi mua xe điện/xe xăng' - 'm05: SRM - phân khúc và chấm điểm hãng vận chuyển' - 'm06: Warehouse - đóng gói, quy trình trong kho trước khi giao' - 'm08: Sustainable SC - phát thải, logistics ngược' - 'm10: Inventory - tồn kho phân mảnh khi mở dark store/điểm giao' - 'm11: Risk - phụ thuộc một…
+
+      Công thức (tra chi tiết bằng skill_search("<id>")):
+      - m07_chi_phi_don_thanh_cong: Chi phí mỗi đơn giao thành công (theo ca)
+      - m07_quang_duong_bhh: Ước lượng quãng đường hành trình (Beardwood-Halton-Hammersl…
+      - m07_khoang_cach_hai_diem: Khoảng cách trung bình giữa hai điểm giao theo mật độ
+      - m07_mo_hinh_ca_giao: Mô hình công suất và chi phí một ca giao
+      - m07_khoi_luong_tinh_cuoc: Khối lượng tính cước (quy đổi thể tích)
+      - m07_ty_le_hoan_chung: Tỷ lệ hoàn chung theo cơ cấu thanh toán
+      - m07_ev_don_cod: Lãi kỳ vọng một đơn (COD/hoàn)
+      - m07_delta_r_min: Mức giảm tỷ lệ hoàn tối thiểu để biện pháp hòa vốn
+      - m07_hoa_von_shipper: Điểm hòa vốn shipper riêng
+      - m07_tiet_kiem_clarke_wright: Tiết kiệm khi ghép hai chuyến (Clarke-Wright)
+      - m07_ty_le_hoan_kpi: Tỷ lệ hoàn (trên đơn đã kết thúc)
+      - m07_hoa_von_kho: Hòa vốn và lãi năm của một kho giao hàng theo số đơn/ngày
+      - m07_diem_chon_hang: Điểm trọng số chọn hãng vận chuyển
+
+      Kho tra cứu của module: Khái niệm 10, Công thức 13, frameworks 5, Quy trình 5, Quy tắc quyết định 12, Chuẩn so sánh 13, Lỗi thường gặp 12, Lưu ý SME Việt Nam 9, Bài học case 4, Ví dụ có lời giải 4, Câu hỏi luyện tập 6, Checklist 11, Mẫu Excel/Sheets 7. Tra bằng skill_search với từ khoá chủ đề (vd "ví dụ TCO", "lỗi thường gặp tồn kho an toàn").
+  - id: "m07-concepts-1"
+    title: "Khái niệm: Giao hàng chặng cuối"
+    tags: ["khái", "niệm", "giao", "hàng", "chặng", "cuối"]
+    text: |-
+      term_vi: Giao hàng chặng cuối
+      term_en: Last-mile delivery
+      definition: 'Đoạn từ điểm tập kết cuối (bưu cục, kho phân loại, cửa hàng, dark store) đến người nhận; dài 500 m hay 30 km đều được. Phân biệt first mile (người bán đến bưu cục gửi, đòn bẩy: gom đơn), middle mile (trung tâm chia chọn đến bưu cục phát, đòn bẩy: lấp đầy xe), last mile (từng kiện, từng địa chỉ; đòn bẩy: mật độ và tỷ lệ giao thành công).'
+      why_it_matters: Chi phí một ca giao (lương, xe, điện thoại) gần như cố định nên số điểm giao THÀNH CÔNG trong ca quyết định chi phí mỗi đơn.
+  - id: "m07-concepts-2"
+    title: "Khái niệm: 5 yếu tố làm ít đơn thành công/ca"
+    tags: ["khái", "niệm", "yếu", "tố", "làm", "ít", "đơn", "thành", "công", "ca"]
+    text: |-
+      term_vi: 5 yếu tố làm ít đơn thành công/ca
+      term_en: Last-mile cost drivers
+      definition: (1) Mật độ thấp; (2) thời gian tại điểm (chờ, tìm hẻm, thu tiền, kiểm hàng); (3) giao thất bại (vắng, không nghe máy, từ chối, sai địa chỉ); (4) khung giờ hẹn hẹp; (5) cầu biến động (ngày sale).
+      why_it_matters: Chỉ ra đòn bẩy cần đo trước khi mặc cả cước.
+  - id: "m07-concepts-3"
+    title: "Khái niệm: Tỷ lệ \"53% chi phí vận chuyển\" (cần thận trọng)"
+    tags: ["khái", "niệm", "tỷ", "lệ", "53", "chi", "phí", "vận", "chuyển", "cần", "thận", "trọng"]
+    text: |-
+      term_vi: Tỷ lệ "53% chi phí vận chuyển" (cần thận trọng)
+      term_en: Last-mile cost share claim
+      definition: Con số truy nguyên rõ hơn là 41% tổng chi phí CHUỖI CUNG ỨNG (Capgemini Research Institute, khoảng 2019, khảo sát thị trường phát triển). Con số 53% chủ yếu từ nguồn thứ cấp, chưa kiểm chứng. Hai tỷ lệ khác mẫu số, không thay thế nhau, không áp thẳng cho SME Việt Nam.
+      why_it_matters: Tự đo chi phí của mình thay vì trích số trên mạng.
+  - id: "m07-concepts-4"
+    title: "Khái niệm: Nguồn gốc lý thuyết"
+    tags: ["khái", "niệm", "nguồn", "gốc", "lý", "thuyết"]
+    text: |-
+      term_vi: Nguồn gốc lý thuyết
+      term_en: Origins
+      definition: Dantzig & Ramser 1959 (bài toán định tuyến xe VRP); Beardwood, Halton, Hammersley 1959 (độ dài hành trình qua n điểm ngẫu nhiên tỷ lệ căn(n x A)); Clarke & Wright 1964 (thuật toán tiết kiệm); Daganzo và cộng sự, thập niên 1980 (xấp xỉ liên tục cho thiết kế mạng); UPS ORION nhận giải Franz Edelman 2016.
+      why_it_matters: Giải thích hiệu ứng mật độ và vì sao chia cụm, xếp thứ tự là bài toán toán học.
+  - id: "m07-concepts-5"
+    title: "Khái niệm: Bài toán định tuyến xe"
+    tags: ["khái", "niệm", "bài", "toán", "định", "tuyến", "xe"]
+    text: |-
+      term_vi: Bài toán định tuyến xe
+      term_en: Vehicle Routing Problem (VRP, VRPTW)
+      definition: 'Chia điểm giao cho xe (sức chứa giới hạn) và xếp thứ tự để tổng km/chi phí nhỏ nhất. Biến thể: khung giờ (VRPTW), vừa giao vừa nhận, nhiều kho, đội xe khác nhau, xe điện giới hạn quãng đường.'
+      why_it_matters: VRP là NP-khó, thực tế dùng heuristic (đủ tốt, không bảo đảm tối ưu).
+  - id: "m07-concepts-6"
+    title: "Khái niệm: Tam giác tốc độ - chi phí - linh hoạt"
+    tags: ["khái", "niệm", "tam", "giác", "tốc", "độ", "chi", "phí", "linh", "hoạt"]
+    text: |-
+      term_vi: Tam giác tốc độ - chi phí - linh hoạt
+      term_en: Speed-cost-flexibility trade-off
+      definition: Giao càng nhanh càng ít thời gian gom đơn, mật độ mỗi chuyến giảm, chi phí tăng; khung giờ/đổi địa chỉ linh hoạt cũng tốn thêm.
+      why_it_matters: Câu hỏi đúng là khách có trả (trực tiếp hoặc qua tỷ lệ chuyển đổi) đủ bù chi phí tốc độ không.
+  - id: "m07-concepts-7"
+    title: "Khái niệm: Khối lượng quy đổi"
+    tags: ["khái", "niệm", "khối", "lượng", "quy", "đổi"]
+    text: |-
+      term_vi: Khối lượng quy đổi
+      term_en: Volumetric / dimensional weight
+      definition: Cước tính theo giá trị lớn hơn giữa cân thực và khối lượng theo thể tích (D x R x C / hệ số).
+      why_it_matters: Thu nhỏ hộp giảm cước mà không cần đàm phán. Hệ số khác nhau giữa hãng/dịch vụ.
+  - id: "m07-concepts-8"
+    title: "Khái niệm: Rủi ro COD"
+    tags: ["khái", "niệm", "rủi", "ro", "cod"]
+    text: |-
+      term_vi: Rủi ro COD
+      term_en: Cash on delivery risk
+      definition: Khách chưa bỏ tiền nên chi phí "đổi ý" gần 0, người bán đã trả đóng gói và vận chuyển; COD làm chậm dòng tiền và tăng thời gian tại điểm.
+      why_it_matters: Một đơn hoàn mất cả lãi gộp + phí hoàn + công xử lý + hư hỏng, không chỉ phí hoàn.
+  - id: "m07-concepts-9"
+    title: "Khái niệm: Tủ khóa / điểm gửi-nhận"
+    tags: ["khái", "niệm", "tủ", "khóa", "điểm", "gửi", "nhận"]
+    text: |-
+      term_vi: Tủ khóa / điểm gửi-nhận
+      term_en: Parcel locker / PUDO
+      definition: Một điểm dừng cho nhiều kiện, loại rủi ro khách vắng.
+      why_it_matters: 'Tham chiếu: InPost FY2025 (số sơ bộ) khoảng 1,4 tỷ kiện, 61.196 tủ; ước tính thô khoảng 63 kiện/tủ/ngày là CẬN TRÊN (không trừ phần giao tận nhà). Cần mạng dày và thói quen tự lấy; không giả định khách Việt Nam đã quen.'
+  - id: "m07-concepts-10"
+    title: "Khái niệm: Kho tối / giao nhanh"
+    tags: ["khái", "niệm", "kho", "tối", "giao", "nhanh"]
+    text: |-
+      term_vi: Kho tối / giao nhanh
+      term_en: Dark store / quick commerce
+      definition: Kho nhỏ sát khu dân cư chỉ phục vụ đơn online, giao trong 10-30 phút.
+      why_it_matters: 'Ba ràng buộc đồng thời: đủ đơn mỗi điểm bù tiền thuê và nhân sự; giá trị đơn đủ lớn để lãi gộp gánh giao gần như đơn lẻ; tồn kho phân mảnh làm tăng tồn an toàn và hao hụt. Getir công bố ngày 29/4/2024 rút khỏi Anh, Đức, Hà Lan, Mỹ (7% doanh thu) - không chứng minh giao nhanh luôn lỗ, chỉ cho thấy nhạy cảm với mật độ, giá trị đơn, chi phí vốn.'
+  - id: "m07-formulas-1"
+    title: "Công thức: m07_chi_phi_don_thanh_cong — Chi phí mỗi đơn giao thành công (theo ca)"
+    tags: ["công", "thức", "m07_chi_phi_don_thanh_cong", "chi", "phí", "mỗi", "đơn", "giao", "thành", "theo", "ca"]
+    text: |-
+      id: m07_chi_phi_don_thanh_cong
+      name_vi: Chi phí mỗi đơn giao thành công (theo ca)
+      name_en: Cost per successful delivery
+      expression_latex: C=\dfrac{C_{ca}+c_{km}L}{n(1-f)}
+      expression_python: (C_ca + c_km*L)/(n*(1-f))
+      excel: =(C_ca+c_km*L)/(n*(1-f))
+      variables:
+      - symbol: C_ca
+        meaning: chi phí cố định một ca (lương
+        khấu hao xe: null
+        điện thoại: null
+        quản lý phân bổ): null
+        unit: đồng/ca
+      - symbol: c_km
+        meaning: chi phí biến đổi mỗi km (xăng/điện
+        bảo dưỡng): null
+        unit: đồng/km
+      - symbol: L
+        meaning: quãng đường của ca
+        unit: km
+      - symbol: n
+        meaning: số lần giao thử trong ca
+        unit: lần
+      - symbol: f
+        meaning: tỷ lệ thất bại
+        unit: tỷ lệ
+      when_to_use: Đo chi phí đội giao của mình; xem tác động của 4 đòn bẩy.
+      why_it_works: Chi phí ca đã bỏ ra dù giao được hay không, nên chỉ đơn thành công mới "gánh" chi phí.
+      assumptions:
+      - Chưa gồm phí hoàn, đóng gói, phí COD (cộng thêm vào tử số khi tính đủ)
+      pitfalls:
+      - Chia cho đơn gửi làm số đẹp giả
+      interpretation: '4 đòn bẩy: giảm chi phí ca, giảm km, tăng số điểm, giảm thất bại. Đòn bẩy giảm thất bại thường rẻ nhất nhưng hay bị bỏ qua.'
+      example:
+        inputs:
+          C_ca: 500000
+          c_km: 900
+          L: 40
+          n: 40
+          f: 0.1
+        steps:
+        - 500.000 + 900 x 40 = 536.000
+        - 536.000 / (40 x 0,9)
+        result: '14.889đ/đơn thành công (f=0,2: 16.750đ, +12,5%)'
+  - id: "m07-formulas-2"
+    title: "Công thức: m07_quang_duong_bhh — Ước lượng quãng đường hành trình (Beardwood-Halton-Hammersley)"
+    tags: ["công", "thức", "m07_quang_duong_bhh", "ước", "lượng", "quãng", "đường", "hành", "trình", "beardwood", "halton", "hammersley"]
+    text: |-
+      id: m07_quang_duong_bhh
+      name_vi: Ước lượng quãng đường hành trình (Beardwood-Halton-Hammersley)
+      name_en: BHH tour length approximation
+      expression_latex: L\approx k\sqrt{nA}
+      expression_python: k*math.sqrt(n*A)
+      excel: =k*SQRT(n*A)
+      variables:
+      - symbol: k
+        meaning: hằng số, khoảng 0,7124 với khoảng cách đường thẳng và n lớn
+        unit: '-'
+      - symbol: n
+        meaning: số điểm giao
+        unit: điểm
+      - symbol: A
+        meaning: diện tích vùng giao
+        unit: km2
+      when_to_use: Ước lượng quãng đường/chi phí khi chưa có địa chỉ cụ thể.
+      why_it_works: Với điểm rải ngẫu nhiên, hành trình ngắn nhất tăng theo căn của số điểm nhân diện tích.
+      assumptions:
+      - Điểm phân bố ngẫu nhiên đều, n lớn
+      - Khoảng cách đường chim bay (nhân hệ số đường vòng RF cho đường thực)
+      pitfalls:
+      - Dùng cho rất ít điểm hoặc địa hình bị chia cắt (sông, đường một chiều)
+      interpretation: Ước lượng thô, không thay định tuyến thực.
+      example:
+        inputs:
+          k: 0.7124
+          n: 64
+          A: 16
+        steps:
+        - 0,7124 x căn(64 x 16) = 0,7124 x 32
+        result: 22,8 km (illustrative, đường chim bay, chưa nhân RF)
+  - id: "m07-formulas-3"
+    title: "Công thức: m07_khoang_cach_hai_diem — Khoảng cách trung bình giữa hai điểm giao theo mật độ"
+    tags: ["công", "thức", "m07_khoang_cach_hai_diem", "khoảng", "cách", "trung", "bình", "giữa", "hai", "điểm", "giao", "theo"]
+    text: |-
+      id: m07_khoang_cach_hai_diem
+      name_vi: Khoảng cách trung bình giữa hai điểm giao theo mật độ
+      name_en: Inter-stop distance vs density
+      expression_latex: d\approx \dfrac{k}{\sqrt{\delta}}RF,\ \delta=n/A
+      expression_python: k/math.sqrt(delta)*RF
+      excel: =k/SQRT(delta)*RF
+      variables:
+      - symbol: k
+        meaning: hằng số BHH 0,7124
+        unit: '-'
+      - symbol: delta
+        meaning: mật độ điểm giao trong vùng của tuyến
+        unit: điểm/km2
+      - symbol: RF
+        meaning: hệ số đường vòng (giả định 1,3)
+        unit: lần
+      when_to_use: Đo lợi ích của việc gom khách vào vùng hẹp.
+      why_it_works: Chia công thức BHH cho n.
+      assumptions:
+      - RF=1,3 là giả định
+      pitfalls:
+      - Tưởng mật độ tăng 4 lần thì chi phí giảm 4 lần
+      interpretation: Mật độ tăng 4 lần thì khoảng cách chỉ giảm một nửa; lợi ích giảm dần khi thời gian tại điểm chiếm phần lớn ca.
+      example:
+        inputs:
+          k: 0.7124
+          delta: 8
+          RF: 1.3
+        steps:
+        - 0,7124 / căn(8) x 1,3
+        result: 0,327 km (khoảng 0,33 km)
+  - id: "m07-formulas-4"
+    title: "Công thức: m07_mo_hinh_ca_giao — Mô hình công suất và chi phí một ca giao"
+    tags: ["công", "thức", "m07_mo_hinh_ca_giao", "mô", "hình", "suất", "và", "chi", "phí", "một", "ca", "giao"]
+    text: |-
+      id: m07_mo_hinh_ca_giao
+      name_vi: Mô hình công suất và chi phí một ca giao
+      name_en: Delivery shift capacity model
+      expression_latex: n=\left\lfloor\dfrac{T-2\cdot stem/v\cdot 60}{s+d/v\cdot 60}\right\rfloor,\ Cost=C_{ca}+c_{km}(2\,stem+nd)
+      expression_python: |
+        def ca_giao(delta, s, T, stem, v, C_ca, c_km, f):
+            d = 0.7124 / math.sqrt(delta) * 1.3
+            n = int((T - 2*stem/v*60) / (s + d/v*60))
+            chi_phi = C_ca + (2*stem + n*d) * c_km
+            return d, n, chi_phi / n, chi_phi / (n*(1-f))
+        ca_giao(delta, s, T, stem, v, C_ca, c_km, f)
+      excel: =INT((T-2*stem/v*60)/(s+d/v*60)) ; d=0.7124/SQRT(delta)*1.3
+      variables:
+      - symbol: delta
+        meaning: mật độ điểm giao
+        unit: điểm/km2
+      - symbol: s
+        meaning: thời gian tại mỗi điểm
+        unit: phút
+      - symbol: T
+        meaning: thời lượng ca
+        unit: phút
+      - symbol: stem
+        meaning: quãng kho đến vùng giao một chiều
+        unit: km
+      - symbol: v
+        meaning: tốc độ di chuyển
+        unit: km/h
+      - symbol: C_ca
+        meaning: chi phí cố định một ca
+        unit: đồng
+      - symbol: c_km
+        meaning: chi phí mỗi km
+        unit: đồng/km
+      - symbol: f
+        meaning: tỷ lệ thất bại
+        unit: tỷ lệ
+      when_to_use: Ước lượng số điểm tối đa/ca và chi phí/đơn theo mật độ, thời gian tại điểm.
+      why_it_works: Thời gian ca trừ quãng đi-về, chia cho thời gian mỗi điểm (dừng + chạy).
+      assumptions:
+      - 'illustrative: T=540, stem=5 km, v=18, s=5, lương+phụ cấp 11.000.000 + cố định khác 1.000.000/tháng, 26 ngày (C_ca ~461.538đ), 900đ/km'
+      - Công suất lý thuyết, đủ đơn lấp đầy ca; chưa tính nghỉ, kẹt xe, mưa, COD (thực tế thấp hơn)
+      pitfalls:
+      - Lấy công suất lý thuyết làm định mức shipper
+      interpretation: Trả về (km giữa 2 điểm, số điểm, chi phí/lần giao, chi phí/đơn thành công). Ở mật độ 8, giảm thời gian tại điểm 8 xuống 5 phút (8.850đ còn 5.964đ) lợi hơn tăng mật độ 8 lên 30 (5.964đ còn 5.323đ).
+      example:
+        inputs:
+          delta: 8
+          s: 5
+          T: 540
+          stem: 5
+          v: 18
+          C_ca: 461538.4615
+          c_km: 900
+          f: 0.1
+        steps:
+        - d = 0,33 km
+        - n = 83 điểm; tổng 37,2 km
+        result: 5.964đ/lần giao; 6.626đ/đơn thành công (90%)
+  - id: "m07-formulas-5"
+    title: "Công thức: m07_khoi_luong_tinh_cuoc — Khối lượng tính cước (quy đổi thể tích)"
+    tags: ["công", "thức", "m07_khoi_luong_tinh_cuoc", "khối", "lượng", "tính", "cước", "quy", "đổi", "thể", "tích"]
+    text: |-
+      id: m07_khoi_luong_tinh_cuoc
+      name_vi: Khối lượng tính cước (quy đổi thể tích)
+      name_en: Chargeable weight
+      expression_latex: W=\max\left(W_{thuc},\ \dfrac{D\,R\,C}{5000}\right)
+      expression_python: max(W_thuc, D*R*C/he_so)
+      excel: =MAX(W_thuc,D*R*C/he_so)
+      variables:
+      - symbol: W_thuc
+        meaning: cân thực
+        unit: kg
+      - symbol: D
+        meaning: dài
+        unit: cm
+      - symbol: R
+        meaning: rộng
+        unit: cm
+      - symbol: C
+        meaning: cao
+        unit: cm
+      - symbol: he_so
+        meaning: hệ số quy đổi (GHN nêu 5000; kiểm tra hợp đồng)
+        unit: cm3/kg
+      when_to_use: Tính cước, chọn cỡ hộp.
+      why_it_works: Hàng cồng kềnh chiếm chỗ trên xe dù nhẹ.
+      assumptions:
+      - 'Quy tắc làm tròn GHN công bố (tra 12/2026, cần đối chiếu): phần lẻ trên 0,5 kg làm tròn lên 1 kg; biểu thức trả giá trị TRƯỚC làm tròn'
+      pitfalls:
+      - Dùng hệ số 5000 cho mọi hãng/dịch vụ
+      - Hộp to hơn hàng làm trả cước theo thể tích
+      interpretation: Nếu quy đổi lớn hơn cân thực, thu nhỏ hộp sẽ giảm cước.
+      example:
+        inputs:
+          W_thuc: 2
+          D: 40
+          R: 30
+          C: 20
+          he_so: 5000
+        steps:
+        - 40x30x20/5000 = 4,8 kg > 2 kg
+        - phần lẻ 0,8 kg làm tròn lên
+        result: 4,8 kg, tính cước 5 kg
+  - id: "m07-formulas-6"
+    title: "Công thức: m07_ty_le_hoan_chung — Tỷ lệ hoàn chung theo cơ cấu thanh toán"
+    tags: ["công", "thức", "m07_ty_le_hoan_chung", "tỷ", "lệ", "hoàn", "chung", "theo", "cơ", "cấu", "thanh", "toán"]
+    text: |-
+      id: m07_ty_le_hoan_chung
+      name_vi: Tỷ lệ hoàn chung theo cơ cấu thanh toán
+      name_en: Blended return rate
+      expression_latex: r=w_{COD}r_{COD}+(1-w_{COD})r_{TT}
+      expression_python: w_cod*r_cod + (1-w_cod)*r_tt
+      excel: =w_cod*r_cod+(1-w_cod)*r_tt
+      variables:
+      - symbol: w_cod
+        meaning: tỷ trọng đơn COD
+        unit: tỷ lệ
+      - symbol: r_cod
+        meaning: tỷ lệ hoàn đơn COD
+        unit: tỷ lệ
+      - symbol: r_tt
+        meaning: tỷ lệ hoàn đơn trả trước
+        unit: tỷ lệ
+      when_to_use: Trước khi tính lãi kỳ vọng hoặc so kịch bản đổi cơ cấu COD.
+      why_it_works: Bình quân có trọng số.
+      assumptions:
+      - Số đo từ dữ liệu của chính shop
+      pitfalls:
+      - Lấy tỷ lệ hoàn 15-20% lặp lại trên mạng thay cho số thật
+      interpretation: Giảm r bằng giảm r_cod hoặc giảm w_cod; hai cách có chi phí khác nhau.
+      example:
+        inputs:
+          w_cod: 0.75
+          r_cod: 0.12
+          r_tt: 0.02
+        steps:
+        - 0,75x12% + 0,25x2%
+        result: 0,095 (9,5%)
+  - id: "m07-formulas-7"
+    title: "Công thức: m07_ev_don_cod — Lãi kỳ vọng một đơn (COD/hoàn)"
+    tags: ["công", "thức", "m07_ev_don_cod", "lãi", "kỳ", "vọng", "một", "đơn", "cod", "hoàn"]
+    text: |-
+      id: m07_ev_don_cod
+      name_vi: Lãi kỳ vọng một đơn (COD/hoàn)
+      name_en: Expected profit per order
+      expression_latex: E[\pi]=(1-r)m-S-r(F+H+D)-c_{xn}
+      expression_python: (1-r)*m - S - r*(F_hoan + H + D) - c_xn
+      excel: =(1-r)*m-S-r*(F_hoan+H+D)-c_xn
+      variables:
+      - symbol: r
+        meaning: tỷ lệ từ chối/không giao được
+        unit: tỷ lệ
+      - symbol: m
+        meaning: lãi gộp một đơn (trước vận chuyển)
+        unit: đồng
+      - symbol: S
+        meaning: cước chiều đi (trả dù thành công hay không)
+        unit: đồng
+      - symbol: F_hoan
+        meaning: phí hoàn
+        unit: đồng
+      - symbol: H
+        meaning: công xử lý hàng về
+        unit: đồng
+      - symbol: D
+        meaning: hư hỏng/mất giá kỳ vọng
+        unit: đồng
+      - symbol: c_xn
+        meaning: chi phí xác nhận/biện pháp bình quân mỗi đơn (nếu chỉ áp cho đơn COD thì nhân w_cod)
+        unit: đồng
+      when_to_use: So sánh kịch bản xác nhận đơn, ưu đãi trả trước, đổi hãng.
+      why_it_works: Đơn thành công thu lãi gộp; đơn hoàn mất cước đi cộng chi phí hoàn.
+      assumptions:
+      - Cước đi do shop chịu
+      - Chưa gồm quảng cáo và chi phí cố định
+      pitfalls:
+      - Chỉ tính phí hoàn, quên mất lãi gộp
+      - Quên chi phí ưu đãi trả cho khách vốn đã trả trước (trừ thêm riêng)
+      interpretation: Nhân số đơn/tháng ra lãi sau cước và hoàn.
+      example:
+        inputs:
+          r: 0.095
+          m: 144000
+          S: 17050
+          F_hoan: 5000
+          H: 8000
+          D: 8800
+          c_xn: 0
+        steps:
+        - 0,905x144.000 = 130.320
+        - trừ 17.050 và 0,095x21.800 = 2.071
+        result: 111.199đ/đơn (x1.500 đơn khoảng 166,8 triệu/tháng)
+  - id: "m07-formulas-8"
+    title: "Công thức: m07_delta_r_min — Mức giảm tỷ lệ hoàn tối thiểu để biện pháp hòa vốn"
+    tags: ["công", "thức", "m07_delta_r_min", "mức", "giảm", "tỷ", "lệ", "hoàn", "tối", "thiểu", "để", "biện"]
+    text: |-
+      id: m07_delta_r_min
+      name_vi: Mức giảm tỷ lệ hoàn tối thiểu để biện pháp hòa vốn
+      name_en: Break-even return-rate reduction
+      expression_latex: \Delta r_{min}=\dfrac{c}{m+F+H+D}
+      expression_python: c/(m + F_hoan + H + D)
+      excel: =c/(m+F_hoan+H+D)
+      variables:
+      - symbol: c
+        meaning: chi phí biện pháp mỗi đơn được áp dụng
+        unit: đồng
+      - symbol: m
+        meaning: lãi gộp một đơn
+        unit: đồng
+      - symbol: F_hoan
+        meaning: phí hoàn
+        unit: đồng
+      - symbol: H
+        meaning: công xử lý
+        unit: đồng
+      - symbol: D
+        meaning: hư hỏng kỳ vọng
+        unit: đồng
+      when_to_use: Quyết định có nên nhắn/gọi xác nhận, đầu tư chuẩn hóa địa chỉ.
+      why_it_works: Mỗi đơn hoàn tránh được tiết kiệm đúng m+F+H+D so với giao thành công.
+      assumptions:
+      - Δr đo trên cùng nhóm đơn chịu chi phí c (vd đơn COD)
+      pitfalls:
+      - Đo Δr trên toàn shop trong khi c chỉ áp cho một nhóm
+      interpretation: Giảm thực tế lớn hơn Δr_min thì biện pháp có lãi.
+      example:
+        inputs:
+          c: 2000
+          m: 100000
+          F_hoan: 30000
+          H: 0
+          D: 0
+        steps:
+        - 30.000 là phí hoàn + xử lý + hư hỏng gộp
+        - 2.000/130.000
+        result: 0,0154 (1,54 điểm %)
+  - id: "m07-formulas-9"
+    title: "Công thức: m07_hoa_von_shipper — Điểm hòa vốn shipper riêng"
+    tags: ["công", "thức", "m07_hoa_von_shipper", "điểm", "hòa", "vốn", "shipper", "riêng"]
+    text: |-
+      id: m07_hoa_von_shipper
+      name_vi: Điểm hòa vốn shipper riêng
+      name_en: In-house rider break-even volume
+      expression_latex: q^*=\dfrac{F_{ngay}}{P-c_{bd}}
+      expression_python: F_ngay/(P - c_bd)
+      excel: =ROUNDUP(F_ngay/(P-c_bd),0)
+      variables:
+      - symbol: F_ngay
+        meaning: chi phí cố định một ngày (gồm km đi-về kho)
+        unit: đồng/ngày
+      - symbol: P
+        meaning: cước hãng mỗi đơn (gồm phụ phí)
+        unit: đồng/đơn
+      - symbol: c_bd
+        meaning: chi phí biến đổi mỗi đơn khi tự giao
+        unit: đồng/đơn
+      when_to_use: Quyết định thuê shipper; dùng số đơn NGÀY THẤP ĐIỂM ổn định.
+      why_it_works: Mỗi đơn tự giao tiết kiệm (P - c_bd) để bù chi phí cố định.
+      assumptions:
+      - Chưa gồm thời gian quản lý, người thay ca, bảo hiểm, rủi ro tai nạn
+      - P > c_bd
+      pitfalls:
+      - Dùng trung bình thay vì đơn ổn định (trung bình 35 nhưng ngày 15 ngày 60 là bài khác)
+      interpretation: 'Với giả định nguồn (P=17.050, mật độ 2-8) khoảng 28-29 đơn/ngày; chi phí/đơn khi 20/30/40 đơn ở mật độ 4: 23.944/16.101/12.180đ.'
+      example:
+        inputs:
+          F_ngay: 480000
+          P: 18000
+          c_bd: 1000
+        steps:
+        - 480.000/17.000 = 28,2
+        result: 28,2, làm tròn lên 29 đơn/ngày
+  - id: "m07-formulas-10"
+    title: "Công thức: m07_tiet_kiem_clarke_wright — Tiết kiệm khi ghép hai chuyến (Clarke-Wright)"
+    tags: ["công", "thức", "m07_tiet_kiem_clarke_wright", "tiết", "kiệm", "khi", "ghép", "hai", "chuyến", "clarke", "wright"]
+    text: |-
+      id: m07_tiet_kiem_clarke_wright
+      name_vi: Tiết kiệm khi ghép hai chuyến (Clarke-Wright)
+      name_en: Clarke-Wright savings
+      expression_latex: s_{ij}=d_{0i}+d_{0j}-d_{ij}
+      expression_python: d0i + d0j - dij
+      excel: =d0i+d0j-dij
+      variables:
+      - symbol: d0i
+        meaning: khoảng cách kho đến i
+        unit: km
+      - symbol: d0j
+        meaning: khoảng cách kho đến j
+        unit: km
+      - symbol: dij
+        meaning: khoảng cách i đến j
+        unit: km
+      when_to_use: Xếp thứ tự ghép điểm vào chuyến.
+      why_it_works: Ghép i, j bỏ một lượt về kho từ i và một lượt đi đến j, thêm đoạn i-j.
+      assumptions:
+      - Khoảng cách đối xứng
+      pitfalls:
+      - Ghép vượt sức chứa hoặc ghép điểm nằm giữa chuyến
+      interpretation: s_ij càng lớn càng ưu tiên ghép.
+      example:
+        inputs:
+          d0i: 5
+          d0j: 6
+          dij: 3
+        steps:
+        - 5+6-3
+        result: 8 km
+  - id: "m07-formulas-11"
+    title: "Công thức: m07_ty_le_hoan_kpi — Tỷ lệ hoàn (trên đơn đã kết thúc)"
+    tags: ["công", "thức", "m07_ty_le_hoan_kpi", "tỷ", "lệ", "hoàn", "trên", "đơn", "đã", "kết", "thúc"]
+    text: |-
+      id: m07_ty_le_hoan_kpi
+      name_vi: Tỷ lệ hoàn (trên đơn đã kết thúc)
+      name_en: Return rate on closed orders
+      expression_latex: r=\dfrac{N_{hoan}}{N_{ok}+N_{hoan}}
+      expression_python: N_hoan/(N_ok + N_hoan)
+      excel: =COUNTIFS(Ket_qua,"Hoàn")/(COUNTIFS(Ket_qua,"OK")+COUNTIFS(Ket_qua,"Hoàn"))
+      variables:
+      - symbol: N_ok
+        meaning: đơn giao thành công
+        unit: đơn
+      - symbol: N_hoan
+        meaning: đơn hoàn
+        unit: đơn
+      when_to_use: Báo cáo KPI theo đội, vùng, hãng, nguồn đơn.
+      why_it_works: Loại đơn còn đang đi vì chưa biết kết quả.
+      assumptions: []
+      pitfalls:
+      - Tính trên đơn đang đi làm số đẹp giả
+      interpretation: So theo nhóm; số trung bình toàn shop che nhóm đang lỗ.
+      example:
+        inputs:
+          N_ok: 905
+          N_hoan: 95
+        steps:
+        - 95/1000
+        result: 0,095 (illustrative)
+  - id: "m07-formulas-12"
+    title: "Công thức: m07_hoa_von_kho — Hòa vốn và lãi năm của một kho giao hàng theo số đơn/ngày"
+    tags: ["công", "thức", "m07_hoa_von_kho", "hòa", "vốn", "và", "lãi", "năm", "của", "một", "kho", "giao"]
+    text: |-
+      id: m07_hoa_von_kho
+      name_vi: Hòa vốn và lãi năm của một kho giao hàng theo số đơn/ngày
+      name_en: Fulfilment center break-even
+      expression_latex: q^*=\dfrac{F}{365\,m},\ \Pi=365\,qm-F
+      expression_python: (F/(m*365), m*q*365 - F)
+      excel: =F/(m*365) ; =m*q*365-F
+      variables:
+      - symbol: F
+        meaning: chi phí cố định năm của kho
+        unit: USD/năm
+      - symbol: m
+        meaning: lãi đóng góp mỗi đơn
+        unit: USD/đơn
+      - symbol: q
+        meaning: đơn/ngày
+        unit: đơn
+      when_to_use: Kiểm tra trước khi mở kho/dark store mới (mật độ đơn đã đạt chưa).
+      why_it_works: Chi phí cố định lớn, lãi mỗi đơn mỏng nên công suất thiếu tải lỗ nhanh.
+      assumptions:
+      - 'illustrative: F=12 triệu USD, m=8 USD, công suất 8.000 đơn/ngày (KHÔNG phải số của Webvan)'
+      pitfalls:
+      - Nhân nhiều kho thiếu tải thay vì làm đầy một kho
+      interpretation: Hòa vốn ~4.110 đơn/ngày (51% công suất); 33% lỗ ~4,29 triệu; 75% lãi 5,52 triệu USD/năm.
+      example:
+        inputs:
+          F: 12000000
+          m: 8
+          q: 2640
+        steps:
+        - 12.000.000/(8x365)
+        - 8x2.640x365 - 12.000.000
+        result: (4.109,6 đơn/ngày; -4.291.200 USD/năm)
+  - id: "m07-formulas-13"
+    title: "Công thức: m07_diem_chon_hang — Điểm trọng số chọn hãng vận chuyển"
+    tags: ["công", "thức", "m07_diem_chon_hang", "điểm", "trọng", "số", "chọn", "hãng", "vận", "chuyển"]
+    text: |-
+      id: m07_diem_chon_hang
+      name_vi: Điểm trọng số chọn hãng vận chuyển
+      name_en: Weighted carrier score
+      expression_latex: Score=\sum_i w_i s_i
+      expression_python: sum(wi*si for wi, si in zip(w, s))
+      excel: =SUMPRODUCT(trong_so,diem)
+      variables:
+      - symbol: w
+        meaning: trọng số (tổng = 1); ví dụ 0,35 chi phí/đơn thành công, 0,25 đúng hẹn, 0,20 giao thành công, 0,10 đối soát COD, 0,10 khiếu nại
+        unit: tỷ lệ
+      - symbol: s
+        meaning: điểm từng tiêu chí
+        unit: thang 10
+      when_to_use: So 2 hãng trở lên sau chạy thử 2 tuần.
+      why_it_works: Buộc cân chất lượng và dòng tiền cùng cước.
+      assumptions:
+      - Đơn chia ngẫu nhiên cùng khu vực, cùng thời gian
+      pitfalls:
+      - Hãng A toàn đơn nội thành, B toàn đơn xa thì so vô nghĩa
+      interpretation: Trọng số là ví dụ, điều chỉnh theo sản phẩm.
+      example:
+        inputs:
+          w:
+          - 0.35
+          - 0.25
+          - 0.2
+          - 0.1
+          - 0.1
+          s:
+          - 8
+          - 7
+          - 9
+          - 6
+          - 7
+        steps:
+        - 2,8+1,75+1,8+0,6+0,7
+        result: 7,65 (illustrative)
+  - id: "m07-frameworks-1"
+    title: "Frameworks: m07_mo_hinh_giao_hang — Ma trận mô hình giao hàng"
+    tags: ["frameworks", "m07_mo_hinh_giao_hang", "ma", "trận", "mô", "hình", "giao", "hàng"]
+    text: |-
+      id: m07_mo_hinh_giao_hang
+      name_vi: Ma trận mô hình giao hàng
+      name_en: Delivery operating models
+      origin: Tổng hợp thực hành; không có tác giả duy nhất.
+      components:
+      - 'Hãng chuyển phát (GHN, GHTK, Viettel Post, J&T, SPX...): không đầu tư, phủ toàn quốc, ít kiểm soát trải nghiệm; hợp đơn phân tán/liên tỉnh'
+      - 'Shipper riêng: kiểm soát, giao trong ngày, bán thêm; chi phí cố định khó co giãn; hợp đơn dày bán kính hẹp'
+      - 'Giao tức thời qua app: nhanh, không cố định, giá theo km và cao điểm; đồ ăn, hoa, đơn gấp'
+      - 'Crowdsourced: co giãn cao; chất lượng không đều, vấn đề pháp lý lao động; cầu đỉnh'
+      - 'Click & collect: gần như bỏ chặng cuối; khách phải đi; đã có cửa hàng'
+      - 'Tủ khóa/PUDO: mật độ cao, không lo vắng; vốn tủ, cần khách quen; chung cư, văn phòng, trường'
+      - 'Dark store/micro-fulfilment: rất nhanh; tiền thuê, tồn phân mảnh; đơn cực dày'
+      - 'Hybrid: riêng vùng lõi, hãng vùng xa; hai quy trình; phần lớn SME đang lớn'
+      when_to_use: Chọn mô hình theo mật độ, sản phẩm, độ đều của cầu.
+      how_to_apply:
+      - Đo đơn/ngày theo vùng và ngày thấp điểm
+      - 'Chấm tiêu chí ngoài chi phí: hàng dễ hỏng/giá trị cao/cần lắp đặt, người giao là thương hiệu, cầu đều, bán kính hẹp, có người quản lý giao vận => nghiêng shipper riêng; ngược lại (hàng khô chuẩn, mùa vụ/sale, toàn quốc, không có người quản lý) => hãng'
+      - Tính điểm hòa vốn shipper riêng
+      - Thử một vùng trước khi nhân rộng
+      how_to_read_results: Chi phí/đơn thành công thấp nhất trong số mô hình đạt yêu cầu trải nghiệm và rủi ro.
+      pitfalls:
+      - Thuê shipper khi đơn chưa đều
+      - Mở kho mới khi chưa tính mật độ
+      example: 'Mộc An: 900 đơn nội thành/tháng chỉ tiết kiệm khoảng 0,8 triệu nếu tự giao => chưa thuê.'
+  - id: "m07-frameworks-2"
+    title: "Frameworks: m07_bon_don_bay — 4 đòn bẩy chi phí chặng cuối"
+    tags: ["frameworks", "m07_bon_don_bay", "đòn", "bẩy", "chi", "phí", "chặng", "cuối"]
+    text: |-
+      id: m07_bon_don_bay
+      name_vi: 4 đòn bẩy chi phí chặng cuối
+      name_en: Four cost levers
+      origin: Suy ra từ công thức chi phí/đơn thành công.
+      components:
+      - Giảm chi phí ca (hoặc cước)
+      - Giảm km
+      - Tăng số điểm (mật độ, giảm thời gian tại điểm)
+      - Giảm thất bại
+      when_to_use: Chẩn đoán khi chi phí/đơn cao.
+      how_to_apply:
+      - 'Tăng mật độ: quảng cáo tập trung ít phường; ưu đãi gom đơn ngày cố định; đặt chung ở văn phòng/chung cư; chia vùng theo ngày; đơn tối thiểu cho vùng xa'
+      - 'Giảm thời gian tại điểm: nhắn trước giờ đến, thanh toán trước, chuẩn hóa địa chỉ'
+      - 'Giảm thất bại: thang biện pháp m07_giam_that_bai'
+      how_to_read_results: Ưu tiên đòn bẩy có chi phí thực thi thấp so với mức tiết kiệm đo được.
+      pitfalls:
+      - Chỉ mặc cả cước, bỏ qua tỷ lệ thất bại
+      example: 'Mật độ 8: giảm 8 xuống 5 phút/điểm tiết kiệm khoảng 2.886đ/lần giao (illustrative).'
+  - id: "m07-frameworks-3"
+    title: "Frameworks: m07_clarke_wright — Thuật toán tiết kiệm Clarke-Wright (+ 2-opt)"
+    tags: ["frameworks", "m07_clarke_wright", "thuật", "toán", "tiết", "kiệm", "clarke", "wright", "opt"]
+    text: |-
+      id: m07_clarke_wright
+      name_vi: Thuật toán tiết kiệm Clarke-Wright (+ 2-opt)
+      name_en: Clarke-Wright savings heuristic
+      origin: Clarke & Wright, 1964; heuristic dễ cài cho VRP (bài toán đặt nền bởi Dantzig & Ramser 1959).
+      components:
+      - Mỗi điểm một chuyến riêng (kho - điểm - kho)
+      - Tiết kiệm s_ij = d0i + d0j - dij, xếp giảm dần
+      - Ghép nếu không vượt sức chứa và i, j ở đầu/cuối chuyến (khác chuyến)
+      - '2-opt: đảo đoạn trong chuyến để gỡ đường cắt chéo'
+      when_to_use: Nhiều điểm, nhiều chuyến, cần chia cụm và xếp thứ tự.
+      how_to_apply:
+      - Lấy ma trận khoảng cách (đường thực nếu có)
+      - Ghép theo s_ij, sau đó 2-opt từng chuyến
+      - Cho tài xế chỉnh tuyến và ghi lý do (hẻm cụt, bảo vệ chung cư, khách chỉ nhận sau 18h) để cập nhật dữ liệu
+      how_to_read_results: 'Thử 40 điểm ngẫu nhiên 8x8 km, tối đa 10 đơn/chuyến, RF 1,3, seed 42 (illustrative): theo thứ tự đơn 224,0 km (sau 2-opt 117,6); điểm gần nhất 81,9 (78,3); Clarke-Wright 70,9 (70,4). Lợi ích chính đến từ chia cụm đúng. Một bộ dữ liệu, không phải mức tiết kiệm chung.'
+      pitfalls:
+      - Bỏ qua đường một chiều, cầu, giờ cấm
+      example: Kho-A 5, kho-B 6, A-B 3 => ghép tiết kiệm 8 km.
+  - id: "m07-frameworks-4"
+    title: "Frameworks: m07_giam_that_bai — Thang biện pháp giảm giao thất bại (chi phí tăng dần)"
+    tags: ["frameworks", "m07_giam_that_bai", "thang", "biện", "pháp", "giảm", "giao", "thất", "bại", "chi", "phí", "tăng"]
+    text: |-
+      id: m07_giam_that_bai
+      name_vi: Thang biện pháp giảm giao thất bại (chi phí tăng dần)
+      name_en: Failed-delivery reduction ladder
+      origin: Thực hành vận hành.
+      components:
+      - Kiểm tra SĐT, địa chỉ lúc đặt (gần như miễn phí)
+      - Nhắn xác nhận kèm thời gian dự kiến (cần đồng ý liên hệ)
+      - Gọi xác nhận CHỈ nhóm rủi ro cao (khách mới, đơn lớn, địa chỉ thiếu)
+      - Giao nhanh hơn (ít thời gian "nguội", đắt hơn)
+      - Ưu đãi trả trước (tính cả phần trả cho người vốn đã trả trước)
+      - Đồng kiểm có điều kiện (tăng thời gian tại điểm; tùy hãng)
+      - Đặt cọc đơn giá trị cao/hàng làm riêng (công bố rõ trước khi đặt)
+      when_to_use: Tỷ lệ hoàn cao, nhất là đơn COD.
+      how_to_apply:
+      - Phân loại lý do thất bại
+      - Tính Δr_min cho từng biện pháp
+      - A/B test trên một phần khách, đo theo nguồn đơn
+      how_to_read_results: Giữ biện pháp có Δr thực lớn hơn Δr_min.
+      pitfalls:
+      - 'Chia sẻ danh sách "khách bom hàng" giữa các shop: rủi ro vi phạm bảo vệ dữ liệu cá nhân'
+      example: Mộc An xác nhận 1.500đ/đơn COD, chỉ cần giảm 0,9 điểm % tỷ lệ hoàn COD.
+  - id: "m07-frameworks-5"
+    title: "Frameworks: m07_bang_kpi — Bộ KPI chặng cuối"
+    tags: ["frameworks", "m07_bang_kpi", "bộ", "kpi", "chặng", "cuối"]
+    text: |-
+      id: m07_bang_kpi
+      name_vi: Bộ KPI chặng cuối
+      name_en: Last-mile KPI set
+      origin: Thực hành; khung KPI tổng ở m12.
+      components:
+      - 'FADR = đơn thành công ngay lần 1 / đơn đi giao (bẫy: nhầm với tỷ lệ thành công cuối)'
+      - Tỷ lệ hoàn = đơn hoàn / đơn gửi đã kết thúc
+      - 'Đúng hẹn = đơn đúng hẹn / đơn giao (bẫy: hãng tự đổi mốc)'
+      - Chi phí/đơn thành công = tổng chi phí giao gồm hoàn / đơn thành công
+      - Điểm dừng/giờ = điểm / giờ ca (ép cao làm mất an toàn, chất lượng)
+      - Thời gian đối soát COD = ngày từ giao đến tiền về
+      - 'Khiếu nại/1.000 đơn = khiếu nại x 1000 / đơn (bẫy: kênh khó khiếu nại)'
+      when_to_use: Theo dõi hằng tuần.
+      how_to_apply:
+      - Cắt theo đội, vùng, hãng, nguồn đơn, hình thức thanh toán
+      how_to_read_results: Tìm nhóm đang lỗ thay vì nhìn trung bình.
+      pitfalls:
+      - Chia cho đơn gửi
+      example: Tỷ lệ hoàn theo nguồn quảng cáo và phường.
+  - id: "m07-procedures-1"
+    title: "Quy trình: m07_tinh_chi_phi_day_du — Tính chi phí giao đầy đủ (cost-to-deliver)"
+    tags: ["quy", "trình", "m07_tinh_chi_phi_day_du", "tính", "chi", "phí", "giao", "đầy", "đủ", "cost", "to", "deliver"]
+    text: |-
+      id: m07_tinh_chi_phi_day_du
+      name: Tính chi phí giao đầy đủ (cost-to-deliver)
+      steps:
+      - Cước chính theo tuyến và khối lượng tính cước
+      - Phụ phí (xăng dầu, đổi địa chỉ, khai giá, giao lại) - hay quên
+      - Phí chuyển tiền COD (theo lần chuyển, không phải theo đơn nếu gộp nhiều đơn); đóng gói và công đóng
+      - 'Hoàn hàng: cước hoàn, kiểm hàng, hư hỏng - RẤT hay quên'
+      - Vốn đọng (COD chờ đối soát, hàng đi đường) - RẤT hay quên; chăm sóc khách
+      - Chia tổng cho số đơn thành công
+      outputs: Chi phí/đơn thành công theo vùng, hãng, nguồn đơn.
+  - id: "m07-procedures-2"
+    title: "Quy trình: m07_quy_trinh_giam_hoan — Đánh giá biện pháp giảm hoàn COD"
+    tags: ["quy", "trình", "m07_quy_trinh_giam_hoan", "đánh", "giá", "biện", "pháp", "giảm", "hoàn", "cod"]
+    text: |-
+      id: m07_quy_trinh_giam_hoan
+      name: Đánh giá biện pháp giảm hoàn COD
+      steps:
+      - Đo w_cod, r_cod, r_tt từ dữ liệu của shop
+      - Tính thiệt hại mỗi đơn hoàn m+F+H+D
+      - Tính r chung và E[pi] hiện tại
+      - 'Dựng kịch bản (xác nhận, ưu đãi trả trước, cả hai); trừ riêng chi phí biện pháp và ưu đãi: c_xn = w_cod x phí xác nhận; ưu đãi = mức ưu đãi x (1-w_cod) x (1-r_tt)'
+      - So lãi/tháng, không chỉ so tỷ lệ hoàn
+      - Triển khai kịch bản lãi cao nhất, A/B phần còn lại
+      outputs: Bảng kịch bản và quyết định.
+  - id: "m07-procedures-3"
+    title: "Quy trình: m07_quyet_dinh_shipper — Quyết định thuê shipper riêng"
+    tags: ["quy", "trình", "m07_quyet_dinh_shipper", "quyết", "định", "thuê", "shipper", "riêng"]
+    text: |-
+      id: m07_quyet_dinh_shipper
+      name: Quyết định thuê shipper riêng
+      steps:
+      - Đếm đơn trong vùng gọn, lấy số ngày thấp điểm ổn định
+      - Tính F_ngay (lương, xe, cố định + km đi-về) và c_bd = c_km x khoảng cách giữa 2 điểm
+      - Cộng dự phòng nghỉ phép/cao điểm (ví dụ 15%, giả định)
+      - So chi phí tháng tự giao với thuê hãng; tính chênh lệch
+      - 'Trừ định tính: quản lý, thay ca, bảo hiểm, tai nạn, tiền COD'
+      - Đặt ngưỡng xem lại (vd vượt mức đơn X trong 3 tháng liên tiếp)
+      outputs: Quyết định thuê/chưa thuê kèm ngưỡng.
+  - id: "m07-procedures-4"
+    title: "Quy trình: m07_lo_trinh_90_ngay — Lộ trình 90 ngày"
+    tags: ["quy", "trình", "m07_lo_trinh_90_ngay", "lộ", "90", "ngày"]
+    text: |-
+      id: m07_lo_trinh_90_ngay
+      name: Lộ trình 90 ngày
+      steps:
+      - 'Tuần 1-2 ĐO: chi phí/đơn thành công, tỷ lệ hoàn theo nguồn'
+      - 'Tuần 3-6 GIẢM THẤT BẠI: kiểm tra địa chỉ, nhắn xác nhận, đóng gói gọn, A/B ưu đãi trả trước'
+      - 'Tuần 7-10 TỐI ƯU HÃNG/VÙNG: so 2-3 hãng, tách theo vùng, SLA, đối soát COD'
+      - 'Tuần 11-13 QUYẾT ĐỊNH MÔ HÌNH: tính hòa vốn, thử shipper riêng 1 vùng nếu đủ đơn, đặt ngưỡng xem lại'
+      outputs: Số hiện trạng, hợp đồng hãng, quyết định mô hình.
+  - id: "m07-procedures-5"
+    title: "Quy trình: m07_dam_phan_hang — Đàm phán với hãng vận chuyển"
+    tags: ["quy", "trình", "m07_dam_phan_hang", "đàm", "phán", "với", "hãng", "vận", "chuyển"]
+    text: |-
+      id: m07_dam_phan_hang
+      name: Đàm phán với hãng vận chuyển
+      steps:
+      - 'Mang dữ liệu: đơn/tháng, cơ cấu khối lượng, tuyến, tỷ lệ hoàn, giờ lấy hàng'
+      - Thương lượng cả hệ số quy đổi, phí hoàn, lịch đối soát COD, bồi thường mất/hỏng, SLA giờ lấy, không chỉ cước
+      - Chuẩn bị phương án thay thế (BATNA), giữ hãng dự phòng
+      outputs: Hợp đồng/SLA.
+  - id: "m07-decision_rules-1"
+    title: "Quy tắc quyết định: Nếu đo chi phí giao thì chia cho đơn thành công và gồm hoàn, đóng gói, phí COD"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "đo", "chi", "phí", "giao", "thì", "chia", "cho"]
+    text: |-
+      Nếu đo chi phí giao thì chia cho đơn thành công và gồm hoàn, đóng gói, phí COD
+  - id: "m07-decision_rules-2"
+    title: "Quy tắc quyết định: Nếu đơn ổn định dưới khoảng 29/ngày trong một vùng gọn (theo giả định nguồn) thì dùng hãng; luôn tí…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "đơn", "ổn", "dưới", "khoảng", "29", "ngày", "trong"]
+    text: |-
+      Nếu đơn ổn định dưới khoảng 29/ngày trong một vùng gọn (theo giả định nguồn) thì dùng hãng; luôn tính lại bằng số của mình và ngày thấp điểm
+  - id: "m07-decision_rules-3"
+    title: "Quy tắc quyết định: Nếu dưới 30 đơn/ngày thì dùng 1-2 hãng, chuẩn hóa đóng gói, theo dõi trên Sheet; không thuê shipper…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "dưới", "30", "đơn", "ngày", "thì", "dùng", "hãng"]
+    text: |-
+      Nếu dưới 30 đơn/ngày thì dùng 1-2 hãng, chuẩn hóa đóng gói, theo dõi trên Sheet; không thuê shipper toàn thời gian, không mua phần mềm định tuyến (ngưỡng gợi ý, giả định)
+  - id: "m07-decision_rules-4"
+    title: "Quy tắc quyết định: Nếu 30-150 đơn/ngày thì hybrid (riêng ở vùng lõi nếu đủ dày), phần mềm đa hãng; không phụ thuộc một…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "30", "150", "đơn", "ngày", "thì", "hybrid", "riêng"]
+    text: |-
+      Nếu 30-150 đơn/ngày thì hybrid (riêng ở vùng lõi nếu đủ dày), phần mềm đa hãng; không phụ thuộc một hãng
+  - id: "m07-decision_rules-5"
+    title: "Quy tắc quyết định: Nếu trên 150 đơn/ngày thì đàm phán hợp đồng/SLA, định tuyến tự động, cân nhắc điểm trung chuyển; kh…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "trên", "150", "đơn", "ngày", "thì", "đàm", "phán"]
+    text: |-
+      Nếu trên 150 đơn/ngày thì đàm phán hợp đồng/SLA, định tuyến tự động, cân nhắc điểm trung chuyển; không mở kho mới khi chưa tính mật độ
+  - id: "m07-decision_rules-6"
+    title: "Quy tắc quyết định: Nếu mức giảm tỷ lệ hoàn kỳ vọng lớn hơn c/(m+F+H+D) thì triển khai biện pháp"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "mức", "giảm", "tỷ", "lệ", "hoàn", "kỳ", "vọng"]
+    text: |-
+      Nếu mức giảm tỷ lệ hoàn kỳ vọng lớn hơn c/(m+F+H+D) thì triển khai biện pháp
+  - id: "m07-decision_rules-7"
+    title: "Quy tắc quyết định: Nếu ưu đãi trả trước áp cho mọi đơn trả trước thì phải trừ phần trả cho khách vốn đã trả trước; lãi…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "ưu", "đãi", "trả", "trước", "áp", "cho", "mọi"]
+    text: |-
+      Nếu ưu đãi trả trước áp cho mọi đơn trả trước thì phải trừ phần trả cho khách vốn đã trả trước; lãi giảm thì không triển khai đại trà
+  - id: "m07-decision_rules-8"
+    title: "Quy tắc quyết định: Nếu khối lượng quy đổi lớn hơn cân thực thì thu nhỏ hộp (chuẩn hóa 3-5 cỡ)"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "khối", "lượng", "đổi", "lớn", "hơn", "cân", "thực"]
+    text: |-
+      Nếu khối lượng quy đổi lớn hơn cân thực thì thu nhỏ hộp (chuẩn hóa 3-5 cỡ)
+  - id: "m07-decision_rules-9"
+    title: "Quy tắc quyết định: Nếu lãi đóng góp/đơn âm thì không tăng đơn (tăng đơn làm lỗ tăng); sửa kinh tế đơn vị trước"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "lãi", "đóng", "góp", "đơn", "âm", "thì", "không"]
+    text: |-
+      Nếu lãi đóng góp/đơn âm thì không tăng đơn (tăng đơn làm lỗ tăng); sửa kinh tế đơn vị trước
+  - id: "m07-decision_rules-10"
+    title: "Quy tắc quyết định: Nếu muốn mở thêm khu vực/kho thì chứng minh kinh tế đơn vị ở một khu vực trước, đầu tư cố định theo…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "muốn", "mở", "thêm", "khu", "vực", "kho", "thì"]
+    text: |-
+      Nếu muốn mở thêm khu vực/kho thì chứng minh kinh tế đơn vị ở một khu vực trước, đầu tư cố định theo mật độ đã đạt
+  - id: "m07-decision_rules-11"
+    title: "Quy tắc quyết định: Nếu hứa giao nhanh thì kiểm tra phân vị 90 thời gian giờ cao điểm, bán kính đạt được, chi phí đền t…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "hứa", "giao", "nhanh", "thì", "kiểm", "tra", "phân"]
+    text: |-
+      Nếu hứa giao nhanh thì kiểm tra phân vị 90 thời gian giờ cao điểm, bán kính đạt được, chi phí đền trễ và rủi ro shipper chạy ẩu
+  - id: "m07-decision_rules-12"
+    title: "Quy tắc quyết định: Nếu freeship thì đặt ngưỡng theo vùng và giá trị đơn"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "freeship", "thì", "đặt", "ngưỡng", "theo", "vùng", "và"]
+    text: |-
+      Nếu freeship thì đặt ngưỡng theo vùng và giá trị đơn
+  - id: "m07-benchmarks-1"
+    title: "Chuẩn so sánh: Chặng cuối / tổng chi phí chuỗi cung ứng"
+    tags: ["chuẩn", "so", "sánh", "chặng", "cuối", "tổng", "chi", "phí", "chuỗi", "cung", "ứng"]
+    text: |-
+      metric: Chặng cuối / tổng chi phí chuỗi cung ứng
+      value: 41%
+      context: Capgemini Research Institute khoảng 2019, thị trường phát triển; không áp thẳng cho SME VN; số 53% chưa kiểm chứng
+      confidence: medium
+  - id: "m07-benchmarks-2"
+    title: "Chuẩn so sánh: Cước nội tỉnh GHN khởi điểm"
+    tags: ["chuẩn", "so", "sánh", "cước", "nội", "tỉnh", "ghn", "khởi", "điểm"]
+    text: |-
+      metric: Cước nội tỉnh GHN khởi điểm
+      value: từ 15.500đ/đơn
+      context: ghn.vn tra 12/2026; bảng theo tuyến là hình ảnh, giá hợp đồng có thể khác; cần đối chiếu
+      confidence: low
+  - id: "m07-benchmarks-3"
+    title: "Chuẩn so sánh: Phụ phí xăng dầu GHN"
+    tags: ["chuẩn", "so", "sánh", "phụ", "phí", "xăng", "dầu", "ghn"]
+    text: |-
+      metric: Phụ phí xăng dầu GHN
+      value: 10% cước
+      context: từ 20/03/2026 đến khi có thông báo mới; tra 12/2026, cần đối chiếu
+      confidence: low
+  - id: "m07-benchmarks-4"
+    title: "Chuẩn so sánh: Phí chuyển tiền COD GHN"
+    tags: ["chuẩn", "so", "sánh", "phí", "chuyển", "tiền", "cod", "ghn"]
+    text: |-
+      metric: Phí chuyển tiền COD GHN
+      value: 5.500đ/giao dịch chuyển tiền
+      context: đơn từ sàn/đối tác có thỏa thuận được miễn; không đồng nghĩa phí mỗi đơn; 12/2026
+      confidence: low
+  - id: "m07-benchmarks-5"
+    title: "Chuẩn so sánh: Phí hoàn/giao một phần GHN"
+    tags: ["chuẩn", "so", "sánh", "phí", "hoàn", "giao", "một", "phần", "ghn"]
+    text: |-
+      metric: Phí hoàn/giao một phần GHN
+      value: nội tỉnh 5.000đ; tuyến khác 50% cước chiều đi
+      context: 12/2026, cần đối chiếu
+      confidence: low
+  - id: "m07-benchmarks-6"
+    title: "Chuẩn so sánh: Phí giao lại GHN"
+    tags: ["chuẩn", "so", "sánh", "phí", "giao", "lại", "ghn"]
+    text: |-
+      metric: Phí giao lại GHN
+      value: '3 lần đầu miễn phí; từ lần 4: 11.000đ'
+      context: 12/2026, cần đối chiếu
+      confidence: low
+  - id: "m07-benchmarks-7"
+    title: "Chuẩn so sánh: Khai giá GHN trên 1.000.000đ"
+    tags: ["chuẩn", "so", "sánh", "khai", "giá", "ghn", "trên", "000", "000đ"]
+    text: |-
+      metric: Khai giá GHN trên 1.000.000đ
+      value: 0,5% giá trị khai; bồi thường tối đa 5.000.000đ
+      context: 12/2026, cần đối chiếu
+      confidence: low
+  - id: "m07-benchmarks-8"
+    title: "Chuẩn so sánh: Người tiêu dùng TMĐT chọn COD (VN)"
+    tags: ["chuẩn", "so", "sánh", "người", "tiêu", "dùng", "tmđt", "chọn", "cod", "vn"]
+    text: |-
+      metric: Người tiêu dùng TMĐT chọn COD (VN)
+      value: 77,5%
+      context: Cục TMĐT và Kinh tế số, hội thảo 6/2025; tỷ lệ NGƯỜI CHỌN, không phải tỷ trọng giá trị giao dịch (thấp hơn nhiều)
+      confidence: medium
+  - id: "m07-benchmarks-9"
+    title: "Chuẩn so sánh: Tỷ lệ hoàn thị trường"
+    tags: ["chuẩn", "so", "sánh", "tỷ", "lệ", "hoàn", "thị", "trường"]
+    text: |-
+      metric: Tỷ lệ hoàn thị trường
+      value: 15-20%
+      context: lặp lại trên mạng, dẫn nghiên cứu cũ/blog; chưa kiểm chứng (unverified); dùng số của chính shop
+      confidence: low
+  - id: "m07-benchmarks-10"
+    title: "Chuẩn so sánh: Bán lẻ TMĐT VN 2025"
+    tags: ["chuẩn", "so", "sánh", "bán", "lẻ", "tmđt", "vn", "2025"]
+    text: |-
+      metric: Bán lẻ TMĐT VN 2025
+      value: ~31 tỷ USD (Cục TMĐT) hoặc ~32 tỷ USD (Báo cáo thị trường trong nước)
+      context: báo chí dẫn lại; hai phương pháp khác nhau
+      confidence: low
+  - id: "m07-benchmarks-11"
+    title: "Chuẩn so sánh: Bưu chính VN 2025"
+    tags: ["chuẩn", "so", "sánh", "bưu", "chính", "vn", "2025"]
+    text: |-
+      metric: Bưu chính VN 2025
+      value: doanh thu hơn 87.000 tỷ đồng (ước); khoảng 4 tỷ bưu gửi; khoảng 760 doanh nghiệp
+      context: Bộ KH&CN, Vụ Bưu chính qua báo chí
+      confidence: low
+  - id: "m07-benchmarks-12"
+    title: "Chuẩn so sánh: Hằng số BHH k"
+    tags: ["chuẩn", "so", "sánh", "hằng", "số", "bhh"]
+    text: |-
+      metric: Hằng số BHH k
+      value: ~0,7124
+      context: khoảng cách đường thẳng, n lớn
+      confidence: medium
+  - id: "m07-benchmarks-13"
+    title: "Chuẩn so sánh: Hệ số đường vòng RF"
+    tags: ["chuẩn", "so", "sánh", "hệ", "số", "đường", "vòng", "rf"]
+    text: |-
+      metric: Hệ số đường vòng RF
+      value: 1,3
+      context: giả định minh họa
+      confidence: low
+  - id: "m07-pitfalls-1"
+    title: "Lỗi thường gặp: Chọn hãng chỉ theo cước thấp nhất (giao chậm, hoàn cao) - so theo chi phí/đơn thành công"
+    tags: ["lỗi", "thường", "gặp", "chọn", "hãng", "chỉ", "theo", "cước", "thấp", "nhất", "giao", "chậm"]
+    text: |-
+      Chọn hãng chỉ theo cước thấp nhất (giao chậm, hoàn cao) - so theo chi phí/đơn thành công
+  - id: "m07-pitfalls-2"
+    title: "Lỗi thường gặp: Chia chi phí cho đơn gửi"
+    tags: ["lỗi", "thường", "gặp", "chia", "chi", "phí", "cho", "đơn", "gửi"]
+    text: |-
+      Chia chi phí cho đơn gửi
+  - id: "m07-pitfalls-3"
+    title: "Lỗi thường gặp: Freeship toàn quốc không ngưỡng làm đơn xa lỗ"
+    tags: ["lỗi", "thường", "gặp", "freeship", "toàn", "quốc", "không", "ngưỡng", "làm", "đơn", "xa", "lỗ"]
+    text: |-
+      Freeship toàn quốc không ngưỡng làm đơn xa lỗ
+  - id: "m07-pitfalls-4"
+    title: "Lỗi thường gặp: Thuê shipper khi đơn chưa đều (trả lương cho thời gian chờ)"
+    tags: ["lỗi", "thường", "gặp", "thuê", "shipper", "khi", "đơn", "chưa", "đều", "trả", "lương", "cho"]
+    text: |-
+      Thuê shipper khi đơn chưa đều (trả lương cho thời gian chờ)
+  - id: "m07-pitfalls-5"
+    title: "Lỗi thường gặp: Hộp to so với hàng"
+    tags: ["lỗi", "thường", "gặp", "hộp", "to", "so", "với", "hàng"]
+    text: |-
+      Hộp to so với hàng
+  - id: "m07-pitfalls-6"
+    title: "Lỗi thường gặp: Không đối soát COD theo mã vận đơn (thất thoát, lệch dòng tiền)"
+    tags: ["lỗi", "thường", "gặp", "không", "đối", "soát", "cod", "theo", "mã", "vận", "đơn", "thất"]
+    text: |-
+      Không đối soát COD theo mã vận đơn (thất thoát, lệch dòng tiền)
+  - id: "m07-pitfalls-7"
+    title: "Lỗi thường gặp: Ép năng suất shipper (tai nạn, nghỉ việc) - định mức có đệm, đo an toàn"
+    tags: ["lỗi", "thường", "gặp", "ép", "năng", "suất", "shipper", "tai", "nạn", "nghỉ", "việc", "định"]
+    text: |-
+      Ép năng suất shipper (tai nạn, nghỉ việc) - định mức có đệm, đo an toàn
+  - id: "m07-pitfalls-8"
+    title: "Lỗi thường gặp: Lưu dữ liệu khách tùy tiện - phân quyền, thu thập tối thiểu"
+    tags: ["lỗi", "thường", "gặp", "lưu", "dữ", "liệu", "khách", "tùy", "tiện", "phân", "quyền", "thu"]
+    text: |-
+      Lưu dữ liệu khách tùy tiện - phân quyền, thu thập tối thiểu
+  - id: "m07-pitfalls-9"
+    title: "Lỗi thường gặp: Tính tỷ lệ hoàn trên đơn còn đang đi"
+    tags: ["lỗi", "thường", "gặp", "tính", "tỷ", "lệ", "hoàn", "trên", "đơn", "còn", "đang", "đi"]
+    text: |-
+      Tính tỷ lệ hoàn trên đơn còn đang đi
+  - id: "m07-pitfalls-10"
+    title: "Lỗi thường gặp: So hai hãng trên tập đơn không cùng vùng/thời gian"
+    tags: ["lỗi", "thường", "gặp", "so", "hai", "hãng", "trên", "tập", "đơn", "không", "cùng", "vùng"]
+    text: |-
+      So hai hãng trên tập đơn không cùng vùng/thời gian
+  - id: "m07-pitfalls-11"
+    title: "Lỗi thường gặp: Trích \"53%\" hay tỷ lệ hoàn trên mạng như số chuẩn"
+    tags: ["lỗi", "thường", "gặp", "trích", "53", "hay", "tỷ", "lệ", "hoàn", "trên", "mạng", "như"]
+    text: |-
+      Trích "53%" hay tỷ lệ hoàn trên mạng như số chuẩn
+  - id: "m07-pitfalls-12"
+    title: "Lỗi thường gặp: Coi công suất lý thuyết là định mức thực"
+    tags: ["lỗi", "thường", "gặp", "coi", "công", "suất", "lý", "thuyết", "là", "định", "mức", "thực"]
+    text: |-
+      Coi công suất lý thuyết là định mức thực
+  - id: "m07-sme_vn_guidance-1"
+    title: "Lưu ý SME Việt Nam: Công cụ (không nêu giá vì đổi nhanh, hỏi nhà cung cấp): kết nối đa hãng/đối soát qua KiotViet, Sapo…"
+    tags: ["lưu", "sme", "việt", "nam", "công", "cụ", "không", "nêu", "giá", "vì", "đổi", "nhanh"]
+    text: |-
+      Công cụ (không nêu giá vì đổi nhanh, hỏi nhà cung cấp): kết nối đa hãng/đối soát qua KiotViet, Sapo, Haravan (kiểm tra hãng được kết nối và phí đối soát); Google Maps cho vài điểm (không tự tối ưu toàn bộ thứ tự); Google OR-Tools (mã nguồn mở, VRP có khung giờ, cần biết Python); Google Sheets đủ cho dưới khoảng 150 đơn/ngày (ước lượng)
+  - id: "m07-sme_vn_guidance-2"
+    title: "Lưu ý SME Việt Nam: Trải nghiệm tối thiểu: báo trước thời gian, mã theo dõi, kênh đổi giờ/địa chỉ, quy tắc đổi trả rõ, …"
+    tags: ["lưu", "sme", "việt", "nam", "trải", "nghiệm", "tối", "thiểu", "báo", "trước", "thời", "gian"]
+    text: |-
+      Trải nghiệm tối thiểu: báo trước thời gian, mã theo dõi, kênh đổi giờ/địa chỉ, quy tắc đổi trả rõ, phản hồi khiếu nại đúng hạn công bố
+  - id: "m07-sme_vn_guidance-3"
+    title: "Lưu ý SME Việt Nam: Bảng cước/phụ phí: ghi ngày tra; Viettel Post và GHTK cũng điều chỉnh phụ phí xăng dầu nhiều lần tr…"
+    tags: ["lưu", "sme", "việt", "nam", "bảng", "cước", "phụ", "phí", "ghi", "ngày", "tra", "viettel"]
+    text: |-
+      Bảng cước/phụ phí: ghi ngày tra; Viettel Post và GHTK cũng điều chỉnh phụ phí xăng dầu nhiều lần trong 2026, so sánh phải cùng thời điểm
+  - id: "m07-sme_vn_guidance-4"
+    title: "Lưu ý SME Việt Nam: Pháp lý (cần đối chiếu văn bản hiện hành, không phải tư vấn pháp lý; trạng thái tính đến 12/2026): …"
+    tags: ["lưu", "sme", "việt", "nam", "pháp", "lý", "cần", "đối", "chiếu", "văn", "bản", "hiện"]
+    text: |-
+      Pháp lý (cần đối chiếu văn bản hiện hành, không phải tư vấn pháp lý; trạng thái tính đến 12/2026): Luật TMĐT 122/2025/QH15 hiệu lực 1/7/2026 (sàn và dịch vụ hỗ trợ, gồm logistics)
+  - id: "m07-sme_vn_guidance-5"
+    title: "Lưu ý SME Việt Nam: Cần đối chiếu: Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 hiệu lực 1/1/2026 (tên, SĐT, địa chỉ, vị tr…"
+    tags: ["lưu", "sme", "việt", "nam", "cần", "đối", "chiếu", "luật", "bảo", "vệ", "dữ", "liệu"]
+    text: |-
+      Cần đối chiếu: Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 hiệu lực 1/1/2026 (tên, SĐT, địa chỉ, vị trí người nhận và shipper); hỏi chuyên gia trước khi chia sẻ dữ liệu khách
+  - id: "m07-sme_vn_guidance-6"
+    title: "Lưu ý SME Việt Nam: Cần đối chiếu: Luật Bưu chính sửa đổi thay luật 2010, dự kiến thông qua cuối 2026, hiệu lực 1/7/202…"
+    tags: ["lưu", "sme", "việt", "nam", "cần", "đối", "chiếu", "luật", "bưu", "chính", "sửa", "đổi"]
+    text: |-
+      Cần đối chiếu: Luật Bưu chính sửa đổi thay luật 2010, dự kiến thông qua cuối 2026, hiệu lực 1/7/2027; CHƯA xác nhận đã thông qua
+  - id: "m07-sme_vn_guidance-7"
+    title: "Lưu ý SME Việt Nam: Cần đối chiếu: Hà Nội, Quyết định 3273/QĐ-UBND 29/6/2026 về vùng phát thải thấp (theo Dân trí 22/12…"
+    tags: ["lưu", "sme", "việt", "nam", "cần", "đối", "chiếu", "hà", "nội", "quyết", "định", "3273"]
+    text: |-
+      Cần đối chiếu: Hà Nội, Quyết định 3273/QĐ-UBND 29/6/2026 về vùng phát thải thấp (theo Dân trí 22/12/2026): giai đoạn 2 (1/1-31/12/2027) tại một số khu vực phường Hoàn Kiếm, Cửa Nam; khu vực 3 cấm xe máy xăng kinh doanh qua ứng dụng (gồm shipper công nghệ); khu vực 1 cấm mọi xe 19-24h thứ Sáu đến Chủ nhật; xe tải hạn chế theo tải trọng
+  - id: "m07-sme_vn_guidance-8"
+    title: "Lưu ý SME Việt Nam: Cần đối chiếu: TP.HCM đề án chuyển xe hai bánh xăng của tài xế công nghệ/shipper sang điện (Viện Ng…"
+    tags: ["lưu", "sme", "việt", "nam", "cần", "đối", "chiếu", "tp", "hcm", "đề", "án", "chuyển"]
+    text: |-
+      Cần đối chiếu: TP.HCM đề án chuyển xe hai bánh xăng của tài xế công nghệ/shipper sang điện (Viện Nghiên cứu Phát triển đề xuất 7/2025, mục tiêu 2029) - là ĐỀ XUẤT, chưa thấy xác nhận phê duyệt
+  - id: "m07-sme_vn_guidance-9"
+    title: "Lưu ý SME Việt Nam: Giao nội đô: kiểm tra tuyến có vào vùng hạn chế; hỏi hãng phương án xe điện; mua xe mới thì so TCO …"
+    tags: ["lưu", "sme", "việt", "nam", "giao", "nội", "đô", "kiểm", "tra", "tuyến", "có", "vào"]
+    text: |-
+      Giao nội đô: kiểm tra tuyến có vào vùng hạn chế; hỏi hãng phương án xe điện; mua xe mới thì so TCO điện - xăng theo km thực
+  - id: "m07-case_lessons-1"
+    title: "Bài học case: UPS ORION - định tuyến bằng dữ liệu quy mô lớn"
+    tags: ["bài", "học", "case", "ups", "orion", "định", "tuyến", "bằng", "dữ", "liệu", "quy", "mô"]
+    text: |-
+      name: UPS ORION - định tuyến bằng dữ liệu quy mô lớn
+      type: success
+      setup: 'Hệ thống đề xuất thứ tự giao cho tài xế Mỹ (hơn 100 điểm/ngày là phổ biến), xây trên dữ liệu kiện hàng có sẵn; giải Franz Edelman 2016. Số do UPS ước tính (2016): ~55.000 tài xế, chi phí ~250 triệu USD, giảm ~100 triệu dặm, ~10 triệu gallon, ~100.000 tấn CO2/năm, lợi ích 300-400 triệu USD/năm.'
+      key_calculations:
+      - 100.000.000/55.000 = ~1.818 dặm/tài xế/năm; với 250 ngày (giả định) ~7,3 dặm (~12 km)/ngày
+      - 300-400 triệu/55.000 = ~5.450-7.270 USD/tài xế/năm
+      - Hoàn vốn giản đơn dưới 1 năm khi triển khai đủ (bỏ qua thời gian triển khai nhiều năm, chi phí duy trì, chiết khấu)
+      lesson: Cải thiện nhỏ x quy mô lớn = giá trị lớn; dữ liệu sạch trước, tối ưu sau; công cụ chỉ có giá trị khi người giao làm theo. Số tiết kiệm chưa kiểm toán độc lập. SME chỉ cần công cụ nhẹ.
+      data_reliability: unverified
+  - id: "m07-case_lessons-2"
+    title: "Bài học case: Webvan - xây công suất trước khi có mật độ"
+    tags: ["bài", "học", "case", "webvan", "xây", "công", "suất", "trước", "khi", "có", "mật", "độ"]
+    text: |-
+      name: Webvan - xây công suất trước khi có mật độ
+      type: failure
+      setup: 'Tạp hóa online Mỹ, nhận đơn từ 6/1999; IPO 11/1999 huy động 375 triệu USD (định giá hơn 4,8 tỷ); đặt Bechtel 1 tỷ USD xây kho, mua đội xe; phá sản giữa 2001. Năm 2000: doanh thu ~178,5 triệu, chi phí ~525,4 triệu; lỗ cộng dồn hơn 800 triệu USD (nguồn: Wikipedia, Knowledge@Wharton).'
+      key_calculations:
+      - 525,4-178,5 = 346,9 triệu USD/năm; ~2,94 USD chi phí mỗi 1 USD doanh thu
+      - 'Mô hình minh họa (KHÔNG phải số Webvan): F=12 triệu, m=8, công suất 8.000: hòa vốn ~4.110 đơn/ngày (51%); 33% lỗ 4,29 triệu; 75% lãi 5,52 triệu USD/năm'
+      lesson: Chứng minh kinh tế đơn vị ở một khu vực trước; đầu tư cố định theo mật độ đã đạt. Nguyên nhân nêu (mở rộng nhanh, khách đại trà nhạy giá, tự xây kho) là hậu nghiệm; bong bóng dot-com cũng làm cạn vốn. Ý tưởng không sai.
+      data_reliability: unverified
+  - id: "m07-case_lessons-3"
+    title: "Bài học case: Baemin rời thị trường giao đồ ăn Việt Nam (2023)"
+    tags: ["bài", "học", "case", "baemin", "rời", "thị", "trường", "giao", "đồ", "ăn", "việt", "nam"]
+    text: |-
+      name: Baemin rời thị trường giao đồ ăn Việt Nam (2023)
+      type: failure
+      setup: 'Thu hẹp từ 9/2023, thông báo 24/11/2023 ngừng từ 0h 8/12/2023; lý do công ty nêu: kinh tế toàn cầu khó khăn, cạnh tranh gay gắt. Thị phần 2022 (ước tính Momentum Works): Grab 45%, ShopeeFood 41%, Baemin 12%.'
+      key_calculations:
+      - 'Mô hình minh họa (không phải số Baemin): thu 37.000 (hoa hồng 22.000 + phí giao 15.000) - tài xế 25.000 - khuyến mãi 15.000 - khác 4.000 = -7.000đ/đơn'
+      - 'Ghép 2 đơn, giảm khuyến mãi: 37.000-16.000-8.000-4.000 = +9.000đ/đơn'
+      lesson: Tăng trưởng không chữa đơn lỗ; ghép đơn cần mật độ (hiệu ứng mạng nghiêng về nền tảng nhiều đơn). Đây là logic có thể giải thích, không khẳng định là nguyên nhân thực. Quán SME cần kênh dự phòng (đặt riêng, danh bạ khách có đồng ý, nhiều nền tảng) và theo dõi lãi đóng góp từng kênh.
+      data_reliability: illustrative
+  - id: "m07-case_lessons-4"
+    title: "Bài học case: Mỹ phẩm thiên nhiên Mộc An (TP.HCM)"
+    tags: ["bài", "học", "case", "mỹ", "phẩm", "thiên", "nhiên", "mộc", "an", "tp", "hcm"]
+    text: |-
+      name: Mỹ phẩm thiên nhiên Mộc An (TP.HCM)
+      type: sme
+      setup: 1.500 đơn/tháng, AOV 320.000đ, lãi gộp 45% (144.000đ) trước vận chuyển, shop chịu cước; 75% COD; hoàn COD 12%, trả trước 2%; ~900 đơn nội thành gọn. Phí hoàn 5.000 + xử lý 8.000 + hư hỏng 8.800 (5% giá vốn 176.000) = 21.800đ; cước 15.500x1,1 = 17.050đ.
+      key_calculations:
+      - Một đơn hoàn mất 144.000 + 21.800 = 165.800đ so với thành công (~7,6 lần 21.800; ~12,8 lần riêng 13.000 phí hoàn+xử lý)
+      - 'A hiện tại: r=9,5%, 111.199đ/đơn, 166,8 triệu/tháng'
+      - 'B xác nhận COD (1.500đ/đơn COD, hoàn COD còn 8%): r=6,5%, 115.048đ, 172,6 triệu (tốt nhất); hòa vốn chỉ cần giảm 0,9 điểm %'
+      - 'C ưu đãi 10.000đ trả trước (COD còn 55%): r=7,5%, 110.105đ, 165,2 triệu (giảm lãi); hòa vốn ưu đãi ~7.500đ nếu tỷ trọng chuyển đổi không đổi (giả định khó đúng)'
+      - 'D cả hai: r=5,3%, 112.928đ, 169,4 triệu'
+      - 'Shipper riêng +15% so hãng (mật độ 4): 600 đơn 14,36 vs 10,23 triệu (-4,13); 900: 14,50 vs 15,35 (+0,84); 1.100: 14,60 vs 18,76 (+4,16)'
+      lesson: Đòn bẩy rẻ nhất là tỷ lệ giao thành công. Làm B ngay (nhắn mọi đơn COD, gọi nhóm rủi ro), thử ưu đãi nhỏ, chưa thuê shipper tới khi đơn nội thành vượt 1.100 trong 3 tháng liên tiếp; theo dõi hoàn hằng tuần theo nguồn, phường, hãng.
+      data_reliability: illustrative
+  - id: "m07-worked_examples-1"
+    title: "Ví dụ có lời giải: So sánh kịch bản xác nhận và ưu đãi trả trước (illustrative)"
+    tags: ["ví", "dụ", "có", "lời", "giải", "so", "sánh", "kịch", "bản", "xác", "nhận", "và"]
+    text: |-
+      name: So sánh kịch bản xác nhận và ưu đãi trả trước (illustrative)
+      inputs:
+        orders: 1500
+        m: 144000
+        S: 17050
+        F_H_D: 21800
+        w_cod: 0.75
+        r_cod: 0.12
+        r_tt: 0.02
+        phi_xac_nhan_moi_don_cod: 1500
+        r_cod_sau_xac_nhan: 0.08
+        uu_dai: 10000
+        w_cod_sau_uu_dai: 0.55
+      steps:
+      - r = w_cod x r_cod + (1-w_cod) x r_tt
+      - E = (1-r)m - S - r(F+H+D) - w_cod x 1.500 (nếu xác nhận) - 10.000 x (1-w_cod) x (1-r_tt) (nếu ưu đãi)
+      - 'A: 111.199; B: 115.048; C: 110.105; D: 112.928'
+      result: 'Chọn B: 172,6 triệu/tháng, hơn hiện tại khoảng 5,8 triệu'
+  - id: "m07-worked_examples-2"
+    title: "Ví dụ có lời giải: Tự giao 900 đơn nội thành (illustrative)"
+    tags: ["ví", "dụ", "có", "lời", "giải", "tự", "giao", "900", "đơn", "nội", "thành", "illustrative"]
+    text: |-
+      name: Tự giao 900 đơn nội thành (illustrative)
+      inputs:
+        don_thang: 900
+        ngay: 26
+        delta: 4
+        F_luong_va_co_dinh: 12000000
+        stem_km: 5
+        c_km: 900
+        du_phong: 0.15
+        cuoc_hang: 17050
+      steps:
+      - q = 900/26 = 34,6 đơn/ngày; d = 0,7124/căn(4) x 1,3 = 0,463 km
+      - Chi phí ngày = 12.000.000/26 + (10 + q x d) x 900; tháng = x26 x1,15 = 14,50 triệu
+      - Thuê hãng = 900 x 17.050 = 15,35 triệu
+      result: 'Chênh ~0,84 triệu/tháng: chưa đủ bù rủi ro'
+  - id: "m07-worked_examples-3"
+    title: "Ví dụ có lời giải: Công suất ca theo thời gian tại điểm, mật độ 8 (illustrative)"
+    tags: ["ví", "dụ", "có", "lời", "giải", "công", "suất", "ca", "theo", "thời", "gian", "tại"]
+    text: |-
+      name: Công suất ca theo thời gian tại điểm, mật độ 8 (illustrative)
+      inputs:
+        s_phut:
+        - 3
+        - 5
+        - 8
+      steps:
+      - Dùng m07_mo_hinh_ca_giao
+      result: 123 điểm/4.120đ; 83 điểm/5.964đ; 55 điểm/8.850đ mỗi lần giao
+  - id: "m07-worked_examples-4"
+    title: "Ví dụ có lời giải: Chi phí/đơn thành công theo mật độ (illustrative, f=10%)"
+    tags: ["ví", "dụ", "có", "lời", "giải", "chi", "phí", "đơn", "thành", "công", "theo", "mật"]
+    text: |-
+      name: Chi phí/đơn thành công theo mật độ (illustrative, f=10%)
+      inputs:
+        delta:
+        - 0.5
+        - 2
+        - 8
+        - 30
+      steps:
+      - Dùng m07_mo_hinh_ca_giao với s=5
+      result: km giữa 2 điểm 1,31/0,65/0,33/0,17; điểm/ca 54/70/83/91; chi phí/đơn thành công 10.992/8.124/6.626/5.914đ
+  - id: "m07-practice_questions-1"
+    title: "Câu hỏi luyện tập: Hộp 40x30x20 cm, cân 2 kg, hệ số 5000, làm tròn theo GHN. Khối lượng tính cước?"
+    tags: ["câu", "hỏi", "luyện", "tập", "hộp", "40x30x20", "cm", "cân", "kg", "hệ", "số", "5000"]
+    text: |-
+      q: Hộp 40x30x20 cm, cân 2 kg, hệ số 5000, làm tròn theo GHN. Khối lượng tính cước?
+      a: 4,8 kg > 2 kg, làm tròn 5 kg
+  - id: "m07-practice_questions-2"
+    title: "Câu hỏi luyện tập: Cố định 500.000đ/ngày, 40 km x 900đ, 40 đơn, thành công 90%. Chi phí/đơn thành công? Nếu 80%?"
+    tags: ["câu", "hỏi", "luyện", "tập", "cố", "định", "500", "000đ", "ngày", "40", "km", "900đ"]
+    text: |-
+      q: Cố định 500.000đ/ngày, 40 km x 900đ, 40 đơn, thành công 90%. Chi phí/đơn thành công? Nếu 80%?
+      a: 14.889đ; 16.750đ (+12,5%), chưa gồm phí hoàn
+  - id: "m07-practice_questions-3"
+    title: "Câu hỏi luyện tập: Lãi gộp 100.000đ; phí hoàn+xử lý+hư hỏng 30.000đ; xác nhận 2.000đ/đơn. Cần giảm tỷ lệ hoàn bao nhiê…"
+    tags: ["câu", "hỏi", "luyện", "tập", "lãi", "gộp", "100", "000đ", "phí", "hoàn", "xử", "lý"]
+    text: |-
+      q: Lãi gộp 100.000đ; phí hoàn+xử lý+hư hỏng 30.000đ; xác nhận 2.000đ/đơn. Cần giảm tỷ lệ hoàn bao nhiêu?
+      a: 2.000/130.000 = 1,54 điểm %
+  - id: "m07-practice_questions-4"
+    title: "Câu hỏi luyện tập: Cố định 480.000đ/ngày, biến đổi 1.000đ/đơn, cước hãng 18.000đ. Hòa vốn?"
+    tags: ["câu", "hỏi", "luyện", "tập", "cố", "định", "480", "000đ", "ngày", "biến", "đổi", "đơn"]
+    text: |-
+      q: Cố định 480.000đ/ngày, biến đổi 1.000đ/đơn, cước hãng 18.000đ. Hòa vốn?
+      a: 28,2 => 29 đơn/ngày
+  - id: "m07-practice_questions-5"
+    title: "Câu hỏi luyện tập: Kho-A 5 km, kho-B 6 km, A-B 3 km. Tiết kiệm khi ghép?"
+    tags: ["câu", "hỏi", "luyện", "tập", "kho", "km", "tiết", "kiệm", "khi", "ghép"]
+    text: |-
+      q: Kho-A 5 km, kho-B 6 km, A-B 3 km. Tiết kiệm khi ghép?
+      a: 8 km
+  - id: "m07-practice_questions-6"
+    title: "Câu hỏi luyện tập: Quán cơm muốn hứa giao 20 phút toàn quận. Cần trả lời gì?"
+    tags: ["câu", "hỏi", "luyện", "tập", "quán", "cơm", "muốn", "hứa", "giao", "20", "phút", "toàn"]
+    text: |-
+      q: Quán cơm muốn hứa giao 20 phút toàn quận. Cần trả lời gì?
+      a: (a) Phân vị 90 thời gian làm món + chờ tài xế + đi đường giờ cao điểm; (b) bán kính đạt được, vùng ngoài hứa mức khác; (c) đền gì khi trễ, chi phí đền kỳ vọng, có khiến shipper chạy ẩu không
+  - id: "m07-checklist-1"
+    title: "Checklist: Biết chi phí/đơn thành công (gồm hoàn, đóng gói, phí COD)"
+    tags: ["checklist", "biết", "chi", "phí", "đơn", "thành", "công", "gồm", "hoàn", "đóng", "gói", "cod"]
+    text: |-
+      Biết chi phí/đơn thành công (gồm hoàn, đóng gói, phí COD)
+  - id: "m07-checklist-2"
+    title: "Checklist: Tỷ lệ hoàn tách theo nguồn đơn, phường, hãng, hình thức thanh toán"
+    tags: ["checklist", "tỷ", "lệ", "hoàn", "tách", "theo", "nguồn", "đơn", "phường", "hãng", "hình", "thức"]
+    text: |-
+      Tỷ lệ hoàn tách theo nguồn đơn, phường, hãng, hình thức thanh toán
+  - id: "m07-checklist-3"
+    title: "Checklist: Phân biệt thành công lần đầu và cuối cùng"
+    tags: ["checklist", "phân", "biệt", "thành", "công", "lần", "đầu", "và", "cuối", "cùng"]
+    text: |-
+      Phân biệt thành công lần đầu và cuối cùng
+  - id: "m07-checklist-4"
+    title: "Checklist: Đối soát COD theo mã vận đơn, biết số ngày tiền về"
+    tags: ["checklist", "đối", "soát", "cod", "theo", "mã", "vận", "đơn", "biết", "số", "ngày", "tiền"]
+    text: |-
+      Đối soát COD theo mã vận đơn, biết số ngày tiền về
+  - id: "m07-checklist-5"
+    title: "Checklist: Kiểm tra SĐT và địa chỉ khi đặt; nhắn trước khi giao; có cách đổi giờ"
+    tags: ["checklist", "kiểm", "tra", "sđt", "và", "địa", "chỉ", "khi", "đặt", "nhắn", "trước", "giao"]
+    text: |-
+      Kiểm tra SĐT và địa chỉ khi đặt; nhắn trước khi giao; có cách đổi giờ
+  - id: "m07-checklist-6"
+    title: "Checklist: Gọi xác nhận nhóm rủi ro cao; đã tính tác dụng phụ của ưu đãi trả trước"
+    tags: ["checklist", "gọi", "xác", "nhận", "nhóm", "rủi", "ro", "cao", "đã", "tính", "tác", "dụng"]
+    text: |-
+      Gọi xác nhận nhóm rủi ro cao; đã tính tác dụng phụ của ưu đãi trả trước
+  - id: "m07-checklist-7"
+    title: "Checklist: Chính sách đồng kiểm, đổi trả công bố rõ"
+    tags: ["checklist", "chính", "sách", "đồng", "kiểm", "đổi", "trả", "công", "bố", "rõ"]
+    text: |-
+      Chính sách đồng kiểm, đổi trả công bố rõ
+  - id: "m07-checklist-8"
+    title: "Checklist: Hộp gọn, đã tính khối lượng quy đổi; cước/phụ phí bản hiện hành, ghi ngày tra"
+    tags: ["checklist", "hộp", "gọn", "đã", "tính", "khối", "lượng", "quy", "đổi", "cước", "phụ", "phí"]
+    text: |-
+      Hộp gọn, đã tính khối lượng quy đổi; cước/phụ phí bản hiện hành, ghi ngày tra
+  - id: "m07-checklist-9"
+    title: "Checklist: Điểm hòa vốn shipper tính bằng số ngày thấp điểm; có hãng dự phòng; thử một vùng trước"
+    tags: ["checklist", "điểm", "hòa", "vốn", "shipper", "tính", "bằng", "số", "ngày", "thấp", "có", "hãng"]
+    text: |-
+      Điểm hòa vốn shipper tính bằng số ngày thấp điểm; có hãng dự phòng; thử một vùng trước
+  - id: "m07-checklist-10"
+    title: "Checklist: Dữ liệu người nhận thu thập tối thiểu, phân quyền (cần đối chiếu luật hiện hành)"
+    tags: ["checklist", "dữ", "liệu", "người", "nhận", "thu", "thập", "tối", "thiểu", "phân", "quyền", "cần"]
+    text: |-
+      Dữ liệu người nhận thu thập tối thiểu, phân quyền (cần đối chiếu luật hiện hành)
+  - id: "m07-checklist-11"
+    title: "Checklist: Kiểm tra vùng hạn chế xe; định mức không ép mất an toàn; kế hoạch mưa, ngập, sale lớn"
+    tags: ["checklist", "kiểm", "tra", "vùng", "hạn", "chế", "xe", "định", "mức", "không", "ép", "mất"]
+    text: |-
+      Kiểm tra vùng hạn chế xe; định mức không ép mất an toàn; kế hoạch mưa, ngập, sale lớn
+  - id: "m07-excel_google_sheets_templates-1"
+    title: "Mẫu Excel/Sheets: Nhật ký đơn: Mã đơn | Ngày | Phường/xã | Nguồn đơn | COD/Trả trước | Hãng | Khối lượng tính cước | …"
+    tags: ["mẫu", "excel", "sheets", "nhật", "ký", "đơn", "mã", "ngày", "phường", "xã", "nguồn", "cod"]
+    text: |-
+      Nhật ký đơn: Mã đơn | Ngày | Phường/xã | Nguồn đơn | COD/Trả trước | Hãng | Khối lượng tính cước | Cước | Phụ phí | Kết quả (OK/Hoàn) | Số lần giao | Lý do thất bại | Ngày tiền về
+  - id: "m07-excel_google_sheets_templates-2"
+    title: "Mẫu Excel/Sheets: Lý do thất bại chuẩn hóa: Không nghe máy, Vắng nhà, Từ chối - đổi ý, Từ chối - sai hàng, Sai địa ch…"
+    tags: ["mẫu", "excel", "sheets", "lý", "do", "thất", "bại", "chuẩn", "hóa", "không", "nghe", "máy"]
+    text: |-
+      Lý do thất bại chuẩn hóa: Không nghe máy, Vắng nhà, Từ chối - đổi ý, Từ chối - sai hàng, Sai địa chỉ, Giao trễ, Khác
+  - id: "m07-excel_google_sheets_templates-3"
+    title: "Mẫu Excel/Sheets: Tỷ lệ hoàn: =COUNTIFS(Ket_qua,\"Hoàn\")/(COUNTIFS(Ket_qua,\"OK\")+COUNTIFS(Ket_qua,\"Hoàn\"))"
+    tags: ["mẫu", "excel", "sheets", "tỷ", "lệ", "hoàn", "countifs", "ket_qua", "ok"]
+    text: |-
+      Tỷ lệ hoàn: =COUNTIFS(Ket_qua,"Hoàn")/(COUNTIFS(Ket_qua,"OK")+COUNTIFS(Ket_qua,"Hoàn"))
+  - id: "m07-excel_google_sheets_templates-4"
+    title: "Mẫu Excel/Sheets: Chi phí/đơn thành công: =(SUM(Cuoc)+SUM(Phu_phi)+Chi_phi_hoan_khac)/COUNTIFS(Ket_qua,\"OK\")"
+    tags: ["mẫu", "excel", "sheets", "chi", "phí", "đơn", "thành", "công", "sum", "cuoc", "phu_phi", "chi_phi_hoan_khac"]
+    text: |-
+      Chi phí/đơn thành công: =(SUM(Cuoc)+SUM(Phu_phi)+Chi_phi_hoan_khac)/COUNTIFS(Ket_qua,"OK")
+  - id: "m07-excel_google_sheets_templates-5"
+    title: "Mẫu Excel/Sheets: Khối lượng quy đổi: =D*R*C/5000 (thay hệ số theo hợp đồng)"
+    tags: ["mẫu", "excel", "sheets", "khối", "lượng", "quy", "đổi", "5000", "thay", "hệ", "số", "theo"]
+    text: |-
+      Khối lượng quy đổi: =D*R*C/5000 (thay hệ số theo hợp đồng)
+  - id: "m07-excel_google_sheets_templates-6"
+    title: "Mẫu Excel/Sheets: Hòa vốn shipper: =Chi_phi_co_dinh_ngay/(Cuoc_hang-Chi_phi_bien_doi_don)"
+    tags: ["mẫu", "excel", "sheets", "hòa", "vốn", "shipper", "chi_phi_co_dinh_ngay", "cuoc_hang", "chi_phi_bien_doi_don"]
+    text: |-
+      Hòa vốn shipper: =Chi_phi_co_dinh_ngay/(Cuoc_hang-Chi_phi_bien_doi_don)
+  - id: "m07-excel_google_sheets_templates-7"
+    title: "Mẫu Excel/Sheets: Bảng chọn hãng (trọng số ví dụ): Chi phí/đơn thành công 35%, đúng hẹn (thử 2 tuần) 25%, giao thành …"
+    tags: ["mẫu", "excel", "sheets", "bảng", "chọn", "hãng", "trọng", "số", "ví", "dụ", "chi", "phí"]
+    text: |-
+      Bảng chọn hãng (trọng số ví dụ): Chi phí/đơn thành công 35%, đúng hẹn (thử 2 tuần) 25%, giao thành công 20%, đối soát COD 10%, khiếu nại/bồi thường 10%; chấm thang 10
+  - id: "m07-nguon"
+    title: "Nguồn"
+    tags: ["nguồn"]
+    text: |-
+      source_file: 07-last-mile-delivery.md

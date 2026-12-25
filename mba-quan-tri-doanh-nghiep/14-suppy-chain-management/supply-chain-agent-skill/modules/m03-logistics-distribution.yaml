@@ -1,0 +1,776 @@
+id: m03
+name_vi: Logistics và phân phối
+name_en: Logistics & Distribution
+purpose: 'Đưa đúng hàng đến đúng nơi với tổng chi phí hợp lý: xử lý đánh đổi giữa cước, tồn kho và mức dịch vụ; chọn phương thức vận tải, tính trọng lượng tính cước, FTL/LTL, milk run, cross-docking, tự làm hay thuê 3PL, kênh phân phối, định tuyến và KPI. Số trong ví dụ là giả định minh họa trừ khi ghi nguồn; dữ liệu nguồn tra đến 25/12/2026.'
+when_to_use:
+- Cước "ăn hết lãi", muốn giảm chi phí vận chuyển
+- Chọn đường bộ, đường sắt, biển hay hàng không cho một tuyến
+- Hóa đơn cước cao hơn cân thật; chọn kích thước thùng
+- Nên thuê trọn xe (FTL) hay hàng ghép (LTL); nên mua xe riêng không
+- Nhiều điểm giao/lấy lô nhỏ (milk run, cross-docking, định tuyến)
+- Tự vận hành hay thuê 3PL/4PL; chuyển đổi nhà vận tải
+- So sánh kênh đại lý và online theo lãi đóng góp
+- Hàng mau hỏng phụ thuộc một tuyến, cửa khẩu hoặc thị trường
+prerequisites: []
+related_modules:
+- 'm01: thiết kế mạng lưới, số lượng kho'
+- 'm02: mua hàng, RFQ đấu thầu nhà vận tải'
+- 'm06: vận hành bên trong kho, triển khai cross-dock'
+- 'm07: giao chặng cuối, COD, shipper, VRP chặng cuối'
+- 'm08: phát thải, logistics ngược'
+- 'm10: tồn kho an toàn chuyên sâu'
+- 'm11: rủi ro, phục hồi chuỗi'
+- 'm12: OTIF, perfect order, cash-to-cash, S&OP'
+- 'Ngoài skill: cước biển và chuỗi toàn cầu, Incoterms (15-international-business/07, 10); vốn lưu động (3-financial-management/06); BATNA (12-negotiation-and-communication/02); marketing mix và nền tảng TMĐT'
+
+concepts:
+- term_vi: Logistics
+  term_en: Logistics
+  definition: Phần của quản trị chuỗi cung ứng lo lập kế hoạch, thực hiện, kiểm soát dòng hàng, dịch vụ, thông tin từ điểm xuất phát đến điểm tiêu dùng (tương đương cách mô tả của CSCMP). Phân phối là góc nhìn đầu ra (kênh nào, từ kho nào, tần suất).
+  why_it_matters: Lấp 3 khoảng cách - không gian (vận tải), thời gian (kho, tồn kho), số lượng và chủng loại (gom, tách lô, phối đơn). Gốc từ tiếp vận quân sự; giữa thế kỷ 20 gọi là phân phối vật chất; từ thập niên 1980 nằm trong supply chain management.
+- term_vi: Đánh đổi tổng chi phí
+  term_en: Total cost trade-off
+  definition: 'Giảm một khoản thường làm tăng khoản khác. Xe đầy: cước/kg giảm, tồn tăng, giao thưa. Thêm kho vùng: giao nhanh, tồn an toàn và định phí tăng. Đường biển: cước giảm, tồn đi đường và tồn an toàn tăng. Giao lô nhỏ thường xuyên: tồn điểm bán giảm, xe non tải.'
+  why_it_matters: Nếu từng phòng tối ưu riêng (mua lô lớn, chờ đầy xe, hứa giao ngay) cả công ty thiệt. Chỉ số phải là chi phí đến kho (landed cost) + tồn kho + mất doanh số, không phải cước/kg.
+- term_vi: Ba dòng logistics
+  term_en: Inbound, outbound, reverse logistics
+  definition: Đầu vào (nhà cung cấp đến nhà máy/kho), đầu ra (kho đến đại lý/khách), ngược (đổi trả, bảo hành, thu gom bao bì, tái chế).
+  why_it_matters: Chiều ngược và chiều về là chi phí hay bị bỏ quên (m08).
+- term_vi: Trọng lượng tính cước
+  term_en: Chargeable weight
+  definition: Số lớn hơn giữa cân thật và cân quy đổi theo thể tích (DxRxC/k). k càng nhỏ, cân quy đổi càng lớn.
+  why_it_matters: Xe và khoang máy bay giới hạn cả tải lẫn thể tích. Không có hệ số k chung cho mọi hãng/dịch vụ; có hãng so từng kiện, có hãng so cả lô.
+- term_vi: FTL và LTL
+  term_en: Full / Less Than Truckload
+  definition: FTL thuê trọn xe; LTL mua một phần xe, giá/kg cao hơn do phải gom, phân loại, chuyển tải.
+  why_it_matters: Chi phí xe gần cố định theo chuyến nên độ đầy quyết định. LTL thường chậm hơn, dễ móp; FTL khóa niêm phong đầu-cuối.
+- term_vi: Milk run
+  term_en: Milk run
+  definition: Một xe chạy vòng lấy/giao nhiều điểm theo tuyến và lịch cố định.
+  why_it_matters: Giao lô nhỏ, thường xuyên mà xe không non tải. Nguồn ghi nhận ý tưởng vận chuyển lô nhỏ tần suất cao trong hệ thống Toyota từ giữa thập niên 1950 (mốc cụ thể cần đối chiếu).
+- term_vi: Cross-docking
+  term_en: Cross-docking
+  definition: Hàng nhận, phân loại theo điểm đến rồi xuất ngay (thường trong khoảng một ngày), hầu như không cất kho.
+  why_it_matters: Bỏ công cất-lưu-nhặt và vốn tồn; vẫn cần mặt bằng, dock, lịch xe, dữ liệu chính xác.
+- term_vi: Thuê ngoài logistics 1PL-4PL
+  term_en: 1PL, 2PL, 3PL, 4PL
+  definition: 1PL tự làm tất cả; 2PL thuê phương tiện; 3PL thuê trọn mảng (kho, đóng gói, giao, công nghệ); 4PL một đơn vị điều phối nhiều 3PL.
+  why_it_matters: 'Chuyển định phí thành biến phí, co giãn mùa vụ; đổi lại phụ thuộc, khó đổi, mất dữ liệu. Trách nhiệm với khách vẫn là của bạn. "4PL" gắn với Andersen Consulting (đơn nhãn hiệu 04/1996); nay dùng lỏng, hỏi cụ thể họ làm gì.'
+- term_vi: Trung gian và kênh phân phối
+  term_en: Distribution channel
+  definition: Kênh 0 cấp (sản xuất đến khách), 1 cấp (qua bán lẻ), 2 cấp (sỉ rồi lẻ), sàn TMĐT.
+  why_it_matters: Trung gian chia lô, gom chủng loại, ở gần khách, ứng vốn, chịu rủi ro tồn để lấy biên. Cắt trung gian thì bạn phải tự làm và tự trả.
+- term_vi: Xung đột kênh
+  term_en: Channel conflict
+  definition: Kênh này (vd online rẻ hơn) làm kênh khác (đại lý) ngừng đẩy hàng.
+  why_it_matters: Giảm bằng phân dòng sản phẩm theo kênh, chia hoa hồng đơn online theo khu vực đại lý; chính sách giá bán tối thiểu cần đối chiếu pháp luật cạnh tranh.
+- term_vi: Bài toán định tuyến
+  term_en: Vehicle Routing Problem (VRP)
+  definition: Chọn tuyến và thứ tự điểm cho đội xe có sức chở, giờ nhận hàng, giờ lái.
+  why_it_matters: 10 điểm một xe đã có 3.628.800 thứ tự. Dantzig & Ramser nêu năm 1959 (Management Science); Clarke & Wright 1964 đưa thuật toán tiết kiệm.
+- term_vi: Lead time
+  term_en: Lead time
+  definition: Thời gian từ đặt hàng đến nhận hàng.
+  why_it_matters: Cả trung bình và độ lệch đều quyết định tồn kho an toàn.
+
+formulas:
+- id: m03_can_quy_doi
+  name_vi: Cân quy đổi theo thể tích
+  name_en: Volumetric (dimensional) weight
+  expression_latex: 'W_{qd}=\frac{D \times R \times C}{k}'
+  expression_python: 'D * R * C / k'
+  excel: '=A2*B2*C2/E2'
+  variables:
+  - {symbol: D, meaning: dài, unit: cm}
+  - {symbol: R, meaning: rộng, unit: cm}
+  - {symbol: C, meaning: cao, unit: cm}
+  - {symbol: k, meaning: hệ số quy đổi của hãng, unit: cm3/kg}
+  when_to_use: Trước khi chọn thùng hoặc hãng.
+  why_it_works: Quy thể tích chiếm chỗ ra kg để hàng cồng kềnh trả theo chỗ chiếm.
+  assumptions: ['k lấy từ hợp đồng/bảng giá hãng; 3000, 5000, 6000 chỉ là mức thường gặp']
+  pitfalls: ['Tưởng mọi hãng dùng 5000; chính bài hướng dẫn GHN (05/2026) nêu khác nhau giữa phần chính (3000 đường bộ nội địa) và phần hỏi đáp (5000)']
+  interpretation: '1 m3 tương đương 333 kg (k=3000), 200 kg (k=5000), 167 kg (k=6000).'
+  example:
+    inputs: {D: 60, R: 45, C: 40, k: 6000}
+    steps: ['60x45x40=108000 cm3', '108000/6000=18 kg (k=5000 thì 21,6 kg)']
+    result: '18.0'
+- id: m03_can_tinh_cuoc
+  name_vi: Trọng lượng tính cước
+  name_en: Chargeable weight
+  expression_latex: 'W=\max(W_{thuc},\; DRC/k)'
+  expression_python: 'max(W_thuc, D * R * C / k)'
+  excel: '=MAX(D2, A2*B2*C2/E2)'
+  variables:
+  - {symbol: W_thuc, meaning: cân thật, unit: kg}
+  - {symbol: D, meaning: dài, unit: cm}
+  - {symbol: R, meaning: rộng, unit: cm}
+  - {symbol: C, meaning: cao, unit: cm}
+  - {symbol: k, meaning: hệ số quy đổi, unit: cm3/kg}
+  when_to_use: Ước tính cước mỗi kiện.
+  why_it_works: Hãng thu theo giới hạn nào bị chạm trước, tải hay thể tích.
+  assumptions: ['Chưa tính làm tròn bậc cân; so từng kiện hay cả lô tùy hãng']
+  pitfalls: ['Chọn hãng rẻ nhất theo cân thật rồi nhận hóa đơn bất ngờ']
+  interpretation: Nếu kết quả lớn hơn cân thật nhiều, thu nhỏ thùng.
+  example:
+    inputs: {W_thuc: 4, D: 45, R: 35, C: 30, k: 5000}
+    steps: ['quy đổi 45x35x30/5000=9,45', 'max(4; 9,45)=9,45 kg']
+    result: '9.45'
+- id: m03_ty_le_rong_thung
+  name_vi: Tỷ lệ phần cước trả cho khoảng rỗng
+  name_en: Void ratio of chargeable weight
+  expression_latex: 'H=\max(0,\;1-W_{thuc}/W_{qd})'
+  expression_python: 'max(0, 1 - W_thuc / W_qd)'
+  excel: '=IF(F2>D2, 1-D2/F2, 0)'
+  variables:
+  - {symbol: W_thuc, meaning: cân thật, unit: kg}
+  - {symbol: W_qd, meaning: cân quy đổi, unit: kg}
+  when_to_use: Rà soát bao bì hàng loạt.
+  why_it_works: Đo phần trọng lượng tính cước không phải là hàng.
+  assumptions: []
+  pitfalls: ['Thu nhỏ thùng mà không thử rơi']
+  interpretation: H cao (ví dụ trên 30%) là dấu hiệu nên thu nhỏ thùng.
+  example:
+    inputs: {W_thuc: 4, W_qd: 9.45}
+    steps: ['1-4/9,45']
+    result: '0.5767'
+- id: m03_cuoc_theo_bac
+  name_vi: Cước theo biểu nền cộng bậc tiếp theo
+  name_en: Base plus per-kg parcel tariff
+  expression_latex: 'P=P_0+p\cdot\max(0,W-W_0)'
+  expression_python: 'P0 + p * max(0, W - W0)'
+  excel: '=P0 + p*MAX(0, W-W0)'
+  variables:
+  - {symbol: P0, meaning: cước nền, unit: đồng}
+  - {symbol: W0, meaning: cân trong cước nền, unit: kg}
+  - {symbol: p, meaning: giá mỗi kg tiếp, unit: đồng/kg}
+  - {symbol: W, meaning: trọng lượng tính cước, unit: kg}
+  when_to_use: So thùng cũ/mới hoặc so hãng có biểu dạng này.
+  why_it_works: Mô phỏng cấu trúc cước cơ bản theo bậc cân.
+  assumptions: ['Biểu cước giả định minh họa, không làm tròn bậc']
+  pitfalls: ['Bỏ qua làm tròn bậc và phụ phí']
+  interpretation: Chênh cước/kiện x số kiện - chi phí bao bì thêm = tiết kiệm.
+  example:
+    inputs: {P0: 30000, W0: 2, p: 6000, W: 9.45}
+    steps: ['30000 + 6000x7,45 = 74700', 'thùng mới W=6,0 -> 54000; tiết kiệm 20700 đ/kiện']
+    result: '74700'
+- id: m03_phu_phi_nhien_lieu
+  name_vi: Điều chỉnh phụ phí nhiên liệu
+  name_en: Fuel surcharge adjustment
+  expression_latex: '\Delta = C \cdot s \cdot \frac{P-P_0}{P_0}'
+  expression_python: 'C_co_ban * s_dau * (P - P0) / P0'
+  excel: '=C*s*(P-P0)/P0'
+  variables:
+  - {symbol: C_co_ban, meaning: cước cơ bản, unit: đồng}
+  - {symbol: s_dau, meaning: tỷ trọng nhiên liệu trong cước, unit: tỷ lệ}
+  - {symbol: P, meaning: giá dầu hiện hành, unit: đồng/lít}
+  - {symbol: P0, meaning: giá dầu gốc hợp đồng, unit: đồng/lít}
+  when_to_use: Viết điều khoản phụ phí dầu.
+  why_it_works: Giá dầu đổi nhanh hơn chu kỳ hợp đồng; chỉ phần nhiên liệu của cước được điều chỉnh.
+  assumptions: ['Điều khoản hai chiều: dầu giảm thì cước giảm']
+  pitfalls: ['Áp biến động giá dầu lên toàn bộ cước']
+  interpretation: Âm nghĩa là giảm cước.
+  example:
+    inputs: {C_co_ban: 12000000, s_dau: 0.35, P: 22188, P0: 20000}
+    steps: ['12tr x 0,35 x 2188/20000', '22.188 đ/lít là diesel theo báo chí sau kỳ 17/12/2026 (cần đối chiếu moit.gov.vn)']
+    result: '459480'
+- id: m03_hoa_von_ftl_ltl
+  name_vi: Điểm hòa vốn FTL/LTL
+  name_en: FTL-LTL break-even weight
+  expression_latex: 'W^*=C_{FTL}/p_{LTL}'
+  expression_python: 'C_FTL / p_LTL'
+  excel: '=C_FTL/p_LTL'
+  variables:
+  - {symbol: C_FTL, meaning: giá trọn xe mỗi chuyến, unit: đồng}
+  - {symbol: p_LTL, meaning: giá hàng ghép, unit: đồng/kg}
+  when_to_use: Chọn hình thức thuê cho một lô.
+  why_it_works: Tại W* tiền LTL bằng tiền trọn xe.
+  assumptions: ['Lô không vượt sức chở; LTL giá tuyến tính']
+  pitfalls: ['Chỉ so tiền, bỏ qua tốc độ và hư hỏng']
+  interpretation: 'Lô > W* chọn FTL; lô < W* chọn LTL. Ví dụ C=12tr, p=3000: W*=4000 kg (5000 kg: FTL 2400 đ/kg).'
+  example:
+    inputs: {C_FTL: 12000000, p_LTL: 3000}
+    steps: ['12000000/3000']
+    result: '4000.0'
+- id: m03_chi_phi_km
+  name_vi: Chi phí mỗi km xe tự có
+  name_en: Own-fleet cost per km
+  expression_latex: 'c=\frac{F+vQ}{Q}'
+  expression_python: '(F + v * Q) / Q'
+  excel: '=(F+v*Q)/Q'
+  variables:
+  - {symbol: F, meaning: 'định phí tháng (khấu hao, lãi vay, lương, bảo hiểm, đăng kiểm)', unit: đồng}
+  - {symbol: v, meaning: biến phí, unit: đồng/km}
+  - {symbol: Q, meaning: quãng đường tháng, unit: km}
+  when_to_use: Quyết định mua/giữ xe riêng.
+  why_it_works: Định phí chia cho nhiều km hơn thì đơn giá giảm; tận dụng là tất cả.
+  assumptions: ['F không đổi trong dải Q']
+  pitfalls: ['Mua xe vì "thuê đắt" mà không tính km/tháng, km rỗng']
+  interpretation: 'F=30tr, v=9000: 2500 km=21000; 4000 km=16500; 6000 km=14000 đ/km.'
+  example:
+    inputs: {F: 30000000, v: 9000, Q: 4000}
+    steps: ['(30tr + 36tr)/4000']
+    result: '16500.0'
+- id: m03_hoa_von_3pl
+  name_vi: Điểm hòa vốn tự làm và thuê 3PL
+  name_en: Make-or-buy break-even volume
+  expression_latex: 'Q^*=\frac{F}{p-v}'
+  expression_python: 'F / (p - v)'
+  excel: '=F/(p-v)'
+  variables:
+  - {symbol: F, meaning: định phí tự làm, unit: đồng/tháng}
+  - {symbol: p, meaning: giá 3PL, unit: đồng/chuyến}
+  - {symbol: v, meaning: biến phí tự làm, unit: đồng/chuyến}
+  when_to_use: Quyết định thuê ngoài theo sản lượng.
+  why_it_works: Mỗi chuyến tự làm tiết kiệm (p - v) để bù định phí.
+  assumptions: ['p > v (nếu p <= v thì không có hòa vốn, thuê luôn không đắt hơn)', 'Chất lượng như nhau; chưa tính vốn đầu tư ban đầu, chi phí chuyển đổi, rủi ro']
+  pitfalls: ['Quên chi phí chuyển đổi và rủi ro phụ thuộc']
+  interpretation: 'Q < Q*: thuê 3PL; Q > Q*: tự làm.'
+  example:
+    inputs: {F: 180000000, p: 2300000, v: 1400000}
+    steps: ['180/(2,3-1,4)=200 chuyến', '120 chuyến: tự 348tr, 3PL 276tr; 300 chuyến: tự 600tr, 3PL 690tr']
+    result: '200.0'
+- id: m03_von_hang_tren_duong
+  name_vi: Chi phí vốn của hàng đi đường hoặc nằm kho
+  name_en: Pipeline / holding capital cost per lot
+  expression_latex: 'H=V\cdot i\cdot L/365'
+  expression_python: 'V * i * L / 365'
+  excel: '=V*i*L/365'
+  variables:
+  - {symbol: V, meaning: giá trị một lô, unit: đồng}
+  - {symbol: i, meaning: chi phí giữ vốn, unit: tỷ lệ/năm}
+  - {symbol: L, meaning: số ngày trên đường hoặc lưu kho, unit: ngày}
+  when_to_use: So phương thức nhanh/chậm; lợi ích rút ngắn lưu kho khi cross-dock.
+  why_it_works: Hàng đã trả tiền nhưng chưa bán được vẫn giam vốn.
+  assumptions: ['Lãi đơn, 365 ngày']
+  pitfalls: ['Bỏ hẳn chi phí vốn tồn kho']
+  interpretation: 'Cộng vào cước để so. Lô 900tr, i=18%: nhanh 8tr/3 ngày = 9.331.507 đ; chậm 5tr/8 ngày = 8.550.685 đ (chưa tính tồn an toàn).'
+  example:
+    inputs: {V: 900000000, i: 0.18, L: 3}
+    steps: ['900tr x 0,18 x 3/365', 'cross-dock: 200tr giá trị, i=20%, 10 ngày = 1.095.890 đ; 1 ngày = 109.589 đ']
+    result: '1331507'
+- id: m03_tong_chi_phi_phuong_thuc
+  name_vi: Tổng chi phí năm của một phương thức vận tải
+  name_en: Total annual cost of a transport mode
+  expression_latex: 'TC=nF+n\frac{ViL}{365}+iz\sqrt{L\sigma_d^2+\bar d^2\sigma_L^2}'
+  expression_python: 'n * F + n * V * i * L / 365 + i * z * math.sqrt(L * sigma_d**2 + d_tb**2 * sigma_L**2)'
+  excel: '=n*F + n*V*i*L/365 + i*z*SQRT(L*sd^2 + d^2*sL^2)'
+  variables:
+  - {symbol: n, meaning: số lô mỗi năm, unit: lô}
+  - {symbol: F, meaning: cước và phí mỗi lô, unit: đồng}
+  - {symbol: V, meaning: giá trị một lô, unit: đồng}
+  - {symbol: i, meaning: chi phí giữ vốn, unit: tỷ lệ/năm}
+  - {symbol: L, meaning: thời gian vận chuyển, unit: ngày}
+  - {symbol: sigma_L, meaning: độ lệch chuẩn thời gian vận chuyển, unit: ngày}
+  - {symbol: d_tb, meaning: cầu trung bình theo giá trị, unit: đồng/ngày}
+  - {symbol: sigma_d, meaning: độ lệch chuẩn cầu, unit: đồng/ngày}
+  - {symbol: z, meaning: hệ số mức phục vụ, unit: hệ số}
+  when_to_use: Chọn phương thức; chỉ tính phần khác nhau giữa các phương án.
+  why_it_works: 'Ba số hạng: cước, vốn nằm trên đường, chi phí giữ tồn kho an toàn chống biến động cầu và thời gian (m10).'
+  assumptions: ['Kích thước lô như nhau nên bỏ tồn chu kỳ', 'Cầu và lead time độc lập']
+  pitfalls: ['Chỉ so cước', 'Không chạy độ nhạy với i và sigma_L', 'Chưa gồm hư hỏng, phạt trễ, lỗi mốt']
+  interpretation: 'i càng cao, phương án chậm càng kém hấp dẫn. Ví dụ (tr/năm): bộ 1322,3; sắt 1219,0; biển 1186,1; hàng không 5472,5.'
+  example:
+    inputs: {n: 36, F: 30000000, V: 2000000000, i: 0.20, L: 4, sigma_L: 1.0, d_tb: 200000000, sigma_d: 80000000, z: 1.65}
+    steps: ['cước 36x30tr=1080tr', 'vốn trên đường 157,8tr', 'tồn an toàn 422,6tr giá trị x 20% = 84,5tr']
+    result: '1322329459 (khoảng 1322,3 triệu/năm)'
+- id: m03_tuyen_chuyen_tai
+  name_vi: Số tuyến giao thẳng và qua một điểm chuyển tải
+  name_en: Lane count direct vs cross-dock
+  expression_latex: 'N_{thang}=m\cdot n;\; N_{dock}=m+n'
+  expression_python: '(m * n, m + n)'
+  excel: '=m*n ; =m+n'
+  variables:
+  - {symbol: m, meaning: số nhà cung cấp, unit: điểm}
+  - {symbol: n, meaning: số cửa hàng, unit: điểm}
+  when_to_use: Minh họa lợi ích điểm chuyển tải.
+  why_it_works: Mỗi bên chỉ cần nối với điểm trung tâm.
+  assumptions: ['Một điểm chuyển tải']
+  pitfalls: ['Ít tuyến chưa chắc rẻ hơn nếu khối lượng nhỏ']
+  interpretation: Trả về (giao thẳng, qua chuyển tải).
+  example:
+    inputs: {m: 4, n: 10}
+    steps: ['4x10=40', '4+10=14']
+    result: '(40, 14)'
+- id: m03_tiet_kiem_clarke_wright
+  name_vi: Mức tiết kiệm Clarke-Wright
+  name_en: Clarke-Wright saving
+  expression_latex: 's_{ij}=d_{0i}+d_{0j}-d_{ij}'
+  expression_python: 'd0i + d0j - dij'
+  excel: '=d0i+d0j-dij'
+  variables:
+  - {symbol: d0i, meaning: khoảng cách kho đến i, unit: km}
+  - {symbol: d0j, meaning: khoảng cách kho đến j, unit: km}
+  - {symbol: dij, meaning: khoảng cách i đến j, unit: km}
+  when_to_use: Xếp thứ tự ưu tiên ghép hai điểm.
+  why_it_works: Thay một lượt về kho và một lượt đi bằng đoạn nối i-j.
+  assumptions: ['Khoảng cách đối xứng']
+  pitfalls: ['Dùng đường chim bay thay đường thật']
+  interpretation: s càng lớn càng nên ghép trước; s <= 0 không ghép.
+  example:
+    inputs: {d0i: 6, d0j: 10, dij: 8}
+    steps: ['kho (0,0), A (6,0), B (6,8)', '6+10-8']
+    result: '8'
+- id: m03_clarke_wright_tuyen
+  name_vi: Thuật toán tiết kiệm ghép tuyến có giới hạn tải
+  name_en: Clarke-Wright savings routing
+  expression_latex: 's_{ij}=d_{0i}+d_{0j}-d_{ij}\ (\text{giảm dần, ghép ở đầu mút})'
+  expression_python: |
+    import math, itertools
+    def cw(toa_do, q, CAP):
+        d = lambda a, b: math.dist((0, 0) if a == 0 else toa_do[a], (0, 0) if b == 0 else toa_do[b])
+        S = sorted(((d(0, a) + d(0, b) - d(a, b), a, b) for a, b in itertools.combinations(q, 2)), reverse=True)
+        routes = [[k] for k in q]
+        find = lambda x: next(r for r in routes if x in r)
+        for s, a, b in S:
+            ra, rb = find(a), find(b)
+            if ra is rb or s <= 0 or sum(q[x] for x in ra + rb) > CAP:
+                continue
+            if a not in (ra[0], ra[-1]) or b not in (rb[0], rb[-1]):
+                continue
+            if ra[0] == a: ra.reverse()
+            if rb[-1] == b: rb.reverse()
+            ra.extend(rb)
+            routes.remove(rb)
+        L = lambda r: d(0, r[0]) + sum(d(x, y) for x, y in zip(r, r[1:])) + d(r[-1], 0)
+        return routes, round(sum(map(L, routes)), 2), round(sum(2 * d(0, k) for k in q), 2)
+    cw(toa_do, q, CAP)
+  excel: ''
+  variables:
+  - {symbol: toa_do, meaning: 'dict điểm -> (x, y), kho tại (0,0)', unit: km}
+  - {symbol: q, meaning: dict điểm -> nhu cầu, unit: kg}
+  - {symbol: CAP, meaning: sức chở mỗi xe, unit: kg}
+  when_to_use: Lập tuyến ban đầu cho số điểm nhỏ (cần import math, itertools).
+  why_it_works: Bắt đầu mỗi điểm một chuyến rồi ghép cặp tiết kiệm nhiều nhất trước.
+  assumptions: ['Đường chim bay', 'Đội xe đồng nhất, không giới hạn số xe']
+  pitfalls: ['Heuristic, không bảo đảm tối ưu', 'Chưa có giờ nhận hàng, giờ cấm tải, tắc đường, giờ lái']
+  interpretation: 'Trả về (tuyến, km sau ghép, km khi đi riêng). Quy mô lớn dùng Google OR-Tools hoặc TMS.'
+  example:
+    inputs: {toa_do: {A: [10, 0], B: [12, 4], C: [2, 11], D: [-3, 10], E: [-9, -2], F: [-7, -6]}, q: {A: 300, B: 400, C: 350, D: 250, E: 500, F: 200}, CAP: 1000}
+    steps: ['tuyến A-B (700 kg), C-D (600 kg), E-F (700 kg)', '76,75 km so 125,42 km, giảm khoảng 38,8%']
+    result: '3 tuyến; 76.75 km; 125.42 km'
+- id: m03_he_so_tai
+  name_vi: Hệ số tải
+  name_en: Load factor
+  expression_latex: 'LF=\frac{kg}{n \cdot Cap}'
+  expression_python: 'kg / (n_chuyen * suc_cho)'
+  excel: '=kg/(n*suc_cho)'
+  variables:
+  - {symbol: kg, meaning: 'khối lượng (hoặc m3) thực chở', unit: kg}
+  - {symbol: n_chuyen, meaning: số chuyến, unit: chuyến}
+  - {symbol: suc_cho, meaning: sức chở mỗi xe, unit: kg}
+  when_to_use: Chẩn đoán xe non tải.
+  why_it_works: Cho biết phần công suất đã trả tiền được dùng.
+  assumptions: []
+  pitfalls: ['Chỉ đo chiều đi, bỏ chiều về', 'Hàng nhẹ phải đo theo thể tích']
+  interpretation: Thấp thì xét gom đơn, milk run, đổi xe.
+  example:
+    inputs: {kg: 9000, n_chuyen: 6, suc_cho: 2500}
+    steps: ['9000/15000=60%', 'milk run 3 vòng xe 3,5 tấn: 86%']
+    result: '0.6'
+- id: m03_chi_phi_chuyen_ngay
+  name_vi: Chi phí vận tải theo chuyến mỗi ngày
+  name_en: Daily trip cost
+  expression_latex: 'C=n(F_{cd}+km\cdot c_{km}+phu)'
+  expression_python: 'n_chuyen * (co_dinh + km * gia_km + phu_cap)'
+  excel: '=n*(co_dinh + km*gia_km + phu_cap)'
+  variables:
+  - {symbol: n_chuyen, meaning: số chuyến/ngày, unit: chuyến}
+  - {symbol: co_dinh, meaning: phí cố định mỗi chuyến, unit: đồng}
+  - {symbol: km, meaning: km mỗi chuyến, unit: km}
+  - {symbol: gia_km, meaning: biến phí, unit: đồng/km}
+  - {symbol: phu_cap, meaning: phụ cấp bốc dỡ mỗi vòng, unit: đồng}
+  when_to_use: So phương án hiện tại với milk run.
+  why_it_works: Tách phần trả theo chuyến và theo km.
+  assumptions: ['Giá giả định minh họa']
+  pitfalls: ['Quên phụ cấp nhiều điểm dừng']
+  interpretation: 'Nhân số ngày chạy để ra tháng. Hiện tại 5,94tr/ngày; milk run 4,9875tr/ngày.'
+  example:
+    inputs: {n_chuyen: 3, co_dinh: 650000, km: 85, gia_km: 10500, phu_cap: 120000}
+    steps: ['mỗi vòng 1.662.500', 'x3; x26 ngày = 129,68tr/tháng']
+    result: '4987500'
+- id: m03_hoan_von_thang
+  name_vi: Thời gian hoàn vốn pilot (tháng)
+  name_en: Payback months
+  expression_latex: 'T=I/S'
+  expression_python: 'dau_tu / tiet_kiem_thang'
+  excel: '=dau_tu/tiet_kiem_thang'
+  variables:
+  - {symbol: dau_tu, meaning: chi phí thử nghiệm/đầu tư, unit: đồng}
+  - {symbol: tiet_kiem_thang, meaning: tiết kiệm mỗi tháng, unit: đồng/tháng}
+  when_to_use: Kiểm tra pilot hoặc phần mềm định tuyến có đáng không.
+  why_it_works: Số tháng tiết kiệm đủ bù chi phí bỏ ra.
+  assumptions: ['Tiết kiệm đều; không chiết khấu']
+  pitfalls: ['Dùng tiết kiệm trên giấy chưa đo thật']
+  interpretation: So với thời hạn hợp đồng/vòng đời phương án.
+  example:
+    inputs: {dau_tu: 45000000, tiet_kiem_thang: 24765000}
+    steps: ['45/24,77']
+    result: '1.82'
+- id: m03_diem_trong_so
+  name_vi: Chấm điểm 3PL theo trọng số
+  name_en: Weighted scoring
+  expression_latex: 'S=\sum_k w_k s_k'
+  expression_python: 'sum(w * s for w, s in zip(trong_so, diem))'
+  excel: '=SUMPRODUCT(trong_so, diem)'
+  variables:
+  - {symbol: trong_so, meaning: trọng số tổng bằng 1, unit: list}
+  - {symbol: diem, meaning: điểm 1-5 theo cùng thứ tự, unit: list}
+  when_to_use: Chọn nhà vận tải/3PL khi giá không phải tiêu chí duy nhất.
+  why_it_works: Buộc nói rõ ưu tiên và cho phép thử độ nhạy.
+  assumptions: ['Thứ tự: giá, SLA đúng hẹn, công nghệ, mùa cao điểm, dự phòng/bồi thường']
+  pitfalls: ['Không thử đổi trọng số']
+  interpretation: 'A 3,45; B 3,95; C 3,55. Đổi giá 20%, SLA 35%: A 3,25; B 4,15; C 3,55, B vẫn dẫn.'
+  example:
+    inputs: {trong_so: [0.30, 0.25, 0.15, 0.15, 0.15], diem: [3, 5, 4, 4, 4]}
+    steps: ['0,9+1,25+0,6+0,6+0,6']
+    result: '3.95'
+- id: m03_lai_dong_gop_kenh
+  name_vi: Lãi đóng góp mỗi đơn theo kênh
+  name_en: Channel contribution per order
+  expression_latex: 'CM=R-GV-C_{kenh}'
+  expression_python: 'thu_ve - gia_von - chi_phi_kenh'
+  excel: '=thu_ve-gia_von-chi_phi_kenh'
+  variables:
+  - {symbol: thu_ve, meaning: tiền thu về sau chiết khấu, unit: đồng}
+  - {symbol: gia_von, meaning: giá vốn, unit: đồng}
+  - {symbol: chi_phi_kenh, meaning: 'giao, phí sàn, quảng cáo', unit: đồng}
+  when_to_use: So kênh đại lý và bán trực tiếp.
+  why_it_works: Chỉ trừ chi phí phát sinh theo đơn để thấy phần bù định phí.
+  assumptions: ['Giả định: giá lẻ 100000, giá vốn 45000; phí sàn/QC thay đổi thường xuyên']
+  pitfalls: ['Bỏ qua vốn tồn, nhân sự đóng gói, hoàn hàng, sản lượng ổn định']
+  interpretation: 'Đại lý (chiết khấu 30%): 21000; online (chi phí 28000): 27000.'
+  example:
+    inputs: {thu_ve: 70000, gia_von: 45000, chi_phi_kenh: 4000}
+    steps: ['đại lý 70000-45000-4000', 'online 100000-45000-28000=27000']
+    result: '21000'
+- id: m03_ty_le_chi_phi_logistics
+  name_vi: Chi phí logistics trên doanh thu
+  name_en: Logistics cost to sales ratio
+  expression_latex: 'r=\frac{VT+Kho+DG+Von+Loi}{DT}'
+  expression_python: '(van_tai + kho + dong_goi + von_ton + loi) / doanh_thu'
+  excel: '=(van_tai+kho+dong_goi+von_ton+loi)/doanh_thu'
+  variables:
+  - {symbol: van_tai, meaning: 'cước thuê, xe riêng đủ khấu hao, giao gấp', unit: đồng}
+  - {symbol: kho, meaning: 'thuê, điện, nhân công', unit: đồng}
+  - {symbol: dong_goi, meaning: 'thùng, băng keo, công', unit: đồng}
+  - {symbol: von_ton, meaning: tồn bình quân x lãi vay, unit: đồng}
+  - {symbol: loi, meaning: 'hỏng, mất, hoàn, giao lại, phạt', unit: đồng}
+  - {symbol: doanh_thu, meaning: doanh thu cùng kỳ, unit: đồng}
+  when_to_use: Đo hằng tháng, so với chính mình.
+  why_it_works: Gom đủ 5 khoản để thấy tổng chi phí. Nguồn mục 2.9 còn kể thêm chi phí quản lý; thống nhất định nghĩa trước.
+  assumptions: ['Ví dụ số là illustrative, do module đặt']
+  pitfalls: ['Quên mặt bằng nhà chủ "miễn phí", vốn tồn', 'So với "% GDP" quốc gia']
+  interpretation: So ngành chỉ khi cùng định nghĩa.
+  example:
+    inputs: {van_tai: 60000000, kho: 25000000, dong_goi: 10000000, von_ton: 8000000, loi: 5000000, doanh_thu: 1200000000}
+    steps: ['108/1200']
+    result: '0.09'
+- id: m03_cuoc_tan_km
+  name_vi: Cước mỗi tấn-km
+  name_en: Cost per tonne-km
+  expression_latex: 'c=\frac{Cuoc}{T\cdot km}'
+  expression_python: 'cuoc / (tan * km)'
+  excel: '=cuoc/(tan*km)'
+  variables:
+  - {symbol: cuoc, meaning: tiền cước chuyến, unit: đồng}
+  - {symbol: tan, meaning: khối lượng chở, unit: tấn}
+  - {symbol: km, meaning: cự ly, unit: km}
+  when_to_use: So hiệu quả chuyến cùng loại hàng.
+  why_it_works: Chuẩn hóa theo khối lượng và quãng đường.
+  assumptions: []
+  pitfalls: ['So các loại hàng khác nhau']
+  interpretation: 'Cước 14tr, 1700 km: 10 tấn 824; 7 tấn 1176 đ/tấn-km (cao hơn khoảng 43%).'
+  example:
+    inputs: {cuoc: 14000000, tan: 10, km: 1700}
+    steps: ['14000000/17000']
+    result: '823.5'
+- id: m03_thoi_gian_giai_toa
+  name_vi: Thời gian xử lý lượng tồn tại điểm nghẽn
+  name_en: Backlog clearance time
+  expression_latex: 't=\frac{Q}{C-a}'
+  expression_python: 'Q_ton / (nang_luc - den_moi) if nang_luc > den_moi else math.inf'
+  excel: '=IF(nang_luc>den_moi, Q/(nang_luc-den_moi), "không bao giờ")'
+  variables:
+  - {symbol: Q_ton, meaning: số xe đang tồn, unit: xe}
+  - {symbol: nang_luc, meaning: năng lực thông quan, unit: xe/ngày}
+  - {symbol: den_moi, meaning: xe mới đến (nguồn đặt 0 khi tính), unit: xe/ngày}
+  when_to_use: Ước thời gian chờ ở cửa khẩu/dock.
+  why_it_works: Hàng đợi chỉ giảm bằng phần năng lực vượt dòng vào.
+  assumptions: ['Năng lực và dòng đến đều', 'Nguồn viết t = Q/C (bỏ qua xe mới đến); dạng Q/(C - a) là mở rộng từ nhận xét hàng đợi không giảm khi a >= C']
+  pitfalls: ['Chỉ tăng năng lực mà không hãm dòng vào']
+  interpretation: '4758 xe: 150/ngày 31,7; 300 15,9; 500 9,5 ngày (giả định minh họa).'
+  example:
+    inputs: {Q_ton: 4758, nang_luc: 300, den_moi: 0}
+    steps: ['4758/300']
+    result: '15.86'
+
+frameworks:
+- id: m03_tong_chi_phi
+  name_vi: Đánh đổi tổng chi phí
+  name_en: Total cost trade-off
+  origin: Tư tưởng nền của logistics tích hợp, thay cho tối ưu riêng từng phòng ban.
+  components: [cước vận tải, chi phí tồn kho và kho bãi, mức dịch vụ/mất doanh số]
+  when_to_use: Mọi quyết định về lô, kho, phương thức, tần suất.
+  how_to_apply: ['Liệt kê khoản được và mất', 'Tính tổng theo năm', 'Chọn điểm tổng cực tiểu thỏa mức dịch vụ']
+  how_to_read_results: Lô tăng thì vận tải giảm, tồn kho tăng; điểm tối ưu là tổng thấp nhất, không phải cước thấp nhất.
+  pitfalls: ['Thưởng theo cước/kg khiến cửa hàng hết hàng, kho phình']
+  example: Đường biển cước thấp hơn sắt 216tr/năm nhưng tổng chỉ rẻ hơn khoảng 33tr (illustrative).
+- id: m03_phuong_thuc_van_tai
+  name_vi: So sánh phương thức vận tải
+  name_en: Transport mode selection
+  origin: Khung chuẩn của quản trị vận tải.
+  components:
+  - 'Đường bộ: nhanh, tận cửa, linh hoạt nhất; nội địa ngắn-trung; vướng ùn tắc, giờ lái, tải trọng'
+  - 'Đường sắt: cước thấp ở chặng dài, khối lượng lớn; cần trung chuyển'
+  - 'Biển/thủy: rẻ nhất theo tấn-km, chậm; hàng nặng không gấp; lịch tàu, thời tiết'
+  - 'Hàng không: nhanh, đắt; giá trị cao, mau hỏng; giới hạn kích thước, an ninh'
+  - 'Đa phương thức: tối ưu chặng dài; thêm điểm chuyển tải, dễ lỗi bàn giao'
+  when_to_use: Tuyến liên vùng.
+  how_to_apply: ['Lọc theo ràng buộc hàng (hỏng, gấp, kích thước)', 'Xin báo giá', 'Tính m03_tong_chi_phi_phuong_thuc', 'Chạy độ nhạy i và sigma_L']
+  how_to_read_results: Sắt/thủy chỉ lợi khi chặng đủ dài vì chi phí gom/rã hai đầu cố định.
+  pitfalls: ['Chỉ so cước']
+  example: Tàu container lạnh Sóng Thần - Đồng Đăng là lựa chọn thay đường bộ cho nông sản; cước phải xin báo giá.
+- id: m03_cau_truc_bao_gia
+  name_vi: Cấu trúc báo giá cước
+  name_en: Freight quote structure
+  origin: Thực hành thị trường; phụ phí dầu tách riêng vì giá dầu đổi nhanh hơn chu kỳ hợp đồng.
+  components: ['Cước cơ bản (tuyến, bậc cân)', Phụ phí nhiên liệu, 'Phụ phí vùng xa, bốc xếp, chờ xe, COD, bảo hiểm, hàng nguy hiểm', Thuế GTGT nếu chưa gồm]
+  when_to_use: RFQ và so báo giá.
+  how_to_apply: ['Gửi cùng một đề bài (tuyến, hàng, thời gian, điều kiện) cho ít nhất 3 nhà vận tải', 'So tổng tiền', 'Ghi k, làm tròn bậc, công thức phụ phí hai chiều, thời hạn khiếu nại, bồi thường']
+  how_to_read_results: So trên tổng, không trên cước cơ bản.
+  pitfalls: ['Tin một "giá thị trường": bảng container TP.HCM - Hà Nội trên mạng 2026 chênh từ hơn 10tr đến trên 30tr (quảng cáo, không chính thức)']
+  example: Xem template so báo giá.
+- id: m03_gom_hang
+  name_vi: Gom hàng
+  name_en: Consolidation
+  origin: Khai thác tính cố định của chi phí chuyến xe.
+  components:
+  - 'Theo thời gian (gộp đơn 2-3 ngày; giao chậm hơn)'
+  - 'Theo địa lý (cần địa chỉ sạch)'
+  - 'Theo nhà cung cấp (milk run; kỷ luật lịch)'
+  - 'Theo khách (ngày giao cố định; khách phải đồng ý)'
+  - 'Chở chiều về (lệch thời gian, loại hàng)'
+  when_to_use: Hệ số tải thấp, km rỗng cao.
+  how_to_apply: ['Đo tải và km rỗng', 'Chọn kiểu gom', 'Thỏa thuận lịch', 'Đo lại dịch vụ']
+  how_to_read_results: Hiệu quả khi cước giảm lớn hơn tồn kho và mất dịch vụ tăng.
+  pitfalls: ['Chờ đầy xe làm khách hết hàng']
+  example: An Phát đổi từ đặt là giao sang đặt trước giờ chốt.
+- id: m03_milk_run
+  name_vi: Milk run
+  name_en: Milk run
+  origin: Ví như người giao sữa đi từng nhà; vận chuyển lô nhỏ tần suất cao theo vòng trong hệ thống Toyota (giữa thập niên 1950, cần đối chiếu).
+  components: ['Điểm gần nhau', 'Cầu khá ổn định', 'Cửa sổ giờ được tôn trọng', 'Bao bì chuẩn (pallet, sọt)', 'Xếp ngược thứ tự dỡ (LIFO)']
+  when_to_use: Nhiều điểm lô nhỏ định kỳ.
+  how_to_apply: ['Kiểm 5 điều kiện', 'Chia vòng theo hướng', 'Cố định lịch', 'Thử 1 vòng']
+  how_to_read_results: So chi phí, km, hệ số tải, đúng hẹn với đi trực tiếp.
+  pitfalls: ['Ghép đơn quá gấp, hàng khác nhiệt độ, điểm quá xa', 'Trễ một điểm kéo trễ cả vòng']
+  example: An Phát 6 chuyến thành 3 vòng (illustrative).
+- id: m03_cross_docking
+  name_vi: Cross-docking
+  name_en: Cross-docking
+  origin: Walmart là ví dụ kinh điển; Stalk, Evans & Shulman, HBR 03-04/1992 (con số trong tài liệu thứ cấp không thống nhất).
+  components:
+  - 'Pre-distributed: NCC đóng sẵn theo cửa hàng (bán lẻ có đơn sẵn)'
+  - 'Post-distributed: phân bổ tại điểm chuyển tải theo cầu mới nhất (rau quả, thời trang)'
+  - 'Merge-in-transit: ghép linh kiện nhiều nguồn giao một lần (máy tính, nội thất)'
+  when_to_use: Khối lượng đủ lớn, nhiều NCC đến nhiều điểm, hàng mau hỏng.
+  how_to_apply: ['Bảo đảm lịch xe đến chính xác, thông báo giao trước (ASN), mã vạch thùng, đủ cửa dock, khối lượng', 'Nhận, phân loại theo điểm đến, xuất']
+  how_to_read_results: Lợi ích lớn thường ở mặt bằng, công cất-nhặt, giảm hao; vốn tồn là phần thêm.
+  pitfalls: ['Thiếu một điều kiện thì thành kho lộn xộn']
+  example: 4 NCC, 10 cửa hàng - 40 tuyến còn 14.
+- id: m03_thang_pl
+  name_vi: Thuê ngoài logistics và hợp đồng 3PL
+  name_en: 1PL-4PL ladder and 3PL contract
+  origin: 4PL gắn với Andersen Consulting (1996).
+  components: ['SLA đo được (đúng hẹn, đủ, hư hỏng, phản hồi sự cố)', 'Cách đo, nguồn dữ liệu, thưởng/phạt', 'Sở hữu và truy cập dữ liệu, bàn giao khi chấm dứt', 'Dự phòng kho/tuyến, chuyển đổi từng phần', 'Bảo hiểm, bồi thường, bất khả kháng']
+  when_to_use: Cân nhắc thuê/đổi nhà cung cấp dịch vụ.
+  how_to_apply: ['Tính Q*', 'Chấm điểm báo giá', 'Thử một khu vực/kênh', 'Ký đủ điều khoản tối thiểu']
+  how_to_read_results: Q* giả định chất lượng như nhau; cộng chi phí chuyển đổi và rủi ro.
+  pitfalls: ['Thuê 3PL rồi buông quản', 'Chuyển đổi một đêm']
+  example: An Phát thử 3PL B cho kiện online 3 tháng, giữ xe thuê cho đại lý.
+- id: m03_kenh_phan_phoi
+  name_vi: Cấp kênh và độ phủ phân phối
+  name_en: Channel levels and coverage strategy
+  origin: Khung marketing phân phối.
+  components: ['Đại trà (đồ uống, bánh kẹo)', 'Chọn lọc (điện máy, mỹ phẩm)', 'Độc quyền (ô tô, hàng cao cấp)', 'Kênh 0/1/2 cấp và sàn TMĐT']
+  when_to_use: Thiết kế hoặc thêm kênh.
+  how_to_apply: ['Chọn độ phủ', 'Tính lãi đóng góp mỗi kênh', 'Kiểm tra vốn, nhân lực, hoàn hàng', 'Chống xung đột kênh']
+  how_to_read_results: Lãi/đơn cao chưa đủ; xét khối lượng ổn định và rủi ro.
+  pitfalls: ['Online bán rẻ hơn đại lý']
+  example: 'Đại lý 21000 đ/đơn, online 27000 đ/đơn (illustrative).'
+- id: m03_clarke_wright
+  name_vi: Thuật toán tiết kiệm định tuyến
+  name_en: Clarke-Wright savings
+  origin: Clarke & Wright 1964, Operations Research 12(4), giải VRP (Dantzig & Ramser 1959).
+  components: [mỗi điểm một chuyến, tính s_ij, sắp giảm dần, ghép theo tải và đầu mút]
+  when_to_use: Điểm khởi đầu cho định tuyến nhiều xe.
+  how_to_apply: ['Lấy khoảng cách', 'Tính s_ij', 'Ghép lần lượt', 'Rà soát với tài xế']
+  how_to_read_results: So tổng km với phương án đi riêng và tuyến hiện tại.
+  pitfalls: ['Không bảo đảm tối ưu', 'Thiếu ràng buộc thực địa']
+  example: 6 điểm, 76,75 km so 125,42 km.
+- id: m03_kpi
+  name_vi: Bộ KPI logistics
+  name_en: Logistics KPIs
+  origin: Thực hành đo lường vận hành (định nghĩa chi tiết ở m12).
+  components: ['Chi phí logistics/doanh thu (thống nhất khoản tính)', 'Cước/tấn-km (không so hàng khác loại)', 'Hệ số tải (cả chiều về)', 'Tỷ lệ km rỗng = km rỗng/tổng km', 'OTIF = đơn đúng hẹn VÀ đủ / tổng đơn (định nghĩa cửa sổ giờ trước)', 'Tỷ lệ hư hỏng = giá trị hỏng/giá trị giao']
+  when_to_use: Theo dõi định kỳ, SLA 3PL.
+  how_to_apply: ['Định nghĩa', 'Ghi giờ hẹn và giờ đến mỗi đơn', 'So theo tháng']
+  how_to_read_results: Xu hướng so với chính mình.
+  pitfalls: ['Không đo đúng hẹn nên không biết lỗi ở đâu']
+  example: 'Rau sạch giao quán ăn: đúng hẹn trước giờ mở bếp, tỷ lệ hư/trả, chi phí/đơn.'
+
+procedures:
+- id: m03_p_lo_trinh_90_ngay
+  name: Lộ trình cải thiện logistics 90 ngày cho SME
+  steps:
+  - 'Tuần 1-2 đo: chi phí theo khoản, chuyến, km, hệ số tải, đúng hẹn'
+  - 'Tuần 3-4 phân loại Pareto: tuyến/khách/SKU chiếm phần lớn chi phí'
+  - 'Tuần 5-6 việc rẻ: thùng vừa hàng, gom đơn, giờ chốt đơn, đổi bậc cân'
+  - 'Tuần 7-9 thử: 1 vòng milk run hoặc 1 3PL cho 1 khu vực, có nhóm đối chứng'
+  - 'Tuần 10-12 so sánh, chuẩn hóa: SLA, hợp đồng, dashboard, dự phòng'
+  outputs: Số liệu trước/sau, quyết định mở rộng hoặc dừng.
+- id: m03_p_chon_mo_hinh
+  name: Cây quyết định mô hình giao
+  steps:
+  - 'Lô >= W*: FTL'
+  - 'Không, nhiều điểm gần nhau và cầu ổn định: milk run'
+  - 'Không, nhiều NCC đến nhiều điểm, có lịch và mã vạch: cross-dock'
+  - 'Không (hàng lẻ, khách rải rác): LTL, chuyển phát hoặc 3PL'
+  outputs: Mô hình giao đề xuất.
+- id: m03_p_toi_uu_thung
+  name: Rà soát cước bưu kiện theo bao bì
+  steps: ['Lấy k và bậc làm tròn từ hãng', 'Tính cân quy đổi và H cho từng SKU', 'Chọn thùng nhỏ hơn, thử rơi', 'Tính (chênh cước - chi phí thùng thêm) x số kiện']
+  outputs: Tiết kiệm mỗi tháng.
+- id: m03_p_doi_nha_van_tai
+  name: Chuyển đổi nhà vận tải/3PL an toàn
+  steps: ['Chia theo vùng, chạy song song', 'Chạy thử khối lượng đỉnh trước ngày cắt', 'Đặt tiêu chí dừng và đường lùi', 'Ghi dự phòng vào hợp đồng, giữ quan hệ nhà vận tải thứ hai']
+  outputs: Kế hoạch chuyển đổi từng phần.
+- id: m03_p_diem_nghen
+  name: Kế hoạch trước khi xuất hàng mau hỏng qua điểm nghẽn
+  steps: ['Theo dõi tình trạng điểm nghẽn trước khi xe lăn bánh', 'Ước thời gian giải tỏa và chi phí chờ', 'Đặt ngưỡng dừng xuất hàng', 'Chuẩn bị kế hoạch B có giá (nội địa, kho lạnh, chế biến, phương thức khác; kiểm dịch riêng)', 'Ghi trong hợp đồng bán ai chịu lưu bãi, quay đầu']
+  outputs: Ngưỡng dừng và kế hoạch B.
+
+decision_rules:
+- Nếu so phương thức thì dùng tổng chi phí (cước + vốn trên đường + tồn an toàn), không dùng cước đơn lẻ.
+- Nếu khách phạt trễ hoặc hàng mau lỗi mốt/hỏng thì phương thức nhanh, ổn định có thể đúng dù tổng tính được cao hơn.
+- Nếu i cao (vốn vay đắt) thì phương án chậm kém hấp dẫn hơn.
+- Nếu cân quy đổi > cân thật nhiều (H trên khoảng 30%) thì thu nhỏ thùng trước khi đổi tuyến hay đổi hãng.
+- Nếu lô > W* thì FTL, lô < W* thì LTL.
+- Nếu Q > Q* (và chất lượng tương đương) thì tự làm, Q < Q* thì thuê.
+- Nếu điểm quá xa, đơn quá gấp hoặc khác nhiệt độ thì không ghép milk run.
+- Nếu thiếu lịch xe, ASN, mã vạch, dock hoặc khối lượng thì chưa cross-dock.
+- Nếu đổi 3PL thì chuyển từng phần, không big bang.
+- Nếu hàng đợi có xe đến >= năng lực xử lý thì hãm dòng vào trước.
+- Nếu kết luận chấm điểm đổi khi đổi trọng số thì chưa đủ vững, thu thêm dữ liệu.
+- Ưu tiên cải thiện theo thứ tự bao bì, lịch giao, nhà vận tải, rồi mới mua phần mềm.
+
+benchmarks:
+- {metric: Chi phí logistics Việt Nam / GDP, value: 'khoảng 16-17% (có trích dẫn 16-20%)', context: 'Phát biểu/báo chí 2026; không phải % doanh thu doanh nghiệp; phương pháp đo khác nhau', confidence: low}
+- {metric: Bình quân thế giới chi phí logistics / GDP, value: khoảng 10-12%, context: Con số thường được nói, confidence: low}
+- {metric: Mục tiêu chiến lược logistics VN, value: 'hướng tới khoảng 12-15% GDP (mốc thời gian mỗi nơi ghi khác)', context: 'QĐ 2229/QĐ-TTg 09/10/2025; cần đối chiếu văn bản gốc', confidence: low}
+- {metric: Hệ số quy đổi k, value: '3000 đường bộ (một số dịch vụ); 5000 chuyển phát quốc tế/nhiều hãng bưu kiện nội địa; 6000 hàng không', context: 'Khác nhau theo hãng, hỏi và ghi hợp đồng (12/2026)', confidence: medium}
+- {metric: Giờ lái xe ô tô, value: 'tối đa 10 giờ/ngày, 48 giờ/tuần, 4 giờ liên tục', context: 'Điều 64 Luật TTATGTĐB 2024, hiệu lực 01/01/2025; phạt theo NĐ 168/2024; đang/đã sửa đổi 2025-2026, cần đối chiếu; không phải tư vấn pháp lý', confidence: medium}
+- {metric: Giá diesel, value: 22.188 đ/lít, context: 'Báo chí sau kỳ điều hành 17/12/2026; đổi theo kỳ, cần đối chiếu', confidence: low}
+- {metric: Cước container TP.HCM - Hà Nội, value: hơn 10 triệu đến trên 30 triệu đồng, context: Bảng quảng cáo trên mạng 2026, confidence: low}
+- {metric: UPS ORION, value: 'khoảng 100 triệu dặm, 10 triệu gallon giảm/năm ở khoảng 55.000 tài xế; 300-400 triệu USD/năm', context: 'Ước tính của UPS và INFORMS, không kiểm toán độc lập', confidence: medium}
+
+pitfalls:
+- Chọn hãng rẻ nhất theo cân thật, không tính cân quy đổi
+- Chờ đầy xe mới giao khiến khách hết hàng
+- Mua xe vì "thuê đắt" mà không tính tận dụng
+- Chuyển 3PL một đêm
+- Không đo đúng hẹn
+- Bỏ qua chiều về (trả tiền cho xe rỗng)
+- Bỏ vốn tồn kho và chi phí lỗi khỏi chi phí logistics
+- So "% GDP" quốc gia với "% doanh thu" của mình
+- Tin rằng cross-docking không cần kho, thuê 3PL thì khỏi quản
+
+sme_vn_guidance:
+- 'Giai đoạn ít đơn (dưới vài chục/ngày): hãng chuyển phát, sổ Excel, thùng chuẩn; chưa mua xe riêng, WMS đắt tiền.'
+- 'Đơn tăng, nhiều đại lý: lịch giao cố định, milk run, so 3 báo giá; không định tuyến thủ công quá 30 điểm/ngày.'
+- 'Đa tỉnh, nhiều kho: 3PL, TMS, cross-dock, SLA; không để một nhà vận tải duy nhất không dự phòng.'
+- 'Công cụ (giá đổi nhanh, kiểm tra trước khi mua, 12/2026): Excel/Sheets + Solver; Google OR-Tools (miễn phí bản quyền, cần lập trình); Google Maps Platform (tính theo lượt gọi) hoặc OpenStreetMap/OSRM; cổng GHN, Viettel Post, GHTK; TMS/WMS xin báo giá và dùng thử trên dữ liệu thật.'
+- 'Lịch tuyến tính giờ lái, giờ nghỉ (tuyến dài cần hai hoặc đổi tài), giờ cấm tải nội đô - cần đối chiếu văn bản hiện hành (mốc 12/2026).'
+- 'Dịch vụ logistics điều chỉnh bởi NĐ 163/2017/NĐ-CP; đề xuất thay thế 2025-2027 vẫn ở mức đề xuất đến cuối 2026 - cần đối chiếu.'
+- 'Trước khi mua phần mềm định tuyến: đo quãng đường thật (GPS); lợi ích = km tiết kiệm x biến phí/km x số xe x số ngày, so với phí phần mềm; 3 xe có thể chỉ lợi vài triệu đến chục triệu đồng/năm.'
+
+case_lessons:
+- name: UPS ORION (định tuyến quy mô lớn)
+  type: success
+  setup: Định tuyến bưu kiện, triển khai tới khoảng 55.000 tài xế; giải Franz Edelman 2016.
+  key_calculations: ['100tr dặm/55.000 = 1.818 dặm/tài xế/năm', '/260 ngày (minh họa) = khoảng 7 dặm/ngày (11 km)', '100tr dặm/10tr gallon = 10 dặm/gallon', 'Hơn 320 triệu USD lũy kế đến cuối 2015']
+  lesson: Cải thiện nhỏ x quy mô lớn = số lớn; cần dữ liệu địa chỉ, quy tắc thực địa, thiết bị, tài xế tin dùng. SME phải tính lợi ích trước khi mua, thử 1-2 tuyến.
+  data_reliability: unverified
+- name: KFC Anh đổi nhà vận tải (02/2018)
+  type: failure
+  setup: Chuyển từ Bidvest sang DHL và QSL, phục vụ từ một kho ở Rugby (trước đó nhiều điểm); nhiều nhà hàng không nhận được gà từ 14/02/2018.
+  key_calculations: ['Cao điểm hơn 560/900 đóng cửa = khoảng 62%', '08/03: trả tối đa 350/900 (khoảng 39%) về Bidvest từ 26/03; khoảng 550 (61%) ở lại']
+  lesson: Tập trung hóa có lợi thật nhưng rủi ro chuyển đổi và điểm hỏng đơn phải được đệm (gà tươi không trữ lâu). Chuyển theo vùng, chạy song song. Không kết luận 3PL hay tập trung là sai, không quy lỗi một bên. Số theo báo chí.
+  data_reliability: unverified
+- name: Ùn tắc cửa khẩu Lạng Sơn cuối 2021
+  type: failure
+  setup: Kiểm soát COVID-19 phía Trung Quốc hạn chế thông quan; nông sản đường bộ ùn tại 3 cửa khẩu (phần lớn do chính sách bên kia biên giới).
+  key_calculations: ['17/12: 4.758 xe (1.354 + 2.739 + 665); 26/12 hơn 5.000; 30/12 còn 2.971, chủ yếu do quay đầu', 'Ngày 30/12 chỉ 81 xe thông quan', 'Chi phí chờ minh họa 2tr/xe/ngày x 10 ngày = 20tr/xe; 500 xe = 10 tỷ']
+  lesson: Một phương thức, một cửa khẩu, một thị trường với hàng không chịu chờ là rủi ro; hãm dòng vào, có kế hoạch B trước khi xuất. Số xe theo báo chí; chi phí chờ là giả định.
+  data_reliability: unverified
+- name: An Phát (SME đồ gia dụng Bình Dương, tên giả)
+  type: sme
+  setup: '40 đại lý bán kính khoảng 40 km + khoảng 1.500 kiện online/tháng; xe 2,5 tấn, 6 chuyến/ngày, 60 km/chuyến, 9.000 kg/ngày, 26 ngày/tháng; phí 450.000 + 9.000 đ/km.'
+  key_calculations:
+  - 'Hệ số tải 60%; 5,94tr/ngày; 154,44tr/tháng; 360 km'
+  - 'Milk run 3 vòng xe 3,5 tấn, 85 km, 650.000 + 10.500 đ/km + 120.000 = 1.662.500/vòng: 4,99tr/ngày, 129,68tr/tháng, 255 km, tải 86%'
+  - 'Tiết kiệm 24,77tr/tháng (297tr/năm, khoảng 16%); pilot 45tr hoàn vốn khoảng 1,8 tháng'
+  - 'Thùng 45x35x30 -> 40x30x25 cm (k=5000): 9,45 -> 6,0 kg; 74.700 -> 54.000 đ; trừ 500 đ thùng; 30,3tr/tháng (364tr/năm)'
+  - '3PL điểm A 3,45, B 3,95, C 3,55'
+  lesson: 'Đo trước (dữ liệu 4-8 tuần), làm việc rẻ trước: bao bì -> lịch giao -> nhà vận tải -> phần mềm. Điều kiện: đại lý chấp nhận lịch, tồn đại lý có thể tăng, tính giờ lái/giờ cấm. Rủi ro: đại lý không chịu, địa chỉ sai, giá dầu tăng.'
+  data_reliability: illustrative
+
+worked_examples:
+- name: Chọn phương thức Bắc - Nam (illustrative)
+  inputs: 'V=2 tỷ, n=36, i=20%, z=1,65, d=200tr/ngày, sd=80tr/ngày. (F; L; sL): bộ 30tr/4/1,0; sắt 24tr/6/1,5; biển 18tr/9/2,5; không 150tr/1/0,3'
+  steps: ['Cước/năm: 1080 / 864 / 648 / 5400 tr', 'Vốn trên đường: 157,8 / 236,7 / 355,1 / 39,5 tr', 'Tồn an toàn (giá trị): 422,6 / 591,2 / 915,1 / 165,0 tr', 'Chi phí giữ: 84,5 / 118,2 / 183,0 / 33,0 tr']
+  result: 'Tổng tr/năm: bộ 1322,3; sắt 1219,0; biển 1186,1; không 5472,5. Biển rẻ nhất, chỉ hơn sắt khoảng 33tr; bộ đắt hơn biển khoảng 136tr nhưng nhanh hơn 5 ngày.'
+- name: FTL hay LTL (illustrative)
+  inputs: 'FTL 12tr/chuyến, LTL 3.000 đ/kg; lô 1.500, 3.000, 5.000, 8.000 kg'
+  steps: ['W*=4.000 kg', 'LTL: 4,5 / 9 / 15 / 24 tr', 'FTL quy ra đ/kg: 8.000 / 4.000 / 2.400 / 1.500']
+  result: '1.500 và 3.000 kg chọn LTL; 5.000 và 8.000 kg chọn FTL.'
+- name: Định tuyến 6 điểm
+  inputs: 'Kho (0,0); A(10,0) 300kg, B(12,4) 400, C(2,11) 350, D(-3,10) 250, E(-9,-2) 500, F(-7,-6) 200; xe 1.000 kg'
+  steps: ['Tính s_ij mọi cặp', 'Ghép giảm dần, kiểm tải và đầu mút']
+  result: 'A-B, C-D, E-F; 76,75 km so 125,42 km (giảm khoảng 38,8%).'
+
+practice_questions:
+- {q: 'Thùng 60x45x40 cm nặng 9 kg. Cân tính cước với k=6000 và 5000?', a: '18 kg và 21,6 kg (đều lớn hơn 9 kg).'}
+- {q: 'FTL 9tr, LTL 2.500 đ/kg. Điểm hòa vốn? Lô 2.800 kg chọn gì?', a: 'W*=3.600 kg; chọn LTL (7tr so 9tr).'}
+- {q: 'Định phí 90tr/tháng, biến phí 1,3tr/chuyến, 3PL 1,9tr/chuyến. Hòa vốn?', a: '150 chuyến/tháng; dưới thuê, trên tự làm nếu chất lượng tương đương.'}
+- {q: 'Kho (0,0), A(6,0), B(6,8). Tính s_AB.', a: '6+10-8 = 8 km.'}
+- {q: 'Lô 900tr, vốn 18%/năm. Nhanh 8tr/3 ngày; chậm 5tr/8 ngày (chưa tính tồn an toàn)?', a: 'Nhanh khoảng 9.331.507 đ, chậm khoảng 8.550.685 đ; chậm rẻ hơn khoảng 780.822 đ. Có thể đảo nếu tính tồn an toàn hoặc mất khách.'}
+- {q: 'Chuyến 1.700 km cước 14tr, đ/tấn-km khi chở 10 và 7 tấn?', a: 'Khoảng 824 và 1.176 (cao hơn khoảng 43%).'}
+- {q: 'Bán rau sạch giao 25 quán ăn nội thành mỗi sáng: mô hình, 3 KPI, điều kiện thất bại?', a: 'Milk run theo khu vực, xuất phát sớm, xe lạnh/thùng giữ nhiệt; đúng hẹn trước giờ mở bếp, tỷ lệ hư/trả, chi phí/đơn; thất bại khi đặt muộn/đổi liên tục hoặc tắc đường lệch cửa sổ giờ.'}
+
+checklist:
+- Đã tính chi phí logistics/doanh thu gồm vốn tồn kho và chi phí lỗi
+- Biết hệ số tải, tỷ lệ km rỗng, tỷ lệ đúng hẹn-đủ hàng
+- Có dữ liệu địa chỉ sạch và giờ nhận hàng của khách
+- Hệ số k, làm tròn bậc cân, phụ phí đã ghi trong hợp đồng
+- Thùng vừa hàng, đã kiểm tra cân quy đổi
+- So phương thức bằng tổng chi phí
+- Biết điểm hòa vốn FTL/LTL cho tuyến chính
+- Đã xét milk run / cross-docking với đủ điều kiện
+- Lịch tuyến tuân thủ giờ lái, giờ cấm tải (đối chiếu văn bản hiện hành); tài xế được góp ý
+- Đã tính Q* tự làm vs thuê
+- Hợp đồng có SLA, dữ liệu, dự phòng, điều khoản chấm dứt; chuyển đổi từng phần có đường lùi
+- Đã tính lãi đóng góp mỗi kênh, không tạo xung đột giá
+- Hàng mau hỏng không phụ thuộc duy nhất một tuyến/hãng/cửa khẩu; có kế hoạch B và ngưỡng dừng
+
+excel_google_sheets_templates:
+- |
+  So báo giá cước: Hãng | Tuyến | Cước cơ bản | Phụ phí dầu | Phụ phí khác | Hệ số k | Bậc làm tròn | Thời gian cam kết | Bồi thường | Tổng
+- |
+  Cân tính cước: A Dài | B Rộng | C Cao | D Cân thật | E k | F =A2*B2*C2/E2 | G =MAX(D2,F2) | H =IF(F2>D2,1-D2/F2,0)
+- |
+  Sổ chuyến xe ngày: Ngày | Xe | Tuyến | Km đi/về rỗng | Kg/m3 chở | Sức chở | Giờ hẹn | Giờ đến | Đủ hàng? | Sự cố
+- |
+  Chi phí logistics tháng: Vận tải | Kho | Đóng gói | Vốn tồn kho | Lỗi | Tổng | Doanh thu | Tỷ lệ
+
+source_file: 03-logistics-and-distribution.md

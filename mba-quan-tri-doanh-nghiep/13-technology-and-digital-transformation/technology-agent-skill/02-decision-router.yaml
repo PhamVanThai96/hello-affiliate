@@ -1,0 +1,594 @@
+# 02-decision-router.yaml — tình huống công nghệ -> module + công thức + playbook (module đầu là chính). Triggers xếp từ ngắn đến dài.
+routes:
+- id: r_incident
+  situation: 'Đang có sự cố an ninh: mã độc, lộ dữ liệu, chiếm tài khoản'
+  triggers:
+  - bị hack
+  - ransomware
+  - ứng cứu sự cố
+  - mã độc tống tiền
+  - bị chiếm fanpage
+  - lộ dữ liệu khách
+  - mất tài khoản quảng cáo
+  modules:
+  - m05
+  key_formulas:
+  - m05_sle
+  - m05_lost_gross_margin
+  playbook: pb_incident_response
+  related_playbooks:
+  - pb_payment_fraud
+- id: r_payment_fraud
+  situation: Yêu cầu chuyển tiền, đổi tài khoản đáng ngờ; giả giọng, giả video
+  triggers:
+  - deepfake
+  - email giả sếp
+  - chuyển tiền gấp
+  - cuộc gọi giả giọng
+  - lừa đảo thanh toán
+  - đổi tài khoản nhận tiền
+  modules:
+  - m05
+  key_formulas:
+  - m05_ale
+  playbook: pb_payment_fraud
+  related_playbooks:
+  - pb_incident_response
+- id: r_security_baseline
+  situation: Bắt đầu bảo vệ doanh nghiệp từ đâu, offboarding, Wi-Fi, mật khẩu
+  triggers:
+  - zero trust
+  - lộ mật khẩu
+  - an ninh mạng
+  - bảo vệ tài khoản
+  - xác thực đa yếu tố
+  - bảo mật cho công ty
+  - nhân viên nghỉ việc
+  modules:
+  - m05
+  key_formulas:
+  - m05_risk_score
+  playbook: pb_security_baseline
+  related_playbooks:
+  - pb_vendor_security
+- id: r_security_budget
+  situation: Chi bao nhiêu cho bảo mật, gói này có đáng không
+  triggers:
+  - rosi
+  - sổ rủi ro
+  - gordon-loeb
+  - chi phí bảo mật
+  - ngân sách bảo mật
+  - bảo hiểm an ninh mạng
+  modules:
+  - m05
+  key_formulas:
+  - m05_ale
+  - m05_rosi
+  - m05_gordon_loeb
+  - m05_npv_control
+  playbook: pb_security_investment
+- id: r_backup
+  situation: Sao lưu, khôi phục, RPO/RTO, độ sẵn sàng, ngừng hệ thống
+  triggers:
+  - rpo
+  - rto
+  - sla
+  - backup
+  - độ sẵn sàng
+  - sao lưu dữ liệu
+  - hệ thống bị sập
+  - khôi phục dữ liệu
+  modules:
+  - m02
+  - m05
+  key_formulas:
+  - m02_series_availability
+  - m02_allowed_downtime
+  - m05_max_data_loss_hours
+  - m05_restore_hours
+  playbook: pb_backup_dr
+- id: r_dx_roadmap
+  situation: Đánh giá hiện trạng và lập lộ trình chuyển đổi số
+  triggers:
+  - số hóa
+  - lộ trình số
+  - chuyển đổi số
+  - bắt đầu từ đâu
+  - mức độ trưởng thành số
+  - kế hoạch 90 ngày chuyển đổi
+  modules:
+  - m01
+  key_formulas:
+  - m01_priority_score
+  playbook: pb_dx_roadmap
+  related_playbooks:
+  - pb_dx_business_case
+  - pb_dx_rescue
+- id: r_dx_invest
+  situation: Thẩm định đầu tư phần mềm/ERP/CRM/POS
+  triggers:
+  - ERP
+  - CRM
+  - roi dự án số
+  - tco phần mềm
+  - nên mua phần mềm
+  - phần mềm quản lý
+  - gói chuyển đổi số
+  modules:
+  - m01
+  key_formulas:
+  - m01_tco
+  - m01_npv
+  - m01_roi
+  - m01_payback
+  - m01_expected_npv
+  playbook: pb_dx_business_case
+  related_playbooks:
+  - pb_vendor_selection
+- id: r_dx_vendor
+  situation: Chọn nhà cung cấp, hợp đồng, tự làm hay thuê
+  triggers:
+  - mua hay tự xây
+  - so sánh báo giá
+  - chọn nhà cung cấp
+  - hợp đồng phần mềm
+  - khóa nhà cung cấp
+  - thuê công ty triển khai
+  modules:
+  - m01
+  - m02
+  - m08
+  key_formulas:
+  - m02_vendor_score
+  - m02_exit_cost
+  playbook: pb_vendor_selection
+  related_playbooks:
+  - pb_vendor_security
+- id: r_dx_golive
+  situation: Go-live, dự án trễ, nhân viên không dùng
+  triggers:
+  - golive
+  - go-live
+  - dự án trễ
+  - dừng dự án
+  - quản trị thay đổi
+  - triển khai thất bại
+  - nhân viên không dùng
+  modules:
+  - m01
+  key_formulas:
+  - m01_match_rate
+  - m01_breakeven_benefit_share
+  playbook: pb_dx_rescue
+- id: r_cloud_decision
+  situation: Có nên lên cloud, mua máy chủ hay thuê, di chuyển
+  triggers:
+  - AWS
+  - iaas
+  - paas
+  - saas
+  - cloud
+  - azure
+  - mua máy chủ
+  - điện toán đám mây
+  - di chuyển lên cloud
+  modules:
+  - m02
+  key_formulas:
+  - m02_pv_tco
+  - m02_infra_breakeven
+  - m02_cloud_monthly_bill
+  playbook: pb_cloud_decision
+  related_playbooks:
+  - pb_cloud_migration
+- id: r_cloud_migration
+  situation: Lập kế hoạch di chuyển hệ thống
+  triggers:
+  - 7r
+  - migrate
+  - lift and shift
+  - kế hoạch di chuyển
+  - chuyển hệ thống cũ
+  modules:
+  - m02
+  key_formulas:
+  - m02_exit_cost
+  - m02_payback
+  playbook: pb_cloud_migration
+  related_playbooks:
+  - pb_backup_dr
+- id: r_finops
+  situation: Hóa đơn cloud tăng, cam kết 1-3 năm, cắt giảm
+  triggers:
+  - finops
+  - savings plan
+  - hóa đơn cloud
+  - reserved instance
+  - tắt máy ngoài giờ
+  - tối ưu chi phí cloud
+  modules:
+  - m02
+  key_formulas:
+  - m02_commit_breakeven
+  - m02_commit_vs_ondemand
+  - m02_offhours_saving
+  - m02_finops_savings
+  - m02_unit_cost
+  playbook: pb_finops
+- id: r_ai_usecase
+  situation: Nên dùng AI vào việc gì, loại nào
+  triggers:
+  - genai
+  - dùng ai
+  - ai agent
+  - use case ai
+  - thí điểm ai
+  - trí tuệ nhân tạo
+  - machine learning
+  modules:
+  - m03
+  key_formulas:
+  - m03_diem_use_case
+  - m03_gio_giai_phong
+  - m03_npv
+  playbook: pb_ai_usecase
+  related_playbooks:
+  - pb_ai_policy
+- id: r_ai_chatbot
+  situation: 'Chatbot/LLM: chi phí, độ đúng, bịa, chọn mô hình'
+  triggers:
+  - LLM
+  - rag
+  - token
+  - chatbot
+  - fine-tune
+  - golden set
+  - chi phí api
+  - hallucination
+  - bịa thông tin
+  modules:
+  - m03
+  key_formulas:
+  - m03_chi_phi_api
+  - m03_khoang_wilson
+  - m03_quy_tac_so_ba
+  playbook: pb_ai_genai_eval
+  related_playbooks:
+  - pb_ai_policy
+- id: r_ai_threshold
+  situation: Đặt ngưỡng mô hình dự báo đơn hoàn, khách sắp bỏ
+  triggers:
+  - churn
+  - recall
+  - precision
+  - đơn cod hoàn
+  - ngưỡng gắn cờ
+  - mô hình dự báo
+  - khách sắp rời bỏ
+  modules:
+  - m03
+  key_formulas:
+  - m03_gia_tri_nguong
+  - m03_precision_hoa_von
+  - m03_precision_recall
+  playbook: pb_ai_threshold
+- id: r_ai_policy
+  situation: Chính sách dùng AI, rủi ro, luật AI, prompt injection
+  triggers:
+  - shadow ai
+  - eu ai act
+  - rủi ro ai
+  - prompt injection
+  - chính sách dùng ai
+  - luật trí tuệ nhân tạo
+  - nhân viên dùng chatgpt
+  modules:
+  - m03
+  - m05
+  key_formulas:
+  - m03_rui_ro_ky_vong
+  playbook: pb_ai_policy
+- id: r_unit_econ
+  situation: Lãi từng đơn, SKU, kênh; ROAS; livestream
+  triggers:
+  - roas
+  - shopee
+  - phí sàn
+  - livestream
+  - lãi một đơn
+  - tiktok shop
+  - unit economics
+  - doanh số tăng mà không lãi
+  modules:
+  - m04
+  key_formulas:
+  - m04_cm_per_order
+  - m04_roas_breakeven
+  - m04_roas_actual
+  - m04_live_profit_per_hour
+  playbook: pb_unit_economics
+  related_playbooks:
+  - pb_shop_90_days
+- id: r_website_channel
+  situation: Có nên làm website/app riêng, chọn kênh
+  triggers:
+  - kênh bán online
+  - website bán hàng
+  - app bán hàng riêng
+  - thoát phụ thuộc sàn
+  - bán trên sàn hay web
+  modules:
+  - m04
+  key_formulas:
+  - m04_breakeven_orders
+  - m04_web_parity_orders
+  - m04_blended_cm
+  playbook: pb_channel_decision
+  related_playbooks:
+  - pb_platform_risk
+- id: r_platform_risk
+  situation: Sàn tăng phí, khóa tài khoản, phụ thuộc một kênh
+  triggers:
+  - sàn tăng phí
+  - đối soát sàn
+  - phụ thuộc sàn
+  - rủi ro nền tảng
+  - khóa tài khoản shop
+  modules:
+  - m04
+  key_formulas:
+  - m04_channel_share
+  - m04_price_for_target_cm
+  playbook: pb_platform_risk
+- id: r_shop_ops
+  situation: 'Vận hành shop: hoàn hàng, tồn kho, SKU lỗ, B2B, xuyên biên giới'
+  triggers:
+  - sku lỗ
+  - gộp combo
+  - tồn kho shop
+  - kế hoạch shop
+  - giảm hoàn hàng
+  - thương mại điện tử
+  - bán xuyên biên giới
+  modules:
+  - m04
+  key_formulas:
+  - m04_working_capital
+  - m04_cm_per_order
+  playbook: pb_shop_90_days
+- id: r_build_platform
+  situation: Tự làm sàn/nền tảng, hiệu ứng mạng, take rate
+  triggers:
+  - làm sàn
+  - take rate
+  - marketplace
+  - xây nền tảng
+  - hiệu ứng mạng
+  - con gà quả trứng
+  - thị trường hai phía
+  modules:
+  - m04
+  key_formulas:
+  - m04_take_rate_profit
+  - m04_take_rate_breakeven
+  - m04_potential_links
+  playbook: pb_build_platform
+- id: r_blockchain_fit
+  situation: Có cần blockchain không, truy xuất, chống giả
+  triggers:
+  - web3
+  - eudr
+  - neo hash
+  - blockchain
+  - smart contract
+  - chống hàng giả
+  - truy xuất nguồn gốc
+  modules:
+  - m06
+  key_formulas:
+  - m06_fit_score
+  - m06_npv
+  - m06_tco
+  - m06_breakeven_probability
+  playbook: pb_blockchain_fit
+  related_playbooks:
+  - pb_blockchain_pilot
+- id: r_token_crypto
+  situation: Hỏi về token, stablecoin, NFT, nhận tiền mã hóa, quản trị khóa
+  triggers:
+  - nft
+  - crypto
+  - token hóa
+  - đa chữ ký
+  - stablecoin
+  - khóa riêng
+  - tiền mã hóa
+  - phát hành token
+  modules:
+  - m06
+  key_formulas:
+  - m06_key_compromise_independent
+  - m06_key_compromise_clustered
+  playbook: pb_digital_asset_guard
+- id: r_iot_project
+  situation: Có nên lắp cảm biến, đánh giá đề xuất IoT
+  triggers:
+  - IOT
+  - gps xe
+  - cảm biến
+  - thiết bị 2g
+  - internet vạn vật
+  - nhà máy thông minh
+  modules:
+  - m07
+  key_formulas:
+  - m07_npv
+  - m07_tco
+  - m07_incremental_benefit
+  - m07_battery_life
+  - m07_cloud_messaging_cost
+  playbook: pb_iot_evaluate
+  related_playbooks:
+  - pb_iot_security
+- id: r_oee_maint
+  situation: OEE, bảo trì, máy dừng
+  triggers:
+  - OEE
+  - máy dừng
+  - tổn thất máy
+  - bảo trì dự đoán
+  - bảo trì thiết bị
+  - bảo trì theo tình trạng
+  modules:
+  - m07
+  key_formulas:
+  - m07_oee
+  - m07_oee_gain_value
+  - m07_cbm_net_saving
+  - m07_alert_precision
+  playbook: pb_oee_maintenance
+- id: r_cold_chain
+  situation: Giám sát chuỗi lạnh, ngưỡng cảnh báo
+  triggers:
+  - kho lạnh
+  - chuỗi lạnh
+  - cảnh báo giả
+  - bảo quản vắc xin
+  - giám sát nhiệt độ
+  modules:
+  - m07
+  key_formulas:
+  - m07_temperature_compliance
+  - m07_alert_precision_observed
+  - m07_expected_annual_loss
+  playbook: pb_cold_chain
+- id: r_iot_security
+  situation: Bảo mật camera, router, thiết bị IoT, dữ liệu từ thiết bị
+  triggers:
+  - mirai
+  - router
+  - firmware
+  - camera ip
+  - bảo mật thiết bị
+  - mật khẩu mặc định
+  modules:
+  - m07
+  - m05
+  key_formulas:
+  - m05_risk_score
+  playbook: pb_iot_security
+  related_playbooks:
+  - pb_incident_response
+- id: r_automation_select
+  situation: Chọn quy trình và công cụ tự động hóa
+  triggers:
+  - RPA
+  - n8n
+  - zapier
+  - tự động hóa
+  - robot phần mềm
+  - power automate
+  - nhập đơn thủ công
+  - đối chiếu công nợ
+  modules:
+  - m08
+  key_formulas:
+  - m08_process_score
+  - m08_hours_saved
+  - m08_breakeven_exception
+  - m08_chain_reliability
+  playbook: pb_automation_select
+  related_playbooks:
+  - pb_automation_case
+- id: r_automation_case
+  situation: ROI, hoàn vốn, NPV dự án tự động hóa
+  triggers:
+  - npv rpa
+  - fte quy đổi
+  - hoàn vốn bot
+  - giờ tiết kiệm
+  - roi tự động hóa
+  modules:
+  - m08
+  key_formulas:
+  - m08_monthly_benefit
+  - m08_tco_3y
+  - m08_roi_3y
+  - m08_npv_3y
+  - m08_payback_ramp
+  playbook: pb_automation_case
+- id: r_bot_ops
+  situation: Quản trị bot, sự cố bot, hành động bất lợi, tác động nhân sự
+  triggers:
+  - kill switch
+  - bot chạy sai
+  - quản trị bot
+  - bot trừ lương
+  - tự động đòi nợ
+  - bot khóa tài khoản
+  - giảm người vì tự động hóa
+  modules:
+  - m08
+  key_formulas:
+  - m08_expected_loss
+  - m08_stp_rate
+  playbook: pb_bot_governance
+- id: r_general
+  situation: Câu hỏi công nghệ chung, chưa rõ bài toán
+  triggers:
+  - đầu tư công nghệ
+  - digital transformation
+  - hiện đại hóa doanh nghiệp
+  - công nghệ cho doanh nghiệp
+  modules:
+  - m01
+  key_formulas:
+  - m01_priority_score
+  playbook: pb_dx_roadmap
+chaining_rules:
+- when: Chương trình chuyển đổi số toàn công ty
+  chain:
+  - m01 hiện trạng, bài toán, lộ trình
+  - m05 bộ phòng thủ tối thiểu
+  - m02 hạ tầng và TCO
+  - m08 hoặc m03 sau khi quy trình và dữ liệu ổn
+  - 'playbook: pb_dx_roadmap rồi pb_dx_business_case, pb_security_baseline'
+- when: Mua phần mềm hoặc thuê đơn vị triển khai
+  chain:
+  - m01 thẩm định đầu tư
+  - m02 rời đi và nơi lưu dữ liệu
+  - m05 rà nhà cung cấp
+  - 'playbook: pb_dx_business_case rồi pb_vendor_selection, pb_vendor_security'
+- when: Muốn đưa AI vào vận hành
+  chain:
+  - m01 bài toán và baseline
+  - m08 thử luật/workflow trước
+  - m03 use case, golden set, ngưỡng
+  - m05 dữ liệu và quyền
+  - 'playbook: pb_ai_usecase rồi pb_ai_policy, pb_ai_genai_eval'
+- when: Bán online lãi mỏng, phụ thuộc sàn
+  chain:
+  - m04 lãi từng đơn
+  - m04 rủi ro kênh
+  - m08 tự động đối soát
+  - 'playbook: pb_unit_economics rồi pb_platform_risk, pb_channel_decision'
+- when: Sự cố an ninh
+  chain:
+  - m05 phân loại và ngăn chặn
+  - m05 khôi phục và nghĩa vụ thông báo (đối chiếu)
+  - m05 rút kinh nghiệm, đầu tư
+  - 'playbook: pb_incident_response rồi pb_backup_dr, pb_security_investment'
+- when: Dự án IoT hoặc truy xuất
+  chain:
+  - m07 đo và hành động
+  - m06 chỉ khi cần sổ cái nhiều bên
+  - m05 bảo mật thiết bị và khóa
+  - 'playbook: pb_iot_evaluate rồi pb_iot_security, pb_blockchain_fit'
+clarifying_questions_default:
+- Bài toán kinh doanh nào đang gây mất tiền, mất khách hoặc rủi ro; đo được bao nhiêu mỗi tháng?
+- Quy mô, ngành, số điểm, số người dùng, hệ thống và phần mềm đang có?
+- Ngân sách, người chịu trách nhiệm, hạn, mùa cao điểm?
+- Số liệu thật (khối lượng, giờ công, giá vốn, phí, báo giá) và nguồn của chúng?
+- Có dữ liệu cá nhân hay ngành có quy định riêng (y tế, tài chính, giáo dục) không?
+- 'Nếu là sự cố: còn đang diễn ra không, đã mất tiền hay dữ liệu chưa, đã làm gì?'

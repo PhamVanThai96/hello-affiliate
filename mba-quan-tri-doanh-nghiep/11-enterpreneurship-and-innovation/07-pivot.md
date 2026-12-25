@@ -226,7 +226,7 @@ print("rate tuan (%):", np.round(rate * 100, 2))
 print(f"slope={res.slope*100:.3f} diem%/tuan, p={res.pvalue:.3f}, tau={tau:.2f}, p_tau={p_tau:.3f}")
 ci = res.slope + np.array([-1, 1]) * stats.t.ppf(0.975, 10) * res.stderr
 print("CI95 slope (diem%/tuan):", np.round(ci * 100, 3))
-tw_hi = (0.05 - res.intercept) / ci[1]
+tw_hi = weeks.mean() + (0.05 - rate.mean()) / ci[1]  # duong can tren di qua trong tam du lieu
 print("tuan cham 5% neu slope = can tren CI:", round(tw_hi, 1))
 def wilson(x, n, z=1.96):
     p = x / n; d = 1 + z * z / n
@@ -246,7 +246,7 @@ print("4 tuan cuoi:", x, n, round(x / n * 100, 2), np.round(np.array(wilson(x, n
 | Kendall $\tau$ | $-0{,}16$, $p=0{,}489$ | Không có thứ hạng tăng đơn điệu |
 | CI 95% của độ dốc | $[-0{,}143;\ +0{,}097]$ điểm %/tuần | Bao gồm cả 0 lẫn mức "tăng khá" |
 | 4 tuần cuối | 117/3.600 = **3,25%**, Wilson 95% = **[2,72%; 3,88%]** | **Cả khoảng tin cậy nằm dưới ngưỡng 5%** |
-| Nếu độ dốc ở **cận trên** CI | Chạm 5% ở tuần thứ ~16,8 (tính từ tuần 1) | Chỉ trong kịch bản lạc quan nhất, còn ~5 tuần nữa |
+| Nếu độ dốc ở **cận trên** CI | Chạm 5% ở tuần thứ ~24,9 (tính từ tuần 1) | Ngay cả kịch bản lạc quan nhất cũng còn ~13 tuần nữa |
 
 **Cách đọc cho người mới**:
 1. **Wilson CI** (khoảng tin cậy cho tỷ lệ, tốt hơn công thức "chuẩn" khi tỷ lệ nhỏ) cho thấy 4 tuần cuối **chắc chắn dưới 5%** - đây là bằng chứng mạnh nhất vì nó trả lời trực tiếp câu hỏi "đã đạt ngưỡng chưa".
@@ -715,7 +715,7 @@ print("So ngay phuc vu:", (date(2020, 12, 1) - date(2020, 4, 6)).days)
 
 **Kết quả đã chạy**: số tiền "dùng xấp xỉ" = 1.750 − 350 = **1.400 triệu USD**; ≈ **1.077 USD** cho mỗi người dùng hoạt động; ≈ **400 USD**/lượt tải; tỷ lệ hoạt động/tải = **37,1%**; thời gian phục vụ **239 ngày**. **Giới hạn**: "vốn đã dùng" không bằng "vốn đã tiêu cho vận hành" (một phần là nội dung dài hạn, tài sản còn lại); số người dùng hoạt động do công ty công bố, chưa kiểm toán độc lập. Con số chỉ để cảm nhận cỡ: **chi phí học cực lớn cho một giả thuyết chưa được kiểm chứng ở quy mô nhỏ**.
 
-**Bước 3 - Pivot ở đâu, khi nào?** Khi dữ liệu sau ra mắt cho thấy cầu thấp, công ty chỉ có khoảng sáu tháng (239 ngày) từ ra mắt đến ngừng dịch vụ. Ở lăng kính của file này: (a) **loại pivot ứng viên** là *kênh* (không chỉ điện thoại), *thu giá trị* (miễn phí kèm quảng cáo), *phân khúc khách*, hoặc *zoom-out* thành một mảng nội dung trong dịch vụ khác; (b) nhưng với **cấu trúc chi phí nội dung đắt, thời gian ngắn**, mỗi pivot đều cần thời gian đủ để chạy ít nhất vài chu kỳ (mục 2.3: $k$ thí nghiệm). Nếu quyết định đóng cửa sớm là kết luận hợp lý khi $k$ nhỏ, thì phần đáng khen là **hoàn lại khoảng 350 triệu USD cho nhà đầu tư** - một dạng **shutdown có trách nhiệm** (mục 2.9).
+**Bước 3 - Pivot ở đâu, khi nào?** Khi dữ liệu sau ra mắt cho thấy cầu thấp, công ty chỉ có gần tám tháng (239 ngày) từ ra mắt đến ngừng dịch vụ. Ở lăng kính của file này: (a) **loại pivot ứng viên** là *kênh* (không chỉ điện thoại), *thu giá trị* (miễn phí kèm quảng cáo), *phân khúc khách*, hoặc *zoom-out* thành một mảng nội dung trong dịch vụ khác; (b) nhưng với **cấu trúc chi phí nội dung đắt, thời gian ngắn**, mỗi pivot đều cần thời gian đủ để chạy ít nhất vài chu kỳ (mục 2.3: $k$ thí nghiệm). Nếu quyết định đóng cửa sớm là kết luận hợp lý khi $k$ nhỏ, thì phần đáng khen là **hoàn lại khoảng 350 triệu USD cho nhà đầu tư** - một dạng **shutdown có trách nhiệm** (mục 2.9).
 
 **Bước 4 - Điều chưa biết**: nội bộ có dữ liệu retention thế nào; vì sao không thử các hướng khác trước khi đóng; mức độ ảnh hưởng của đại dịch COVID-19 (ra mắt đúng giai đoạn phong tỏa, người dùng ít di chuyển - lý giải của chính lãnh đạo nhắc đến "thời điểm", cần đọc thư công khai). Đánh giá "pivot quá muộn" ở đây là **suy luận**, không phải kết luận đã chứng minh.
 
@@ -820,7 +820,7 @@ Nghĩa là mô hình mới chỉ cần **64 khách/ngày** để hòa vốn EBIT
 
 - Giai đoạn chuyển đổi 1,5 tháng: 84 khách/ngày (= 60% × 140) × 28k × 30 = 70,6 tr; chi phí thêm 8; EBITDA $\approx -23{,}8$ tr/tháng. So với EBITDA tháng bình thường (14,3): thiếu hụt $(14{,}3 - (-23{,}8))\times1{,}5 = \mathbf{57{,}2}$ tr.
 - Tổng chi phí pivot $= 85 + 57{,}2 = \mathbf{142{,}2}$ tr.
-- **Hoàn vốn** $= 142{,}2 / 26{,}4 \approx \mathbf{5{,}4}$ tháng (nếu kịch bản kỳ vọng đạt).
+- **Hoàn vốn** $= 142{,}2 / 26{,}4 \approx \mathbf{5{,}4}$ tháng (nếu kịch bản kỳ vọng đạt). Lưu ý: chi phí chuyển đổi được so với tháng bình thường (14,3) còn lợi ích so với trung bình năm (2,8). Nếu cả hai cùng so với 14,3 thì hoàn vốn khoảng $142{,}2/(29{,}2-14{,}3)\approx9{,}5$ tháng.
 
 **Bước 5 - Độ nhạy (nếu các giả định sai)**
 

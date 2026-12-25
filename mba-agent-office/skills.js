@@ -8,7 +8,7 @@ import { parseYaml } from './yamlmini.js';
 // (agents: [id] | ["*"], rooms: [tên phòng]) nên thêm/sửa/xoá agent không làm mất hay hỏng skill.
 export const SKILLS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'skills');
 const FILE_MAX = 6000;
-const TOTAL_MAX = 21000;   // ops_expert có 3 bộ skill (mỗi core ~6000 ký tự) + quy tắc chung: 14000 sẽ cắt mất bộ thứ ba
+const TOTAL_MAX = 27000;   // strategist/ops_expert có 3 bộ skill (mỗi core ~6000 ký tự) + quy tắc chung: 14000 sẽ cắt mất bộ thứ ba
 const cache = new Map();
 // Không dấu, chữ thường: để so khớp từ khoá `when` với yêu cầu của CEO.
 export const plain = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');

@@ -1,0 +1,796 @@
+id: m02
+name_vi: Điện toán đám mây
+name_en: Cloud Computing
+purpose: >-
+  Giúp SME quyết định có dùng cloud không, chọn mô hình dịch vụ/nhà cung cấp, so TCO giữa mua máy chủ và thuê,
+  đọc và tối ưu hóa đơn (FinOps), thiết kế sao lưu/dự phòng, lập lộ trình di chuyển và biết giá của phụ thuộc
+  nhà cung cấp. Số liệu giá, thị phần, luật tra cứu 12/2026, có thể đã đổi; không phải tư vấn pháp lý/đầu tư.
+when_to_use:
+  - '"Có nên chuyển lên cloud không? Mua máy chủ hay thuê rẻ hơn?"'
+  - 'Phân biệt IaaS/PaaS/SaaS, public/private/hybrid/multi-cloud'
+  - Chọn AWS, Azure, Google Cloud hay nhà cung cấp trong nước
+  - Hóa đơn cloud tăng nhanh, không biết ai tiêu, muốn cắt giảm
+  - Có nên cam kết 1-3 năm (Savings Plans, Reserved, Committed use), có nên tắt máy ngoài giờ
+  - Hỏi về độ sẵn sàng, SLA, RTO, RPO, sao lưu, ai chịu trách nhiệm bảo mật
+  - Lập kế hoạch di chuyển hệ thống cũ (7R), ước tính chi phí rời đi (lock-in)
+  - Dữ liệu cá nhân/nơi lưu dữ liệu khi dùng cloud tại Việt Nam
+prerequisites:
+  - m01
+related_modules:
+  - 'm01: chiến lược chuyển đổi số (có làm hay không, mức trưởng thành, ROI chương trình, quản trị thay đổi)'
+  - 'm05: cybersecurity - phòng thủ và ứng cứu sự cố chi tiết'
+  - 'm03: AI/ML - tải GPU và dịch vụ AI làm chi phí cloud tăng'
+  - 'm04: thương mại điện tử/nền tảng - tải biến động ngày sale'
+  - 'm07: IoT'
+  - 'm08: tự động hóa'
+  - 'Ngoài skill: capital budgeting (3-financial-management/02), capacity planning (6-operations-management/05), data privacy (9-business-law-and-ethics/07), change management (5-organizational-behavior/07)'
+
+concepts:
+  - term_vi: Vấn đề mà cloud giải quyết
+    term_en: CapEx to OpEx / elasticity
+    definition: >-
+      On-premises phải mua trước công suất cho đỉnh tải dự đoán 3-5 năm: mua thừa thì tiền nằm chết, mua thiếu thì
+      đỉnh tải làm sập, mất đơn. Cloud đổi câu hỏi "mua bao nhiêu?" thành "dùng bao nhiêu trả bấy nhiêu".
+    why_it_matters: >-
+      Lợi khi nhu cầu bất định hoặc biến động; ít lợi hoặc bất lợi khi tải rất ổn định, lớn, dự báo được (trả phí cho
+      linh hoạt không dùng). Cloud đổi rủi ro đầu tư thành rủi ro vận hành và quản trị chi phí.
+  - term_vi: Định nghĩa NIST và 5 đặc tính
+    term_en: NIST SP 800-145
+    definition: >-
+      On-demand self-service (tạo máy trong vài phút, không qua nhân viên bán hàng); Broad network access;
+      Resource pooling (gộp tài nguyên nhiều khách); Rapid elasticity (co giãn nhanh); Measured service (đo và tính
+      tiền theo mức dùng).
+    why_it_matters: >-
+      Mell và Grance, NIST, 9/2011. Dùng kiểm tra "cloud thật": máy thuê cố định theo năm (hosting/colocation)
+      thường thiếu co giãn và tự phục vụ nên không hẳn là cloud.
+  - term_vi: Hạ tầng dạng dịch vụ
+    term_en: IaaS
+    definition: 'Thuê máy ảo/mạng (EC2, Azure VM, Compute Engine); bạn lo HĐH, runtime, ứng dụng, dữ liệu.'
+    why_it_matters: 'Hợp khi có đội kỹ thuật, cần tùy biến, chuyển hệ cũ. Giá phải trả: tự vá, tự cấu hình, dễ quên tắt.'
+  - term_vi: Nền tảng dạng dịch vụ
+    term_en: PaaS
+    definition: 'Nhà cung cấp quản HĐH và runtime (RDS, Cloud SQL, App Service); bạn lo ứng dụng và dữ liệu.'
+    why_it_matters: 'Đội nhỏ bớt việc vận hành; đổi lại ít tự do, dễ phụ thuộc hơn.'
+  - term_vi: Phần mềm dạng dịch vụ
+    term_en: SaaS
+    definition: 'Dùng phần mềm thuê bao (Google Workspace, Microsoft 365, kế toán/POS); bạn vẫn chịu trách nhiệm dữ liệu.'
+    why_it_matters: >-
+      Mặc định cho SME vì lợi thế cạnh tranh không nằm ở việc tự vận hành máy chủ; chỉ xuống tầng thấp khi thật sự
+      cần khác biệt. Đổi lại ít tùy chỉnh, dữ liệu nằm ở nhà cung cấp.
+  - term_vi: Mô hình triển khai
+    term_en: Public / Private / Hybrid / Multi-cloud / Community
+    definition: >-
+      Public: tài nguyên dùng chung của hãng lớn (phần lớn SME; rủi ro chính là cấu hình sai). Private: hạ tầng riêng
+      (ngân hàng, dữ liệu rất nhạy cảm, tải ổn định; chi phí cố định cao). Hybrid: kết hợp on-prem/private + public
+      (di chuyển từng phần, yêu cầu lưu trong nước; phức tạp). Multi-cloud: từ hai hãng trở lên (gấp đôi kỹ năng, SME
+      hiếm khi cần). Community: chung cho nhóm tổ chức cùng yêu cầu.
+    why_it_matters: Chọn theo yêu cầu dữ liệu, tải và kỹ năng đội ngũ, không theo trào lưu.
+  - term_vi: Mô hình chia sẻ trách nhiệm
+    term_en: Shared Responsibility Model
+    definition: >-
+      Hãng chịu bảo mật CỦA cloud (phần cứng, phần mềm nền, mạng, cơ sở vật chất); khách chịu bảo mật TRONG cloud.
+      Phần của khách thay đổi theo dịch vụ; tài khoản, mật khẩu, MFA, phân loại và quyền truy cập dữ liệu luôn là của khách.
+    why_it_matters: 'Hiểu sai phổ biến nhất của SME: "lên cloud thì hãng lo bảo mật".'
+  - term_vi: Cam kết mức dịch vụ
+    term_en: SLA
+    definition: Lời hứa về tỷ lệ thời gian hoạt động, kèm tín dụng dịch vụ nếu vi phạm.
+    why_it_matters: Không bồi thường doanh thu bị mất; phải tự thiết kế dự phòng theo giá trị giờ ngừng.
+  - term_vi: Thời gian khôi phục mục tiêu
+    term_en: RTO (Recovery Time Objective)
+    definition: 'Được ngừng tối đa bao lâu (vd 4 giờ).'
+    why_it_matters: Quyết định mức dự phòng và chi phí.
+  - term_vi: Điểm khôi phục mục tiêu
+    term_en: RPO (Recovery Point Objective)
+    definition: 'Được mất tối đa bao nhiêu dữ liệu (vd 15 phút).'
+    why_it_matters: Quyết định tần suất sao lưu/nhân bản.
+  - term_vi: Quản trị chi phí cloud
+    term_en: FinOps
+    definition: >-
+      Cách làm để kỹ thuật, tài chính, kinh doanh cùng chịu trách nhiệm chi tiêu cloud, quyết định theo giá trị chứ
+      không chỉ cắt giảm. Ba pha lặp: Inform, Optimize, Operate.
+    why_it_matters: >-
+      Với cloud, một lập trình viên bấm vài nút là phát sinh chi phí hằng tháng, tài chính chỉ biết khi hóa đơn đến.
+      FinOps Foundation hình thành 2019 về sau (nay thuộc Linux Foundation).
+  - term_vi: Chỉ số đơn vị
+    term_en: Unit economics
+    definition: 'Chi phí cloud trên mỗi đơn hàng/khách/giao dịch.'
+    why_it_matters: 'Quan trọng hơn tổng hóa đơn: hóa đơn +20% mà đơn +50% là tốt; hóa đơn đứng yên mà đơn -30% là xấu.'
+  - term_vi: Đặc tả dữ liệu chi phí mở
+    term_en: FOCUS
+    definition: 'FinOps Open Cost and Usage Specification chuẩn hóa dữ liệu hóa đơn giữa các hãng; bản 1.4 phê chuẩn 04/6/2026.'
+    why_it_matters: Hữu ích khi dùng nhiều nhà cung cấp.
+  - term_vi: Tổng chi phí sở hữu
+    term_en: TCO
+    definition: Cộng mọi dòng tiền chi phí của phương án trong cùng kỳ rồi quy về hiện giá.
+    why_it_matters: >-
+      "Máy chủ 300 triệu" so "cloud 18 triệu/tháng" là so táo với cam: máy chủ kéo theo điện, bảo trì, nhân sự, phòng
+      máy, nâng cấp; cloud kéo theo di chuyển, egress, hỗ trợ, người quản chi phí.
+  - term_vi: Phí truyền dữ liệu ra ngoài
+    term_en: Egress
+    definition: Phí tính theo GB khi dữ liệu đi ra Internet/liên vùng.
+    why_it_matters: Bẫy khi phục vụ ảnh/video trực tiếp, sao chép liên vùng, hoặc rời nhà cung cấp.
+  - term_vi: Di chuyển lên cloud
+    term_en: Migration (7 R)
+    definition: 'AWS phân 7 chiến lược cho từng ứng dụng: Retire, Retain, Rehost, Relocate, Repurchase, Replatform, Refactor.'
+    why_it_matters: Không phải ứng dụng nào cũng nên viết lại; viết lại khi đang di chuyển làm tăng rủi ro và kéo dài.
+  - term_vi: Phụ thuộc nhà cung cấp
+    term_en: Vendor lock-in
+    definition: >-
+      Chi phí chuyển đổi (switching cost) làm khó rời đi dù có lựa chọn tốt hơn. Nguồn: dữ liệu (khối lượng, định
+      dạng, egress), dịch vụ độc quyền, kỹ năng đội, hợp đồng cam kết.
+    why_it_matters: >-
+      Mục tiêu là biết giá của phụ thuộc và chấp nhận có chủ đích; tránh lock-in bằng mọi giá làm mất lợi ích cloud.
+  - term_vi: Tương quan hỏng
+    term_en: Correlated failure
+    definition: Các bản "dự phòng" hỏng cùng lúc vì chung tài khoản, vùng, cấu hình sai hoặc mã lỗi.
+    why_it_matters: Làm công thức dự phòng song song sai; sao lưu cùng bảng điều khiển với bản gốc coi như không có.
+  - term_vi: Bối cảnh lịch sử
+    term_en: Cloud history
+    definition: >-
+      1960s ý tưởng tính toán như tiện ích công cộng; 1999 Salesforce bán CRM qua web; 2006 AWS mở S3, EC2;
+      2008-2010 Google App Engine, Azure; 2011 NIST SP 800-145; 2023-2026 bùng nổ GPU/AI trên cloud.
+    why_it_matters: Chi phí và độ phức tạp đang tăng theo dịch vụ AI.
+
+formulas:
+  - id: m02_commit_breakeven
+    name_vi: Ngưỡng hòa vốn khi cam kết
+    name_en: Commitment break-even utilization
+    expression_latex: 'd=1-\dfrac{p_c}{p};\quad u^*=1-d'
+    expression_python: '1-(1-p_commit/p_on)'
+    excel: '=1-d   (d = 1-p_commit/p_on)'
+    variables:
+      - {symbol: p_on, meaning: giá giờ on-demand, unit: USD/giờ}
+      - {symbol: p_commit, meaning: giá giờ cam kết, unit: USD/giờ}
+    when_to_use: Trước khi mua Savings Plans/Reserved/Committed use.
+    why_it_works: >-
+      On-demand tốn p*u*H; cam kết tốn p(1-d)H kể cả khi máy rảnh. Bằng nhau khi u = 1-d; vậy cam kết lợi khi
+      tỷ lệ thời gian cần chạy u > 1-d.
+    assumptions: [Máy cần chạy tỷ lệ u ổn định trong suốt kỳ cam kết, Cam kết tính tiền mọi giờ]
+    pitfalls: ['Dùng mức giảm "tối đa" quảng cáo (66%/72%) làm kế hoạch', Cam kết trên máy quá cỡ]
+    interpretation: 'u > u* thì cam kết; u < u* giữ on-demand.'
+    example:
+      inputs: {p_on: 0.096, p_commit: 0.064}
+      steps: ['d = 1-0,064/0,096 = 33,3%', 'u* = 1-d = 66,7%']
+      result: 'u* = 0.6667 (giá minh họa)'
+  - id: m02_commit_vs_ondemand
+    name_vi: Chi phí tháng on-demand so với cam kết
+    name_en: Monthly on-demand vs committed cost
+    expression_latex: 'C_{od}=p\,u\,H;\quad C_c=p_c\,H'
+    expression_python: '(p_on*u*H, p_commit*H)'
+    excel: '=p_on*u*H   và   =p_commit*H'
+    variables:
+      - {symbol: p_on, meaning: giá giờ on-demand, unit: USD/giờ}
+      - {symbol: p_commit, meaning: giá giờ cam kết, unit: USD/giờ}
+      - {symbol: u, meaning: tỷ lệ thời gian máy cần chạy, unit: 0-1}
+      - {symbol: H, meaning: số giờ trong kỳ (tháng = 730), unit: giờ}
+    when_to_use: So hai kiểu mua cho một máy cụ thể.
+    why_it_works: On-demand chỉ trả giờ chạy; cam kết trả toàn bộ giờ với giá thấp hơn.
+    assumptions: [Máy tắt được khi không dùng, Chưa gồm ổ đĩa]
+    pitfalls: [Lấy nhầm giá giờ của loại máy khác]
+    interpretation: Chọn số nhỏ hơn.
+    example:
+      inputs: {p_on: 0.096, p_commit: 0.064, u: 0.3, H: 730}
+      steps: ['On-demand 0,096*730*0,3 = 21,02', 'Cam kết 0,064*730 = 46,72']
+      result: '(21.02, 46.72) USD/tháng -> không cam kết'
+  - id: m02_offhours_saving
+    name_vi: Tỷ lệ tiết kiệm khi tắt ngoài giờ
+    name_en: Off-hours shutdown saving
+    expression_latex: 's=1-\dfrac{h}{168}'
+    expression_python: '1-h/168'
+    excel: '=1-h/168'
+    variables:
+      - {symbol: h, meaning: số giờ máy chạy mỗi tuần, unit: giờ/tuần}
+    when_to_use: Môi trường dev/thử chỉ cần chạy giờ làm việc.
+    why_it_works: Compute tính theo giờ chạy, tắt giờ nào hết tiền giờ đó.
+    assumptions: [Chỉ áp cho tiền compute, Máy tắt được mà không ảnh hưởng nghiệp vụ]
+    pitfalls: [Quên ổ đĩa vẫn tính tiền khi máy tắt]
+    interpretation: '12h x 5 ngày = 60h chạy 35,7% thời gian, tiết kiệm ~64% compute môi trường đó.'
+    example:
+      inputs: {h: 60}
+      steps: ['1-60/168']
+      result: '0.643'
+  - id: m02_pv_tco
+    name_vi: Hiện giá tổng chi phí sở hữu
+    name_en: Present value of TCO
+    expression_latex: 'PV_{TCO}=C_0+\sum_{t=1}^{n}\dfrac{C_t}{(1+r)^t}'
+    expression_python: 'C0+sum(c/(1+r)**t for t,c in enumerate(C,1))'
+    excel: '=C0+NPV(r, C1:Cn)'
+    variables:
+      - {symbol: C0, meaning: chi ban đầu (mua máy hoặc di chuyển), unit: triệu VND}
+      - {symbol: C, meaning: danh sách chi phí vận hành từng năm 1..n, unit: triệu VND}
+      - {symbol: r, meaning: suất chiết khấu, unit: tỷ lệ/năm}
+    when_to_use: So mua máy chủ tại chỗ với cloud, hoặc hai phương án chỉ khác chi phí.
+    why_it_works: Tiền trả sớm đắt hơn tiền trả muộn nên phải quy về cùng thời điểm; cộng mọi dòng tiền tránh so lệch.
+    assumptions: [Lợi ích hai phương án ngang nhau, Chi phí cuối mỗi năm, Cùng kỳ n]
+    pitfalls: ['Bỏ sót di chuyển, chạy song song, egress, hỗ trợ, nhân sự, nâng cấp giữa kỳ', 'NPV của Excel chiết khấu từ năm 1 nên phải cộng riêng năm 0', Không chạy độ nhạy và đổi kỳ n]
+    interpretation: PV nhỏ hơn tốt hơn; sau đó xét rủi ro, dịch vụ, khả năng rời đi.
+    example:
+      inputs: {C0: 200, C: [96, 96, 96], r: 0.1}
+      steps: ['200 + 96/1,1 + 96/1,21 + 96/1,331']
+      result: '438.7 triệu'
+  - id: m02_cloud_monthly_bill
+    name_vi: Ước tính hóa đơn cloud tháng
+    name_en: Monthly cloud bill estimate
+    expression_latex: 'B=N p H+DB+S\,p_s+\max(0,E-E_{free})p_e+O'
+    expression_python: 'n_vm*p_vm*H+db+gb*p_gb+max(0,egress-free)*p_egress+other'
+    excel: '=n_vm*p_vm*H+db+gb*p_gb+MAX(0,egress-free)*p_egress+other'
+    variables:
+      - {symbol: n_vm, meaning: số máy ảo, unit: máy}
+      - {symbol: p_vm, meaning: giá giờ một máy, unit: USD/giờ}
+      - {symbol: H, meaning: giờ chạy mỗi tháng, unit: giờ}
+      - {symbol: db, meaning: chi phí CSDL quản lý, unit: USD/tháng}
+      - {symbol: gb, meaning: dung lượng lưu trữ, unit: GB}
+      - {symbol: p_gb, meaning: giá lưu trữ, unit: USD/GB-tháng}
+      - {symbol: egress, meaning: dữ liệu ra Internet, unit: GB/tháng}
+      - {symbol: free, meaning: egress miễn phí, unit: GB/tháng}
+      - {symbol: p_egress, meaning: giá egress, unit: USD/GB}
+      - {symbol: other, meaning: sao lưu giám sát khác, unit: USD/tháng}
+    when_to_use: Lập TCO ban đầu trước khi xác nhận bằng Pricing Calculator của hãng.
+    why_it_works: Hóa đơn là tổng các khoản đo đếm, mỗi khoản một đơn vị tính.
+    assumptions: [Giá tham khảo Singapore 12/2026 cần đối chiếu, Chưa gồm thuế và gói hỗ trợ]
+    pitfalls: [Quên IP công cộng/cân bằng tải/NAT/log, Quên môi trường thử]
+    interpretation: Nhân tỷ giá để ra VND; so với ngân sách và thực tế từng tháng.
+    example:
+      inputs: {n_vm: 3, p_vm: 0.12, H: 730, db: 260, gb: 1024, p_gb: 0.025, egress: 500, free: 100, p_egress: 0.12, other: 90}
+      steps: ['262,8 + 260 + 25,6 + 48 + 90']
+      result: '686.4 USD/tháng (~18,03 triệu ở tỷ giá 26.270, minh họa)'
+  - id: m02_infra_breakeven
+    name_vi: Ngưỡng đội giá hạ tầng cloud làm mất lợi thế TCO
+    name_en: Cloud infrastructure cost break-even increase
+    expression_latex: 'x^*=\dfrac{PV_A-PV_B}{\sum_{t=1}^{n} I/(1+r)^t}'
+    expression_python: '(pv_alt-pv_cloud)/sum(infra/(1+r)**t for t in range(1,n+1))'
+    excel: '=(pv_alt-pv_cloud)/-PV(r,n,infra)'
+    variables:
+      - {symbol: pv_alt, meaning: hiện giá phương án thay thế (tại chỗ), unit: triệu VND}
+      - {symbol: pv_cloud, meaning: hiện giá phương án cloud, unit: triệu VND}
+      - {symbol: infra, meaning: chi phí hạ tầng cloud mỗi năm, unit: triệu VND}
+      - {symbol: r, meaning: suất chiết khấu, unit: tỷ lệ}
+      - {symbol: n, meaning: số năm, unit: năm}
+    when_to_use: Chạy độ nhạy cho quyết định di chuyển.
+    why_it_works: Chênh lệch PV chia cho PV của phần biến động cho biết phần đó được phép tăng bao nhiêu %.
+    assumptions: [Hạ tầng tăng đều cùng một tỷ lệ mọi năm, Phương án thay thế không đổi]
+    pitfalls: ['Tải tăng cũng buộc on-prem mua thêm máy, nên đây chỉ là ngưỡng cảnh báo']
+    interpretation: x* = 0,42 nghĩa là hạ tầng cloud đắt hơn ~42% so giả định thì hết lợi thế.
+    example:
+      inputs: {pv_alt: 1631.16, pv_cloud: 1306.05, infra: 216.38, r: 0.12, n: 5}
+      steps: ['Chênh 325,1 / PV hạ tầng ~780,0']
+      result: '0.417'
+  - id: m02_series_availability
+    name_vi: Độ sẵn sàng chuỗi nối tiếp
+    name_en: Series availability
+    expression_latex: 'A=\prod_i A_i'
+    expression_python: 'math.prod(A_list)'
+    excel: '=PRODUCT(range)'
+    variables:
+      - {symbol: A_list, meaning: độ sẵn sàng từng thành phần phụ thuộc, unit: 0-1}
+    when_to_use: Ứng dụng cần tất cả thành phần cùng chạy.
+    why_it_works: Hệ chỉ sống khi mọi mắt xích sống; xác suất nhân nhau (nếu độc lập).
+    assumptions: [Hỏng độc lập]
+    pitfalls: [Lấy SLA thấp nhất làm SLA cả hệ]
+    interpretation: Luôn thấp hơn mắt xích yếu nhất.
+    example:
+      inputs: {A_list: [0.9995, 0.9995, 0.999]}
+      steps: ['0,9995*0,9995*0,999']
+      result: '99,80% (~87,5 phút ngừng/tháng)'
+  - id: m02_parallel_availability
+    name_vi: Độ sẵn sàng dự phòng song song
+    name_en: Parallel redundancy availability
+    expression_latex: 'A=1-\prod_i(1-A_i)'
+    expression_python: '1-math.prod(1-a for a in A_list)'
+    excel: '=1-(1-A1)*(1-A2)'
+    variables:
+      - {symbol: A_list, meaning: độ sẵn sàng từng bản dự phòng, unit: 0-1}
+    when_to_use: Hai máy/AZ thay thế nhau.
+    why_it_works: Hệ chỉ sập khi mọi bản cùng hỏng.
+    assumptions: ['Hỏng ĐỘC LẬP (khó đúng nếu cùng vùng, cấu hình, mã lỗi, tài khoản)', Chuyển đổi dự phòng hoạt động]
+    pitfalls: [Coi con số lý thuyết là cam kết thực]
+    interpretation: Cận trên lý thuyết.
+    example:
+      inputs: {A_list: [0.995, 0.995]}
+      steps: ['1-0,005^2']
+      result: '99,9975%'
+  - id: m02_allowed_downtime
+    name_vi: Phút ngừng tối đa theo độ sẵn sàng
+    name_en: Allowed downtime
+    expression_latex: 'T=(1-A)\times 730\times 60'
+    expression_python: '(1-A)*hours*60'
+    excel: '=(1-A)*730*60'
+    variables:
+      - {symbol: A, meaning: độ sẵn sàng, unit: 0-1}
+      - {symbol: hours, meaning: giờ trong kỳ (tháng 730; năm 8760), unit: giờ}
+    when_to_use: Đổi % SLA ra phút để lãnh đạo hiểu.
+    why_it_works: Phần không sẵn sàng nhân tổng thời gian.
+    assumptions: [Tháng = 730 giờ]
+    pitfalls: [SLA chỉ trả tín dụng, không bù doanh thu]
+    interpretation: '99% 438 phút/tháng; 99,5% 219; 99,9% 43,8; 99,95% 21,9; 99,99% 4,4.'
+    example:
+      inputs: {A: 0.999, hours: 730}
+      steps: ['0,001*730*60']
+      result: '43,8 phút/tháng'
+  - id: m02_downtime_total_cost
+    name_vi: Tổng chi phí phương án dự phòng
+    name_en: Redundancy total expected cost
+    expression_latex: 'TC=H_d\times V+C_{dp}'
+    expression_python: 'hours_down*value_per_hour+redundancy_cost'
+    excel: '=hours_down*value_per_hour+redundancy_cost'
+    variables:
+      - {symbol: hours_down, meaning: giờ ngừng kỳ vọng mỗi năm, unit: giờ}
+      - {symbol: value_per_hour, meaning: lợi nhuận gộp mất mỗi giờ ngừng, unit: triệu VND}
+      - {symbol: redundancy_cost, meaning: chi phí dự phòng mỗi năm, unit: triệu VND}
+    when_to_use: Chọn mức dự phòng (một vùng, nhiều AZ, đa vùng).
+    why_it_works: Cân chi phí phòng ngừa chắc chắn với thiệt hại kỳ vọng.
+    assumptions: [Giờ ngừng kỳ vọng là ước đoán sai số lớn (đuôi hiếm nhưng rất dài)]
+    pitfalls: [Dùng doanh thu thay lợi nhuận gộp, Coi kỳ vọng là kịch bản xấu nhất]
+    interpretation: Chọn phương án TC nhỏ nhất rồi kiểm tra chịu đựng kịch bản xấu.
+    example:
+      inputs: {hours_down: 4, value_per_hour: 45, redundancy_cost: 96}
+      steps: ['4*45 + 96']
+      result: '276 triệu (A một vùng 16h = 720; C đa vùng 1h+330 = 375) - giả định minh họa'
+  - id: m02_expected_loss
+    name_vi: Thiệt hại kỳ vọng của một rủi ro
+    name_en: Expected loss
+    expression_latex: 'EL=P\times L'
+    expression_python: 'prob*loss'
+    excel: '=prob*loss'
+    variables:
+      - {symbol: prob, meaning: xác suất xảy ra trong năm, unit: 0-1}
+      - {symbol: loss, meaning: tổn thất nếu xảy ra, unit: triệu VND}
+    when_to_use: So chi phí phòng thủ (MFA, tài khoản sao lưu riêng) với rủi ro.
+    why_it_works: Trung bình dài hạn của tổn thất.
+    assumptions: [Xác suất là giả định]
+    pitfalls: [Bỏ qua rủi ro tồn vong không đo bằng kỳ vọng]
+    interpretation: Chi phí phòng thủ nhỏ hơn nhiều EL thì làm ngay.
+    example:
+      inputs: {prob: 0.03, loss: 5000}
+      steps: ['0,03*5000']
+      result: '150 triệu/năm (minh họa)'
+  - id: m02_unit_cost
+    name_vi: Chi phí cloud trên đơn hàng
+    name_en: Cloud cost per order
+    expression_latex: 'c=\dfrac{\text{Chi phí cloud tháng}}{\text{Số đơn tháng}}'
+    expression_python: 'cloud_cost/orders'
+    excel: '=cloud_cost/orders'
+    variables:
+      - {symbol: cloud_cost, meaning: chi phí cloud tháng, unit: VND}
+      - {symbol: orders, meaning: số đơn hàng/khách/giao dịch tháng, unit: đơn}
+    when_to_use: Báo cáo FinOps hằng tháng.
+    why_it_works: Tách tăng chi do tăng trưởng khỏi lãng phí.
+    assumptions: [Cùng phạm vi chi phí giữa các tháng]
+    pitfalls: [Chỉ nhìn tổng hóa đơn]
+    interpretation: Đi ngang/giảm là tốt; tăng phải giải thích.
+    example:
+      inputs: {cloud_cost: 92000000, orders: 38000}
+      steps: ['92.000.000/38.000']
+      result: '2.421 đồng/đơn (sau tối ưu 56,59 triệu: 1.489)'
+  - id: m02_finops_savings
+    name_vi: Tổng tiết kiệm FinOps và hóa đơn mới
+    name_en: FinOps savings stack
+    expression_latex: 'S=T(1-\tfrac{h}{168})+Pr+(P-Pr)\,k\,d+L\,q\,z+O+DB\,y'
+    expression_python: >-
+      test*(1-h/168)+prod*rs+prod*(1-rs)*cov*d+storage*cold*disc+orphan+db*db_cut
+    excel: '=test*(1-h/168)+prod*rs+prod*(1-rs)*cov*d+storage*cold*disc+orphan+db*db_cut'
+    variables:
+      - {symbol: test, meaning: compute môi trường thử, unit: triệu/tháng}
+      - {symbol: h, meaning: giờ chạy/tuần môi trường thử, unit: giờ}
+      - {symbol: prod, meaning: compute sản xuất, unit: triệu/tháng}
+      - {symbol: rs, meaning: tỷ lệ giảm nhờ đúng cỡ, unit: 0-1}
+      - {symbol: cov, meaning: tỷ lệ tải nền được cam kết, unit: 0-1}
+      - {symbol: d, meaning: mức giảm giá cam kết, unit: 0-1}
+      - {symbol: storage, meaning: chi phí lưu trữ, unit: triệu/tháng}
+      - {symbol: cold, meaning: tỷ lệ chuyển sang lớp lạnh, unit: 0-1}
+      - {symbol: disc, meaning: lớp lạnh rẻ hơn, unit: 0-1}
+      - {symbol: orphan, meaning: tài nguyên mồ côi xóa được, unit: triệu/tháng}
+      - {symbol: db, meaning: chi phí CSDL, unit: triệu/tháng}
+      - {symbol: db_cut, meaning: tỷ lệ thu nhỏ CSDL, unit: 0-1}
+    when_to_use: Lập danh sách hành động tối ưu hóa đơn.
+    why_it_works: 'Áp đúng cỡ TRƯỚC rồi mới tính cam kết trên phần còn lại, tránh cộng trùng.'
+    assumptions: [Các hành động không chồng lấn ngoài thứ tự đã nêu]
+    pitfalls: [Cam kết trên máy chưa đúng cỡ]
+    interpretation: Hóa đơn mới = hóa đơn cũ - S.
+    example:
+      inputs: {test: 20, h: 60, prod: 26, rs: 0.25, cov: 0.7, d: 0.3333333333, storage: 11, cold: 0.6, disc: 0.5, orphan: 4, db: 21, db_cut: 0.2}
+      steps: ['12,86 + 6,50 + 4,55 + 3,30 + 4,00 + 4,20']
+      result: '35,41 triệu/tháng (38,5% của 92); còn 56,59'
+  - id: m02_payback
+    name_vi: Thời gian hoàn vốn (tháng)
+    name_en: Payback in months
+    expression_latex: 'PB=\dfrac{C_{1}}{B-C_m}'
+    expression_python: 'one_off/(monthly_saving-monthly_cost)'
+    excel: '=one_off/(monthly_saving-monthly_cost)'
+    variables:
+      - {symbol: one_off, meaning: chi một lần, unit: triệu}
+      - {symbol: monthly_saving, meaning: lợi ích/tiết kiệm mỗi tháng, unit: triệu/tháng}
+      - {symbol: monthly_cost, meaning: chi phí định kỳ mỗi tháng, unit: triệu/tháng}
+    when_to_use: Đánh giá chương trình FinOps, mua phần cứng để rời cloud.
+    why_it_works: Số tháng lợi ích ròng cộng dồn bù chi ban đầu.
+    assumptions: [Lợi ích ròng đều, không chiết khấu]
+    pitfalls: [Lợi ích ròng <= 0 thì không hoàn vốn, Chưa tính đủ nhân công]
+    interpretation: Ngắn hơn kỳ cam kết/kế hoạch thì đáng làm.
+    example:
+      inputs: {one_off: 90, monthly_saving: 35.41, monthly_cost: 6}
+      steps: ['90/(35,41-6)', 'Ròng năm đầu 29,41*12-90 = 262,9 triệu']
+      result: '3,06 tháng'
+  - id: m02_exit_cost
+    name_vi: Chi phí rời nhà cung cấp
+    name_en: Cloud exit cost estimate
+    expression_latex: 'E=\dfrac{\max(0,G-G_f)p_e\,FX}{10^6}+n\,m\,w+k\,c_p'
+    expression_python: 'max(0,gb-free)*p_egress*fx/1e6+engineers*months*wage+parallel_months*parallel_cost'
+    excel: '=MAX(0,gb-free)*p_egress*fx/1e6+engineers*months*wage+parallel_months*parallel_cost'
+    variables:
+      - {symbol: gb, meaning: dữ liệu cần lấy ra, unit: GB}
+      - {symbol: free, meaning: egress miễn phí, unit: GB}
+      - {symbol: p_egress, meaning: giá egress, unit: USD/GB}
+      - {symbol: fx, meaning: tỷ giá, unit: VND/USD}
+      - {symbol: engineers, meaning: số kỹ sư, unit: người}
+      - {symbol: months, meaning: số tháng làm, unit: tháng}
+      - {symbol: wage, meaning: chi phí mỗi kỹ sư, unit: triệu/tháng}
+      - {symbol: parallel_months, meaning: tháng chạy song song, unit: tháng}
+      - {symbol: parallel_cost, meaning: chi phí chạy song song, unit: triệu/tháng}
+    when_to_use: Đo giá của lock-in trước khi chọn/ký cam kết.
+    why_it_works: Rời đi gồm phí lấy dữ liệu, công di chuyển và trả hai hệ thống cùng lúc.
+    assumptions: [Giả định minh họa; một số hãng miễn egress khi rời đi có điều kiện]
+    pitfalls: [Nghĩ miễn egress là di chuyển miễn phí (nhân công lớn hơn egress rất nhiều)]
+    interpretation: Ghi vào phiếu quyết định; cân với lợi ích dịch vụ độc quyền.
+    example:
+      inputs: {gb: 20000, free: 100, p_egress: 0.12, fx: 26270, engineers: 3, months: 4, wage: 60, parallel_months: 2, parallel_cost: 40}
+      steps: ['egress 2.388 USD ~62,7 triệu', '+720 nhân công', '+80 song song']
+      result: '~862,7 triệu'
+  - id: m02_vendor_score
+    name_vi: Điểm chọn nhà cung cấp theo trọng số
+    name_en: Weighted vendor score
+    expression_latex: 'S=\sum_i w_i s_i'
+    expression_python: 'sum(w*s for w,s in zip(weights,scores))'
+    excel: '=SUMPRODUCT(weights, scores)'
+    variables:
+      - {symbol: weights, meaning: trọng số tiêu chí (tổng = 1), unit: 0-1}
+      - {symbol: scores, meaning: điểm tự chấm từng tiêu chí, unit: 1-5}
+    when_to_use: So nhà cung cấp/đối tác theo khung 6 tiêu chí.
+    why_it_works: Buộc ghi rõ ưu tiên trước khi chấm.
+    assumptions: ['Trọng số ví dụ 25/20/20/15/10/10 (kỹ năng, pháp lý, TCO 3-5 năm, dịch vụ, hỗ trợ/SLA, khả năng rời đi)']
+    pitfalls: [Chỉnh trọng số sau khi chấm để ra đáp án mong muốn]
+    interpretation: Điểm cao hơn; chênh nhỏ thì xét thí điểm. Loại trước phương án không đáp ứng yêu cầu pháp lý.
+    example:
+      inputs: {weights: [0.25, 0.2, 0.2, 0.15, 0.1, 0.1], scores: [4, 3, 4, 5, 3, 3]}
+      steps: ['1,0+0,6+0,8+0,75+0,3+0,3']
+      result: '3,75 (điểm chấm illustrative, không phải xếp hạng hãng)'
+
+frameworks:
+  - id: m02_service_models
+    name_vi: Ba mô hình dịch vụ (ai quản lớp nào)
+    name_en: IaaS / PaaS / SaaS
+    origin: Phân loại mô hình dịch vụ cloud (NIST SP 800-145, 2011).
+    components:
+      - 'On-prem: bạn quản tất cả (ứng dụng, dữ liệu, runtime, HĐH, ảo hóa, máy/mạng/điện)'
+      - 'IaaS: nhà cung cấp quản ảo hóa, máy/mạng/điện'
+      - 'PaaS: thêm runtime, HĐH'
+      - 'SaaS: thêm ứng dụng; dữ liệu vẫn là trách nhiệm của bạn'
+    when_to_use: Chọn tầng mua cho từng hệ thống.
+    how_to_apply: ['Hỏi "ai quản lớp nào?"', Mua sẵn ở tầng cao nhất đủ dùng, Chỉ xuống tầng thấp khi thật sự cần khác biệt]
+    how_to_read_results: Càng xuống tầng thấp càng nhiều quyền tùy biến và việc vận hành.
+    pitfalls: [Nghĩ SaaS không còn trách nhiệm dữ liệu/phân quyền]
+    example: 'Email tự vận hành -> Workspace/M365 (SaaS); CSDL tự cài -> CSDL quản lý (PaaS).'
+  - id: m02_shared_responsibility
+    name_vi: Ma trận chia sẻ trách nhiệm
+    name_en: Shared Responsibility Model
+    origin: Mô hình AWS công bố (các hãng có biến thể).
+    components:
+      - 'Trung tâm dữ liệu, phần cứng: NCC ở cả IaaS/PaaS/SaaS'
+      - 'Vá HĐH: IaaS bạn; PaaS, SaaS NCC'
+      - 'Cấu hình mạng/quyền truy cập: IaaS bạn; PaaS chia sẻ; SaaS bạn (cấu hình tài khoản)'
+      - 'Tài khoản, mật khẩu, MFA; phân loại và quyền dữ liệu: luôn là bạn'
+      - 'Sao lưu và thử khôi phục: IaaS bạn; PaaS, SaaS chia sẻ (đọc hợp đồng)'
+    when_to_use: Lập phân công bảo mật/sao lưu, rà hợp đồng.
+    how_to_apply: ['Với mỗi dịch vụ, ghi tên người chịu từng dòng', 'Tối thiểu 3 việc: MFA mọi tài khoản quản trị; không dùng root hằng ngày, quyền tối thiểu; sao lưu tách tài khoản/nhà cung cấp đã thử khôi phục']
+    how_to_read_results: Dòng không có người chịu là lỗ hổng.
+    pitfalls: [Tưởng hãng lo tất cả]
+    example: S3/DynamoDB vẫn phải quản dữ liệu, mã hóa, phân quyền.
+  - id: m02_finops_cycle
+    name_vi: Vòng FinOps
+    name_en: FinOps lifecycle (Inform - Optimize - Operate)
+    origin: FinOps Foundation (nay thuộc Linux Foundation), ra đời vì chi tiêu cloud phân tán vào tay kỹ thuật.
+    components:
+      - 'Inform: ai tiêu, tiêu vào đâu, so với giá trị nào (gắn tag theo sản phẩm/bộ phận/môi trường)'
+      - 'Optimize: máy rảnh, đĩa mồ côi, lớp lưu trữ sai, đúng cỡ, cam kết, đổi kiến trúc'
+      - 'Operate: ngân sách, cảnh báo 50/80/100%, chính sách, họp 30 phút/tháng'
+    when_to_use: Ngay khi có hóa đơn cloud đầu tiên.
+    how_to_apply: [Bắt buộc nhãn khi tạo tài nguyên, Xem chi phí theo nhãn, Danh sách hành động có người chịu trách nhiệm và hạn, Đo chi phí trên đơn vị kinh doanh]
+    how_to_read_results: Chi phí đơn vị giảm hoặc được giải thích là đạt; ba pha lặp liên tục.
+    pitfalls: [Chỉ cắt giảm không nhìn giá trị, Làm một lần rồi thôi]
+    example: 'Minh An: 92 -> 56,59 triệu/tháng (minh họa).'
+  - id: m02_tco_frame
+    name_vi: Bảng hạng mục TCO
+    name_en: TCO cost checklist
+    origin: Phân tích đầu tư (capital budgeting) áp cho hạ tầng CNTT.
+    components:
+      - 'On-prem: máy chủ/lưu trữ/mạng/UPS; bản quyền, lắp đặt; điện, làm mát, chỗ đặt; bảo trì; nhân sự; dự phòng thảm họa; nâng cấp giữa kỳ, thanh lý'
+      - 'Cloud: compute/lưu trữ/CSDL/egress; di chuyển một lần và chạy song song; gói hỗ trợ; công cụ giám sát, bảo mật; nhân sự cloud + quản chi phí; dự phòng vùng khác; tăng giá, phí rời đi'
+    when_to_use: Trước mọi quyết định mua máy hay thuê.
+    how_to_apply: [Cùng kỳ 3-5 năm, Điền đủ hạng mục, Quy hiện giá, 'Chạy độ nhạy (tăng trưởng hạ tầng %) và tìm điểm hòa vốn']
+    how_to_read_results: PV nhỏ hơn tốt hơn nếu lợi ích ngang nhau; ghi giả định nhạy nhất.
+    pitfalls: ['So giá mua với giá thuê tháng', Không cập nhật theo thực tế mỗi quý]
+    example: 'Case Minh An: PV cloud 1.306 so tại chỗ 1.631 triệu.'
+  - id: m02_7r
+    name_vi: 7 chiến lược di chuyển
+    name_en: 7 Rs of migration
+    origin: AWS Prescriptive Guidance.
+    components:
+      - 'Retire: bỏ phần mềm không ai dùng (công sức thấp)'
+      - 'Retain: giữ tại chỗ, vd máy điều khiển xưởng cũ (thấp)'
+      - 'Rehost: bê nguyên lên máy ảo (thấp-vừa)'
+      - 'Relocate: chuyển cả lớp ảo hóa, vd VMware (vừa)'
+      - 'Repurchase: đổi sang SaaS (vừa)'
+      - 'Replatform: chỉnh nhẹ dùng dịch vụ quản lý (vừa)'
+      - 'Refactor: viết lại cloud-native (cao nhất)'
+    when_to_use: Phân loại từng ứng dụng trước khi di chuyển.
+    how_to_apply: [Gán mỗi ứng dụng một R, Kèm rủi ro dữ liệu, Ưu tiên SaaS khi phù hợp, Tránh refactor hàng loạt trong di chuyển lớn]
+    how_to_read_results: Di chuyển trước, hiện đại hóa sau phần đáng tiền.
+    pitfalls: [Refactor hết cùng lúc, '"Bê nguyên" rồi mong rẻ hơn']
+    example: Máy kế toán cũ rehost; CSDL tự cài replatform.
+  - id: m02_quick_tree
+    name_vi: Cây quyết định chọn SaaS/PaaS/so TCO
+    name_en: Cloud sourcing decision tree
+    origin: Khung rút gọn của tài liệu nguồn (ứng dụng SME).
+    components:
+      - 'Không phải lợi thế riêng: có SaaS đáp ứng và luật cho phép -> DÙNG SaaS; không -> PaaS/NCC trong nước'
+      - 'Là lợi thế riêng: tải biến động/chưa biết -> PaaS/serverless public cloud; ổn định, lớn -> so TCO cloud (có cam kết) với tại chỗ'
+    when_to_use: Quyết định nhanh cho từng hệ thống.
+    how_to_apply: [Trả lời từng câu hỏi theo thứ tự]
+    how_to_read_results: Nhánh cuối là hướng mặc định, vẫn kiểm tra pháp lý dữ liệu.
+    pitfalls: [Xem hệ thống phụ trợ là lợi thế riêng]
+    example: 'Quán ăn dùng phần mềm POS SaaS thay vì tự dựng máy chủ.'
+  - id: m02_321_backup
+    name_vi: Quy tắc sao lưu 3-2-1
+    name_en: 3-2-1 backup rule
+    origin: Thực hành sao lưu phổ biến; bài học từ Code Spaces, UniSuper, OVHcloud.
+    components: ['3 bản dữ liệu', '2 loại phương tiện/dịch vụ', '1 bản tách biệt (ngoại tuyến hoặc tài khoản/nhà cung cấp khác)', 'Thử khôi phục hằng quý']
+    when_to_use: Mọi dữ liệu sống còn.
+    how_to_apply: [Tạo bản ở tài khoản riêng, Bật khóa bất biến (object lock), Diễn tập khôi phục, Ghi RTO/RPO]
+    how_to_read_results: Bản sao chưa thử khôi phục chỉ là giả thuyết.
+    pitfalls: [Nhiều vùng nhưng cùng tài khoản/hãng, Chỉ "mua sao lưu" mà không biết bản sao ở đâu]
+    example: UniSuper khôi phục được nhờ bản sao ở nhà cung cấp khác.
+  - id: m02_providers
+    name_vi: Bản đồ nhà cung cấp (định hướng, không xếp hạng)
+    name_en: Provider landscape
+    origin: Tổng hợp tra cứu 12/2026, cần đối chiếu lại.
+    components:
+      - 'AWS: danh mục rộng, cộng đồng lớn; Local Zone Hà Nội (công bố khả dụng 19/6/2026), quản lý từ Singapore, chưa phải vùng đầy đủ'
+      - 'Azure: gắn Windows, M365, AD; chưa thấy công bố vùng tại VN trong phiên tra cứu'
+      - 'Google Cloud: dữ liệu, phân tích, Kubernetes, AI; chưa thấy công bố vùng tại VN trong phiên tra cứu'
+      - 'Trong nước (Viettel, VNPT, FPT, CMC, VNG...): hỗ trợ tiếng Việt, trả VND, dữ liệu trong nước; kiểm tra SLA, chứng nhận, độ trưởng thành dịch vụ quản lý'
+    when_to_use: Lập danh sách ngắn trước khi chấm điểm.
+    how_to_apply: [Kiểm tra dịch vụ có ở Local Zone, Đo giá và độ trễ từ VN, 'Chấm điểm bằng m02_vendor_score']
+    how_to_read_results: Không có hãng tốt nhất chung; phụ thuộc kỹ năng, pháp lý, TCO.
+    pitfalls: ['Tin số thị phần nội địa (các nguồn mâu thuẫn nên không nêu)']
+    example: Dữ liệu bắt buộc ở VN -> xét nhà cung cấp trong nước hoặc hybrid.
+
+procedures:
+  - id: m02_p_migrate
+    name: Lộ trình di chuyển 5 bước
+    steps:
+      - Kiểm kê hệ thống, dữ liệu, chi phí, thời gian ngừng (baseline)
+      - Phân loại 7R và rủi ro dữ liệu; lập bảng loại dữ liệu - nơi lưu - cơ sở pháp lý - hồ sơ cần
+      - Thí điểm một hệ thống ít rủi ro
+      - Di chuyển theo đợt, chạy song song, có đường lui
+      - Tối ưu FinOps và TẮT hệ cũ theo ngày đã định
+    outputs: Kế hoạch đợt, phiếu quyết định mỗi hệ thống, RTO/RPO đã kiểm chứng.
+  - id: m02_p_90days
+    name: Lộ trình 90 ngày cho SME
+    steps:
+      - 'Ngày 1-30: kiểm kê; bật MFA; sao lưu tách biệt -> bảng kiểm kê, baseline'
+      - 'Ngày 31-60: thí điểm; gắn nhãn; cảnh báo ngân sách -> kết quả, TCO cập nhật'
+      - 'Ngày 61-90: quyết định mở rộng; diễn tập khôi phục; lịch họp FinOps tháng'
+    outputs: Quyết định mở rộng có số liệu.
+  - id: m02_p_tco
+    name: So TCO mua hay thuê
+    steps:
+      - Chốt kỳ n, suất chiết khấu r, tỷ giá (ghi là giả định)
+      - Liệt kê C0 và chi phí năm cho mỗi phương án (đủ hạng mục), ước hóa đơn cloud bằng m02_cloud_monthly_bill
+      - Tính danh nghĩa và PV (m02_pv_tco)
+      - 'Độ nhạy: tăng trưởng hạ tầng cloud, kỳ n; điểm hòa vốn (m02_infra_breakeven)'
+      - 'Xét phi tài chính: điểm hỏng đơn, phụ thuộc đường truyền (dự phòng 4G/5G), pháp lý dữ liệu, rời đi'
+    outputs: PV từng phương án, ngưỡng cảnh báo, khuyến nghị kèm điều kiện.
+  - id: m02_p_finops
+    name: Tối ưu hóa đơn theo thứ tự
+    steps:
+      - Gắn nhãn và xem chi phí theo nhãn, đặt ngân sách + cảnh báo 50/80/100%
+      - Xóa đĩa, IP, snapshot mồ côi
+      - Tắt môi trường thử ngoài giờ
+      - Đúng cỡ máy và CSDL; chuyển dữ liệu lạnh sang lớp lạnh
+      - Đo tải ổn định 2-3 tháng rồi mới cam kết; theo dõi ngày hết hạn
+      - Mỗi quý so thực tế với giả định TCO, báo lãnh đạo chênh lệch
+    outputs: Hóa đơn mới, chi phí trên đơn, danh sách hành động có người chịu.
+  - id: m02_p_decision_card
+    name: Phiếu quyết định di chuyển (1 trang/hệ thống)
+    steps:
+      - 'Hệ thống, người sở hữu, vấn đề đang gặp'
+      - 'Chiến lược 7R; dữ liệu cá nhân có/không, nơi lưu, hồ sơ cần'
+      - 'RTO, RPO, giá trị 1 giờ ngừng'
+      - 'TCO 5 năm PV hiện tại so đề xuất; giả định nhạy nhất, điểm hòa vốn'
+      - 'Kế hoạch rời đi và chi phí ước tính; đường lui; ngày tắt hệ cũ; phê duyệt; ngày rà soát'
+    outputs: Phiếu ký duyệt.
+
+decision_rules:
+  - 'Nếu nhu cầu bất định/biến động thì cloud thường có lợi; nếu tải rất ổn định, lớn, dự báo được thì phải so TCO, có thể tại chỗ rẻ hơn.'
+  - 'Nếu việc không phải lợi thế cạnh tranh riêng và có SaaS đáp ứng, luật cho phép thì dùng SaaS.'
+  - 'Nếu u > 1-d thì cam kết; ngược lại dùng on-demand. Chỉ cam kết sau khi đo tải 2-3 tháng và đã đúng cỡ.'
+  - 'Nếu môi trường dev/thử không cần 24/7 thì lịch tắt ngoài giờ.'
+  - 'Nếu xử lý lô chịu được gián đoạn thì dùng spot/preemptible.'
+  - 'Nếu dữ liệu cá nhân nằm trên máy chủ ngoài VN thì rà nghĩa vụ chuyển dữ liệu xuyên biên giới trước khi chọn vùng (cần đối chiếu).'
+  - 'Nếu bản sao lưu chung tài khoản với bản gốc thì coi như chưa đạt; tách tài khoản/nhà cung cấp.'
+  - 'Nếu đối tác giữ tài khoản root hoặc đứng tên tài khoản thì yêu cầu chuyển về doanh nghiệp.'
+  - 'Nếu vận hành phụ thuộc mạng tại điểm (kho, cửa hàng) thì có đường Internet dự phòng.'
+  - 'Nếu dùng dịch vụ độc quyền thì ghi ước tính chi phí rời đi và chấp nhận có chủ đích; phần lõi ưu tiên chuẩn mở (PostgreSQL, container), IaC, xuất dữ liệu định kỳ.'
+  - 'Nếu case của nhà cung cấp đưa số thì gắn nhãn đã đạt / dự kiến / mục tiêu trước khi tin.'
+
+benchmarks:
+  - {metric: Chi tiêu IaaS/PaaS lãng phí tự ước tính, value: '~29% (2026), 27% (2025)', context: 'Flexera State of the Cloud 2026, công bố 18/3/2026, >750 người, tự khai không kiểm toán', confidence: medium}
+  - {metric: Tỷ lệ tổ chức dùng hybrid, value: '~73%', context: 'Flexera 2026, mẫu thiên về doanh nghiệp lớn, không đại diện SME VN', confidence: low}
+  - {metric: Thị phần hạ tầng cloud toàn cầu quý III/2026, value: 'AWS 26%, Microsoft 19%, Google 16%; ~167,7 tỷ USD/quý, tăng ~55% YoY', context: 'Synergy Research dẫn qua TechInsights/báo chí; đổi theo quý', confidence: medium}
+  - {metric: 'Giá AWS m6i.large (2 vCPU, 8 GiB, Linux, on-demand, ap-southeast-1)', value: '~0,12 USD/giờ', context: 'bảng giá JSON AWS, tra 12/2026, cần đối chiếu', confidence: medium}
+  - {metric: Giá S3 Standard Singapore, value: '~0,025 USD/GB-tháng', context: 'nguồn bên thứ ba, cần đối chiếu', confidence: low}
+  - {metric: Egress Internet bậc đầu Singapore, value: '~0,12 USD/GB sau 100 GB/tháng miễn phí', context: 'nguồn bên thứ ba; mức 100 GB theo blog AWS 2021, cần đối chiếu', confidence: low}
+  - {metric: Giảm giá Savings Plans, value: 'Compute tối đa 66%, EC2 Instance tối đa 72%', context: 'AWS công bố; "tối đa" là trường hợp tốt nhất, không đưa vào kế hoạch', confidence: medium}
+  - {metric: Microsoft 365 Business Basic (gói kèm Teams), value: '6 -> 7 USD/người/tháng từ 01/7/2026', context: 'giá Microsoft công bố; giá VN qua đại lý có thể khác', confidence: medium}
+  - {metric: EC2 SLA cấp vùng nhiều AZ, value: '99,99%', context: 'thấp hơn cho máy đơn lẻ; đọc bản SLA hiện hành', confidence: medium}
+  - {metric: Sự cố AWS us-east-1 19-20/10/2025, value: 'gián đoạn rộng ~14-15 giờ (DNS DynamoDB)', context: phân tích thứ cấp, confidence: low}
+  - {metric: Tỷ giá tham khảo, value: '26.270 VND/USD', context: 'dùng trong ví dụ, nguồn không dẫn chứng; unverified', confidence: low}
+
+pitfalls:
+  - 'Tin "cloud tự động rẻ hơn"; "bê nguyên" rồi mong giảm chi phí.'
+  - 'Không gắn nhãn chi phí nên không biết ai tiêu.'
+  - 'Cam kết 3 năm ngay, hoặc cam kết trên máy quá cỡ (khóa lãng phí 1-3 năm).'
+  - 'Máy dev chạy 24/7, máy quá lớn, đĩa/snapshot/IP mồ côi, log debug toàn hệ thống, dự phòng cao cho môi trường thử.'
+  - 'Sao lưu cùng tài khoản; bản sao chưa thử khôi phục.'
+  - 'Đối tác giữ root; bật MFA "sau".'
+  - 'Bỏ qua pháp lý dữ liệu.'
+  - 'Không tắt hệ cũ nên trả hai lần.'
+  - 'Chỉ tin SLA: tín dụng nhỏ, thiệt hại lớn.'
+  - 'Coi nhiều vùng cùng một tài khoản/hãng là đủ; coi dự phòng song song là độc lập.'
+  - 'Bắt chước mức refactor của Netflix hay việc rời cloud của 37signals khi không có tải và đội tương tự.'
+
+sme_vn_guidance:
+  - 'Mặc định SaaS cho email, tài liệu, kế toán, POS; chỉ xuống PaaS/IaaS khi cần khác biệt.'
+  - 'Phân vai: chủ/CEO duyệt ngân sách, ngưỡng cảnh báo, RTO/RPO; kế toán đối soát hóa đơn theo nhãn; kỹ thuật/đối tác cấu hình, sao lưu, báo cáo tháng; người phụ trách dữ liệu lo hồ sơ, nơi lưu, hợp đồng.'
+  - 'Thuê ngoài: tài khoản cloud đứng tên doanh nghiệp, bạn giữ root, có điều khoản bàn giao.'
+  - 'Hỏi nhà cung cấp: dữ liệu và sao lưu ở vùng nào, có ra ngoài VN không; SLA đo và bồi hoàn thế nào; xuất toàn bộ dữ liệu cách nào, định dạng, phí; chính sách tăng giá và báo trước; ai vá lỗi/sao lưu/khôi phục ghi ở đâu trong hợp đồng; kênh hỗ trợ và thời gian phản hồi.'
+  - 'Công cụ: AWS/Azure/Google Pricing Calculator (miễn phí); Cost Explorer và Budgets, Azure Cost Management, Google Cloud Billing; Compute Optimizer, Azure Advisor, Recommender; Terraform/OpenTofu, CloudFormation, Bicep; FOCUS. Chi phí công cụ cần kiểm tra điều khoản từng hãng.'
+  - '(CẦN ĐỐI CHIẾU, 12/2026) Luật BVDLCN 91/2025/QH15 và NĐ 356/2025/NĐ-CP: dùng cloud nước ngoài/máy chủ ngoài VN có thể là chuyển dữ liệu cá nhân xuyên biên giới; lập hồ sơ đánh giá tác động, gửi cơ quan chuyên trách trong 60 ngày từ lần chuyển đầu; có trường hợp miễn (vd lưu dữ liệu người lao động của chính tổ chức trên cloud).'
+  - '(CẦN ĐỐI CHIẾU) Luật An ninh mạng 116/2025/QH15 và NĐ 333/2026/NĐ-CP (theo tóm tắt EY): một số doanh nghiệp trong nước cung cấp dịch vụ trên mạng phải lưu dữ liệu người dùng tại VN; doanh nghiệp nước ngoài chỉ khi đủ điều kiện; log lưu tối thiểu 12 tháng; phạm vi và quan hệ với NĐ 53/2022 cần luật sư đọc bản gốc.'
+  - '(CẦN ĐỐI CHIẾU) Luật Chuyển đổi số 148/2025/QH15 (hiệu lực 01/7/2026); Luật Công nghiệp công nghệ số 71/2025/QH15 (hiệu lực 01/01/2026). Ngân hàng, y tế, viễn thông có quy định riêng.'
+  - '(CẦN ĐỐI CHIẾU) EU Data Act cấm phí chuyển đổi nhà cung cấp từ 12/01/2027; AWS, Google, Microsoft công bố miễn egress khi rời đi từ 2024 (điều kiện riêng). Không mặc định áp cho khách VN - đọc hợp đồng.'
+
+case_lessons:
+  - name: Netflix di chuyển streaming lên AWS (2008-2016)
+    type: success
+    setup: >-
+      8/2008 hỏng CSDL lớn làm không gửi được DVD 3 ngày; di chuyển hoàn tất đầu 1/2016 (>7 năm), refactor sang hàng
+      trăm dịch vụ nhỏ, NoSQL, phát hành liên tục.
+    key_calculations:
+      - 'Thành viên streaming x8 so 2008; thời lượng xem ~x1.000; mục tiêu gần 99,99%'
+    lesson: >-
+      Vấn đề thật là điểm hỏng đơn và khả năng mở rộng, không phải giá máy chủ; tiết kiệm chỉ là lợi ích phụ (chi phí
+      mỗi lượt xem thấp hơn). Cloud khuếch đại tổ chức đã sẵn sàng đổi cách làm. SME không nên bắt chước mức refactor.
+      Không công bố tổng đầu tư/chi phí song song.
+    data_reliability: unverified
+  - name: Code Spaces đóng cửa (6/2014)
+    type: failure
+    setup: >-
+      Kẻ tấn công vào bảng điều khiển AWS, xóa EBS snapshot, S3, AMI, một số máy; sao lưu cùng bảng điều khiển; theo
+      công ty chưa bật xác thực hai bước (một số chi tiết chưa rõ). Công ty ngừng hoạt động.
+    key_calculations:
+      - 'Minh họa: 3%/năm x 5 tỷ = 150 triệu/năm; tài khoản sao lưu riêng + MFA vài triệu đến vài chục triệu/năm'
+    lesson: Trách nhiệm tài khoản/sao lưu thuộc khách; MFA, quyền tối thiểu, bản sao ở tài khoản riêng khóa bất biến, diễn tập ứng cứu.
+    data_reliability: unverified
+  - name: UniSuper (5/2024) và cháy OVHcloud Strasbourg (3/2021)
+    type: failure
+    setup: >-
+      UniSuper: cấu hình sai xóa đăng ký đám mây riêng, mất cả hai vùng, khôi phục nhờ bản sao ở nhà cung cấp khác, gián
+      đoạn ~2 tuần. OVHcloud: khách mất dữ liệu; tòa Lille 2023 buộc bồi thường một số khách mua sao lưu (có kháng cáo,
+      trạng thái chưa kiểm tra), bác đơn khách không triển khai sao lưu.
+    key_calculations: []
+    lesson: Nhiều vùng cùng hãng chưa đủ; "đã mua sao lưu" chưa đủ - hỏi bản sao nằm ở đâu và tự sao lưu.
+    data_reliability: unverified
+  - name: Techcombank hiện đại hóa ngân hàng số trên AWS
+    type: success
+    setup: >-
+      Hạ tầng tại chỗ mở rộng thủ công trong khi giao dịch số tăng ~30%/quý; dùng Aurora, ElastiCache, MSK, EKS,
+      OpenSearch, DMS, IaC (replatform/refactor). Case do AWS viết (tính tiếp thị).
+    key_calculations:
+      - 'Đã đạt: >8 triệu giao dịch/ngày; phản hồi nhanh hơn tới 35% (tuần đầu); -30% thời gian ra tính năng; -10% thời gian ngừng; >50% compute trên AWS; ~2 PB trong ~6 tháng'
+      - 'DỰ KIẾN tiết kiệm tới 10,4 triệu USD/5 năm = ~2,08 triệu/năm (~273 tỷ VND cả kỳ ở 26.270)'
+    lesson: Gắn nhãn đã đạt/dự kiến; ghi baseline trước di chuyển; dịch vụ quản lý giúp đi nhanh, ghi rõ phụ thuộc. Pháp lý ngân hàng không được nêu, không suy đoán.
+    data_reliability: unverified
+  - name: 37signals rời cloud công cộng
+    type: success
+    setup: 'Tải ổn định, đội vận hành mạnh (Basecamp, HEY); chuyển lưu trữ tiếp theo năm 2025 (hoàn tất chưa kiểm chứng).'
+    key_calculations:
+      - 'Hóa đơn 3,2 -> 1,3 triệu USD/năm sau mua ~700 nghìn phần cứng; payback ~0,7/1,9*12 = 4,4 tháng (số tự công bố, chưa đủ nhân công)'
+    lesson: Repatriation hợp khi tải ổn định và đội mạnh - đa số SME không có hai điều kiện này.
+    data_reliability: unverified
+  - name: Phân phối thực phẩm Minh An (SME VN, giả định)
+    type: sme
+    setup: >-
+      600 điểm bán, máy chủ tại kho 6 năm từng làm ngừng đơn nửa ngày; chọn giữa mua mới (A) và cloud replatform (B),
+      r=12%, 5 năm, tỷ giá 26.270.
+    key_calculations:
+      - 'A: C0 520; năm 36+62,4+144+24+30 = 296,4; năm 3 thêm 60; danh nghĩa 2.062; PV ~1.631 triệu'
+      - 'B: di chuyển 180; hạ tầng 686,4 USD/tháng ~216,4 triệu/năm + 72 + 24 = 312,4; danh nghĩa ~1.742; PV ~1.306'
+      - 'B rẻ hơn ~325 triệu PV; hòa vốn khi hạ tầng đắt hơn ~42%; tăng 15%/năm PV_B ~1.545, 30%/năm ~1.857 (đắt hơn A)'
+      - 'Sau 9 tháng: 92 triệu/tháng (compute 46, CSDL 21, lưu trữ 11, egress 8, khác 6) do thêm ứng dụng/môi trường; FinOps tiết kiệm 35,41 -> 56,59; chi phí 90 + 6/tháng; payback ~3,1 tháng; ròng năm đầu ~263 triệu; 2.421 -> 1.489 đồng/đơn'
+    lesson: TCO đúng tại thời điểm quyết định; phải quản hóa đơn tiếp; tắt ngoài giờ và đúng cỡ trước, cam kết sau cùng; gắn nhãn từ đầu; kèm đường Internet dự phòng và sao lưu tách tài khoản.
+    data_reliability: illustrative
+
+worked_examples:
+  - name: TCO cloud và tại chỗ (Minh An, illustrative)
+    inputs: {r: 0.12, years: 5, A_C0: 520, A_annual: 296.4, A_upgrade_year3: 60, B_C0: 180, B_annual: 312.4}
+    steps:
+      - 'PV_A = 520 + 296,4 x 3,6048 + 60/1,12^3 = 520 + 1.068,4 + 42,7 = 1.631'
+      - 'PV_B = 180 + 312,4 x 3,6048 = 1.306'
+      - 'Độ nhạy: (1.631-1.306)/780 = 42%'
+    result: Chọn B (rẻ hơn ~325 triệu PV) kèm Internet dự phòng và sao lưu tách tài khoản.
+  - name: Kế hoạch FinOps (illustrative)
+    inputs: {bill: 92, test_compute: 20, prod_compute: 26, db: 21, storage: 11, egress: 8, other: 6, orphan_saving: 4, one_off: 90, run_cost: 6, orders: 38000}
+    steps:
+      - 'Tắt thử ngoài giờ 20x(1-60/168) = 12,86'
+      - 'Đúng cỡ 26x25% = 6,50; cam kết (26-6,5)x70%x33,3% = 4,55'
+      - 'Lưu trữ lạnh 11x60%x50% = 3,30; mồ côi 4,00; CSDL 21x20% = 4,20'
+      - 'Tổng 35,41; còn 56,59; ròng/tháng 29,41; payback 90/29,41 = 3,06'
+    result: 'Ròng năm đầu ~263 triệu; chi phí/đơn 2.421 -> 1.489 đồng.'
+  - name: Chọn mức dự phòng theo giá trị giờ ngừng (illustrative)
+    inputs: {value_per_hour: 45, options: 'A 16h/0; B 4h/96; C 1h/330'}
+    steps: ['A = 16x45 = 720', 'B = 4x45+96 = 276', 'C = 45+330 = 375']
+    result: B tối ưu; đổi giá trị giờ ngừng thì tính lại.
+  - name: Độ sẵn sàng chuỗi
+    inputs: {components: [0.999, 0.998]}
+    steps: ['0,999 x 0,998 = 99,7002%', '(1-0,997002) x 43.800 phút']
+    result: '~131 phút ngừng/tháng.'
+  - name: Chi phí rời đi 20 TB (illustrative)
+    inputs: {gb: 20000, engineers: 3, months: 4, wage: 60, parallel: '2 x 40'}
+    steps: ['(20.000-100)x0,12 = 2.388 USD ~62,7 triệu', '720 nhân công + 80 song song']
+    result: '~863 triệu; nhân công >> egress.'
+
+practice_questions:
+  - q: 'Xác định mô hình: (a) thuê máy ảo tự cài HĐH và ứng dụng; (b) kế toán qua trình duyệt trả theo tháng; (c) CSDL hãng vá và sao lưu, bạn chỉ tạo bảng.'
+    a: '(a) IaaS; (b) SaaS; (c) PaaS. Cả ba: dữ liệu và phân quyền vẫn do bạn.'
+  - q: 'On-demand 0,096 USD/giờ, cam kết 1 năm 0,064; máy chỉ cần chạy 40% thời gian. Cam kết không?'
+    a: 'd = 33,3%, u* = 66,7% > 40% -> không. On-demand 0,096x730x0,4 = 28,03 USD so cam kết 46,72.'
+  - q: 'Dịch vụ 99,9% nối tiếp CSDL 99,8%: độ sẵn sàng và phút ngừng/tháng?'
+    a: '99,70%; ~131 phút.'
+  - q: 'r=10%, 3 năm: X chi đầu 200 + 96/năm; Y chi đầu 30 + 150/năm. Chọn gì? Nếu kỳ 4 năm?'
+    a: '3 năm: PV_X 438,7; PV_Y 403,0 -> Y. 4 năm: PV_X 504,3; PV_Y 505,5 -> X nhỉnh hơn (đảo kết luận vì Y chi năm cao).'
+  - q: 'Đối tác muốn giữ root AWS, sao lưu cùng tài khoản, "bật MFA sau". Ba yêu cầu sửa?'
+    a: '(1) Tài khoản đứng tên doanh nghiệp, bạn giữ root, đối tác quyền tối thiểu; (2) sao lưu tài khoản tách biệt, khóa không cho xóa, thử khôi phục; (3) bật MFA trước khi đưa dữ liệu thật.'
+  - q: 'Hóa đơn cloud +20%, đơn hàng +50%: tốt hay xấu?'
+    a: 'Tốt: chi phí/đơn = 1,2/1,5 = 0,8 lần (giảm 20%).'
+  - q: 'Môi trường thử tốn 20 triệu/tháng compute, chỉ cần 12h x 5 ngày. Tiết kiệm?'
+    a: '20 x (1-60/168) = 12,86 triệu/tháng (ổ đĩa vẫn tính).'
+
+checklist:
+  - 'Trước khi chuyển: nêu vấn đề kinh doanh cụ thể (tin cậy, tốc độ, chi phí, mở thị trường)'
+  - 'Kiểm kê hệ thống, dữ liệu, chi phí, thời gian ngừng hiện tại (baseline)'
+  - 'Phân loại 7R; ưu tiên SaaS khi phù hợp'
+  - 'Bảng dữ liệu - nơi lưu - cơ sở pháp lý; rà chuyển dữ liệu xuyên biên giới'
+  - 'TCO 3-5 năm đủ di chuyển, egress, hỗ trợ, nhân sự; có độ nhạy'
+  - 'Ước tính chi phí và cách rời đi'
+  - 'Triển khai: tài khoản đứng tên doanh nghiệp, MFA, quyền tối thiểu'
+  - 'Sao lưu tách biệt và đã thử khôi phục; RTO/RPO ghi rõ'
+  - 'Nhãn chi phí bắt buộc; ngân sách và cảnh báo 50/80/100%'
+  - 'Đường lui, Internet dự phòng nếu phụ thuộc mạng; ngày tắt hệ cũ'
+  - 'Hằng tháng/quý: họp FinOps, chi phí đơn vị; tắt ngoài giờ, đúng cỡ, dọn mồ côi'
+  - 'Chỉ cam kết sau khi tải ổn định; theo dõi ngày hết hạn'
+  - 'Rà quyền truy cập, tài khoản nhân viên đã nghỉ'
+  - 'So thực tế với giả định TCO; cập nhật giá, SLA, quy định'
+
+excel_google_sheets_templates:
+  - name: Bảng TCO 5 năm
+    columns: [Dòng, 'Năm 0', 'Năm 1', 'Năm 2', 'Năm 3', 'Năm 4', 'Năm 5']
+    rows: [Phần cứng/di chuyển, 'Compute, lưu trữ, CSDL, egress', 'Bản quyền, hỗ trợ', 'Điện, chỗ đặt, bảo trì', Nhân sự, 'Dự phòng, sao lưu', Tổng]
+    formulas: ['Bảng bắt đầu dòng 1 tiêu đề, dòng 8 là Tổng: =B8+NPV(12%,C8:G8)', 'Thêm ô "tăng trưởng hạ tầng cloud %" để chạy độ nhạy']
+  - name: Phiếu quyết định di chuyển (1 trang/hệ thống)
+    fields: [Hệ thống, Người sở hữu, Vấn đề, Chiến lược 7R, Dữ liệu cá nhân/Nơi lưu/Hồ sơ, RTO (giờ), RPO (phút), Giá trị 1 giờ ngừng, 'TCO 5 năm PV hiện tại | đề xuất', Giả định nhạy nhất, Điểm hòa vốn, Cách xuất dữ liệu và chi phí rời đi, Đường lui, Ngày tắt hệ cũ, Phê duyệt, Ngày rà soát]
+  - name: Biên bản họp FinOps (30 phút/tháng)
+    fields: ['Chi phí tháng / ngân sách / chênh lệch', 'Chi phí trên đơn hàng và xu hướng 3 tháng', 3 khoản tăng mạnh nhất và lý do, 'Hành động, người phụ trách, hạn', Cam kết sắp hết hạn, 'Sao lưu/khôi phục đã thử?']
+  - name: Chấm điểm nhà cung cấp
+    columns: [Tiêu chí, Trọng số, NCC 1, NCC 2, NCC 3]
+    formulas: ['=SUMPRODUCT($B$2:$B$7,C2:C7)']
+

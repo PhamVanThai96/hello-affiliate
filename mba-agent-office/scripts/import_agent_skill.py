@@ -11,7 +11,7 @@ Vì sao phải chuyển đổi: bộ gốc rất lớn (~1 MB YAML mỗi bộ) �
                               chỉ tra cứu (khoá `when` không bao giờ khớp): agent gọi công cụ `skill_search`.
 Mọi khoá/mục của bộ gốc đều thành một "section" tra cứu được (không bỏ sót). Bộ gốc vẫn là nguồn chính: sửa ở đó rồi chạy lại script này.
 
-Chạy:  python3 scripts/import_agent_skill.py <finance|marketing|strategy|accounting|investor|organization|operations|hrm|economics> [thư_mục_bộ_skill]   (cần pyyaml; SKILL_OUT=<thư mục> để ghi nơi khác)
+Chạy:  python3 scripts/import_agent_skill.py <finance|marketing|strategy|accounting|investor|organization|operations|hrm|economics|entrepreneurship|negotiation|supply-chain> [thư_mục_bộ_skill]   (cần pyyaml; SKILL_OUT=<thư mục> để ghi nơi khác)
 """
 import json, os, re, sys, unicodedata, glob
 import yaml
@@ -44,6 +44,15 @@ DOMAINS = {
     'economics': dict(agent='strategist', extra_agents=(), prefix='econ', label='Kinh tế học', src=('8-ECONOMICS', 'economics-agent-skill'),
                       title='Strategist (kinh tế học) — vai trò, quy tắc, định tuyến', field='kinh tế học vi mô và vĩ mô', unit='công thức',
                       ex_formula='m02_ped_midpoint', ex_play='pb_pricing_with_elasticity', ex_terms='"độ co giãn", "tỷ giá"', ex_kw='"ví dụ co giãn", "lỗi thường gặp tỷ giá"', pack='economics-agent-skill', short_kw='PED, HHI, CPI'),
+    'entrepreneurship': dict(agent='strategist', extra_agents=(), prefix='startup', label='Khởi nghiệp', src=('11-enterpreneurship-and-innovation', 'entrepreneurship-agent-skill'),
+                             title='Strategist (khởi nghiệp và đổi mới) — vai trò, quy tắc, định tuyến', field='khởi nghiệp và đổi mới sáng tạo', unit='công thức/chỉ số',
+                             ex_formula='m05_nps', ex_play='pb_hypothesis_experiment', ex_terms='"MVP", "runway"', ex_kw='"ví dụ pivot", "lỗi thường gặp gọi vốn"', pack='entrepreneurship-agent-skill', short_kw='MVP, PMF, CAC'),
+    'negotiation': dict(agent='strategist', extra_agents=(), prefix='nego', label='Đàm phán và giao tiếp', src=('12-negotiation-and-communication', 'negotiation-agent-skill'),
+                        title='Strategist (đàm phán và giao tiếp) — vai trò, quy tắc, định tuyến', field='đàm phán và giao tiếp', unit='công thức/thang điểm',
+                        ex_formula='BATNA', ex_play='pb_negotiation_prep', ex_terms='"BATNA", "ZOPA"', ex_kw='"ví dụ nhượng bộ", "lỗi thường gặp đàm phán"', pack='negotiation-agent-skill', short_kw='BATNA, ZOPA, SCCT'),
+    'supply-chain': dict(agent='ops_expert', extra_agents=(), prefix='sc', label='Chuỗi cung ứng', src=('14-suppy-chain-management', 'supply-chain-agent-skill'),
+                         title='Ops Expert (chuỗi cung ứng) — vai trò, quy tắc, định tuyến', field='quản trị chuỗi cung ứng', unit='công thức/chỉ số',
+                         ex_formula='m10_safety_stock', ex_play='pb_safety_stock', ex_terms='"OTIF", "bullwhip"', ex_kw='"ví dụ TCO", "lỗi thường gặp tồn kho an toàn"', pack='supply-chain-agent-skill', short_kw='OTIF, TCO, COD'),
     'investor': dict(agent='investor', extra_agents=(), prefix='investor', label='Đầu tư', base='.', src=('stock-analysist', 'investor-agent-skill'),
                      title='Investor — vai trò, quy tắc, định tuyến', field='đầu tư, định giá và phân tích cổ phiếu', unit='công thức',
                      ex_formula='m05_dcf', ex_play='pb_company_valuation', ex_terms='"DCF", "Value Area"', ex_kw='"ví dụ DCF", "lỗi thường gặp định giá"', pack='investor-agent-skill', short_kw='WACC, FCFF, P/E'),

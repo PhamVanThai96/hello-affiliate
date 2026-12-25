@@ -1,0 +1,2228 @@
+id: sc-m04
+title: "Chuỗi cung ứng m04: Lập kế hoạch nhu cầu và dự báo"
+summary: "Biến một con số dự báo thành một quyết định cả công ty cùng làm theo: làm sạch tín hiệu nhu cầu, xử lý hàng mới, khuyến mãi và hàng bán rời rạc, đo từng bước chỉnh sửa có làm dự báo tốt lên không (FVA), đi đến đồng thuận và quyết định lượng đặt. Không dạy lại phương pháp chuỗi t…"
+agents: ["ops_expert"]
+order: 24
+when: ["ngay het hang", "baseline", "nhu cau that", "doanh so bi cat", "lam sach du lieu", "mape", "wmape", "du bao nhu cau", "demand planning", "do chinh xac du bao", "bass", "mua vu", "hang tet", "trung thu", "dat mot lan", "san pham moi", "uplift", "ngay doi", "giam gia", "khuyen mai", "flash sale", "du bao lech", "sales day so", "chinh tay du bao", "lap ke hoach nhu cau va du bao", "demand planning and forecasting"]
+body_max: 2981
+sections:
+  - id: "m04-tong-quan"
+    title: "Tổng quan m04"
+    tags: ["m04", "lập", "kế", "hoạch", "nhu", "cầu", "và", "dự", "báo", "demand", "planning", "and"]
+    text: |-
+      Lập kế hoạch nhu cầu và dự báo (Demand Planning and Forecasting) — module m04
+
+      Mục đích: Biến một con số dự báo thành một quyết định cả công ty cùng làm theo: làm sạch tín hiệu nhu cầu, xử lý hàng mới, khuyến mãi và hàng bán rời rạc, đo từng bước chỉnh sửa có làm dự báo tốt lên không (FVA), đi đến đồng thuận và quyết định lượng đặt. Không dạy lại phương pháp chuỗi thời gian cơ bản (trung bình động, san bằng mũ, Holt-Winters, hồi quy, mùa vụ, MAD/MAPE, tracking signal, Delphi, ARIMA/ML): xem 6-operations-management/07-forecasting.md.
+
+      Dùng khi:
+      - Có mô hình/phần mềm dự báo nhưng vẫn vừa thiếu vừa thừa hàng
+      - Mỗi phòng một con số (sales, kế toán, kho, phần mềm)
+      - Dữ liệu bán bị hết hàng làm thấp
+      - Sản phẩm mới không có lịch sử
+      - Đánh giá một đợt khuyến mãi có lãi không
+      - Phụ tùng/hàng đuôi dài nhiều kỳ bằng 0
+      - Hỏi cuộc họp dự báo hay việc sales chỉnh số có đáng không
+      - Đặt hàng mùa vụ một vụ (Trung thu, Tết)
+
+      Nên nắm trước: - m01
+
+      Module liên quan: - 'm01: thiết kế chuỗi cung ứng - trì hoãn khác biệt hóa, đáp ứng nhanh (điều kiện để đặt bổ sung)' - 'm05: quan hệ nhà cung cấp - điều khoản mua lại, VMI/CPFR' - 'm09: hiệu ứng roi da - order gaming, khuyến mãi gây mua trữ' - 'm10: tối ưu tồn kho - tồn kho an toàn theo sai số dự báo trong lead time' - 'm12: S&OP/IBP - nơi quyết định tiền và đánh đổi' - 'm07: giao hàng chặng cuối - đơn COD bị hoà…
+
+      Công thức (tra chi tiết bằng skill_search("<id>")):
+      - m04_demand_uncensor: Khôi phục nhu cầu ngày hết hàng
+      - m04_demand_mean_adjusted: Trung bình nhu cầu ngày đã bù hết hàng
+      - m04_analog_total: Tổng nhu cầu hàng mới theo sản phẩm tương tự
+      - m04_bass_cumulative: Tỷ lệ chấp nhận tích lũy Bass
+      - m04_bass_period_sales: Doanh số kỳ t theo Bass
+      - m04_bass_peak_time: Thời điểm đỉnh Bass
+      - m04_promo_net_uplift: Uplift ròng khuyến mãi
+      - m04_promo_profit_delta: Chênh lợi nhuận đợt khuyến mãi
+      - m04_promo_breakeven_qty: Lượng tuần KM hòa vốn
+      - m04_adi: Khoảng cách nhu cầu trung bình
+      - m04_cv2: Bình phương hệ số biến thiên lượng mỗi lần mua
+      - m04_sbc_class: Phân loại nhu cầu Syntetos-Boylan-Croston
+      - m04_croston: Dự báo Croston
+      - m04_sba: Hiệu chỉnh SBA
+      - m04_tsb: Dự báo TSB
+      - m04_wmape: Sai số phần trăm tuyệt đối có trọng số
+      - m04_bias: Thiên lệch dự báo
+      - m04_fva: Giá trị gia tăng của dự báo
+      - m04_lag_rmse: Căn sai số bình phương trung bình theo độ trễ
+      - m04_disagreement_cv: Độ bất đồng giữa người dự báo
+      - m04_forecast_interval: Khoảng dự báo từ tỷ số thực tế/dự báo
+      - m04_critical_ratio: Tỷ số tới hạn
+      - m04_newsvendor_q: Lượng đặt tối ưu một vụ
+      - m04_newsvendor_profit: Lợi nhuận kỳ vọng theo lượng đặt
+
+      Kho tra cứu của module: Khái niệm 15, Công thức 24, frameworks 11, Quy trình 8, Quy tắc quyết định 13, Chuẩn so sánh 9, Lỗi thường gặp 14, Lưu ý SME Việt Nam 8, Bài học case 4, Ví dụ có lời giải 4, Câu hỏi luyện tập 10, Checklist 15, Mẫu Excel/Sheets 5. Tra bằng skill_search với từ khoá chủ đề (vd "ví dụ TCO", "lỗi thường gặp tồn kho an toàn").
+  - id: "m04-concepts-1"
+    title: "Khái niệm: Lập kế hoạch nhu cầu"
+    tags: ["khái", "niệm", "lập", "kế", "hoạch", "nhu", "cầu"]
+    text: |-
+      term_vi: Lập kế hoạch nhu cầu
+      term_en: Demand planning
+      definition: 'Quy trình quản lý: thu thập tín hiệu, tạo dự báo nền, bổ sung thông tin kinh doanh, đồng thuận, theo dõi sai lệch.'
+      why_it_matters: Sai số mô hình chỉ là một phần; phần còn lại là tổ chức (dữ liệu sai, thông tin không đưa vào, số bị chỉnh theo lợi ích, không ai chịu trách nhiệm).
+  - id: "m04-concepts-2"
+    title: "Khái niệm: Dự báo, mục tiêu, kế hoạch cung"
+    tags: ["khái", "niệm", "dự", "báo", "mục", "tiêu", "kế", "hoạch", "cung"]
+    text: |-
+      term_vi: Dự báo, mục tiêu, kế hoạch cung
+      term_en: Forecast / Target / Supply plan
+      definition: 'Dự báo: khách nhiều khả năng mua bao nhiêu (demand planner, không thiên lệch). Mục tiêu: muốn bán bao nhiêu (lãnh đạo, sales, được thách thức). Kế hoạch cung: mua/làm bao nhiêu (operations, = dự báo + tồn kho an toàn + ràng buộc).'
+      why_it_matters: Dùng mục tiêu làm dự báo tạo tồn thừa. Chênh mục tiêu - dự báo phải ghi thành kế hoạch hành động (KM, kênh, ngân sách), không cộng ngầm.
+  - id: "m04-concepts-3"
+    title: "Khái niệm: Nhu cầu khác doanh số (nhu cầu bị cắt cụt)"
+    tags: ["khái", "niệm", "nhu", "cầu", "khác", "doanh", "số", "bị", "cắt", "cụt"]
+    text: |-
+      term_vi: Nhu cầu khác doanh số (nhu cầu bị cắt cụt)
+      term_en: Censored demand
+      definition: Hệ thống ghi lượng bán được, planner cần lượng khách muốn mua. Lệch do hết hàng, giao trễ/nợ đơn (dự báo theo ngày khách muốn nhận), mua thay thế, trả hàng (thống nhất gộp hay ròng), đơn lớn một lần (tách riêng).
+      why_it_matters: 'Dùng số bị chặn thì dự báo thấp, đặt ít, lại hết hàng: vòng xoáy tự củng cố.'
+  - id: "m04-concepts-4"
+    title: "Khái niệm: Dự báo nền"
+    tags: ["khái", "niệm", "dự", "báo", "nền"]
+    text: |-
+      term_vi: Dự báo nền
+      term_en: Baseline forecast
+      definition: Dự báo thống kê trước khi cộng thông tin kinh doanh; trong khuyến mãi, baseline là lượng bán nếu không KM.
+      why_it_matters: Tách được phần con người thêm vào để đo giá trị.
+  - id: "m04-concepts-5"
+    title: "Khái niệm: Dự báo ngây thơ"
+    tags: ["khái", "niệm", "dự", "báo", "ngây", "thơ"]
+    text: |-
+      term_vi: Dự báo ngây thơ
+      term_en: Naive forecast
+      definition: Kỳ sau bằng kỳ trước, hoặc bằng cùng kỳ năm ngoái nếu có mùa vụ.
+      why_it_matters: Mốc rẻ nhất; bước nào không thắng naive thì không đáng làm. Mục tiêu thực tế là tốt hơn naive, không phải đúng 95%.
+  - id: "m04-concepts-6"
+    title: "Khái niệm: Giá trị gia tăng của dự báo"
+    tags: ["khái", "niệm", "giá", "trị", "gia", "tăng", "của", "dự", "báo"]
+    text: |-
+      term_vi: Giá trị gia tăng của dự báo
+      term_en: Forecast Value Added (FVA)
+      definition: Mức giảm sai số (WMAPE) của một bước so với bước trước.
+      why_it_matters: Gilliland phổ biến khoảng 2010; trả lời bước nào đáng số giờ bỏ ra.
+  - id: "m04-concepts-7"
+    title: "Khái niệm: Thiên lệch dự báo"
+    tags: ["khái", "niệm", "thiên", "lệch", "dự", "báo"]
+    text: |-
+      term_vi: Thiên lệch dự báo
+      term_en: Forecast bias
+      definition: 'Sai số có hướng. Quy ước module: dương = dự báo cao hơn thực tế.'
+      why_it_matters: WMAPE không cho biết hướng; bias lộ ra lạc quan hoặc ép số thấp.
+  - id: "m04-concepts-8"
+    title: "Khái niệm: Ép số thấp và đặt khống"
+    tags: ["khái", "niệm", "ép", "số", "thấp", "và", "đặt", "khống"]
+    text: |-
+      term_vi: Ép số thấp và đặt khống
+      term_en: Sandbagging / order gaming
+      definition: 'Hạ dự báo để dễ đạt thưởng; nâng dự báo/đơn để giành hàng khi khan. Thêm: neo vào số của sếp, chỉ nhớ đơn gần nhất.'
+      why_it_matters: Thưởng vượt dự báo tự nộp tạo động cơ hạ dự báo.
+  - id: "m04-concepts-9"
+    title: "Khái niệm: Nhu cầu rời rạc"
+    tags: ["khái", "niệm", "nhu", "cầu", "rời", "rạc"]
+    text: |-
+      term_vi: Nhu cầu rời rạc
+      term_en: Intermittent demand
+      definition: Nhiều kỳ bằng 0 (phụ tùng, hàng đuôi dài).
+      why_it_matters: MAPE chia cho 0; san bằng mũ thường vọt sau mỗi đơn rồi tụt dần nên đặt hàng sai thời điểm.
+  - id: "m04-concepts-10"
+    title: "Khái niệm: Kết hợp dự báo"
+    tags: ["khái", "niệm", "kết", "hợp", "dự", "báo"]
+    text: |-
+      term_vi: Kết hợp dự báo
+      term_en: Forecast combination
+      definition: Trung bình nhiều dự báo độc lập thường tốt hơn chọn một (Bates & Granger 1969).
+      why_it_matters: Độ phân tán giữa người dự báo đo được độ bất định; cả nhóm vẫn có thể cùng sai.
+  - id: "m04-concepts-11"
+    title: "Khái niệm: Độ trễ dự báo"
+    tags: ["khái", "niệm", "độ", "trễ", "dự", "báo"]
+    text: |-
+      term_vi: Độ trễ dự báo
+      term_en: Forecast lag / snapshot
+      definition: Chấm bản dự báo đã chụp lại tại thời điểm cách ngày bán đúng bằng lead time (lag-1, lag-3).
+      why_it_matters: Bản sửa phút chót rất chính xác nhưng đã quá muộn để đổi đơn mua.
+  - id: "m04-concepts-12"
+    title: "Khái niệm: Cảm nhận và định hình nhu cầu"
+    tags: ["khái", "niệm", "cảm", "nhận", "và", "định", "hình", "nhu", "cầu"]
+    text: |-
+      term_vi: Cảm nhận và định hình nhu cầu
+      term_en: Demand sensing / shaping
+      definition: 'Sensing: dùng dữ liệu rất gần (đơn ngày, POS) chỉnh vài ngày-vài tuần tới, chỉ có ích nếu chuỗi kịp phản ứng. Shaping: chủ động đổi nhu cầu (giá, KM, gợi ý thay thế) cho khớp cung.'
+      why_it_matters: Shaping phải ghi vào dự báo, nếu không mô hình học nhầm.
+  - id: "m04-concepts-13"
+    title: "Khái niệm: Đồng thuận dự báo"
+    tags: ["khái", "niệm", "đồng", "thuận", "dự", "báo"]
+    text: |-
+      term_vi: Đồng thuận dự báo
+      term_en: Consensus forecasting
+      definition: Ghi số độc lập trước, họp sau, chỉ bàn mã chênh lệch lớn, chốt một số kèm khoảng và hành động.
+      why_it_matters: Đồng thuận không phải trung bình người nói to; con số chốt mà không đổi quyết định đặt hàng là hình thức.
+  - id: "m04-concepts-14"
+    title: "Khái niệm: Đáp ứng chính xác"
+    tags: ["khái", "niệm", "đáp", "ứng", "chính", "xác"]
+    text: |-
+      term_vi: Đáp ứng chính xác
+      term_en: Accurate response
+      definition: Đo độ bất định, hoãn cam kết phần khó đoán đến khi có tín hiệu sớm (Fisher, Hammond, Obermeyer, Raman 1994).
+      why_it_matters: Hàng đổi mới không ép được sai số bằng cố dự báo; Fisher 1997 nêu sai số lúc cam kết khoảng 10% (hàng chức năng) so với 40-100% (hàng đổi mới).
+  - id: "m04-concepts-15"
+    title: "Khái niệm: Tỷ số tới hạn (newsvendor)"
+    tags: ["khái", "niệm", "tỷ", "số", "tới", "hạn", "newsvendor"]
+    text: |-
+      term_vi: Tỷ số tới hạn (newsvendor)
+      term_en: Critical ratio
+      definition: 'Cu/(Cu+Co): mức phục vụ tối ưu cho hàng đặt một lần.'
+      why_it_matters: Lượng nên đặt không bằng lượng dự báo; phụ thuộc chi phí thiếu và thừa.
+  - id: "m04-formulas-1"
+    title: "Công thức: m04_demand_uncensor — Khôi phục nhu cầu ngày hết hàng"
+    tags: ["công", "thức", "m04_demand_uncensor", "khôi", "phục", "nhu", "cầu", "ngày", "hết", "hàng"]
+    text: |-
+      id: m04_demand_uncensor
+      name_vi: Khôi phục nhu cầu ngày hết hàng
+      name_en: Uncensored demand (time-share extrapolation)
+      expression_latex: \hat D=\dfrac{S}{p_t}
+      expression_python: sales / share
+      excel: =sales/share
+      variables:
+      - symbol: sales
+        meaning: lượng bán trước khi hết hàng
+        unit: đơn vị
+      - symbol: share
+        meaning: tỷ lệ doanh số cả ngày thường đạt tại giờ hết hàng
+        unit: 0-1
+      when_to_use: Ngày hết hàng giữa chừng và có đường cong bán trong ngày.
+      why_it_works: Nếu đến giờ đó thường bán p phần thì cả ngày là lượng bán chia p.
+      assumptions:
+      - Đường cong bán trong ngày ổn định
+      pitfalls:
+      - Phải kiểm tra giả định đường cong
+      - share rất nhỏ làm ước tính nổ
+      - Bỏ hẳn ngày hết hàng cũng lệch vì thường đó là ngày đông khách
+      interpretation: 'Phương án khác: bỏ ngày hết hàng (mất dữ liệu) hoặc mô hình dữ liệu kiểm duyệt (Tobit, cần chuyên môn).'
+      example:
+        inputs:
+          sales: 30
+          share: 0.62
+        steps:
+        - 30/0,62 = 48,4
+        result: '48.39'
+  - id: "m04-formulas-2"
+    title: "Công thức: m04_demand_mean_adjusted — Trung bình nhu cầu ngày đã bù hết hàng"
+    tags: ["công", "thức", "m04_demand_mean_adjusted", "trung", "bình", "nhu", "cầu", "ngày", "đã", "bù", "hết", "hàng"]
+    text: |-
+      id: m04_demand_mean_adjusted
+      name_vi: Trung bình nhu cầu ngày đã bù hết hàng
+      name_en: Stockout-adjusted mean demand
+      expression_latex: \bar D=\dfrac{\sum S_{full}+\sum S_j/p_j}{n}
+      expression_python: (sum(full_days) + sum(s / p for s, p in zip(so_sales, so_shares))) / (len(full_days) + len(so_sales))
+      excel: =(SUM(full)+SUMPRODUCT(so_sales/so_shares))/(COUNT(full)+COUNT(so_sales))
+      variables:
+      - symbol: full_days
+        meaning: doanh số các ngày không hết hàng
+        unit: list
+      - symbol: so_sales
+        meaning: lượng bán các ngày hết hàng
+        unit: list
+      - symbol: so_shares
+        meaning: tỷ lệ đạt tại giờ hết hàng
+        unit: list
+      when_to_use: Làm sạch chuỗi trước khi chạy dự báo.
+      why_it_works: Ghép ngày đầy đủ với ngày ước tính lại, không vứt dữ liệu.
+      assumptions:
+      - Đường cong bán ổn định
+      pitfalls:
+      - Dùng doanh số thô thấp hơn nhu cầu có hệ thống ở mã bán chạy
+      interpretation: 'Ví dụ (giả định minh họa): thô 39,0; chỉ 9 ngày đủ hàng 44,0; ngoại suy 45,1; mất 85,8 đơn vị = 13,6% nhu cầu.'
+      example:
+        inputs:
+          full_days:
+          - 42
+          - 38
+          - 40
+          - 45
+          - 52
+          - 41
+          - 39
+          - 44
+          - 55
+          so_sales:
+          - 30
+          - 30
+          - 30
+          - 30
+          - 30
+          so_shares:
+          - 0.62
+          - 0.7
+          - 0.55
+          - 0.75
+          - 0.6
+        steps:
+        - '9 ngày đủ: tổng 396'
+        - 5 ngày hết hàng ước tính 235,8
+        - (396+235,8)/14
+        result: '45.13'
+  - id: "m04-formulas-3"
+    title: "Công thức: m04_analog_total — Tổng nhu cầu hàng mới theo sản phẩm tương tự"
+    tags: ["công", "thức", "m04_analog_total", "tổng", "nhu", "cầu", "hàng", "mới", "theo", "sản", "phẩm", "tương"]
+    text: |-
+      id: m04_analog_total
+      name_vi: Tổng nhu cầu hàng mới theo sản phẩm tương tự
+      name_en: Analog-based life-cycle demand
+      expression_latex: \hat T=\dfrac{Y_{1..n}}{\overline{s}_n}
+      expression_python: early_sales / statistics.mean(analog_shares)
+      excel: =early_sales/AVERAGE(analog_shares)
+      variables:
+      - symbol: early_sales
+        meaning: doanh số thực n kỳ đầu của hàng mới
+        unit: đơn vị
+      - symbol: analog_shares
+        meaning: tỷ trọng tích lũy n kỳ đầu của từng analog trên tổng vòng đời
+        unit: list 0-1
+      when_to_use: Hàng mới đã có vài ngày/tuần bán; chọn 2-4 sản phẩm giống giá, kênh, mùa, khách.
+      why_it_works: Mượn hình dạng đường bán của analog, lấy độ lớn từ bán thực.
+      assumptions:
+      - Hàng mới có hình dạng đường bán giống analog
+      pitfalls:
+      - Khoảng hẹp giữa các analog không phản ánh độ bất định thực; phải nhân thêm biên theo sai số lịch sử của cách làm
+      interpretation: 'Phần còn lại chia cho các tuần sau theo tỷ trọng analog. Ví dụ: còn 687 cho tuần 3-8, xấp xỉ 140, 132, 116, 108, 100, 93 (tổng các số làm tròn là 689). Khoảng theo từng analog 896-928.'
+      example:
+        inputs:
+          early_sales: 220
+          analog_shares:
+          - 0.24545454545454545
+          - 0.23711340206185566
+          - 0.24475524475524477
+        steps:
+        - 'Tỷ trọng 2 tuần: 24,5%; 23,7%; 24,5%, trung bình 24,24%'
+        - 220/0,2424
+        result: '907.4'
+  - id: "m04-formulas-4"
+    title: "Công thức: m04_bass_cumulative — Tỷ lệ chấp nhận tích lũy Bass"
+    tags: ["công", "thức", "m04_bass_cumulative", "tỷ", "lệ", "chấp", "nhận", "tích", "lũy", "bass"]
+    text: |-
+      id: m04_bass_cumulative
+      name_vi: Tỷ lệ chấp nhận tích lũy Bass
+      name_en: Bass diffusion cumulative adoption
+      expression_latex: F(t)=\dfrac{1-e^{-(p+q)t}}{1+\frac{q}{p}e^{-(p+q)t}}
+      expression_python: (1 - math.exp(-(p+q)*t)) / (1 + (q/p)*math.exp(-(p+q)*t))
+      excel: =(1-EXP(-(p+q)*t))/(1+(q/p)*EXP(-(p+q)*t))
+      variables:
+      - symbol: p
+        meaning: hệ số đổi mới (tự thử)
+        unit: 1/kỳ
+      - symbol: q
+        meaning: hệ số bắt chước
+        unit: 1/kỳ
+      - symbol: t
+        meaning: số kỳ từ ra mắt
+        unit: kỳ
+      when_to_use: Hàng bền, công nghệ, mua lần đầu.
+      why_it_works: 'Lan truyền theo hai lực: người tự thử và người bắt chước người đã mua (Bass 1969).'
+      assumptions:
+      - Một lần mua mỗi người
+      - Thị trường tiềm năng cố định
+      pitfalls:
+      - p, q, m rất khó ước lượng trước khi có vài kỳ dữ liệu
+      - Không xử lý mua lại, đối thủ, đổi giá; hàng tiêu dùng lặp lại của SME nên dùng analog
+      interpretation: Tích lũy = m*F(t).
+      example:
+        inputs:
+          p: 0.03
+          q: 0.38
+          t: 1
+        steps:
+        - Thay p=0,03; q=0,38; t=1 (illustrative)
+        result: '0.03576'
+  - id: "m04-formulas-5"
+    title: "Công thức: m04_bass_period_sales — Doanh số kỳ t theo Bass"
+    tags: ["công", "thức", "m04_bass_period_sales", "doanh", "số", "kỳ", "theo", "bass"]
+    text: |-
+      id: m04_bass_period_sales
+      name_vi: Doanh số kỳ t theo Bass
+      name_en: Bass period sales
+      expression_latex: S_t=m\,[F(t)-F(t-1)]
+      expression_python: |-
+        def bass_sales(m, p, q, t):
+            F = lambda x: (1 - math.exp(-(p+q)*x)) / (1 + (q/p)*math.exp(-(p+q)*x))
+            return m * (F(t) - F(t-1))
+        bass_sales(m, p, q, t)
+      excel: =m*(F_t-F_t_truoc)
+      variables:
+      - symbol: m
+        meaning: tổng thị trường tiềm năng
+        unit: người/đơn vị
+      - symbol: p
+        meaning: hệ số đổi mới
+        unit: 1/kỳ
+      - symbol: q
+        meaning: hệ số bắt chước
+        unit: 1/kỳ
+      - symbol: t
+        meaning: kỳ (>=1)
+        unit: kỳ
+      when_to_use: Dự báo đường doanh số hàng mới bền.
+      why_it_works: Lấy phần tăng thêm của đường tích lũy.
+      assumptions:
+      - Như m04_bass_cumulative
+      pitfalls:
+      - Tham số là giả định; đưa ra khoảng
+      interpretation: 'm=50.000, p=0,03, q=0,38 (năm, illustrative): năm 1-8 = 1788, 2465, 3272, 4133, 4902, 5402, 5489, 5136.'
+      example:
+        inputs:
+          m: 50000
+          p: 0.03
+          q: 0.38
+          t: 7
+        steps:
+        - 50000*(F(7)-F(6))
+        result: '5489'
+  - id: "m04-formulas-6"
+    title: "Công thức: m04_bass_peak_time — Thời điểm đỉnh Bass"
+    tags: ["công", "thức", "m04_bass_peak_time", "thời", "điểm", "đỉnh", "bass"]
+    text: |-
+      id: m04_bass_peak_time
+      name_vi: Thời điểm đỉnh Bass
+      name_en: Bass peak time
+      expression_latex: t^*=\dfrac{\ln(q/p)}{p+q}
+      expression_python: math.log(q/p)/(p+q)
+      excel: =LN(q/p)/(p+q)
+      variables:
+      - symbol: p
+        meaning: hệ số đổi mới
+        unit: 1/kỳ
+      - symbol: q
+        meaning: hệ số bắt chước
+        unit: 1/kỳ
+      when_to_use: Lên kế hoạch công suất quanh đỉnh.
+      why_it_works: Đạo hàm doanh số bằng 0.
+      assumptions:
+      - q > p
+      pitfalls:
+      - q <= p thì không có đỉnh dương
+      interpretation: Đỉnh lý thuyết theo năm.
+      example:
+        inputs:
+          p: 0.03
+          q: 0.38
+        steps:
+        - ln(0,38/0,03)/0,41
+        result: '6.19'
+  - id: "m04-formulas-7"
+    title: "Công thức: m04_promo_net_uplift — Uplift ròng khuyến mãi"
+    tags: ["công", "thức", "m04_promo_net_uplift", "uplift", "ròng", "khuyến", "mãi"]
+    text: |-
+      id: m04_promo_net_uplift
+      name_vi: Uplift ròng khuyến mãi
+      name_en: Net promotional uplift
+      expression_latex: U=(Q_{KM}-B)-P-C
+      expression_python: (promo_qty - baseline) - pull_forward - cannibalized
+      excel: =(promo_qty-baseline)-pull_forward-cannibalized
+      variables:
+      - symbol: promo_qty
+        meaning: lượng bán tuần KM
+        unit: đơn vị
+      - symbol: baseline
+        meaning: lượng bán nếu không KM
+        unit: đơn vị
+      - symbol: pull_forward
+        meaning: tổng sụt giảm các tuần sau do mua trước
+        unit: đơn vị
+      - symbol: cannibalized
+        meaning: doanh số sản phẩm khác của mình bị mất
+        unit: đơn vị
+      when_to_use: Sau mỗi đợt KM.
+      why_it_works: Loại phần doanh số chỉ dịch thời gian hoặc dịch giữa các mã.
+      assumptions:
+      - Baseline ước tính đúng
+      pitfalls:
+      - Bỏ halo nếu không đo được
+      - Không đánh dấu tuần KM làm mô hình nền học nhầm
+      interpretation: Uplift gộp 1600, ròng của mã 1150, toàn dòng 1000.
+      example:
+        inputs:
+          promo_qty: 2600
+          baseline: 1000
+          pull_forward: 450
+          cannibalized: 150
+        steps:
+        - 2600-1000=1600
+        - 1600-450-150
+        result: '1000'
+  - id: "m04-formulas-8"
+    title: "Công thức: m04_promo_profit_delta — Chênh lợi nhuận đợt khuyến mãi"
+    tags: ["công", "thức", "m04_promo_profit_delta", "chênh", "lợi", "nhuận", "đợt", "khuyến", "mãi"]
+    text: |-
+      id: m04_promo_profit_delta
+      name_vi: Chênh lợi nhuận đợt khuyến mãi
+      name_en: Promotion incremental profit
+      expression_latex: \Delta=[Q_{KM}(p_{KM}-c)+Q_{sau}(p-c)]-n\,B(p-c)-L_{lan}-K
+      expression_python: promo_qty*(promo_price - cost) + post_qty*(price - cost) - weeks*baseline*(price - cost) - cannibal_margin - fixed_cost
+      excel: ''
+      variables:
+      - symbol: promo_qty
+        meaning: lượng tuần KM
+        unit: đơn vị
+      - symbol: promo_price
+        meaning: giá KM
+        unit: nghìn đồng
+      - symbol: price
+        meaning: giá thường
+        unit: nghìn đồng
+      - symbol: cost
+        meaning: giá vốn
+        unit: nghìn đồng
+      - symbol: post_qty
+        meaning: tổng lượng bán các tuần sau KM được xét
+        unit: đơn vị
+      - symbol: weeks
+        meaning: số tuần so sánh gồm tuần KM
+        unit: tuần
+      - symbol: baseline
+        meaning: lượng nền mỗi tuần
+        unit: đơn vị
+      - symbol: cannibal_margin
+        meaning: lãi gộp mất do ăn lẫn
+        unit: nghìn đồng
+      - symbol: fixed_cost
+        meaning: chi phí trưng bày/quảng bá
+        unit: nghìn đồng
+      when_to_use: Quyết định có chạy/lặp lại KM.
+      why_it_works: So cùng khoảng thời gian có và không KM để mua trước tự được trừ.
+      assumptions:
+      - Các tuần xét đủ bao phủ hiệu ứng mua trước
+      pitfalls:
+      - Chỉ nhìn sản lượng tuần KM
+      interpretation: Âm vẫn có thể chạy (giành kệ, khách mới) nhưng phải gọi đúng là đầu tư.
+      example:
+        inputs:
+          promo_qty: 2600
+          promo_price: 80
+          price: 100
+          cost: 65
+          post_qty: 1550
+          weeks: 3
+          baseline: 1000
+          cannibal_margin: 4500
+          fixed_cost: 8000
+        steps:
+        - 'Không KM: 3000*35 = 105.000'
+        - 'Có KM: 2600*15+1550*35 = 93.250'
+        - 93.250-105.000-4.500-8.000
+        result: '-24250'
+  - id: "m04-formulas-9"
+    title: "Công thức: m04_promo_breakeven_qty — Lượng tuần KM hòa vốn"
+    tags: ["công", "thức", "m04_promo_breakeven_qty", "lượng", "tuần", "km", "hòa", "vốn"]
+    text: |-
+      id: m04_promo_breakeven_qty
+      name_vi: Lượng tuần KM hòa vốn
+      name_en: Promotion break-even volume
+      expression_latex: Q^*=\dfrac{nB(p-c)+L_{lan}+K-Q_{sau}(p-c)}{p_{KM}-c}
+      expression_python: (weeks*baseline*(price - cost) + cannibal_margin + fixed_cost - post_qty*(price - cost)) / (promo_price - cost)
+      excel: ''
+      variables:
+      - symbol: weeks
+        meaning: số tuần so sánh
+        unit: tuần
+      - symbol: baseline
+        meaning: lượng nền mỗi tuần
+        unit: đơn vị
+      - symbol: price
+        meaning: giá thường
+        unit: nghìn đồng
+      - symbol: cost
+        meaning: giá vốn
+        unit: nghìn đồng
+      - symbol: cannibal_margin
+        meaning: lãi mất do ăn lẫn
+        unit: nghìn đồng
+      - symbol: fixed_cost
+        meaning: chi phí KM
+        unit: nghìn đồng
+      - symbol: post_qty
+        meaning: lượng bán các tuần sau
+        unit: đơn vị
+      - symbol: promo_price
+        meaning: giá KM
+        unit: nghìn đồng
+      when_to_use: Trước khi duyệt giá KM.
+      why_it_works: Giải ngược chênh lợi nhuận = 0.
+      assumptions:
+      - Mua trước và ăn lẫn không đổi theo lượng bán
+      pitfalls:
+      - promo_price <= cost thì không có điểm hòa vốn
+      interpretation: So Q* với uplift lịch sử.
+      example:
+        inputs:
+          weeks: 3
+          baseline: 1000
+          price: 100
+          cost: 65
+          cannibal_margin: 4500
+          fixed_cost: 8000
+          post_qty: 1550
+          promo_price: 80
+        steps:
+        - (105000+12500-54250)/15
+        result: '4216.7'
+  - id: "m04-formulas-10"
+    title: "Công thức: m04_adi — Khoảng cách nhu cầu trung bình"
+    tags: ["công", "thức", "m04_adi", "khoảng", "cách", "nhu", "cầu", "trung", "bình"]
+    text: |-
+      id: m04_adi
+      name_vi: Khoảng cách nhu cầu trung bình
+      name_en: Average Demand Interval (ADI)
+      expression_latex: ADI=\dfrac{N}{N_{>0}}
+      expression_python: len(y) / sum(1 for v in y if v > 0)
+      excel: =COUNT(B2:M2)/COUNTIF(B2:M2,">0")
+      variables:
+      - symbol: y
+        meaning: chuỗi nhu cầu theo kỳ
+        unit: list
+      when_to_use: Phân loại mã trước khi chọn phương pháp.
+      why_it_works: Đo độ thưa.
+      assumptions:
+      - Kỳ bằng 0 là không có nhu cầu, không phải hết hàng
+      pitfalls:
+      - Hết hàng bị ghi thành 0 làm phồng ADI
+      interpretation: Ngưỡng 1,32.
+      example:
+        inputs:
+          y:
+          - 0
+          - 0
+          - 5
+          - 0
+          - 0
+          - 0
+          - 4
+          - 0
+          - 6
+          - 0
+          - 0
+          - 0
+          - 0
+          - 3
+          - 0
+          - 0
+          - 7
+          - 0
+          - 0
+          - 4
+          - 0
+          - 0
+          - 0
+          - 5
+        steps:
+        - 24 kỳ, 7 kỳ có nhu cầu
+        result: '3.43'
+  - id: "m04-formulas-11"
+    title: "Công thức: m04_cv2 — Bình phương hệ số biến thiên lượng mỗi lần mua"
+    tags: ["công", "thức", "m04_cv2", "bình", "phương", "hệ", "số", "biến", "thiên", "lượng", "mỗi", "lần"]
+    text: |-
+      id: m04_cv2
+      name_vi: Bình phương hệ số biến thiên lượng mỗi lần mua
+      name_en: Squared CV of demand size
+      expression_latex: CV^2=(s/\bar z)^2
+      expression_python: (statistics.stdev([v for v in y if v > 0]) / statistics.mean([v for v in y if v > 0]))**2
+      excel: =(STDEV(FILTER(B2:M2,B2:M2>0))/AVERAGEIF(B2:M2,">0"))^2
+      variables:
+      - symbol: y
+        meaning: chuỗi nhu cầu theo kỳ
+        unit: list
+      when_to_use: Cùng ADI để phân loại.
+      why_it_works: Đo độ thất thường của lượng, chỉ tính kỳ có nhu cầu; dùng độ lệch chuẩn mẫu.
+      assumptions:
+      - Ít nhất 2 kỳ có nhu cầu
+      pitfalls:
+      - Tính cả số 0 là sai
+      interpretation: Ngưỡng 0,49. Công thức Sheets chưa chạy thử (nguồn ghi).
+      example:
+        inputs:
+          y:
+          - 0
+          - 0
+          - 5
+          - 0
+          - 0
+          - 0
+          - 4
+          - 0
+          - 6
+          - 0
+          - 0
+          - 0
+          - 0
+          - 3
+          - 0
+          - 0
+          - 7
+          - 0
+          - 0
+          - 4
+          - 0
+          - 0
+          - 0
+          - 5
+        steps:
+        - z = 5,4,6,3,7,4,5
+        - (s/mean)^2
+        result: '0.0767'
+  - id: "m04-formulas-12"
+    title: "Công thức: m04_sbc_class — Phân loại nhu cầu Syntetos-Boylan-Croston"
+    tags: ["công", "thức", "m04_sbc_class", "phân", "loại", "nhu", "cầu", "syntetos", "boylan", "croston"]
+    text: |-
+      id: m04_sbc_class
+      name_vi: Phân loại nhu cầu Syntetos-Boylan-Croston
+      name_en: SBC demand classification
+      expression_latex: ADI\ \text{vs}\ 1.32,\ CV^2\ \text{vs}\ 0.49
+      expression_python: |-
+        def sbc(adi, cv2):
+            if adi < 1.32:
+                return "smooth" if cv2 < 0.49 else "erratic"
+            return "intermittent" if cv2 < 0.49 else "lumpy"
+        sbc(adi, cv2)
+      excel: =IF(adi<1.32,IF(cv2<0.49,"smooth","erratic"),IF(cv2<0.49,"intermittent","lumpy"))
+      variables:
+      - symbol: adi
+        meaning: Average Demand Interval
+        unit: kỳ
+      - symbol: cv2
+        meaning: CV bình phương
+        unit: số
+      when_to_use: Chọn phương pháp theo mã.
+      why_it_works: Hai trục thưa và thất thường.
+      assumptions:
+      - Đủ lịch sử (ví dụ nguồn dùng 12 tháng)
+      pitfalls:
+      - Phân loại một lần rồi không xem lại
+      interpretation: 'smooth: chuỗi thời gian thường; erratic: tìm nguyên nhân (KM, đơn lớn), thêm đệm; intermittent: Croston/SBA; lumpy: SBA/TSB hoặc làm theo đơn.'
+      example:
+        inputs:
+          adi: 3.0
+          cv2: 1.1
+        steps:
+        - ADI >= 1,32 và CV² >= 0,49
+        result: lumpy
+  - id: "m04-formulas-13"
+    title: "Công thức: m04_croston — Dự báo Croston"
+    tags: ["công", "thức", "m04_croston", "dự", "báo", "croston"]
+    text: |-
+      id: m04_croston
+      name_vi: Dự báo Croston
+      name_en: Croston method
+      expression_latex: z_t=z_{t-1}+\alpha(y_t-z_{t-1}),\ p_t=p_{t-1}+\alpha(q_t-p_{t-1}),\ F=z_t/p_t
+      expression_python: |-
+        def croston(y, alpha):
+            z = p = None
+            q = 1
+            for v in y:
+                if v > 0:
+                    if z is None:
+                        z, p = v, q
+                    else:
+                        z, p = z + alpha*(v - z), p + alpha*(q - p)
+                    q = 1
+                else:
+                    q += 1
+            return z / p
+        croston(y, alpha)
+      excel: ''
+      variables:
+      - symbol: y
+        meaning: chuỗi nhu cầu (có ít nhất 1 kỳ > 0)
+        unit: list
+      - symbol: alpha
+        meaning: hệ số làm trơn
+        unit: 0-1
+      when_to_use: Nhu cầu thưa (phụ tùng, đuôi dài).
+      why_it_works: Chỉ cập nhật khi có đơn; làm trơn riêng lượng z và khoảng cách p (Croston 1972).
+      assumptions:
+      - Lượng và khoảng cách độc lập, ổn định
+      pitfalls:
+      - Thiên lệch cao (dùng SBA)
+      - Ngừng bán thì dự báo đứng yên mãi
+      - Khởi tạo ảnh hưởng chuỗi ngắn; phần mềm khác nhau ra số hơi khác
+      interpretation: Là mức trung bình mỗi kỳ, không phải tháng nào sẽ bán; đặt tồn cần phân phối nhu cầu trong lead time (m10).
+      example:
+        inputs:
+          y:
+          - 0
+          - 0
+          - 5
+          - 0
+          - 0
+          - 0
+          - 4
+          - 0
+          - 6
+          - 0
+          - 0
+          - 0
+          - 0
+          - 3
+          - 0
+          - 0
+          - 7
+          - 0
+          - 0
+          - 4
+          - 0
+          - 0
+          - 0
+          - 5
+          alpha: 0.2
+        steps:
+        - z=4,908; p=3,388 sau đơn tháng 24
+        - Trung bình thực 34/24=1,42
+        result: '1.448'
+  - id: "m04-formulas-14"
+    title: "Công thức: m04_sba — Hiệu chỉnh SBA"
+    tags: ["công", "thức", "m04_sba", "hiệu", "chỉnh", "sba"]
+    text: |-
+      id: m04_sba
+      name_vi: Hiệu chỉnh SBA
+      name_en: Syntetos-Boylan Approximation
+      expression_latex: F_{SBA}=(1-\alpha/2)\,z/p
+      expression_python: (1 - alpha/2) * z / p
+      excel: =(1-alpha/2)*z/p
+      variables:
+      - symbol: alpha
+        meaning: hệ số làm trơn
+        unit: 0-1
+      - symbol: z
+        meaning: lượng đã làm trơn
+        unit: đơn vị
+      - symbol: p
+        meaning: khoảng cách đã làm trơn
+        unit: kỳ
+      when_to_use: Thay Croston để giảm thiên lệch.
+      why_it_works: Hệ số (1-alpha/2) bù thiên lệch của tỷ số z/p.
+      assumptions:
+      - Như Croston
+      pitfalls:
+      - Không luôn thắng; so với trung bình 12 kỳ trên dữ liệu mình
+      interpretation: Thấp hơn Croston một chút.
+      example:
+        inputs:
+          alpha: 0.2
+          z: 4.908
+          p: 3.388
+        steps:
+        - 0,9*4,908/3,388
+        result: '1.304'
+  - id: "m04-formulas-15"
+    title: "Công thức: m04_tsb — Dự báo TSB"
+    tags: ["công", "thức", "m04_tsb", "dự", "báo", "tsb"]
+    text: |-
+      id: m04_tsb
+      name_vi: Dự báo TSB
+      name_en: Teunter-Syntetos-Babai
+      expression_latex: F=z_t\cdot \pi_t
+      expression_python: |-
+        def tsb(y, alpha, beta):
+            first = next(i for i, v in enumerate(y) if v > 0)
+            z, pr = y[first], 1 / (first + 1)
+            for v in y[first+1:]:
+                if v > 0:
+                    z, pr = z + alpha*(v - z), pr + beta*(1 - pr)
+                else:
+                    pr = pr * (1 - beta)
+            return z * pr
+        tsb(y, alpha, beta)
+      excel: ''
+      variables:
+      - symbol: y
+        meaning: chuỗi nhu cầu
+        unit: list
+      - symbol: alpha
+        meaning: làm trơn lượng
+        unit: 0-1
+      - symbol: beta
+        meaning: làm trơn xác suất có nhu cầu
+        unit: 0-1
+      when_to_use: Hàng rời rạc có nguy cơ lỗi thời.
+      why_it_works: Cập nhật xác suất ở mọi kỳ nên dự báo giảm dần khi ngừng được mua (2011).
+      assumptions:
+      - Nhu cầu có thể tắt dần
+      pitfalls:
+      - Khởi tạo ảnh hưởng kết quả chuỗi ngắn
+      interpretation: 'Cùng chuỗi: cuối tháng 24/27/30/33 = 1,580/1,152/0,840/0,612 (Croston giữ 1,448).'
+      example:
+        inputs:
+          y:
+          - 0
+          - 0
+          - 5
+          - 0
+          - 0
+          - 0
+          - 4
+          - 0
+          - 6
+          - 0
+          - 0
+          - 0
+          - 0
+          - 3
+          - 0
+          - 0
+          - 7
+          - 0
+          - 0
+          - 4
+          - 0
+          - 0
+          - 0
+          - 5
+          alpha: 0.2
+          beta: 0.1
+        steps:
+        - Chạy đến tháng 24
+        result: '1.580'
+  - id: "m04-formulas-16"
+    title: "Công thức: m04_wmape — Sai số phần trăm tuyệt đối có trọng số"
+    tags: ["công", "thức", "m04_wmape", "sai", "số", "phần", "trăm", "tuyệt", "đối", "có", "trọng"]
+    text: |-
+      id: m04_wmape
+      name_vi: Sai số phần trăm tuyệt đối có trọng số
+      name_en: WMAPE
+      expression_latex: WMAPE=\dfrac{\sum|F_i-A_i|}{\sum A_i}
+      expression_python: sum(abs(f - a) for f, a in zip(forecast, actual)) / sum(actual)
+      excel: =SUMPRODUCT(ABS(F2:F9-A2:A9))/SUM(A2:A9)
+      variables:
+      - symbol: forecast
+        meaning: dự báo từng SKU/kỳ
+        unit: list
+      - symbol: actual
+        meaning: thực tế tương ứng
+        unit: list
+      when_to_use: Chấm sai số trên nhiều SKU.
+      why_it_works: 'Trọng số theo lượng: mã bán ít không làm méo, không chia 0 từng dòng.'
+      assumptions:
+      - Cùng đơn vị; tổng thực tế > 0
+      pitfalls:
+      - Không gọi 100% - MAPE là độ chính xác
+      - Đơn vị khác nhau phải quy đổi
+      - Thắng theo WMAPE có thể thua theo tồn kho và mức phục vụ
+      interpretation: Thấp hơn là tốt; luôn kèm bias.
+      example:
+        inputs:
+          forecast:
+          - 505
+          - 325
+          - 170
+          - 105
+          - 735
+          - 255
+          - 140
+          - 62
+          actual:
+          - 520
+          - 310
+          - 180
+          - 95
+          - 760
+          - 240
+          - 130
+          - 65
+        steps:
+        - Tổng |sai số| = 103
+        - 103/2300
+        result: '0.0448'
+  - id: "m04-formulas-17"
+    title: "Công thức: m04_bias — Thiên lệch dự báo"
+    tags: ["công", "thức", "m04_bias", "thiên", "lệch", "dự", "báo"]
+    text: |-
+      id: m04_bias
+      name_vi: Thiên lệch dự báo
+      name_en: Forecast bias
+      expression_latex: Bias=\dfrac{\sum(F_i-A_i)}{\sum A_i}
+      expression_python: (sum(forecast) - sum(actual)) / sum(actual)
+      excel: =(SUM(F2:F9)-SUM(A2:A9))/SUM(A2:A9)
+      variables:
+      - symbol: forecast
+        meaning: dự báo
+        unit: list
+      - symbol: actual
+        meaning: thực tế
+        unit: list
+      when_to_use: Kèm WMAPE, xem theo người và kênh mỗi quý.
+      why_it_works: Sai số có dấu không bù trừ thì lộ hướng lệch.
+      assumptions:
+      - Quy ước dương = dự báo cao
+      pitfalls:
+      - Quy ước dấu khác nhau giữa công ty
+      - Bias gần 0 vẫn có thể sai lớn từng mã
+      interpretation: 'Ví dụ sales chỉnh: WMAPE = bias = 14,13% nghĩa là mọi SKU đều bị chỉnh lên quá.'
+      example:
+        inputs:
+          forecast:
+          - 590
+          - 360
+          - 210
+          - 110
+          - 850
+          - 280
+          - 150
+          - 75
+          actual:
+          - 520
+          - 310
+          - 180
+          - 95
+          - 760
+          - 240
+          - 130
+          - 65
+        steps:
+        - (2625-2300)/2300
+        result: '0.1413'
+  - id: "m04-formulas-18"
+    title: "Công thức: m04_fva — Giá trị gia tăng của dự báo"
+    tags: ["công", "thức", "m04_fva", "giá", "trị", "gia", "tăng", "của", "dự", "báo"]
+    text: |-
+      id: m04_fva
+      name_vi: Giá trị gia tăng của dự báo
+      name_en: Forecast Value Added
+      expression_latex: FVA=WMAPE_{truoc}-WMAPE_{nay}
+      expression_python: wmape_prev - wmape_this
+      excel: =wmape_prev-wmape_this
+      variables:
+      - symbol: wmape_prev
+        meaning: WMAPE bước trước (mốc đầu là naive)
+        unit: tỷ lệ
+      - symbol: wmape_this
+        meaning: WMAPE bước đang xét
+        unit: tỷ lệ
+      when_to_use: 'Đánh giá từng bước: mô hình, sales, đồng thuận.'
+      why_it_works: Bước đáng giữ phải giảm sai số so với bước rẻ hơn.
+      assumptions:
+      - Mỗi bước khóa số trước khi biết thực tế
+      pitfalls:
+      - 1 tháng, 8 SKU không đủ kết luận; cần 6-12 kỳ
+      - Không dùng để phạt cá nhân
+      - FVA trung bình che người giỏi ở vài mã
+      interpretation: Dương là thêm giá trị. Đơn vị điểm phần trăm nếu nhân 100.
+      example:
+        inputs:
+          wmape_prev: 0.12173913043478261
+          wmape_this: 0.044782608695652176
+        steps:
+        - 12,17% - 4,48%
+        result: '0.0770'
+  - id: "m04-formulas-19"
+    title: "Công thức: m04_lag_rmse — Căn sai số bình phương trung bình theo độ trễ"
+    tags: ["công", "thức", "m04_lag_rmse", "căn", "sai", "số", "bình", "phương", "trung", "theo", "độ", "trễ"]
+    text: |-
+      id: m04_lag_rmse
+      name_vi: Căn sai số bình phương trung bình theo độ trễ
+      name_en: RMSE at forecast lag
+      expression_latex: RMSE_L=\sqrt{\tfrac1n\sum(F^{(L)}_t-A_t)^2}
+      expression_python: math.sqrt(statistics.mean([(f - a)**2 for f, a in zip(forecast_lag, actual)]))
+      excel: =SQRT(SUMXMY2(F,A)/COUNT(A))
+      variables:
+      - symbol: forecast_lag
+        meaning: dự báo đã chụp ở độ trễ bằng lead time
+        unit: list
+      - symbol: actual
+        meaning: thực tế
+        unit: list
+      when_to_use: Làm đầu vào tồn kho an toàn.
+      why_it_works: Phần đã dự báo được (mùa vụ, KM có kế hoạch) không cần đệm; chỉ sai số mới cần.
+      assumptions:
+      - Lưu mỗi bản chốt, không ghi đè
+      pitfalls:
+      - Dùng độ dao động thô của doanh số
+      - Chấm bản sửa phút chót
+      interpretation: 'Ví dụ (illustrative): lag-1 12,6; lag-3 67,0 (hơn 5 lần). WMAPE lag-1 2,54%, lag-3 14,34%.'
+      example:
+        inputs:
+          forecast_lag:
+          - 360
+          - 520
+          - 340
+          - 450
+          - 560
+          - 420
+          actual:
+          - 410
+          - 455
+          - 390
+          - 520
+          - 480
+          - 500
+        steps:
+        - RMSE bản lag-3
+        result: '66.99'
+  - id: "m04-formulas-20"
+    title: "Công thức: m04_disagreement_cv — Độ bất đồng giữa người dự báo"
+    tags: ["công", "thức", "m04_disagreement_cv", "độ", "bất", "đồng", "giữa", "người", "dự", "báo"]
+    text: |-
+      id: m04_disagreement_cv
+      name_vi: Độ bất đồng giữa người dự báo
+      name_en: Forecaster disagreement CV
+      expression_latex: CV=s/\bar x
+      expression_python: statistics.stdev(forecasts) / statistics.mean(forecasts)
+      excel: =STDEV(range)/AVERAGE(range)
+      variables:
+      - symbol: forecasts
+        meaning: dự báo độc lập của từng người cho một mã
+        unit: list
+      when_to_use: 'Hàng mới/mùa vụ: chọn mã sản xuất sớm, mã hoãn; chọn mã đưa ra họp.'
+      why_it_works: Bất đồng cao báo hiệu khó đoán, không cần lịch sử.
+      assumptions:
+      - Ghi độc lập trước khi bàn
+      pitfalls:
+      - Cả nhóm có thể cùng sai
+      interpretation: 'Ví dụ: K1/K3/K5 CV 2,8-7,1% sản xuất sớm; K2/K4 40,7-46,6% hoãn. Case SME bàn mã CV > 25%.'
+      example:
+        inputs:
+          forecasts:
+          - 800
+          - 1600
+          - 600
+          - 1500
+          - 700
+          - 1400
+        steps:
+        - mean 1100; s 447,2
+        result: '0.407'
+  - id: "m04-formulas-21"
+    title: "Công thức: m04_forecast_interval — Khoảng dự báo từ tỷ số thực tế/dự báo"
+    tags: ["công", "thức", "m04_forecast_interval", "khoảng", "dự", "báo", "từ", "tỷ", "số", "thực", "tế"]
+    text: |-
+      id: m04_forecast_interval
+      name_vi: Khoảng dự báo từ tỷ số thực tế/dự báo
+      name_en: Empirical forecast quantile
+      expression_latex: P_k=F\times Q_k(A/F)
+      expression_python: forecast * statistics.quantiles(ratios, n=10, method="inclusive")[decile - 1]
+      excel: =forecast*PERCENTILE.INC(ratios,decile/10)
+      variables:
+      - symbol: forecast
+        meaning: dự báo mới
+        unit: đơn vị
+      - symbol: ratios
+        meaning: tỷ số thực tế/dự báo các kỳ trước
+        unit: list
+      - symbol: decile
+        meaning: phân vị 1-9 (1=P10, 5=P50, 9=P90)
+        unit: số nguyên
+      when_to_use: Chuyển một số thành P10/P50/P90 cho kho và tài chính.
+      why_it_works: Sai số tương đối quá khứ là ước lượng độ bất định.
+      assumptions:
+      - Sai số kỳ tới giống quá khứ
+      pitfalls:
+      - Quá ít tỷ số
+      - Excel chưa chạy thử trong phiên này
+      interpretation: 'Ví dụ dự báo 2.000: P10 1.610; P50 2.020; P90 2.426.'
+      example:
+        inputs:
+          forecast: 2000
+          ratios:
+          - 0.72
+          - 0.8
+          - 0.85
+          - 0.9
+          - 0.95
+          - 1.0
+          - 1.02
+          - 1.08
+          - 1.1
+          - 1.15
+          - 1.22
+          - 1.35
+          decile: 9
+        steps:
+        - Phân vị 90% = 1,213
+        result: '2426'
+  - id: "m04-formulas-22"
+    title: "Công thức: m04_critical_ratio — Tỷ số tới hạn"
+    tags: ["công", "thức", "m04_critical_ratio", "tỷ", "số", "tới", "hạn"]
+    text: |-
+      id: m04_critical_ratio
+      name_vi: Tỷ số tới hạn
+      name_en: Newsvendor critical ratio
+      expression_latex: CR=\dfrac{C_u}{C_u+C_o}
+      expression_python: (price - cost) / ((price - cost) + (cost - salvage))
+      excel: =(price-cost)/(price-salvage)
+      variables:
+      - symbol: price
+        meaning: giá bán
+        unit: nghìn đồng
+      - symbol: cost
+        meaning: giá nhập/giá thành
+        unit: nghìn đồng
+      - symbol: salvage
+        meaning: thu hồi khi tồn (gồm giá mua lại)
+        unit: nghìn đồng
+      when_to_use: Hàng đặt một lần, mất giá sau mùa.
+      why_it_works: Cân lãi mất khi thiếu (Cu) với lỗ khi thừa (Co).
+      assumptions:
+      - salvage < cost < price
+      pitfalls:
+      - Bỏ qua mất khách khi thiếu
+      interpretation: CR > 0,5 đặt trên trung bình, < 0,5 đặt dưới (phân phối đối xứng).
+      example:
+        inputs:
+          price: 120
+          cost: 80
+          salvage: 20
+        steps:
+        - Cu=40; Co=60
+        - 40/100
+        result: '0.40'
+  - id: "m04-formulas-23"
+    title: "Công thức: m04_newsvendor_q — Lượng đặt tối ưu một vụ"
+    tags: ["công", "thức", "m04_newsvendor_q", "lượng", "đặt", "tối", "ưu", "một", "vụ"]
+    text: |-
+      id: m04_newsvendor_q
+      name_vi: Lượng đặt tối ưu một vụ
+      name_en: Newsvendor optimal quantity (normal)
+      expression_latex: Q^*=\mu+\sigma\,\Phi^{-1}(CR)
+      expression_python: mu + sigma * statistics.NormalDist().inv_cdf(cu / (cu + co))
+      excel: =NORM.INV(cu/(cu+co),mu,sigma)
+      variables:
+      - symbol: mu
+        meaning: nhu cầu dự báo trung bình
+        unit: đơn vị
+      - symbol: sigma
+        meaning: độ lệch chuẩn (từ sai số quá khứ)
+        unit: đơn vị
+      - symbol: cu
+        meaning: lãi mất mỗi đơn vị thiếu
+        unit: nghìn đồng
+      - symbol: co
+        meaning: lỗ mỗi đơn vị thừa
+        unit: nghìn đồng
+      when_to_use: 'Trung thu, Tết, hàng mùa. Khi chia đợt: tính lại Q* với mu, sigma mới rồi trừ lượng đã làm.'
+      why_it_works: Tăng Q đến khi xác suất bán được đơn vị cuối vừa đủ bù rủi ro tồn.
+      assumptions:
+      - Nhu cầu chuẩn
+      pitfalls:
+      - sigma đoán bừa
+      - Chưa tính chi phí đổi chuyền của đợt sau
+      interpretation: 'Ví dụ Tết: 13.607; sau hai tuần bán (mu=12.600, sigma=700): 12.883, đợt 2 = 12.883-9.100 = 3.783.'
+      example:
+        inputs:
+          mu: 13000
+          sigma: 1500
+          cu: 23
+          co: 12
+        steps:
+        - CR=0,657; z=0,405
+        - 13000+0,405*1500
+        result: '13607'
+  - id: "m04-formulas-24"
+    title: "Công thức: m04_newsvendor_profit — Lợi nhuận kỳ vọng theo lượng đặt"
+    tags: ["công", "thức", "m04_newsvendor_profit", "lợi", "nhuận", "kỳ", "vọng", "theo", "lượng", "đặt"]
+    text: |-
+      id: m04_newsvendor_profit
+      name_vi: Lợi nhuận kỳ vọng theo lượng đặt
+      name_en: Newsvendor expected profit
+      expression_latex: E\Pi=C_u\mu-C_u E[short]-C_o E[over]
+      expression_python: |-
+        def nv_profit(Q, mu, sigma, cu, co):
+            n = statistics.NormalDist()
+            z = (Q - mu) / sigma
+            short = sigma * (n.pdf(z) - z * (1 - n.cdf(z)))
+            over = Q - mu + short
+            return cu*mu - cu*short - co*over
+        nv_profit(Q, mu, sigma, cu, co)
+      excel: ''
+      variables:
+      - symbol: Q
+        meaning: lượng đặt
+        unit: đơn vị
+      - symbol: mu
+        meaning: nhu cầu trung bình
+        unit: đơn vị
+      - symbol: sigma
+        meaning: độ lệch chuẩn
+        unit: đơn vị
+      - symbol: cu
+        meaning: lãi mất mỗi đơn vị thiếu
+        unit: nghìn đồng
+      - symbol: co
+        meaning: lỗ mỗi đơn vị thừa
+        unit: nghìn đồng
+      when_to_use: So các phương án lượng đặt.
+      why_it_works: Hàm tổn thất chuẩn cho kỳ vọng thiếu và thừa.
+      assumptions:
+      - Nhu cầu chuẩn
+      pitfalls:
+      - 'Đỉnh khá phẳng: sai vài trăm không đáng kể, sai vài nghìn mới đáng lo'
+      interpretation: 'Trung thu: Q=462/500/600 -> 14.205/14.016/11.733; có mua lại (co=20) Q=565 -> 16.728.'
+      example:
+        inputs:
+          Q: 462
+          mu: 500
+          sigma: 150
+          cu: 40
+          co: 60
+        steps:
+        - Thừa kỳ vọng khoảng 43 bánh
+        result: '14205'
+  - id: "m04-frameworks-1"
+    title: "Frameworks: m04_monthly_cycle — Chu trình demand planning hàng tháng"
+    tags: ["frameworks", "m04_monthly_cycle", "chu", "trình", "demand", "planning", "hàng", "tháng"]
+    text: |-
+      id: m04_monthly_cycle
+      name_vi: Chu trình demand planning hàng tháng
+      name_en: Monthly demand planning cycle
+      origin: Thực hành quản trị; liên thông S&OP (Oliver Wight và các nhà tư vấn, từ thập niên 1980, sau mở rộng thành IBP).
+      components:
+      - 1 Làm sạch nhu cầu
+      - 2 Dự báo nền
+      - '3 Làm giàu dự báo (sales, marketing: KM, giá, kênh, đơn đặt trước, sự kiện)'
+      - '4 Họp đồng thuận: một con số + khoảng'
+      - 5 Chuyển sang kế hoạch cung/S&OP
+      - 6 Đo sai số, bias, FVA rồi phản hồi về 1-4
+      when_to_use: Khi cần một con số chung có người chịu trách nhiệm.
+      how_to_apply:
+      - Chạy tuần tự hàng tháng
+      - Khóa số từng bước
+      - Gắn mỗi số chốt với một hành động đặt hàng
+      how_to_read_results: Không có bước đo thì không biết bước nào thêm giá trị.
+      pitfalls:
+      - Họp thành hình thức
+      - Dự báo tự làm đúng mình nếu không ghi hết hàng
+      example: Xưởng gia vị Bếp Cù Lao (case SME).
+  - id: "m04-frameworks-2"
+    title: "Frameworks: m04_three_numbers — Tách ba con số"
+    tags: ["frameworks", "m04_three_numbers", "tách", "ba", "con", "số"]
+    text: |-
+      id: m04_three_numbers
+      name_vi: Tách ba con số
+      name_en: Forecast - Target - Supply plan
+      origin: Nguyên tắc quản trị S&OP.
+      components:
+      - Dự báo
+      - Mục tiêu
+      - Kế hoạch cung
+      when_to_use: Khi chỉ tiêu bị dùng làm dự báo.
+      how_to_apply:
+      - Ghi ba số tách cột
+      - Chênh mục tiêu - dự báo ghi thành kế hoạch hành động có chi phí
+      how_to_read_results: Chênh lớn mà không có hành động = mục tiêu rỗng.
+      pitfalls:
+      - Cộng ngầm chỉ tiêu vào dự báo
+      example: 'Tết: sales 12.000, kế toán 10.000, kho 14.000, phần mềm 11.200 hũ (illustrative).'
+  - id: "m04-frameworks-3"
+    title: "Frameworks: m04_sbc_matrix — Ma trận phân loại nhu cầu"
+    tags: ["frameworks", "m04_sbc_matrix", "ma", "trận", "phân", "loại", "nhu", "cầu"]
+    text: |-
+      id: m04_sbc_matrix
+      name_vi: Ma trận phân loại nhu cầu
+      name_en: Syntetos-Boylan-Croston matrix
+      origin: Syntetos, Boylan và cộng sự, 2005.
+      components:
+      - Smooth (ADI<1,32; CV²<0,49)
+      - Erratic (ADI<1,32; CV²>=0,49)
+      - Intermittent (ADI>=1,32; CV²<0,49)
+      - Lumpy (ADI>=1,32; CV²>=0,49)
+      when_to_use: Trước khi chọn mô hình theo mã.
+      how_to_apply:
+      - Tính ADI, CV²
+      - Xếp ô
+      - Chọn phương pháp và so với trung bình 12 kỳ
+      how_to_read_results: Gia vị A (1,00; 0,00) smooth; Sốt B (1,00; 0,72) erratic; Phụ tùng C (3,00; 0,03) intermittent; Hàng D (3,00; 1,10) lumpy.
+      pitfalls:
+      - Croston/SBA không luôn thắng; đo bằng sai số điểm khác đo bằng tồn kho/dịch vụ
+      example: Số 12 tháng là giả định trong nguồn.
+  - id: "m04-frameworks-4"
+    title: "Frameworks: m04_new_product — Ba cách dự báo hàng mới"
+    tags: ["frameworks", "m04_new_product", "ba", "cách", "dự", "báo", "hàng", "mới"]
+    text: |-
+      id: m04_new_product
+      name_vi: Ba cách dự báo hàng mới
+      name_en: Analog / Bass / early signal
+      origin: Bass 1969; analog và tín hiệu sớm là thực hành; accurate response 1994.
+      components:
+      - Analog
+      - Khuếch tán Bass
+      - 'Tín hiệu sớm: pre-order, đăng ký, doanh số 3-14 ngày đầu chia tỷ lệ lịch sử'
+      when_to_use: Không có lịch sử.
+      how_to_apply:
+      - Đưa khoảng, không đưa một số
+      - Lập kế hoạch phản ứng (đặt bổ sung)
+      - Cập nhật bằng bán thực
+      how_to_read_results: Tín hiệu sớm chỉ có giá trị nếu chuỗi đặt bổ sung kịp trong khi còn bán được.
+      pitfalls:
+      - Khoảng analog hẹp giả tạo
+      - Tỷ lệ đơn sớm đổi theo năm
+      example: Đơn đến 15/11 = 5.200 hũ, tỷ lệ 38-42% -> 13.684 / 13.000 / 12.381 (illustrative).
+  - id: "m04-frameworks-5"
+    title: "Frameworks: m04_promo_decomposition — Phân rã khuyến mãi và quy trình tối thiểu"
+    tags: ["frameworks", "m04_promo_decomposition", "phân", "rã", "khuyến", "mãi", "và", "quy", "trình", "tối", "thiểu"]
+    text: |-
+      id: m04_promo_decomposition
+      name_vi: Phân rã khuyến mãi và quy trình tối thiểu
+      name_en: Promotion decomposition
+      origin: Thực hành demand planning.
+      components:
+      - Baseline
+      - Uplift gộp
+      - Pull-forward
+      - Cannibalization
+      - Halo
+      when_to_use: Lập và hậu kiểm mọi đợt KM.
+      how_to_apply:
+      - Marketing đăng ký lịch trước ít nhất bằng lead time
+      - Planner ước uplift từ đợt tương tự
+      - Sau đợt ghi đủ 5 thành phần
+      - Đánh dấu tuần KM trong dữ liệu
+      how_to_read_results: Tính lãi ròng cùng khoảng thời gian, không chỉ sản lượng.
+      pitfalls:
+      - Coi bán nhiều hơn là thành công
+      example: 'Campbell Soup (Fisher 1997): giảm giá sâu gây mua trữ; bổ sung liên tục + giá ổn định giúp 4 nhà bán lẻ giảm tồn khoảng 4 xuống 2 tuần.'
+  - id: "m04-frameworks-6"
+    title: "Frameworks: m04_fva_ladder — Bậc thang FVA"
+    tags: ["frameworks", "m04_fva_ladder", "bậc", "thang", "fva"]
+    text: |-
+      id: m04_fva_ladder
+      name_vi: Bậc thang FVA
+      name_en: FVA stairstep analysis
+      origin: Gilliland, khoảng 2010.
+      components:
+      - Naive
+      - Thống kê
+      - Sales chỉnh
+      - Đồng thuận
+      when_to_use: Kiểm tra quy trình nhiều tầng chỉnh sửa.
+      how_to_apply:
+      - Mỗi bước một cột, khóa sau khi nộp
+      - Cuối kỳ điền thực tế
+      - Tính WMAPE, bias theo cột
+      - Vẽ bậc thang
+      - Sửa/bỏ bước FVA âm kéo dài, không bỏ vì một kỳ xấu
+      how_to_read_results: 'Ví dụ: naive 12,17% (bias -3,91%); thống kê 4,48% (-0,13%), +7,70 điểm; sales 14,13% (+14,13%), -9,65; đồng thuận 4,26% (+4,26%), +9,87. Đồng thuận chỉ hơn thống kê 0,22 điểm: cuộc họp có đáng giờ không.'
+      pitfalls:
+      - Phạt cá nhân làm người ta thôi ghi điều chỉnh
+      example: 8 SKU một tháng (illustrative).
+  - id: "m04-frameworks-7"
+    title: "Frameworks: m04_judgmental_rules — Quy tắc người chỉnh dự báo"
+    tags: ["frameworks", "m04_judgmental_rules", "quy", "tắc", "người", "chỉnh", "dự", "báo"]
+    text: |-
+      id: m04_judgmental_rules
+      name_vi: Quy tắc người chỉnh dự báo
+      name_en: Judgmental adjustment rules
+      origin: Dựa Fildes, Goodwin, Lawrence, Nikolopoulos 2009 (hơn 60.000 dự báo, 4 công ty; tra qua tóm tắt); quy tắc là khuyến nghị của tài liệu nguồn.
+      components:
+      - Chỉ chỉnh khi có thông tin mô hình không biết
+      - Ghi ai, bao nhiêu, lý do, bằng chứng
+      - Không chỉnh vặt (ví dụ dưới ±10%)
+      - Xem bias theo người, kênh mỗi quý
+      when_to_use: Khi sales/quản lý sửa số.
+      how_to_apply:
+      - Dùng phiếu điều chỉnh
+      - Đo FVA phần chỉnh tay
+      how_to_read_results: 'Nghiên cứu: 3/4 công ty chỉnh tay trung bình giúp; chỉnh lớn thường có ích hơn, nhỏ thường hại; chỉnh tăng kém hơn chỉnh giảm.'
+      pitfalls:
+      - Không mặc nhiên đúng cho doanh nghiệp bạn
+      example: 'Đại lý xác nhận đơn: Sốt B 310 -> 450.'
+  - id: "m04-frameworks-8"
+    title: "Frameworks: m04_consensus_meeting — Họp đồng thuận 60 phút"
+    tags: ["frameworks", "m04_consensus_meeting", "họp", "đồng", "thuận", "60", "phút"]
+    text: |-
+      id: m04_consensus_meeting
+      name_vi: Họp đồng thuận 60 phút
+      name_en: Consensus meeting
+      origin: Kết hợp dự báo độc lập (Bates & Granger 1969) rồi thảo luận.
+      components:
+      - 0-10 sai số, bias, FVA kỳ trước
+      - 10-20 sự kiện sắp tới (KM, giá, kênh, SKU mới/ngừng) có bằng chứng
+      - 20-45 chỉ SKU ngoại lệ (giá trị lớn, chênh lớn, CV cao)
+      - '45-55 ràng buộc cung: công suất, nhà cung cấp, vốn'
+      - 55-60 phân công, hạn
+      when_to_use: Hàng tháng.
+      how_to_apply:
+      - Ghi độc lập trước
+      - Chốt số + giả định
+      - Biên bản 1 trang, đẩy rủi ro lên S&OP
+      how_to_read_results: 'Đầu ra: một số, khoảng, hành động.'
+      pitfalls:
+      - Neo, chức vị, thỏa hiệp chính trị
+      example: 3 nhân viên ghi độc lập 10 SKU giá trị nhất.
+  - id: "m04-frameworks-9"
+    title: "Frameworks: m04_aggregation_level — Cấp độ dự báo"
+    tags: ["frameworks", "m04_aggregation_level", "cấp", "độ", "dự", "báo"]
+    text: |-
+      id: m04_aggregation_level
+      name_vi: Cấp độ dự báo
+      name_en: Bottom-up / Top-down / Middle-out
+      origin: Thực hành dự báo phân cấp.
+      components:
+      - 'Bottom-up: SKU lớn đặc thù'
+      - 'Top-down: SKU nhỏ thưa, chia theo tỷ trọng'
+      - 'Middle-out: phổ biến cho SME nhiều SKU'
+      when_to_use: Chọn cấp tổng hợp.
+      how_to_apply:
+      - Xác định quyết định cần phục vụ
+      - Chọn cấp và kỳ đúng quyết định
+      how_to_read_results: Cấp tổng chính xác hơn vì sai số bù trừ, nhưng kho đặt theo chi tiết.
+      pitfalls:
+      - Dự báo chi tiết hơn mức quyết định cần
+      example: Đặt nguyên liệu 3 tuần/lần thì dự báo tuần theo SKU.
+  - id: "m04-frameworks-10"
+    title: "Frameworks: m04_sku_policy_matrix — Chính sách theo nhóm SKU"
+    tags: ["frameworks", "m04_sku_policy_matrix", "chính", "sách", "theo", "nhóm", "sku"]
+    text: |-
+      id: m04_sku_policy_matrix
+      name_vi: Chính sách theo nhóm SKU
+      name_en: Value x forecastability matrix
+      origin: Thực hành phân loại (ABC x biến động).
+      components:
+      - 'Giá trị cao + CV thấp: tự động + xem ngoại lệ'
+      - 'Giá trị cao + CV cao: họp đồng thuận, chia đợt'
+      - 'Giá trị thấp + CV thấp: min-max'
+      - 'Giá trị thấp + CV cao: làm theo đơn / tỉa SKU'
+      when_to_use: Phân bổ công sức.
+      how_to_apply:
+      - ABC theo giá trị
+      - Đo CV/ADI-CV²
+      - Gán chính sách
+      how_to_read_results: Cắt SKU thường cải thiện dự báo nhanh hơn mua phần mềm.
+      pitfalls:
+      - Đối xử mọi mã như nhau
+      example: '36 SKU: 14 smooth, 8 erratic, 9 intermittent/lumpy, 5 quà Tết.'
+  - id: "m04-frameworks-11"
+    title: "Frameworks: m04_accurate_response — Đáp ứng chính xác"
+    tags: ["frameworks", "m04_accurate_response", "đáp", "ứng", "chính", "xác"]
+    text: |-
+      id: m04_accurate_response
+      name_vi: Đáp ứng chính xác
+      name_en: Accurate response
+      origin: Fisher, Hammond, Obermeyer, Raman, HBR 1994; Sport Obermeyer.
+      components:
+      - Đo bất định
+      - Lấy tín hiệu sớm
+      - Cam kết muộn phần khó đoán
+      - Rút lead time
+      - Phòng hộ phần còn lại (cân chi phí thừa/thiếu)
+      when_to_use: Hàng mùa vụ, thời trang, lead time dài.
+      how_to_apply:
+      - Ghi dự báo độc lập
+      - Sản xuất mã dễ đoán trước
+      - Mời khách đại diện đặt sớm
+      - Giữ chỗ vật tư lead time dài nhất
+      - Chia đợt
+      how_to_read_results: Giá trị chia đợt là giảm bất định trước khi cam kết, không bảo đảm lãi hơn mọi kịch bản.
+      pitfalls:
+      - Quên chi phí đổi chuyền đợt 2
+      example: 'Bếp Cù Lao: đợt 1 9.100 hũ (70% dự báo), đợt 2 sau doanh số đầu tháng Chạp.'
+  - id: "m04-procedures-1"
+    title: "Quy trình: m04_clean_demand — Làm sạch dữ liệu nhu cầu"
+    tags: ["quy", "trình", "m04_clean_demand", "làm", "sạch", "dữ", "liệu", "nhu", "cầu"]
+    text: |-
+      id: m04_clean_demand
+      name: Làm sạch dữ liệu nhu cầu
+      steps:
+      - Đánh dấu ngày hết hàng, tuần KM, sự kiện âm lịch/sale, SKU mới/ngừng
+      - Tách đơn một lần; dùng ngày khách muốn nhận
+      - Thống nhất gộp hay ròng (hoàn, COD)
+      - Bù nhu cầu ngày hết hàng (m04_demand_uncensor) và ghi giả định
+      - Rà mua thay thế thổi phồng mã khác
+      outputs: Chuỗi 12-24 tháng sạch
+  - id: "m04-procedures-2"
+    title: "Quy trình: m04_choose_method — Chọn phương pháp theo SKU"
+    tags: ["quy", "trình", "m04_choose_method", "chọn", "phương", "pháp", "theo", "sku"]
+    text: |-
+      id: m04_choose_method
+      name: Chọn phương pháp theo SKU
+      steps:
+      - Tính ADI, CV², giá trị
+      - Luôn lập naive làm mốc
+      - 'smooth: mô hình chuỗi thời gian; erratic: tìm nguyên nhân; intermittent: Croston/SBA; lumpy: SBA/TSB/làm theo đơn; mùa một vụ: newsvendor; mới: analog/Bass/tín hiệu sớm'
+      - So bằng WMAPE, bias và kết quả tồn/dịch vụ
+      outputs: Bảng phương pháp theo mã
+  - id: "m04-procedures-3"
+    title: "Quy trình: m04_promo_review — Đánh giá đợt khuyến mãi"
+    tags: ["quy", "trình", "m04_promo_review", "đánh", "giá", "đợt", "khuyến", "mãi"]
+    text: |-
+      id: m04_promo_review
+      name: Đánh giá đợt khuyến mãi
+      steps:
+      - Ước baseline
+      - Tính uplift gộp, mua trước, ăn lẫn, halo
+      - So lãi gộp cùng khoảng thời gian có/không KM, trừ chi phí
+      - Tính lượng hòa vốn
+      - Đánh dấu dữ liệu
+      outputs: Phiếu KM với lãi ròng và quyết định
+  - id: "m04-procedures-4"
+    title: "Quy trình: m04_run_fva — Đo FVA"
+    tags: ["quy", "trình", "m04_run_fva", "đo", "fva"]
+    text: |-
+      id: m04_run_fva
+      name: Đo FVA
+      steps:
+      - Một cột cho mỗi bước, khóa sau khi nộp
+      - Điền thực tế
+      - Tính WMAPE, bias, FVA theo nhóm SKU và người chỉnh
+      - Xem 6-12 kỳ rồi mới kết luận
+      outputs: Bậc thang FVA và quyết định giữ/sửa bước
+  - id: "m04-procedures-5"
+    title: "Quy trình: m04_lag_scoring — Chấm sai số đúng độ trễ"
+    tags: ["quy", "trình", "m04_lag_scoring", "chấm", "sai", "số", "đúng", "độ", "trễ"]
+    text: |-
+      id: m04_lag_scoring
+      name: Chấm sai số đúng độ trễ
+      steps:
+      - Xác định lead time của quyết định mua
+      - Mỗi lần chốt lưu bản có ngày, không ghi đè
+      - Chấm bản lag = lead time
+      - Dùng độ lệch sai số đó cho tồn kho an toàn (m10)
+      outputs: WMAPE/bias/RMSE theo lag
+  - id: "m04-procedures-6"
+    title: "Quy trình: m04_single_season_order — Đặt hàng mùa vụ một vụ, chia đợt"
+    tags: ["quy", "trình", "m04_single_season_order", "đặt", "hàng", "mùa", "vụ", "một", "chia", "đợt"]
+    text: |-
+      id: m04_single_season_order
+      name: Đặt hàng mùa vụ một vụ, chia đợt
+      steps:
+      - Ước mu từ tín hiệu sớm / naive đã chỉnh, sigma từ sai số quá khứ
+      - Tính Cu, Co, CR, Q*
+      - Thương lượng điều khoản hoàn trả trước khi bàn giá, tính lại Q*
+      - Đợt 1 làm một phần, giữ chỗ vật tư lead time dài
+      - Cập nhật mu, sigma sau doanh số đầu; đợt 2 = Q* mới - đã làm
+      - Hậu kiểm và ghi lại tỷ lệ mới
+      outputs: Kế hoạch đặt theo đợt + kịch bản P10/P50/P90
+  - id: "m04-procedures-7"
+    title: "Quy trình: m04_rollout_90 — Lộ trình 90 ngày cho SME"
+    tags: ["quy", "trình", "m04_rollout_90", "lộ", "90", "ngày", "cho", "sme"]
+    text: |-
+      id: m04_rollout_90
+      name: Lộ trình 90 ngày cho SME
+      steps:
+      - 'Ngày 1-30: chuẩn hóa mã SKU, ghi hết hàng, lịch KM, tách đơn một lần'
+      - 'Ngày 31-60: ABC + ADI/CV², naive và một mô hình đơn giản, WMAPE/bias'
+      - 'Ngày 61-90: họp đồng thuận đầu tiên, đo FVA, gắn với đặt hàng'
+      outputs: Một con số chung + biên bản
+  - id: "m04-procedures-8"
+    title: "Quy trình: m04_system_cutover — Chuyển sang hệ thống dự báo mới"
+    tags: ["quy", "trình", "m04_system_cutover", "chuyển", "sang", "hệ", "thống", "dự", "báo", "mới"]
+    text: |-
+      id: m04_system_cutover
+      name: Chuyển sang hệ thống dự báo mới
+      steps:
+      - Làm sạch SKU, tồn, lead time trước
+      - Chạy song song hệ cũ-mới vài chu kỳ, so sai số và FVA
+      - Đặt ngưỡng ngoại lệ cần người duyệt trước khi thành đơn
+      - Đào tạo planner để hiểu và cãi lại được máy
+      outputs: Quyết định tắt hệ cũ
+  - id: "m04-decision_rules-1"
+    title: "Quy tắc quyết định: Nếu mục tiêu cao hơn dự báo thì không cộng vào dự báo; lập kế hoạch hành động riêng."
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "mục", "tiêu", "cao", "hơn", "dự", "báo", "thì"]
+    text: |-
+      Nếu mục tiêu cao hơn dự báo thì không cộng vào dự báo; lập kế hoạch hành động riêng.
+  - id: "m04-decision_rules-2"
+    title: "Quy tắc quyết định: Nếu có ngày hết hàng thì không dùng doanh số thô làm nhu cầu."
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "có", "ngày", "hết", "hàng", "thì", "không", "dùng"]
+    text: |-
+      Nếu có ngày hết hàng thì không dùng doanh số thô làm nhu cầu.
+  - id: "m04-decision_rules-3"
+    title: "Quy tắc quyết định: Nếu chuỗi có nhiều kỳ 0 thì không dùng MAPE; phân loại ADI/CV² trước."
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "chuỗi", "có", "nhiều", "kỳ", "thì", "không", "dùng"]
+    text: |-
+      Nếu chuỗi có nhiều kỳ 0 thì không dùng MAPE; phân loại ADI/CV² trước.
+  - id: "m04-decision_rules-4"
+    title: "Quy tắc quyết định: Nếu mã rời rạc có nguy cơ lỗi thời thì dùng TSB hoặc rà mã ngủ đông trước khi đặt."
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "mã", "rời", "rạc", "có", "nguy", "cơ", "lỗi"]
+    text: |-
+      Nếu mã rời rạc có nguy cơ lỗi thời thì dùng TSB hoặc rà mã ngủ đông trước khi đặt.
+  - id: "m04-decision_rules-5"
+    title: "Quy tắc quyết định: Nếu chỉ chỉnh vì cảm giác (không có thông tin mô hình không biết) hoặc chỉnh vặt dưới ±10% thì khôn…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "chỉ", "chỉnh", "vì", "cảm", "giác", "không", "có"]
+    text: |-
+      Nếu chỉ chỉnh vì cảm giác (không có thông tin mô hình không biết) hoặc chỉnh vặt dưới ±10% thì không chỉnh.
+  - id: "m04-decision_rules-6"
+    title: "Quy tắc quyết định: Nếu FVA một bước âm kéo dài (6-12 kỳ) thì sửa hoặc bỏ bước đó; nếu kém naive thì dùng naive và chuy…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "fva", "một", "bước", "âm", "kéo", "dài", "12"]
+    text: |-
+      Nếu FVA một bước âm kéo dài (6-12 kỳ) thì sửa hoặc bỏ bước đó; nếu kém naive thì dùng naive và chuyển giờ công sang làm sạch dữ liệu.
+  - id: "m04-decision_rules-7"
+    title: "Quy tắc quyết định: Nếu người dự báo bất đồng lớn (CV cao) thì hỏi bằng chứng, đặt thử, chừa khả năng đặt bổ sung; khôn…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "người", "dự", "báo", "bất", "đồng", "lớn", "cv"]
+    text: |-
+      Nếu người dự báo bất đồng lớn (CV cao) thì hỏi bằng chứng, đặt thử, chừa khả năng đặt bổ sung; không chỉ lấy trung bình.
+  - id: "m04-decision_rules-8"
+    title: "Quy tắc quyết định: Nếu CR > 0,5 thì đặt trên trung bình; CR < 0,5 thì đặt dưới (nhu cầu đối xứng)."
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "cr", "thì", "đặt", "trên", "trung", "bình", "dưới"]
+    text: |-
+      Nếu CR > 0,5 thì đặt trên trung bình; CR < 0,5 thì đặt dưới (nhu cầu đối xứng).
+  - id: "m04-decision_rules-9"
+    title: "Quy tắc quyết định: Nếu đại lý đặt đột biến vì sắp tăng giá thì ghi vào kế hoạch giao nhưng đánh dấu mua trước và trừ ở…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "đại", "lý", "đặt", "đột", "biến", "vì", "sắp"]
+    text: |-
+      Nếu đại lý đặt đột biến vì sắp tăng giá thì ghi vào kế hoạch giao nhưng đánh dấu mua trước và trừ ở kỳ sau.
+  - id: "m04-decision_rules-10"
+    title: "Quy tắc quyết định: Nếu lead time dài thì chấm và đặt tồn an toàn theo sai số ở đúng độ trễ."
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "lead", "time", "dài", "thì", "chấm", "và", "đặt"]
+    text: |-
+      Nếu lead time dài thì chấm và đặt tồn an toàn theo sai số ở đúng độ trễ.
+  - id: "m04-decision_rules-11"
+    title: "Quy tắc quyết định: Nếu lead time rất ngắn và đặt bổ sung hằng ngày được thì rút lead time, đặt nhỏ thường đáng hơn tin…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "lead", "time", "rất", "ngắn", "và", "đặt", "bổ"]
+    text: |-
+      Nếu lead time rất ngắn và đặt bổ sung hằng ngày được thì rút lead time, đặt nhỏ thường đáng hơn tinh chỉnh mô hình.
+  - id: "m04-decision_rules-12"
+    title: "Quy tắc quyết định: Nếu dự báo tự động chuyển thành đơn đặt thì phải có ngưỡng ngoại lệ (lệch hơn X% trung bình) người …"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "dự", "báo", "tự", "động", "chuyển", "thành", "đơn"]
+    text: |-
+      Nếu dự báo tự động chuyển thành đơn đặt thì phải có ngưỡng ngoại lệ (lệch hơn X% trung bình) người duyệt.
+  - id: "m04-decision_rules-13"
+    title: "Quy tắc quyết định: Chỉ mua công cụ khi (giảm tồn dư × chi phí vốn và hao hụt) + giảm lãi mất do thiếu > chi phí giấy p…"
+    tags: ["quy", "tắc", "quyết", "định", "chỉ", "mua", "công", "cụ", "khi", "giảm", "tồn", "dư"]
+    text: |-
+      Chỉ mua công cụ khi (giảm tồn dư × chi phí vốn và hao hụt) + giảm lãi mất do thiếu > chi phí giấy phép + công vận hành, tính trên SKU thật.
+  - id: "m04-benchmarks-1"
+    title: "Chuẩn so sánh: Ngưỡng ADI / CV²"
+    tags: ["chuẩn", "so", "sánh", "ngưỡng", "adi", "cv²"]
+    text: |-
+      metric: Ngưỡng ADI / CV²
+      value: 1,32 / 0,49
+      context: Syntetos-Boylan-Croston
+      confidence: medium
+  - id: "m04-benchmarks-2"
+    title: "Chuẩn so sánh: Sai số dự báo lúc cam kết sản xuất"
+    tags: ["chuẩn", "so", "sánh", "sai", "số", "dự", "báo", "lúc", "cam", "kết", "sản", "xuất"]
+    text: |-
+      metric: Sai số dự báo lúc cam kết sản xuất
+      value: khoảng 10% hàng chức năng; 40-100% hàng đổi mới
+      context: Fisher, HBR 1997, bối cảnh Mỹ; không kiểm chứng lại bản gốc
+      confidence: low
+  - id: "m04-benchmarks-3"
+    title: "Chuẩn so sánh: Chỉnh tay dự báo"
+    tags: ["chuẩn", "so", "sánh", "chỉnh", "tay", "dự", "báo"]
+    text: |-
+      metric: Chỉnh tay dự báo
+      value: 3/4 công ty tăng độ chính xác trung bình
+      context: Fildes và cộng sự 2009; theo tóm tắt nghiên cứu
+      confidence: low
+  - id: "m04-benchmarks-4"
+    title: "Chuẩn so sánh: Ngưỡng không chỉnh vặt"
+    tags: ["chuẩn", "so", "sánh", "ngưỡng", "không", "chỉnh", "vặt"]
+    text: |-
+      metric: Ngưỡng không chỉnh vặt
+      value: ±10%
+      context: Khuyến nghị của tài liệu nguồn, ví dụ
+      confidence: low
+  - id: "m04-benchmarks-5"
+    title: "Chuẩn so sánh: Ngưỡng CV đưa ra bàn"
+    tags: ["chuẩn", "so", "sánh", "ngưỡng", "cv", "đưa", "ra", "bàn"]
+    text: |-
+      metric: Ngưỡng CV đưa ra bàn
+      value: trên 25%
+      context: Case SME giả định (illustrative)
+      confidence: low
+  - id: "m04-benchmarks-6"
+    title: "Chuẩn so sánh: Lịch sử theo dõi FVA trước khi kết luận"
+    tags: ["chuẩn", "so", "sánh", "lịch", "sử", "theo", "dõi", "fva", "trước", "khi", "kết", "luận"]
+    text: |-
+      metric: Lịch sử theo dõi FVA trước khi kết luận
+      value: ít nhất 6-12 kỳ
+      context: Khuyến nghị tài liệu nguồn
+      confidence: medium
+  - id: "m04-benchmarks-7"
+    title: "Chuẩn so sánh: Dữ liệu sạch ban đầu"
+    tags: ["chuẩn", "so", "sánh", "dữ", "liệu", "sạch", "ban", "đầu"]
+    text: |-
+      metric: Dữ liệu sạch ban đầu
+      value: 12-24 tháng
+      context: Lộ trình 90 ngày của nguồn
+      confidence: medium
+  - id: "m04-benchmarks-8"
+    title: "Chuẩn so sánh: Giá StockIQ"
+    tags: ["chuẩn", "so", "sánh", "giá", "stockiq"]
+    text: |-
+      metric: Giá StockIQ
+      value: khoảng 750 USD/tháng
+      context: Trang tổng hợp, tra 12/2026, unverified - cần đối chiếu
+      confidence: low
+  - id: "m04-benchmarks-9"
+    title: "Chuẩn so sánh: Giá Netstock"
+    tags: ["chuẩn", "so", "sánh", "giá", "netstock"]
+    text: |-
+      metric: Giá Netstock
+      value: khởi điểm khác nhau khoảng 400-900 USD/tháng
+      context: Các trang công bố, tra 12/2026, unverified - cần đối chiếu
+      confidence: low
+  - id: "m04-pitfalls-1"
+    title: "Lỗi thường gặp: Lấy chỉ tiêu làm dự báo"
+    tags: ["lỗi", "thường", "gặp", "lấy", "chỉ", "tiêu", "làm", "dự", "báo"]
+    text: |-
+      Lấy chỉ tiêu làm dự báo
+  - id: "m04-pitfalls-2"
+    title: "Lỗi thường gặp: Coi doanh số là nhu cầu; không ghi hết hàng"
+    tags: ["lỗi", "thường", "gặp", "coi", "doanh", "số", "là", "nhu", "cầu", "không", "ghi", "hết"]
+    text: |-
+      Coi doanh số là nhu cầu; không ghi hết hàng
+  - id: "m04-pitfalls-3"
+    title: "Lỗi thường gặp: Chỉ đo MAPE, bỏ qua bias; gọi 100% - MAPE là độ chính xác"
+    tags: ["lỗi", "thường", "gặp", "chỉ", "đo", "mape", "bỏ", "qua", "bias", "gọi", "100", "là"]
+    text: |-
+      Chỉ đo MAPE, bỏ qua bias; gọi 100% - MAPE là độ chính xác
+  - id: "m04-pitfalls-4"
+    title: "Lỗi thường gặp: Đòi dự báo đúng 95% rồi mới làm tồn kho"
+    tags: ["lỗi", "thường", "gặp", "đòi", "dự", "báo", "đúng", "95", "rồi", "mới", "làm", "tồn"]
+    text: |-
+      Đòi dự báo đúng 95% rồi mới làm tồn kho
+  - id: "m04-pitfalls-5"
+    title: "Lỗi thường gặp: Coi đồng thuận là trung bình ý kiến hoặc số của người to tiếng"
+    tags: ["lỗi", "thường", "gặp", "coi", "đồng", "thuận", "là", "trung", "bình", "kiến", "hoặc", "số"]
+    text: |-
+      Coi đồng thuận là trung bình ý kiến hoặc số của người to tiếng
+  - id: "m04-pitfalls-6"
+    title: "Lỗi thường gặp: Coi KM bán nhiều là thành công"
+    tags: ["lỗi", "thường", "gặp", "coi", "km", "bán", "nhiều", "là", "thành", "công"]
+    text: |-
+      Coi KM bán nhiều là thành công
+  - id: "m04-pitfalls-7"
+    title: "Lỗi thường gặp: KM không báo trước lead time"
+    tags: ["lỗi", "thường", "gặp", "km", "không", "báo", "trước", "lead", "time"]
+    text: |-
+      KM không báo trước lead time
+  - id: "m04-pitfalls-8"
+    title: "Lỗi thường gặp: Tin phần mềm/AI sẽ giải quyết khi dữ liệu bẩn và động cơ lệch"
+    tags: ["lỗi", "thường", "gặp", "tin", "phần", "mềm", "ai", "sẽ", "giải", "quyết", "khi", "dữ"]
+    text: |-
+      Tin phần mềm/AI sẽ giải quyết khi dữ liệu bẩn và động cơ lệch
+  - id: "m04-pitfalls-9"
+    title: "Lỗi thường gặp: Mua phần mềm trước khi sạch dữ liệu"
+    tags: ["lỗi", "thường", "gặp", "mua", "phần", "mềm", "trước", "khi", "sạch", "dữ", "liệu"]
+    text: |-
+      Mua phần mềm trước khi sạch dữ liệu
+  - id: "m04-pitfalls-10"
+    title: "Lỗi thường gặp: Báo sai số bản sửa phút chót, ghi đè bản cũ"
+    tags: ["lỗi", "thường", "gặp", "báo", "sai", "số", "bản", "sửa", "phút", "chót", "ghi", "đè"]
+    text: |-
+      Báo sai số bản sửa phút chót, ghi đè bản cũ
+  - id: "m04-pitfalls-11"
+    title: "Lỗi thường gặp: Thưởng doanh số theo vượt dự báo tự nộp"
+    tags: ["lỗi", "thường", "gặp", "thưởng", "doanh", "số", "theo", "vượt", "dự", "báo", "tự", "nộp"]
+    text: |-
+      Thưởng doanh số theo vượt dự báo tự nộp
+  - id: "m04-pitfalls-12"
+    title: "Lỗi thường gặp: Dùng năm ngoái cộng phần trăm mà không chỉnh bằng tín hiệu năm nay"
+    tags: ["lỗi", "thường", "gặp", "dùng", "năm", "ngoái", "cộng", "phần", "trăm", "mà", "không", "chỉnh"]
+    text: |-
+      Dùng năm ngoái cộng phần trăm mà không chỉnh bằng tín hiệu năm nay
+  - id: "m04-pitfalls-13"
+    title: "Lỗi thường gặp: Kết luận FVA từ một kỳ"
+    tags: ["lỗi", "thường", "gặp", "kết", "luận", "fva", "từ", "một", "kỳ"]
+    text: |-
+      Kết luận FVA từ một kỳ
+  - id: "m04-pitfalls-14"
+    title: "Lỗi thường gặp: Lấy khoảng hẹp giữa analog làm độ bất định"
+    tags: ["lỗi", "thường", "gặp", "lấy", "khoảng", "hẹp", "giữa", "analog", "làm", "độ", "bất", "định"]
+    text: |-
+      Lấy khoảng hẹp giữa analog làm độ bất định
+  - id: "m04-sme_vn_guidance-1"
+    title: "Lưu ý SME Việt Nam: Lịch âm: Tết, rằm Trung thu, mùa cưới/kiêng; so theo số tuần trước Tết, không theo tháng dương."
+    tags: ["lưu", "sme", "việt", "nam", "lịch", "âm", "tết", "rằm", "trung", "thu", "mùa", "cưới"]
+    text: |-
+      Lịch âm: Tết, rằm Trung thu, mùa cưới/kiêng; so theo số tuần trước Tết, không theo tháng dương.
+  - id: "m04-sme_vn_guidance-2"
+    title: "Lưu ý SME Việt Nam: Ngày sale trùng số (9/9, 11/11, 12/12) và livestream: ghi thành sự kiện riêng."
+    tags: ["lưu", "sme", "việt", "nam", "ngày", "sale", "trùng", "số", "11", "12", "và", "livestream"]
+    text: |-
+      Ngày sale trùng số (9/9, 11/11, 12/12) và livestream: ghi thành sự kiện riêng.
+  - id: "m04-sme_vn_guidance-3"
+    title: "Lưu ý SME Việt Nam: COD hoàn: thống nhất dự báo theo đơn đặt hay đơn giao thành công."
+    tags: ["lưu", "sme", "việt", "nam", "cod", "hoàn", "thống", "nhất", "dự", "báo", "theo", "đơn"]
+    text: |-
+      COD hoàn: thống nhất dự báo theo đơn đặt hay đơn giao thành công.
+  - id: "m04-sme_vn_guidance-4"
+    title: "Lưu ý SME Việt Nam: Mưa bão, nắng nóng ảnh hưởng đồ uống, thời trang, giao hàng."
+    tags: ["lưu", "sme", "việt", "nam", "mưa", "bão", "nắng", "nóng", "ảnh", "hưởng", "đồ", "uống"]
+    text: |-
+      Mưa bão, nắng nóng ảnh hưởng đồ uống, thời trang, giao hàng.
+  - id: "m04-sme_vn_guidance-5"
+    title: "Lưu ý SME Việt Nam: Vai trò (10-50 người): demand owner (trưởng vận hành/kế hoạch: dữ liệu, dự báo nền, FVA); sales/mar…"
+    tags: ["lưu", "sme", "việt", "nam", "vai", "trò", "10", "50", "người", "demand", "owner", "trưởng"]
+    text: |-
+      Vai trò (10-50 người): demand owner (trưởng vận hành/kế hoạch: dữ liệu, dự báo nền, FVA); sales/marketing cấp thông tin; chủ quyết đánh đổi vốn - mức phục vụ; kế toán so dự báo với dòng tiền.
+  - id: "m04-sme_vn_guidance-6"
+    title: "Lưu ý SME Việt Nam: Nhịp: ngày 10 phút ghi hết hàng/đơn lạ; tuần 30 phút xem ngoại lệ; tháng 60-90 phút sai số và đồng …"
+    tags: ["lưu", "sme", "việt", "nam", "nhịp", "ngày", "10", "phút", "ghi", "hết", "hàng", "đơn"]
+    text: |-
+      Nhịp: ngày 10 phút ghi hết hàng/đơn lạ; tuần 30 phút xem ngoại lệ; tháng 60-90 phút sai số và đồng thuận; trước mùa nửa ngày (đơn sớm, P10/P50/P90, chia đợt); sau mùa nửa ngày hậu kiểm.
+  - id: "m04-sme_vn_guidance-7"
+    title: "Lưu ý SME Việt Nam: Công cụ: Excel/Sheets đủ dưới vài trăm SKU (WMAPE, bias, FVA); Python statsforecast (Croston, SBA, …"
+    tags: ["lưu", "sme", "việt", "nam", "công", "cụ", "excel", "sheets", "đủ", "dưới", "vài", "trăm"]
+    text: |-
+      Công cụ: Excel/Sheets đủ dưới vài trăm SKU (WMAPE, bias, FVA); Python statsforecast (Croston, SBA, TSB), statsmodels (mã nguồn mở); StockIQ, Netstock cho phân phối/bán lẻ vừa; SAP IBP, Oracle, Kinaxis, o9 cho doanh nghiệp lớn. Giá tra 12/2026, cần đối chiếu báo giá.
+  - id: "m04-sme_vn_guidance-8"
+    title: "Lưu ý SME Việt Nam: Mùa vụ một vụ: đặt nhiều đợt, bán trước cho khách doanh nghiệp, thương lượng hoàn trả (luật, hợp đồ…"
+    tags: ["lưu", "sme", "việt", "nam", "mùa", "vụ", "một", "đặt", "nhiều", "đợt", "bán", "trước"]
+    text: |-
+      Mùa vụ một vụ: đặt nhiều đợt, bán trước cho khách doanh nghiệp, thương lượng hoàn trả (luật, hợp đồng cần đối chiếu riêng).
+  - id: "m04-case_lessons-1"
+    title: "Bài học case: Sport Obermeyer"
+    tags: ["bài", "học", "case", "sport", "obermeyer"]
+    text: |-
+      name: Sport Obermeyer
+      type: success
+      setup: Đồ trượt tuyết thời trang Mỹ, khoảng 800 cửa hàng, 95% mẫu mới mỗi năm, sai số có thể tới 200%, cam kết sản xuất gần một năm trước (Fisher HBR 1997).
+      key_calculations:
+      - 'Ủy ban 6 người dự báo độc lập: gần nhau thì trung bình đúng, lệch thì sai'
+      - 'Đơn sớm của 25 nhà bán lẻ lớn nhất: sai số dự báo toàn quốc khoảng 10%'
+      - Một nửa sản lượng cam kết sau đơn sớm; nêu giảm một nửa chi phí thừa/thiếu, lợi nhuận +60%, sẵn hàng hơn 99%
+      - Ước mỗi ngày lead time tiết kiệm 25.000 USD (tránh gửi máy bay)
+      lesson: 'Thiết kế lại quy trình quyết định, không phải thuật toán: ghi độc lập trước họp, tìm nhóm khách đại diện, định giá mỗi ngày lead time. Số do bên trong công bố, bối cảnh đầu thập niên 1990.'
+      data_reliability: unverified
+  - id: "m04-case_lessons-2"
+    title: "Bài học case: Nike 2000-2001"
+    tags: ["bài", "học", "case", "nike", "2000", "2001"]
+    text: |-
+      name: Nike 2000-2001
+      type: failure
+      setup: Dự án hệ thống khoảng 400 triệu USD, gồm phần mềm lập kế hoạch cung cầu i2; đầu ra dự báo dùng đặt đơn nhà máy.
+      key_calculations:
+      - 'Cảnh báo 2/2001: EPS 34-38 cent thay vì 50-55 cent (Computerworld 5/3/2001)'
+      - 'CIO: mất doanh thu hơn 100 triệu USD, cổ phiếu giảm khoảng 20%, lead time khoảng 9 tháng'
+      - i2 cho rằng vấn đề do tùy biến/tích hợp; hai bên khác quan điểm
+      - Công ty công bố đến 2004 hàng sản xuất trước đơn giảm khoảng 30% xuống 3%
+      lesson: 'Dự báo thành đơn nhà máy không có cổng kiểm tra người thì lỗi dữ liệu thành lỗi tiền: chạy song song, ngưỡng ngoại lệ, đào tạo, sạch dữ liệu trước.'
+      data_reliability: unverified
+  - id: "m04-case_lessons-3"
+    title: "Bài học case: Bánh trung thu Việt Nam"
+    tags: ["bài", "học", "case", "bánh", "trung", "thu", "việt", "nam"]
+    text: |-
+      name: Bánh trung thu Việt Nam
+      type: sme
+      setup: 'Hàng bán 1-2 tháng, hạn dùng 1-2 tháng; báo chí: VnBusiness 1/10/2025 (mua 1 tặng 2/3, có hãng cam kết thu hồi bánh tồn), CafeF 19/9/2026 (người bán ước lượng bán giảm 30-35%) - quan sát vài điểm bán.'
+      key_calculations:
+      - 'Đại lý giả định: giá 120, nhập 80, tồn thu 20, nhu cầu N(500,150) nghìn đồng/bánh'
+      - 'CR=0,40 -> Q* khoảng 462 (thấp hơn dự báo), lợi nhuận kỳ vọng 14.205; đặt 500: 14.016; đặt 600: 11.733'
+      - 'Mua lại 60: CR=0,667 -> Q* 565, lợi nhuận 16.728, thừa kỳ vọng 98'
+      lesson: Lượng đặt phụ thuộc chi phí thừa/thiếu; mua lại chuyển rủi ro về nhà sản xuất; năm trước chỉ là naive; đặt nhiều đợt, bán trước.
+      data_reliability: illustrative
+  - id: "m04-case_lessons-4"
+    title: "Bài học case: Bếp Cù Lao (xưởng gia vị vụ Tết)"
+    tags: ["bài", "học", "case", "bếp", "cù", "lao", "xưởng", "gia", "vị", "vụ", "tết"]
+    text: |-
+      name: Bếp Cù Lao (xưởng gia vị vụ Tết)
+      type: sme
+      setup: 25 nhân viên, khoảng 36 SKU, 40 đại lý + sàn; trước đặt theo năm ngoái + 20%. Toàn bộ số do người viết thiết kế.
+      key_calculations:
+      - Đơn đến 15/11 5.200 hũ / 40% = 13.000
+      - 'Giá 65, thành 42, thu hồi 30: Cu=23, Co=12, CR=0,657; N(13.000;1.500) -> Q* 13.607'
+      - 'Lợi nhuận kỳ vọng 13.000/13.607/15.000: 278.056 / 279.702 / 272.774 nghìn'
+      - Cập nhật mu 12.600, sigma 700 -> 12.883; đợt 2 = 3.783
+      - 'Thực bán 12.400: một đợt 270.716 (tồn 1.207); hai đợt 279.404 (tồn 483); thực bán 14.500 thì một đợt tốt hơn (312.961 so 296.309)'
+      lesson: Tổng + khoảng + chia đợt tốt hơn số chốt cứng; cần dữ liệu sạch, lịch đặt trước đại lý, ghi lý do; kiểm tra tỷ lệ 40% mỗi năm.
+      data_reliability: illustrative
+  - id: "m04-worked_examples-1"
+    title: "Ví dụ có lời giải: FVA 8 SKU (illustrative)"
+    tags: ["ví", "dụ", "có", "lời", "giải", "fva", "sku", "illustrative"]
+    text: |-
+      name: FVA 8 SKU (illustrative)
+      inputs:
+        actual:
+        - 520
+        - 310
+        - 180
+        - 95
+        - 760
+        - 240
+        - 130
+        - 65
+        naive:
+        - 480
+        - 350
+        - 150
+        - 120
+        - 700
+        - 200
+        - 160
+        - 50
+        statistical:
+        - 505
+        - 325
+        - 170
+        - 105
+        - 735
+        - 255
+        - 140
+        - 62
+        sales:
+        - 590
+        - 360
+        - 210
+        - 110
+        - 850
+        - 280
+        - 150
+        - 75
+        consensus:
+        - 540
+        - 335
+        - 185
+        - 100
+        - 780
+        - 255
+        - 135
+        - 68
+      steps:
+      - Tổng thực tế 2.300
+      - 'Tổng |sai số|: naive 280, thống kê 103, sales 325, đồng thuận 98'
+      - WMAPE 12,17 / 4,48 / 14,13 / 4,26%
+      - Bias -3,91 / -0,13 / +14,13 / +4,26%
+      result: FVA +7,70; -9,65; +9,87 điểm %. Đồng thuận chỉ hơn thống kê 0,22 điểm.
+  - id: "m04-worked_examples-2"
+    title: "Ví dụ có lời giải: Chấm theo độ trễ, lead time 3 tháng (illustrative)"
+    tags: ["ví", "dụ", "có", "lời", "giải", "chấm", "theo", "độ", "trễ", "lead", "time", "tháng"]
+    text: |-
+      name: Chấm theo độ trễ, lead time 3 tháng (illustrative)
+      inputs:
+        actual:
+        - 410
+        - 455
+        - 390
+        - 520
+        - 480
+        - 500
+        lag1:
+        - 420
+        - 440
+        - 400
+        - 500
+        - 490
+        - 495
+        lag3:
+        - 360
+        - 520
+        - 340
+        - 450
+        - 560
+        - 420
+      steps:
+      - WMAPE lag-1 2,54%, bias -0,36%
+      - WMAPE lag-3 14,34%, bias -3,81%
+      - RMSE 12,6 so 67,0
+      result: Người mua nguyên liệu dựa trên bản sai 14,3%, không phải 2,5%.
+  - id: "m04-worked_examples-3"
+    title: "Ví dụ có lời giải: Phân loại và dự báo hàng rời rạc (illustrative)"
+    tags: ["ví", "dụ", "có", "lời", "giải", "phân", "loại", "và", "dự", "báo", "hàng", "rời"]
+    text: |-
+      name: Phân loại và dự báo hàng rời rạc (illustrative)
+      inputs:
+        y:
+        - 0
+        - 0
+        - 5
+        - 0
+        - 0
+        - 0
+        - 4
+        - 0
+        - 6
+        - 0
+        - 0
+        - 0
+        - 0
+        - 3
+        - 0
+        - 0
+        - 7
+        - 0
+        - 0
+        - 4
+        - 0
+        - 0
+        - 0
+        - 5
+        alpha: 0.2
+        beta: 0.1
+      steps:
+      - ADI 3,43; CV² 0,077 -> intermittent
+      - Croston 1,448; SBA 1,304; TSB 1,580
+      - 'Nếu từ tháng 25 không bán: tháng 33 Croston 1,448, TSB 0,612'
+      - 'San bằng mũ đơn (khởi tạo 0) cuối tháng 3,7,14,17,24: 1,00; 1,21; 1,25; 2,04; 1,76 (cao nhất ngay sau đơn)'
+      result: Dùng SBA/TSB làm mức trung bình mỗi kỳ; không dựng điểm đặt hàng từ san bằng mũ thường.
+  - id: "m04-worked_examples-4"
+    title: "Ví dụ có lời giải: Đặt hàng Tết hai đợt (illustrative)"
+    tags: ["ví", "dụ", "có", "lời", "giải", "đặt", "hàng", "tết", "hai", "đợt", "illustrative"]
+    text: |-
+      name: Đặt hàng Tết hai đợt (illustrative)
+      inputs:
+        early_orders: 5200
+        share: 0.4
+        sigma: 1500
+        cu: 23
+        co: 12
+        batch1: 9100
+      steps:
+      - mu = 13.000
+      - Q* = 13.607
+      - Đợt 1 = 9.100 (70% mu)
+      - Sau 2 tuần đầu tháng Chạp mu=12.600, sigma=700 -> Q*=12.883
+      result: Đợt 2 = 3.783 hũ.
+  - id: "m04-practice_questions-1"
+    title: "Câu hỏi luyện tập: Bán 24 hộp thì hết hàng lúc 16h; đến 16h thường đạt 75% doanh số ngày. Nhu cầu?"
+    tags: ["câu", "hỏi", "luyện", "tập", "bán", "24", "hộp", "thì", "hết", "hàng", "lúc", "16h"]
+    text: |-
+      q: Bán 24 hộp thì hết hàng lúc 16h; đến 16h thường đạt 75% doanh số ngày. Nhu cầu?
+      a: 32 hộp.
+  - id: "m04-practice_questions-2"
+    title: "Câu hỏi luyện tập: Dự báo 4 SKU 100, 250, 80, 40; thực tế 120, 200, 80, 50. WMAPE, bias?"
+    tags: ["câu", "hỏi", "luyện", "tập", "dự", "báo", "sku", "100", "250", "80", "40", "thực"]
+    text: |-
+      q: Dự báo 4 SKU 100, 250, 80, 40; thực tế 120, 200, 80, 50. WMAPE, bias?
+      a: 80/450 = 17,8%; bias +20/450 = +4,4%.
+  - id: "m04-practice_questions-3"
+    title: "Câu hỏi luyện tập: Baseline 500/tuần, giá 50, vốn 30 (nghìn). Tuần KM giá 42 bán 1.100, tuần sau 400; không ăn lẫn; ch…"
+    tags: ["câu", "hỏi", "luyện", "tập", "baseline", "500", "tuần", "giá", "50", "vốn", "30", "nghìn"]
+    text: |-
+      q: Baseline 500/tuần, giá 50, vốn 30 (nghìn). Tuần KM giá 42 bán 1.100, tuần sau 400; không ăn lẫn; chi phí KM 1.000. So lãi gộp 2 tuần.
+      a: Không KM 20.000; có KM 21.200 - 1.000 = 20.200; thêm 200 nghìn.
+  - id: "m04-practice_questions-4"
+    title: "Câu hỏi luyện tập: Chuỗi 0,6,0,0,3,0,0,0,4,0: ADI, CV², nhóm?"
+    tags: ["câu", "hỏi", "luyện", "tập", "chuỗi", "adi", "cv²", "nhóm"]
+    text: |-
+      q: 'Chuỗi 0,6,0,0,3,0,0,0,4,0: ADI, CV², nhóm?'
+      a: ADI 3,33; CV² khoảng 0,12; intermittent.
+  - id: "m04-practice_questions-5"
+    title: "Câu hỏi luyện tập: Giá bán 200, vốn 120, thanh lý 90. Tỷ số tới hạn, đặt trên hay dưới trung bình?"
+    tags: ["câu", "hỏi", "luyện", "tập", "giá", "bán", "200", "vốn", "120", "thanh", "lý", "90"]
+    text: |-
+      q: Giá bán 200, vốn 120, thanh lý 90. Tỷ số tới hạn, đặt trên hay dưới trung bình?
+      a: Cu=80, Co=30, CR=0,727; đặt trên trung bình.
+  - id: "m04-practice_questions-6"
+    title: "Câu hỏi luyện tập: Thưởng sales khi vượt dự báo do họ tự nộp tạo ra gì? Sửa?"
+    tags: ["câu", "hỏi", "luyện", "tập", "thưởng", "sales", "khi", "vượt", "dự", "báo", "do", "họ"]
+    text: |-
+      q: Thưởng sales khi vượt dự báo do họ tự nộp tạo ra gì? Sửa?
+      a: Hạ dự báo (sandbagging), thiếu hàng. Tách chỉ tiêu thưởng khỏi dự báo; chấm người dự báo theo bias và sai số; công bố FVA theo nhóm.
+  - id: "m04-practice_questions-7"
+    title: "Câu hỏi luyện tập: 3 người dự báo 200, 210, 600 cho mẫu mới. Làm gì?"
+    tags: ["câu", "hỏi", "luyện", "tập", "người", "dự", "báo", "200", "210", "600", "cho", "mẫu"]
+    text: |-
+      q: 3 người dự báo 200, 210, 600 cho mẫu mới. Làm gì?
+      a: Hỏi bằng chứng của số 600; CV cao (khoảng 68%) thì đặt thử, chừa đặt bổ sung; đừng chỉ lấy trung bình 337.
+  - id: "m04-practice_questions-8"
+    title: "Câu hỏi luyện tập: Đại lý lớn đặt gấp đôi vì nghe sắp tăng giá. Đưa vào dự báo?"
+    tags: ["câu", "hỏi", "luyện", "tập", "đại", "lý", "lớn", "đặt", "gấp", "đôi", "vì", "nghe"]
+    text: |-
+      q: Đại lý lớn đặt gấp đôi vì nghe sắp tăng giá. Đưa vào dự báo?
+      a: Đưa vào kế hoạch giao, đánh dấu mua trước, trừ các kỳ sau; hỏi tốc độ bán ra của đại lý.
+  - id: "m04-practice_questions-9"
+    title: "Câu hỏi luyện tập: Sai số lag-1 3% nhưng kho vẫn thiếu nguyên liệu nhập khẩu. Kiểm tra gì?"
+    tags: ["câu", "hỏi", "luyện", "tập", "sai", "số", "lag", "nhưng", "kho", "vẫn", "thiếu", "nguyên"]
+    text: |-
+      q: Sai số lag-1 3% nhưng kho vẫn thiếu nguyên liệu nhập khẩu. Kiểm tra gì?
+      a: Lead time thực; chấm ở đúng độ trễ; tồn an toàn theo sai số ở độ trễ đó; thời điểm chốt đơn mua.
+  - id: "m04-practice_questions-10"
+    title: "Câu hỏi luyện tập: SKU 5 tháng không bán mà phần mềm vẫn đề xuất đặt. Vì sao?"
+    tags: ["câu", "hỏi", "luyện", "tập", "sku", "tháng", "không", "bán", "mà", "phần", "mềm", "vẫn"]
+    text: |-
+      q: SKU 5 tháng không bán mà phần mềm vẫn đề xuất đặt. Vì sao?
+      a: Phương pháp chỉ cập nhật khi có đơn (Croston) giữ nguyên dự báo; dùng TSB hoặc rà mã ngủ đông.
+  - id: "m04-checklist-1"
+    title: "Checklist: Phân biệt doanh số và nhu cầu (hết hàng, nợ đơn, thay thế, hoàn)"
+    tags: ["checklist", "phân", "biệt", "doanh", "số", "và", "nhu", "cầu", "hết", "hàng", "nợ", "đơn"]
+    text: |-
+      Phân biệt doanh số và nhu cầu (hết hàng, nợ đơn, thay thế, hoàn)
+  - id: "m04-checklist-2"
+    title: "Checklist: Đánh dấu tuần KM, sự kiện âm lịch, đơn một lần"
+    tags: ["checklist", "đánh", "dấu", "tuần", "km", "sự", "kiện", "âm", "lịch", "đơn", "một", "lần"]
+    text: |-
+      Đánh dấu tuần KM, sự kiện âm lịch, đơn một lần
+  - id: "m04-checklist-3"
+    title: "Checklist: Gắn nhãn SKU mới/ngừng"
+    tags: ["checklist", "gắn", "nhãn", "sku", "mới", "ngừng"]
+    text: |-
+      Gắn nhãn SKU mới/ngừng
+  - id: "m04-checklist-4"
+    title: "Checklist: Phân loại theo giá trị và ADI/CV²"
+    tags: ["checklist", "phân", "loại", "theo", "giá", "trị", "và", "adi", "cv²"]
+    text: |-
+      Phân loại theo giá trị và ADI/CV²
+  - id: "m04-checklist-5"
+    title: "Checklist: Luôn có mốc naive"
+    tags: ["checklist", "luôn", "có", "mốc", "naive"]
+    text: |-
+      Luôn có mốc naive
+  - id: "m04-checklist-6"
+    title: "Checklist: Hàng mới có khoảng dự báo, ghi rõ analog, kế hoạch đặt bổ sung"
+    tags: ["checklist", "hàng", "mới", "có", "khoảng", "dự", "báo", "ghi", "rõ", "analog", "kế", "hoạch"]
+    text: |-
+      Hàng mới có khoảng dự báo, ghi rõ analog, kế hoạch đặt bổ sung
+  - id: "m04-checklist-7"
+    title: "Checklist: Hàng rời rạc không đánh giá bằng MAPE"
+    tags: ["checklist", "hàng", "rời", "rạc", "không", "đánh", "giá", "bằng", "mape"]
+    text: |-
+      Hàng rời rạc không đánh giá bằng MAPE
+  - id: "m04-checklist-8"
+    title: "Checklist: KM tính lãi ròng sau mua trước và ăn lẫn"
+    tags: ["checklist", "km", "tính", "lãi", "ròng", "sau", "mua", "trước", "và", "ăn", "lẫn"]
+    text: |-
+      KM tính lãi ròng sau mua trước và ăn lẫn
+  - id: "m04-checklist-9"
+    title: "Checklist: Dự báo, mục tiêu, kế hoạch cung tách biệt"
+    tags: ["checklist", "dự", "báo", "mục", "tiêu", "kế", "hoạch", "cung", "tách", "biệt"]
+    text: |-
+      Dự báo, mục tiêu, kế hoạch cung tách biệt
+  - id: "m04-checklist-10"
+    title: "Checklist: Mỗi điều chỉnh có lý do và người chịu trách nhiệm"
+    tags: ["checklist", "mỗi", "điều", "chỉnh", "có", "lý", "do", "và", "người", "chịu", "trách", "nhiệm"]
+    text: |-
+      Mỗi điều chỉnh có lý do và người chịu trách nhiệm
+  - id: "m04-checklist-11"
+    title: "Checklist: Ghi độc lập trước khi họp"
+    tags: ["checklist", "ghi", "độc", "lập", "trước", "khi", "họp"]
+    text: |-
+      Ghi độc lập trước khi họp
+  - id: "m04-checklist-12"
+    title: "Checklist: Chụp dự báo theo độ trễ, không ghi đè"
+    tags: ["checklist", "chụp", "dự", "báo", "theo", "độ", "trễ", "không", "ghi", "đè"]
+    text: |-
+      Chụp dự báo theo độ trễ, không ghi đè
+  - id: "m04-checklist-13"
+    title: "Checklist: Đo WMAPE, bias, FVA hằng tháng; 6-12 kỳ mới kết luận"
+    tags: ["checklist", "đo", "wmape", "bias", "fva", "hằng", "tháng", "12", "kỳ", "mới", "kết", "luận"]
+    text: |-
+      Đo WMAPE, bias, FVA hằng tháng; 6-12 kỳ mới kết luận
+  - id: "m04-checklist-14"
+    title: "Checklist: Có ngưỡng ngoại lệ trước khi dự báo tự động thành đơn"
+    tags: ["checklist", "có", "ngưỡng", "ngoại", "lệ", "trước", "khi", "dự", "báo", "tự", "động", "thành"]
+    text: |-
+      Có ngưỡng ngoại lệ trước khi dự báo tự động thành đơn
+  - id: "m04-checklist-15"
+    title: "Checklist: Biên bản đồng thuận chuyển vào S&OP"
+    tags: ["checklist", "biên", "bản", "đồng", "thuận", "chuyển", "vào", "op"]
+    text: |-
+      Biên bản đồng thuận chuyển vào S&OP
+  - id: "m04-excel_google_sheets_templates-1"
+    title: "Mẫu Excel/Sheets: Bảng demand planning, mỗi dòng 1 SKU-tuần: SKU | Tuần | Bán thực | Hết hàng? | KM? | Nhu cầu đã sạc…"
+    tags: ["mẫu", "excel", "sheets", "bảng", "demand", "planning", "mỗi", "dòng", "sku", "tuần", "bán", "thực"]
+    text: |-
+      Bảng demand planning, mỗi dòng 1 SKU-tuần: SKU | Tuần | Bán thực | Hết hàng? | KM? | Nhu cầu đã sạch | Naive | Mô hình | Điều chỉnh | Lý do | Đồng thuận | Thực tế
+  - id: "m04-excel_google_sheets_templates-2"
+    title: "Mẫu Excel/Sheets: Công thức (thực tế cột A, dự báo cột F, dòng 2-9; nguồn ghi chưa chạy thử): WMAPE =SUMPRODUCT(ABS(F…"
+    tags: ["mẫu", "excel", "sheets", "công", "thức", "thực", "tế", "cột", "dự", "báo", "dòng", "nguồn"]
+    text: |-
+      Công thức (thực tế cột A, dự báo cột F, dòng 2-9; nguồn ghi chưa chạy thử): WMAPE =SUMPRODUCT(ABS(F2:F9-A2:A9))/SUM(A2:A9); Bias =(SUM(F2:F9)-SUM(A2:A9))/SUM(A2:A9)
+  - id: "m04-excel_google_sheets_templates-3"
+    title: "Mẫu Excel/Sheets: Chuỗi 12 kỳ B2:M2 (chưa chạy thử): ADI =COUNT(B2:M2)/COUNTIF(B2:M2,\">0\"); CV2 =(STDEV(FILTER(B2:M2,…"
+    tags: ["mẫu", "excel", "sheets", "chuỗi", "12", "kỳ", "b2", "m2", "chưa", "chạy", "thử", "adi"]
+    text: |-
+      Chuỗi 12 kỳ B2:M2 (chưa chạy thử): ADI =COUNT(B2:M2)/COUNTIF(B2:M2,">0"); CV2 =(STDEV(FILTER(B2:M2,B2:M2>0))/AVERAGEIF(B2:M2,">0"))^2
+  - id: "m04-excel_google_sheets_templates-4"
+    title: "Mẫu Excel/Sheets: Phiếu điều chỉnh: SKU/kỳ | Dự báo mô hình -> đề xuất | Lý do và bằng chứng | Người đề xuất/duyệt | …"
+    tags: ["mẫu", "excel", "sheets", "phiếu", "điều", "chỉnh", "sku", "kỳ", "dự", "báo", "mô", "hình"]
+    text: |-
+      Phiếu điều chỉnh: SKU/kỳ | Dự báo mô hình -> đề xuất | Lý do và bằng chứng | Người đề xuất/duyệt | Kết quả thực
+  - id: "m04-excel_google_sheets_templates-5"
+    title: "Mẫu Excel/Sheets: Phiếu khuyến mãi: Baseline | Giá KM | Uplift dự kiến | Mua trước dự kiến | SKU bị ăn lẫn | Chi phí …"
+    tags: ["mẫu", "excel", "sheets", "phiếu", "khuyến", "mãi", "baseline", "giá", "km", "uplift", "dự", "kiến"]
+    text: |-
+      Phiếu khuyến mãi: Baseline | Giá KM | Uplift dự kiến | Mua trước dự kiến | SKU bị ăn lẫn | Chi phí | Lãi ròng dự kiến | Ngày khóa đơn
+  - id: "m04-nguon"
+    title: "Nguồn"
+    tags: ["nguồn"]
+    text: |-
+      source_file: 04-demand-planning-and-forecasting.md

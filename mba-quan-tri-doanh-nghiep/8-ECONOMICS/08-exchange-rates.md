@@ -483,11 +483,11 @@ Doanh nghiệp không hề có hợp đồng ngoại tệ vẫn bị ảnh hư�
 | Điều khoản điều chỉnh giá | Giá thay đổi khi tỷ giá vượt ngưỡng | Chia sẻ rủi ro | Cần khách chấp nhận | Hợp đồng dài, B2B |
 | Hợp đồng kỳ hạn (forward) | Khóa giá hôm nay, giao ngoại tệ ngày sau | Chắc chắn dòng tiền | Mất cơ hội nếu tỷ giá đi có lợi; cần hạn mức, chứng từ, bị trần giá | Khoản đã chắc chắn, kỳ hạn đến 365 ngày |
 | Hoán đổi (swap) | Mua giao ngay, bán kỳ hạn (hoặc ngược lại) cùng lúc | Dịch chuyển thời điểm, xử lý lệch ngày | Phức tạp hơn | Thu và chi lệch ngày |
-| Quyền chọn (option) | Trả phí mua **quyền** giao dịch ở giá thực hiện | Có "bảo hiểm" mà vẫn hưởng lợi thế | Phí; thị trường USD/VND hạn chế | Đơn hàng chưa chắc chắn |
+| Quyền chọn (option) | Trả phí mua **quyền** giao dịch ở giá thực hiện | Có "bảo hiểm" mà vẫn hưởng lợi thế | Phí; theo định nghĩa hiện hành không gồm cặp USD/VND | Đơn hàng chưa chắc chắn |
 | Thị trường tiền (money market hedge) | Vay hoặc gửi ngoại tệ để khóa giá trị hôm nay | Dùng được khi kỳ hạn không hấp dẫn | Cần điều kiện vay ngoại tệ | Có khoản phải thu USD chắc chắn |
 | Dẫn trước/trì hoãn (leads/lags) | Trả sớm hoặc thu muộn theo kỳ vọng | Không phí | Là đặt cược, ảnh hưởng đối tác | Hạn chế |
 
-Quy định cho phép ngân hàng bán quyền chọn ngoại tệ cho tổ chức kinh tế ([Điều 4, VBHN 108/2026](https://lawplayer.com/vn/act/vn-congbao-470602)), nhưng thanh khoản thực tế với USD/VND có thể rất hạn chế; hỏi ngân hàng trước khi lập kế hoạch dựa vào nó.
+**Lưu ý về quyền chọn tại Việt Nam:** ngân hàng được bán quyền chọn cho tổ chức kinh tế ([Điều 4 khoản 2, VBHN 108/2026](https://lawplayer.com/vn/act/vn-congbao-470602)), nhưng Điều 2 khoản 10 định nghĩa quyền chọn là mua hoặc bán **ngoại tệ này với ngoại tệ khác**. VND không phải ngoại tệ, nên theo cách đọc này không có quyền chọn USD/VND (văn bản không nói thẳng; hỏi ngân hàng). Với phơi nhiễm USD/VND, công cụ thực tế là kỳ hạn, hoán đổi và phòng ngừa tự nhiên.
 
 #### 2.9.1. Thị trường tiền: logic bằng sơ đồ (nhà xuất khẩu)
 
@@ -743,7 +743,7 @@ Hỏi ba câu: lỗ tối đa chịu được là bao nhiêu? Điểm hòa vốn
 | Vừa thu vừa chi USD | Netting | Hoán đổi khi lệch ngày |
 | Chỉ chi ngoại tệ (nhập, bán trong nước) | Điều khoản giá, mua kỳ hạn | Tăng giá có kế hoạch, tìm nguồn trong nước |
 | Chỉ thu ngoại tệ (xuất, chi phí đồng) | Bán kỳ hạn hoặc thị trường tiền | Đa dạng đồng tiền doanh thu |
-| Đấu thầu, chưa chắc trúng | Điều khoản giá, hiệu lực báo giá ngắn | Quyền chọn (nếu ngân hàng cung cấp) |
+| Đấu thầu, chưa chắc trúng | Điều khoản giá, hiệu lực báo giá ngắn | Quyền chọn (chỉ cặp ngoại tệ, ví dụ EUR/USD; không gồm USD/VND) |
 | Vay vốn | Vay đồng tiền có doanh thu | Phòng ngừa lãi và gốc |
 
 #### Bước 5 - Ngưỡng cảnh báo
@@ -886,7 +886,7 @@ CHÍNH SÁCH TỶ GIÁ - [Tên doanh nghiệp]
 
 **Bài 7 - Thị trường tiền cho nhà nhập khẩu.** Phải trả 100.000 USD sau 90 ngày. Phương án mua USD ngay (26.250), trả bằng vốn vay VND 11%, gửi USD lãi 0%. Tỷ giá hiệu quả là bao nhiêu? Khi nào đáng làm?
 
-**Bài 8 - Quyền chọn.** Nhà nhập khẩu mua quyền chọn mua USD giá thực hiện 26.400, phí 250 đồng/USD (giả định). Tính giá hiệu quả khi thị trường là 25.500, 26.250, 26.900.
+**Bài 8 - Quyền chọn.** Nhà nhập khẩu mua quyền chọn mua USD giá thực hiện 26.400, phí 250 đồng/USD (giả định, chỉ để hiểu cơ chế; quyền chọn USD/VND không nằm trong định nghĩa hiện hành). Tính giá hiệu quả khi thị trường là 25.500, 26.250, 26.900.
 
 **Bài 9 - Tình huống.** Quán cà phê rang xay nhập hạt từ nước ngoài thanh toán USD, bán trong nước. Tỷ giá tăng 4%, giá hạt chiếm 25% giá bán. Tính tác động và đề xuất 3 hành động.
 

@@ -1,0 +1,748 @@
+id: m10
+name_vi: Tối ưu tồn kho
+name_en: Inventory Optimization
+purpose: >-
+  Đi tiếp từ EOQ/ROP cơ bản sang bài toán thực tế: hàng nghìn mã, cầu và lead time cùng biến động, nhiều cấp kho,
+  hàng bán chậm. Giúp phân nhóm ABC-XYZ, tính tồn kho an toàn đúng đơn vị, phân biệt cycle service level với fill
+  rate, chọn chính sách đặt hàng và gắn tồn kho với tiền mặt.
+when_to_use:
+- Danh mục hàng nghìn mã, hỏi mỗi mã nên quản khác nhau thế nào (ABC-XYZ)
+- Nhà cung cấp giao thất thường (vd 7 đến 15 ngày), hỏi cần giữ bao nhiêu tồn an toàn
+- Hỏi "mức phục vụ 95% là 95% cái gì", đặt mục tiêu CSL hay fill rate
+- Chọn đặt lô cố định hay đặt bù đến trần, rà soát hàng ngày hay hàng tuần
+- Nhiều cửa hàng và kho tổng, hỏi đặt tồn đệm ở đâu
+- Phụ tùng, hàng ba tháng mới bán một cái (cầu rời rạc)
+- Hàng tồn đọng, hàng chết, quyết định xả hay giữ
+- Đánh giá lợi ích giảm tồn kho (tiền giải phóng một lần và chi phí giữ hằng năm)
+prerequisites:
+- m04
+related_modules:
+- 'm02: tổng chi phí sở hữu, MOQ và lead time của nhà cung cấp kéo theo tồn kho'
+- 'm03: cước, tải trọng khi gom đơn nhiều mã'
+- 'm04: dự báo cầu; sigma nên lấy từ sai số dự báo'
+- 'm05: độ tin cậy giao hàng của nhà cung cấp (đòn bẩy giảm sigma lead time)'
+- 'm06: độ chính xác tồn, đếm chu kỳ'
+- 'm09: đặt trùng do nhìn tồn thay vì vị thế tồn kho gây hiệu ứng roi da'
+- 'm11: cú sốc hệ thống không nằm trong sigma lịch sử, cần kịch bản'
+- 'm12: OTIF, perfect order, S&OP'
+- 'Ngoài skill: 6-operations-management/04 (chi phí tồn kho, EOQ, ROP, ABC, JIT, newsvendor, gộp rủi ro); 3-financial-management/06 (vốn lưu động, chu kỳ tiền mặt)'
+concepts:
+- term_vi: Bốn loại tồn kho theo chức năng (cộng hàng chết)
+  term_en: Cycle, safety, pipeline, anticipation stock
+  definition: >-
+    Tổng tồn ≈ tồn chu kỳ (Q/2, do đặt theo lô) + tồn an toàn (k x sigma cầu trong lead time, do bất định) + tồn
+    trên đường (d x L, chỉ tính nếu đã sở hữu) + tồn đón trước (mùa vụ, khuyến mãi) + hàng chậm/chết (không có công thức).
+  why_it_matters: >-
+    Mỗi loại có đòn bẩy giảm khác nhau: chu kỳ giảm bằng giảm chi phí đặt và đặt nhiều lần; an toàn bằng dự báo tốt hơn,
+    lead time ngắn và ổn định, gộp kho; trên đường bằng rút ngắn vận chuyển; đón trước bằng S&OP và giao theo đợt;
+    hàng chết phải xử lý dứt điểm và ngăn phát sinh.
+- term_vi: Vị thế tồn kho
+  term_en: Inventory position
+  definition: Tồn thực tế + hàng đã đặt chưa về - hàng khách đặt đang nợ.
+  why_it_matters: Quyết định đặt hàng phải dựa trên vị thế, không phải tồn trên kệ, nếu không sẽ đặt trùng.
+- term_vi: Lead time
+  term_en: Lead time
+  definition: Từ lúc quyết định đặt đến lúc hàng bán được (duyệt đơn, sản xuất, vận chuyển, nhận, kiểm, cất).
+  why_it_matters: Lấy lời hứa của nhà cung cấp làm lead time sẽ tính thiếu đệm; phải đo thực và lưu từng đơn.
+- term_vi: Cycle service level (mức phục vụ loại 1)
+  term_en: Cycle service level (CSL)
+  definition: Tỷ lệ chu kỳ đặt hàng không bị hết hàng, bất kể thiếu 1 hay 1.000 cái.
+  why_it_matters: 95% CSL không có nghĩa 95% nhu cầu được đáp ứng; fill rate thường cao hơn nhiều.
+- term_vi: Fill rate (mức phục vụ loại 2, beta)
+  term_en: Fill rate
+  definition: Tỷ lệ số lượng khách cần được giao ngay từ tồn kho.
+  why_it_matters: Đây là thứ khách cảm nhận; phụ thuộc cỡ lô Q, nên cùng CSL cho fill rate khác nhau giữa các mã.
+- term_vi: Phân nhóm ABC-XYZ
+  term_en: ABC-XYZ classification
+  definition: ABC theo giá trị tiêu thụ; XYZ theo hệ số biến thiên CV (độ khó đoán).
+  why_it_matters: ABC chỉ nói mã nào đáng chú ý, không nói mã đó dễ hay khó đoán; hai mã cùng A có thể cần chính sách khác nhau.
+- term_vi: Sai số dự báo làm sigma
+  term_en: Forecast error as sigma
+  definition: Sigma cầu nên là RMSE của (dự báo - thực tế) theo cùng đơn vị thời gian, không phải độ lệch doanh số thô.
+  why_it_matters: Dự báo đã nắm xu hướng, mùa vụ thì chỉ phần bất ngờ mới cần đệm. Hàng mùa vụ có CV thô cao vì mùa vụ.
+- term_vi: Chính sách đặt hàng
+  term_en: (s,Q), (s,S), (R,Q), (R,S), (R,s,S)
+  definition: s = điểm đặt hàng, S = mức trần, Q = lô cố định, R = chu kỳ rà soát.
+  why_it_matters: >-
+    Scarf (1960) chứng minh dạng (s,S) tối ưu khi có chi phí đặt cố định, trong các điều kiện nhất định (nhiều kỳ,
+    chi phí lồi, thiếu được nợ). Thực tế thường lấy s = ROP, S = s + Q_EOQ. Arrow, Harris, Marschak (1951) phân tích
+    chính sách tồn kho khi cầu ngẫu nhiên; Ford W. Harris đưa ra EOQ (1913).
+- term_vi: Echelon stock và guaranteed service
+  term_en: Echelon stock; guaranteed service model
+  definition: >-
+    Echelon stock (Clark và Scarf, 1960): tồn của một cấp cộng mọi hàng hạ nguồn chưa bán. Guaranteed service
+    (Graves và Willems, 2000): mỗi cấp cam kết thời gian phục vụ cho cấp dưới; cam kết giao ngay thì phải giữ đệm,
+    cam kết giao sau T ngày thì không cần đệm cho T ngày đó.
+  why_it_matters: Tính đệm độc lập từng cửa hàng rồi kho tổng tự tính riêng làm đệm chồng đệm, còn chỗ cần lại thiếu.
+- term_vi: Cầu rời rạc (ADI, CV bình phương)
+  term_en: Intermittent / lumpy demand
+  definition: >-
+    ADI = số kỳ / số kỳ có cầu; CV2 = bình phương hệ số biến thiên của cỡ đơn khác 0. Ngưỡng 1,32 và 0,49 từ
+    Syntetos, Boylan, Croston (2005).
+  why_it_matters: Phân phối chuẩn và làm trơn thông thường sai nhiều với cầu rời rạc; cần Croston/SBA hoặc Poisson.
+- term_vi: Hàng tồn đọng, lỗi thời
+  term_en: Excess and obsolete (E&O)
+  definition: Hàng quá tuổi, hết mốt, sắp hết hạn hoặc đã có bản thay thế.
+  why_it_matters: Giá vốn đã bỏ ra là chi phí chìm; chỉ so tiền thu bán ngay với giá trị hiện tại của việc giữ.
+- term_vi: Tiền mặt giải phóng khác lợi ích hằng năm
+  term_en: One-off cash release vs annual carrying saving
+  definition: Giảm tồn giải phóng tiền một lần; lợi ích hằng năm là chi phí giữ tiết kiệm được (vốn, mặt bằng, bảo hiểm, hư hỏng, lỗi thời).
+  why_it_matters: Gộp hai con số làm báo cáo phóng đại.
+- term_vi: Giới hạn của mô hình
+  term_en: Model limitations
+  definition: >-
+    Phân phối chuẩn sai với cầu rời/lệch/hai đỉnh; tham số tĩnh lỗi thời khi có xu hướng, mùa vụ, đổi nhà cung cấp;
+    đổi chính sách đặt làm đổi tín hiệu cầu thượng nguồn; số tiết kiệm do doanh nghiệp/nhà cung cấp phần mềm tự công bố
+    hiếm có nhóm đối chứng; cú sốc hệ thống không nằm trong sigma lịch sử.
+  why_it_matters: Công thức ra đời cho giả định sạch (cầu độc lập, ổn định, phân phối biết trước); phải biết khi nào giả định vỡ.
+formulas:
+- id: m10_cv
+  name_vi: Hệ số biến thiên
+  name_en: Coefficient of variation
+  expression_latex: 'CV=\sigma/\bar d'
+  expression_python: statistics.pstdev(demand)/statistics.mean(demand)
+  excel: =STDEV.P(range)/AVERAGE(range)
+  variables:
+  - {symbol: demand, meaning: chuỗi cầu (hoặc sai số dự báo, chia cho cầu TB), unit: đơn vị/kỳ}
+  when_to_use: Phân nhóm XYZ.
+  why_it_works: Chuẩn hóa độ dao động theo mức bán nên so được giữa mã bán nhiều và bán ít.
+  assumptions: ['Đã loại mùa vụ (tốt nhất dùng sai số dự báo)', 'Cầu trung bình > 0']
+  pitfalls: ['Hàng mùa vụ bị xếp Z oan', 'pstdev (tổng thể) và stdev (mẫu) cho số khác nhau, ghi rõ dùng cái nào']
+  interpretation: 'Quy ước (tự hiệu chỉnh): X <= 0,5; Y 0,5 đến 1,0; Z > 1,0. Có nơi đặt X <= 0,25.'
+  example:
+    inputs: {demand: [80, 120, 100, 100]}
+    steps: ['TB = 100', 'pstdev = sqrt((400+400)/4) = 14,14', 'CV = 0,141']
+    result: '0.1414 (nhóm X; số minh họa)'
+- id: m10_sigma_dlt
+  name_vi: Độ lệch chuẩn cầu trong lead time (cầu và lead time cùng biến động)
+  name_en: Std dev of demand during lead time
+  expression_latex: '\sigma_{DLT}=\sqrt{\bar L\,\sigma_d^2+\bar d^2\,\sigma_{LT}^2}'
+  expression_python: math.sqrt(L*sigma_d**2 + d**2*sigma_lt**2)
+  excel: =SQRT(B4*B3^2+B2^2*B5^2)
+  variables:
+  - {symbol: d, meaning: cầu trung bình, unit: đơn vị/ngày}
+  - {symbol: sigma_d, meaning: độ lệch chuẩn cầu (sai số dự báo), unit: đơn vị/ngày}
+  - {symbol: L, meaning: lead time trung bình, unit: ngày}
+  - {symbol: sigma_lt, meaning: độ lệch chuẩn lead time, unit: ngày}
+  when_to_use: Trước khi tính SS, ROP, fill rate.
+  why_it_works: >-
+    Phương sai tổng ngẫu nhiên gồm hai nguồn: mỗi ngày bán lệch cộng dồn qua L ngày, và hàng về trễ 1 ngày thì mất
+    đúng 1 ngày bán trung bình.
+  assumptions: ['Cầu các ngày độc lập và độc lập với lead time', 'd, sigma_d, L, sigma_lt cùng đơn vị thời gian']
+  pitfalls: ['Nhân sigma_d với L thay vì căn L', 'Cầu tự tương quan hoặc tương quan với lead time (Tết) làm đánh giá thấp']
+  interpretation: So hai thành phần L*sigma_d^2 và d^2*sigma_lt^2 để biết nên cải thiện dự báo hay độ tin cậy giao hàng.
+  example:
+    inputs: {d: 40, sigma_d: 12, L: 10, sigma_lt: 3}
+    steps: ['10 x 144 = 1.440', '1.600 x 9 = 14.400', 'sqrt(15.840)']
+    result: '125.86 (số minh họa)'
+- id: m10_safety_stock
+  name_vi: Tồn kho an toàn
+  name_en: Safety stock
+  expression_latex: 'SS=k\,\sigma_{DLT},\quad k=\Phi^{-1}(CSL)'
+  expression_python: statistics.NormalDist().inv_cdf(csl)*sigma_dlt
+  excel: =NORM.S.INV(csl)*sigma_dlt
+  variables:
+  - {symbol: csl, meaning: cycle service level mục tiêu, unit: tỷ lệ}
+  - {symbol: sigma_dlt, meaning: độ lệch chuẩn cầu trong lead time, unit: đơn vị}
+  when_to_use: Đặt đệm theo CSL.
+  why_it_works: k là số độ lệch chuẩn cần đệm để xác suất cầu vượt ROP bằng 1 - CSL.
+  assumptions: ['Cầu trong lead time xấp xỉ chuẩn']
+  pitfalls: ['Lead time lệch/hai đỉnh làm CSL thực thấp hơn mục tiêu', 'Áp cùng k cho mọi mã']
+  interpretation: 'k: 90% = 1,28; 95% = 1,645; 98% = 2,054.'
+  example:
+    inputs: {csl: 0.95, sigma_dlt: 125.857}
+    steps: ['k = 1,645', 'SS = 1,645 x 125,86']
+    result: '207.0 (CSL 98%: 258; số minh họa)'
+- id: m10_reorder_point
+  name_vi: Điểm đặt hàng lại
+  name_en: Reorder point
+  expression_latex: 'ROP=\bar d\,\bar L+SS'
+  expression_python: d*L + ss
+  excel: =d*L+ss
+  variables:
+  - {symbol: d, meaning: cầu trung bình, unit: đơn vị/ngày}
+  - {symbol: L, meaning: lead time trung bình, unit: ngày}
+  - {symbol: ss, meaning: tồn kho an toàn, unit: đơn vị}
+  when_to_use: Chính sách rà soát liên tục (s,Q), (s,S).
+  why_it_works: Đủ hàng cho cầu trung bình trong lúc chờ, cộng đệm cho phần bất ngờ.
+  assumptions: ['Rà soát liên tục; so ROP với vị thế tồn kho']
+  pitfalls: ['So với tồn trên kệ thay vì vị thế nên đặt trùng', 'Rà soát định kỳ mà giữ nguyên ROP']
+  interpretation: Vị thế <= ROP thì đặt hàng.
+  example:
+    inputs: {d: 40, L: 10, ss: 207}
+    steps: ['40 x 10 = 400', '400 + 207']
+    result: '607'
+- id: m10_loss_function
+  name_vi: Hàm mất mát chuẩn
+  name_en: Standard normal loss function G(k)
+  expression_latex: 'G(k)=\phi(k)-k\,[1-\Phi(k)]'
+  expression_python: |-
+    def G(k):
+        N = statistics.NormalDist()
+        return N.pdf(k) - k*(1 - N.cdf(k))
+    G(k)
+  excel: =NORM.S.DIST(k,FALSE)-k*(1-NORM.S.DIST(k,TRUE))
+  variables:
+  - {symbol: k, meaning: hệ số an toàn, unit: số độ lệch chuẩn}
+  when_to_use: Tính thiếu kỳ vọng và fill rate.
+  why_it_works: Là phần vượt kỳ vọng E[max(Z-k,0)] của biến chuẩn hóa.
+  assumptions: ['Cầu trong lead time xấp xỉ chuẩn']
+  pitfalls: ['Nhầm G(k) với xác suất hết hàng 1 - Phi(k)']
+  interpretation: 'G(0)=0,3989; 0,5=0,1978; 1,0=0,0833; 1,28=0,0475; 1,645=0,0209; 2,0=0,0085; 2,33=0,0034. Muốn k theo G: Goal Seek hoặc chia đôi.'
+  example:
+    inputs: {k: 1.2}
+    steps: ['phi(1,2) - 1,2 x (1 - Phi(1,2))']
+    result: '0.0561'
+- id: m10_esc
+  name_vi: Số lượng thiếu kỳ vọng mỗi chu kỳ
+  name_en: Expected shortage per cycle
+  expression_latex: 'ESC=\sigma_{DLT}\,G(k)'
+  expression_python: |-
+    def esc(sigma_dlt, k):
+        N = statistics.NormalDist()
+        return sigma_dlt*(N.pdf(k) - k*(1 - N.cdf(k)))
+    esc(sigma_dlt, k)
+  excel: =sigma_dlt*(NORM.S.DIST(k,FALSE)-k*(1-NORM.S.DIST(k,TRUE)))
+  variables:
+  - {symbol: sigma_dlt, meaning: độ lệch chuẩn cầu trong lead time, unit: đơn vị}
+  - {symbol: k, meaning: hệ số an toàn, unit: số độ lệch chuẩn}
+  when_to_use: Bước trung gian cho fill rate và chi phí thiếu.
+  why_it_works: Quy phần thiếu chuẩn hóa về đơn vị hàng.
+  assumptions: ['Cầu trong lead time xấp xỉ chuẩn']
+  pitfalls: ['Nhân ESC với số ngày thay vì số chu kỳ mỗi năm khi tính thiếu cả năm']
+  interpretation: Đơn vị thiếu trung bình mỗi lần chờ hàng.
+  example:
+    inputs: {sigma_dlt: 80, k: 1.2}
+    steps: ['G(1,2) = 0,0561', '80 x 0,0561']
+    result: '4.49'
+- id: m10_fill_rate
+  name_vi: Fill rate xấp xỉ (nợ đơn)
+  name_en: Fill rate (backorder)
+  expression_latex: '\beta\approx 1-\dfrac{ESC}{Q}'
+  expression_python: 1 - esc/Q
+  excel: =1-esc/Q
+  variables:
+  - {symbol: esc, meaning: thiếu kỳ vọng mỗi chu kỳ, unit: đơn vị}
+  - {symbol: Q, meaning: lượng đặt mỗi lần, unit: đơn vị}
+  when_to_use: Mục tiêu kinh doanh là khách mua được hàng; tìm k cho fill rate mục tiêu bằng G(k)=(1-beta)*Q/sigma_dlt.
+  why_it_works: Mỗi chu kỳ bán Q đơn vị, trong đó ESC đơn vị không giao ngay.
+  assumptions: ['Thiếu được nợ lại và nhỏ so với Q', 'Nếu mất đơn (lost sales) dùng beta ≈ Q/(Q+ESC)']
+  pitfalls: ['Đo theo mã, số lượng hay đơn trọn vẹn ra ba số khác nhau, phải ghi định nghĩa', 'Không ghi cầu bị mất nên fill rate đẹp giả']
+  interpretation: 'sigma_dlt=150, CSL 95%: Q=200 -> 98,4%; 500 -> 99,4%; 1.000 -> 99,7%; 3.000 -> 99,9%.'
+  example:
+    inputs: {esc: 4.49, Q: 400}
+    steps: ['4,49/400 = 0,0112', '1 - 0,0112']
+    result: '0.9888'
+- id: m10_csl_cost
+  name_vi: CSL tối ưu gần đúng theo chi phí thiếu
+  name_en: Cost-based cycle service level
+  expression_latex: 'CSL^*\approx 1-\dfrac{H\,Q}{B\,D}'
+  expression_python: 1 - H*Q/(B*D)
+  excel: =1-H*Q/(B*D)
+  variables:
+  - {symbol: H, meaning: chi phí giữ một đơn vị một năm, unit: đồng}
+  - {symbol: Q, meaning: lô cố định, unit: đơn vị}
+  - {symbol: B, meaning: chi phí phạt mỗi đơn vị thiếu (mất lãi, phạt, mất khách), unit: đồng}
+  - {symbol: D, meaning: cầu năm, unit: đơn vị}
+  when_to_use: Chọn mức phục vụ theo tiền, khách chờ (backorder), lô cố định. Hàng đặt một lần (mùa vụ) dùng tỷ số tới hạn newsvendor.
+  why_it_works: Cân chi phí giữ thêm một đơn vị đệm với chi phí thiếu kỳ vọng qua D/Q chu kỳ mỗi năm.
+  assumptions: ['Backorder', 'Q cố định', 'H*Q < B*D']
+  pitfalls: ['B khó ước lượng: chạy vài kịch bản']
+  interpretation: 'B hoặc D càng lớn thì CSL* càng cao; H hoặc Q càng lớn thì CSL* càng thấp; tính lại cho từng mã.'
+  example:
+    inputs: {H: 25000, Q: 600, B: 30000, D: 14600}
+    steps: ['H*Q = 15.000.000', 'B*D = 438.000.000', '1 - 0,0342']
+    result: '0.9658 (k ≈ 1,82; số minh họa)'
+- id: m10_order_up_to
+  name_vi: Mức trần chính sách (R,S)
+  name_en: Order-up-to level
+  expression_latex: 'S=\bar d(R+L)+k\,\sigma_d\sqrt{R+L}'
+  expression_python: d*(R+L) + statistics.NormalDist().inv_cdf(csl)*sigma_d*math.sqrt(R+L)
+  excel: =d*(R+L)+NORM.S.INV(csl)*sigma_d*SQRT(R+L)
+  variables:
+  - {symbol: d, meaning: cầu trung bình, unit: đơn vị/ngày}
+  - {symbol: sigma_d, meaning: độ lệch chuẩn cầu, unit: đơn vị/ngày}
+  - {symbol: R, meaning: chu kỳ rà soát, unit: ngày}
+  - {symbol: L, meaning: lead time, unit: ngày}
+  - {symbol: csl, meaning: cycle service level, unit: tỷ lệ}
+  when_to_use: Rà soát định kỳ, giao theo lịch cố định, gom nhiều mã.
+  why_it_works: Sau lần rà soát này phải đủ hàng đến khi lô của lần rà soát SAU về, tức R+L ngày.
+  assumptions: ['sigma_lt xấp xỉ 0']
+  pitfalls: ['Chỉ dùng L thay vì R+L']
+  interpretation: Mỗi R ngày đặt = S - vị thế tồn kho.
+  example:
+    inputs: {d: 20, sigma_d: 6, R: 7, L: 4, csl: 0.95}
+    steps: ['20 x 11 = 220', '1,645 x 6 x sqrt(11) = 32,7', 'So rà soát liên tục: ROP = 80 + 19,7 = 99,7, SS ~20 so ~33']
+    result: '252.7 (số minh họa)'
+- id: m10_sba
+  name_vi: Dự báo Croston hiệu chỉnh Syntetos-Boylan (SBA)
+  name_en: Croston / SBA forecast
+  expression_latex: '\hat y_{SBA}=\left(1-\dfrac{\alpha}{2}\right)\dfrac{\hat z}{\hat p}'
+  expression_python: |-
+    def sba(series, alpha):
+        z = p = None
+        gap = 0
+        for x in series:
+            gap += 1
+            if x > 0:
+                if z is None:
+                    z, p = x, gap
+                else:
+                    z += alpha*(x - z)
+                    p += alpha*(gap - p)
+                gap = 0
+        return {"z": z, "p": p, "croston": z/p, "sba": (1 - alpha/2)*z/p}
+    sba(series, alpha)
+  excel: Không có hàm sẵn; dựng cột z, p cập nhật chỉ ở kỳ có cầu
+  variables:
+  - {symbol: series, meaning: cầu theo kỳ kể cả số 0, unit: đơn vị/kỳ}
+  - {symbol: alpha, meaning: hệ số làm trơn, unit: 0-1}
+  when_to_use: Cầu ngắt quãng/lumpy (ADI >= 1,32).
+  why_it_works: Croston (1972) làm trơn riêng cỡ đơn z và khoảng cách p; ước lượng z/p lệch dương nên SBA nhân (1 - alpha/2).
+  assumptions: ['Khởi tạo bằng đơn đầu tiên (quy ước dùng ở đây)']
+  pitfalls: ['Không cập nhật trong đoạn số 0 cuối chuỗi', 'Luôn backtest với trung bình đơn giản; lịch sử quá ngắn thì không mô hình nào cứu được']
+  interpretation: Dự báo cầu mỗi kỳ, không phải lịch đơn hàng.
+  example:
+    inputs: {series: [0, 4, 0, 0, 6, 0, 2, 0, 0, 8], alpha: 0.1}
+    steps: ['Khởi tạo z=4, p=2 (đơn đầu ở kỳ 2)', 'Cập nhật qua kỳ 5, 7, 10: z ≈ 4,382; p ≈ 2,181']
+    result: 'croston 2.01; sba 1.91'
+- id: m10_adi_cv2
+  name_vi: Phân loại cầu theo ADI và CV2
+  name_en: ADI-CV2 demand classification
+  expression_latex: 'ADI=N/N_{>0},\quad CV^2=(s_z/\bar z)^2'
+  expression_python: |-
+    def classify(series):
+        nz = [x for x in series if x > 0]
+        adi = len(series)/len(nz)
+        cv2 = (statistics.stdev(nz)/statistics.mean(nz))**2 if len(nz) > 1 else 0.0
+        if adi < 1.32:
+            label = "smooth" if cv2 < 0.49 else "erratic"
+        else:
+            label = "intermittent" if cv2 < 0.49 else "lumpy"
+        return {"adi": adi, "cv2": cv2, "class": label}
+    classify(series)
+  excel: =COUNT(range)/COUNTIF(range,">0"); CV2 tính trên các ô > 0
+  variables:
+  - {symbol: series, meaning: cầu theo kỳ kể cả số 0, unit: đơn vị/kỳ}
+  when_to_use: Chọn phương pháp dự báo và chính sách cho hàng chậm.
+  why_it_works: Tách hai chiều khó đoán - bao lâu mới có đơn và đơn to nhỏ ra sao.
+  assumptions: ['CV2 tính trên cỡ đơn khác 0 (ở đây dùng độ lệch mẫu; nguồn không quy định mẫu hay tổng thể)']
+  pitfalls: ['Coi ngưỡng 1,32 và 0,49 như định luật']
+  interpretation: 'ADI<1,32 và CV2<0,49: smooth; CV2>=0,49: erratic. ADI>=1,32: intermittent hoặc lumpy.'
+  example:
+    inputs: {series: [0, 4, 0, 0, 6, 0, 2, 0, 0, 8]}
+    steps: ['ADI = 10/4 = 2,5', 'cỡ đơn TB 5, CV2 ≈ 0,27']
+    result: 'adi 2.5; cv2 0.267; intermittent'
+- id: m10_poisson_fill
+  name_vi: Fill rate chính sách (S-1,S) với cầu Poisson
+  name_en: Base-stock fill rate (Poisson)
+  expression_latex: '\beta=P(X\le S-1),\quad X\sim Poisson(\lambda)'
+  expression_python: sum(math.exp(-lam)*lam**x/math.factorial(x) for x in range(S))
+  excel: =POISSON.DIST(S-1,lam,TRUE)
+  variables:
+  - {symbol: lam, meaning: cầu trung bình trong lead time, unit: đơn vị}
+  - {symbol: S, meaning: tồn cộng đang đặt, unit: đơn vị}
+  when_to_use: Phụ tùng cầu ít và lẻ, xuất 1 đặt bù 1.
+  why_it_works: Đơn mới được giao ngay nếu cầu đang chờ bù trong lead time nhỏ hơn S.
+  assumptions: ['Cầu Poisson (đơn lẻ từng cái)', 'Lead time cố định, thiếu được nợ']
+  pitfalls: ['Cỡ đơn lumpy thì Poisson đánh giá thấp']
+  interpretation: 'lam = 1,875: S=1..6 cho 15%, 44%, 71%, 88%, 96%, 99%. Cần ~95% thì S=5 so cầu TB 1,9 (hàng chậm đắt để giữ).'
+  example:
+    inputs: {lam: 1.875, S: 5}
+    steps: ['lam = 0,625/tháng x 3 tháng', 'P(X<=4)']
+    result: '0.958 (số minh họa)'
+- id: m10_hold_vs_sell
+  name_vi: Giá trị hiện tại của phương án giữ hàng tồn đọng
+  name_en: Present value of holding excess stock
+  expression_latex: 'PV=\dfrac{R_{future}-C_{hold}}{1+r}'
+  expression_python: (r_future - c_hold)/(1 + r)
+  excel: =(r_future-c_hold)/(1+r)
+  variables:
+  - {symbol: r_future, meaning: tiền thu kỳ vọng khi bán sau, unit: triệu đồng}
+  - {symbol: c_hold, meaning: chi phí giữ trong thời gian đó, unit: triệu đồng}
+  - {symbol: r, meaning: lãi suất chiết khấu cả kỳ, unit: tỷ lệ}
+  when_to_use: Quyết định xả ngay hay giữ; so PV với tiền bán ngay R_now.
+  why_it_works: Chỉ so dòng tiền tương lai; giá vốn đã bỏ ra là chi phí chìm.
+  assumptions: ['Một kỳ; bỏ ảnh hưởng thuế, hợp đồng (phải xét riêng)']
+  pitfalls: ['Giữ vì tiếc giá vốn', 'Xả ồ ạt làm hỏng giá đại lý']
+  interpretation: R_now > PV thì bán ngay.
+  example:
+    inputs: {r_future: 76.5, c_hold: 28.8, r: 0.12}
+    steps: ['76,5 - 28,8 = 47,7', '47,7/1,12 = 42,6', 'So bán ngay 99']
+    result: '42.6 (triệu; số minh họa)'
+- id: m10_two_echelon_ss
+  name_vi: Tồn đệm hai cấp khi kho tổng cam kết giao ngay
+  name_en: Two-echelon safety stock (DC holds buffer)
+  expression_latex: 'SS=k\sigma_d\sqrt{n\,L_1}+n\,k\sigma_d\sqrt{L_2}'
+  expression_python: k*sigma_d*math.sqrt(n*L1) + n*k*sigma_d*math.sqrt(L2)
+  excel: =k*sigma_d*SQRT(n*L1)+n*k*sigma_d*SQRT(L2)
+  variables:
+  - {symbol: k, meaning: hệ số an toàn, unit: số độ lệch chuẩn}
+  - {symbol: sigma_d, meaning: độ lệch chuẩn cầu mỗi cửa hàng, unit: đơn vị/ngày}
+  - {symbol: n, meaning: số cửa hàng, unit: cửa hàng}
+  - {symbol: L1, meaning: lead time nhà cung cấp đến DC, unit: ngày}
+  - {symbol: L2, meaning: lead time DC đến cửa hàng, unit: ngày}
+  when_to_use: 'So với phương án DC chỉ chuyển tiếp: SS_A = n*k*sigma_d*sqrt(L1+L2).'
+  why_it_works: DC đệm cho cầu gộp nên biến động các cửa hàng bù trừ (gộp rủi ro).
+  assumptions: ['Cầu các cửa hàng độc lập, giống nhau', 'Lead time cố định', 'DC giao đúng hạn']
+  pitfalls: ['Cầu tương quan cao (cùng tăng dịp lễ) làm lợi ích giảm mạnh', 'DC quản kém thì B tệ hơn A']
+  interpretation: 'Ví dụ: B = 158 so A = 182 đơn vị, giảm khoảng 13,5%.'
+  example:
+    inputs: {k: 1.645, sigma_d: 8, n: 4, L1: 10, L2: 2}
+    steps: ['DC: 1,645 x 8 x sqrt(40) = 83', 'Cửa hàng: 4 x 1,645 x 8 x sqrt(2) = 74', 'A: 4 x 1,645 x 8 x sqrt(12) = 182']
+    result: '157.7 (số minh họa)'
+- id: m10_carrying_cost
+  name_vi: Chi phí giữ tồn trung bình mỗi năm
+  name_en: Annual carrying cost
+  expression_latex: 'C=(Q/2+SS)\times c\times h'
+  expression_python: (Q/2 + ss)*unit_cost*h
+  excel: =(Q/2+ss)*unit_cost*h
+  variables:
+  - {symbol: Q, meaning: lô đặt, unit: đơn vị}
+  - {symbol: ss, meaning: tồn an toàn, unit: đơn vị}
+  - {symbol: unit_cost, meaning: giá vốn một đơn vị, unit: đồng}
+  - {symbol: h, meaning: tỷ lệ chi phí giữ một năm (vốn, mặt bằng, bảo hiểm, hao hụt, lỗi thời), unit: tỷ lệ/năm}
+  when_to_use: So phương án tham số; phân biệt tiền giải phóng và lợi ích năm.
+  why_it_works: Tồn TB ≈ nửa lô cộng đệm.
+  assumptions: ['Cầu đều trong chu kỳ']
+  pitfalls: ['Báo tiền vốn giải phóng như lợi nhuận hằng năm']
+  interpretation: h 18-30%/năm là giả định minh họa thường dùng; đo theo doanh nghiệp mình.
+  example:
+    inputs: {Q: 1200, ss: 207, unit_cost: 38000, h: 0.24}
+    steps: ['Tồn TB = 807', 'Vốn = 30,67 triệu', 'x 24%']
+    result: '7359840 (khoảng 7,36 triệu/năm; số minh họa)'
+- id: m10_dio
+  name_vi: Vòng quay và số ngày tồn kho
+  name_en: Inventory turnover and DIO
+  expression_latex: 'Turn=COGS/\overline{Inv},\quad DIO=365/Turn'
+  expression_python: '{"turnover": cogs/((inv_begin+inv_end)/2), "dio": 365*((inv_begin+inv_end)/2)/cogs}'
+  excel: =365*AVERAGE(inv_begin,inv_end)/cogs
+  variables:
+  - {symbol: cogs, meaning: giá vốn hàng bán cả năm, unit: tiền}
+  - {symbol: inv_begin, meaning: tồn đầu kỳ, unit: tiền}
+  - {symbol: inv_end, meaning: tồn cuối kỳ, unit: tiền}
+  when_to_use: Đánh giá hiệu quả tồn kho theo thời gian.
+  why_it_works: Loại ảnh hưởng quy mô bán, không chỉ nhìn số dư tuyệt đối.
+  assumptions: ['Tồn bình quân hai đầu kỳ đại diện được (kém với hàng mùa vụ)']
+  pitfalls: ['DIO giảm do xả hàng biên thấp không đồng nghĩa lợi nhuận tốt hơn']
+  interpretation: Đọc cùng biên gộp.
+  example:
+    inputs: {cogs: 95759, inv_begin: 25696, inv_end: 21824}
+    steps: ['Tồn TB 23.760 tỷ', 'Vòng quay 4,03', 'DIO 90,6 ngày']
+    result: 'turnover 4.03; dio 90.6'
+- id: m10_gmroi
+  name_vi: Lãi gộp trên vốn tồn kho
+  name_en: GMROI
+  expression_latex: 'GMROI=\dfrac{Gross\ margin}{\overline{Inv}_{cost}}'
+  expression_python: gross_margin/avg_inv_cost
+  excel: =gross_margin/avg_inv_cost
+  variables:
+  - {symbol: gross_margin, meaning: lãi gộp trong năm, unit: tiền}
+  - {symbol: avg_inv_cost, meaning: tồn bình quân theo giá vốn, unit: tiền}
+  when_to_use: So mã/ngành hàng cùng vòng quay nhưng biên khác nhau.
+  why_it_works: Đo mỗi đồng vốn trong kho sinh bao nhiêu đồng lãi gộp.
+  assumptions: ['Cùng kỳ, cùng cơ sở giá vốn']
+  pitfalls: ['Dùng tồn theo giá bán ở mẫu số']
+  interpretation: Cao hơn là vốn tồn kho sinh lời tốt hơn; không có ngưỡng chung trong nguồn.
+  example:
+    inputs: {gross_margin: 300, avg_inv_cost: 150}
+    steps: ['300/150']
+    result: '2.0 (số minh họa tự đặt)'
+frameworks:
+- id: m10_abc_xyz
+  name_vi: Ma trận ABC-XYZ
+  name_en: ABC-XYZ matrix
+  origin: Kết hợp phân nhóm ABC theo giá trị với XYZ theo độ biến động, vì ABC không nói mã dễ hay khó đoán.
+  components:
+  - 'AX: (s,Q) theo dõi liên tục, CSL cao, giao nhiều lần'
+  - 'AY: dự báo có người duyệt, SS theo sai số dự báo, rà soát tuần'
+  - 'AZ: xem từng đơn; đặt theo đơn khách, đặt cọc, thỏa thuận tồn tại nhà cung cấp'
+  - 'BX: tự động đặt, rà soát 2 tuần'
+  - 'BY: (R,S) định kỳ, SS vừa'
+  - 'BZ: giữ ít, ưu tiên gộp kho'
+  - 'CX: đặt lô lớn, rà soát tháng, two-bin'
+  - 'CY: định kỳ, SS thô'
+  - 'CZ: cân nhắc không tồn (đặt theo đơn); hàng tới hạn dừng máy giữ (S-1,S)'
+  when_to_use: Danh mục nhiều mã cần chính sách khác nhau.
+  how_to_apply:
+  - Tính giá trị năm = giá vốn x doanh số năm, sắp giảm dần, tính % lũy kế
+  - 'A đến 80% lũy kế, B đến 95%, C còn lại (xếp theo lũy kế sau khi cộng mã đó)'
+  - Tính CV (đã loại mùa vụ / trên sai số dự báo) và gán X, Y, Z
+  - 'Thêm cờ tới hạn, dễ hỏng/hết hạn, không có nguồn thay thế; cờ này THẮNG vị trí ABC-XYZ'
+  how_to_read_results: Ô chỉ là điểm xuất phát; danh mục quá ít mã thì tỷ lệ nhảy bậc lớn, chỉ mang tính minh họa.
+  pitfalls: [Coi ngưỡng là chuẩn khoa học, Bỏ cờ tới hạn]
+  example: 'SP2 đèn LED 9W (456 triệu/năm, CV 0,27) = AX; SP6 CB 3 pha đặc chủng (CV 2,14) = CZ nhưng nếu làm khách ngừng máy vẫn giữ 1-2 cái.'
+- id: m10_order_policies
+  name_vi: Năm chính sách đặt hàng
+  name_en: Inventory control policies
+  origin: 'Lý thuyết tồn kho ngẫu nhiên; Scarf (1960) cho (s,S).'
+  components:
+  - '(s,Q): đặt ngay khi vị thế <= s, bội số Q; hàng bán đều, mua theo thùng/pallet'
+  - '(s,S): vị thế <= s thì bù đến S; đơn lẻ lớn gây undershoot'
+  - '(R,Q): mỗi R kỳ, nếu <= s đặt bội số Q; lịch giao cố định'
+  - '(R,S): mỗi R kỳ bù đến S; nhiều mã chung nhà cung cấp, gom chuyến'
+  - '(R,s,S): mỗi R kỳ, nếu <= s bù đến S; linh hoạt nhất, khó tính tham số'
+  when_to_use: Chọn cách đặt cho từng nhóm mã.
+  how_to_apply:
+  - Xác định có rà soát liên tục được không (hệ thống, công)
+  - Định kỳ thì dùng thời gian bảo vệ R+L
+  - 'Gom đơn: chung lịch (R,S) theo nhà cung cấp, kiểm đủ tải/MOQ, thiếu thì bù mã có số ngày tồn thấp nhất'
+  - Mô phỏng trước khi đổi chu kỳ rà soát
+  how_to_read_results: >-
+    Mô phỏng minh họa (30% ngày đơn Poisson 20, còn lại Poisson 3, TB 8,1/ngày, L=4): (s=50,Q=80) hằng ngày tồn TB 58,
+    fill 98,4%, 37 lần/năm; (50,S=130) hằng ngày 62 / 98,5% / 34; (50,Q=80) rà soát 7 ngày 37 / 82,4% / 36;
+    (90,S=170) 7 ngày 87 / 98,1% / 26.
+  pitfalls: [Chuyển sang rà soát tuần mà giữ nguyên điểm đặt hàng (fill rate sụp 98% xuống ~82%)]
+  example: 'Giữ 98% với rà soát tuần cần tăng tồn TB khoảng 50%; so chi phí rà soát thường xuyên với chi phí giữ tăng thêm.'
+- id: m10_demand_quadrant
+  name_vi: Ma trận phân loại cầu ADI/CV2
+  name_en: Syntetos-Boylan-Croston classification
+  origin: 'Syntetos, Boylan, Croston (2005, JORS), kiểm trên khoảng 3.000 chuỗi ngành ô tô.'
+  components: ['Smooth: ADI<1,32, CV2<0,49', 'Erratic: ADI<1,32, CV2>=0,49', 'Intermittent: ADI>=1,32, CV2<0,49', 'Lumpy: ADI>=1,32, CV2>=0,49']
+  when_to_use: Có nhiều mã nhiều kỳ bằng 0.
+  how_to_apply: [Tính ADI và CV2 cỡ đơn khác 0, Smooth/erratic dùng SS theo sai số hoặc phân vị, Intermittent/lumpy dùng Croston/SBA hoặc Poisson (S-1,S) nếu tới hạn/giá trị cao; không thì đặt theo đơn]
+  how_to_read_results: Ngưỡng là quy ước hữu ích, không phải định luật; backtest.
+  pitfalls: [Dùng trung bình trượt/làm trơn mũ cho chuỗi nhiều số 0]
+  example: 'Chuỗi 0,4,0,0,6,0,2,0,0,8: ADI 2,5, CV2 ~0,27 = intermittent.'
+- id: m10_meio
+  name_vi: Tối ưu tồn kho nhiều tầng
+  name_en: Multi-Echelon Inventory Optimization (MEIO)
+  origin: 'Clark và Scarf (1960, Management Science); Graves và Willems (2000, M&SOM).'
+  components: [Echelon stock, Guaranteed service time, Gộp rủi ro ở DC]
+  when_to_use: Ít nhất 2 cấp, nhiều mã, nhiều điểm, dữ liệu lead time tin cậy.
+  how_to_apply:
+  - Vẽ mạng và lead time từng chặng
+  - So phương án DC chuyển tiếp và DC giữ đệm (cả chi phí và mức phục vụ)
+  - Kiểm bằng mô phỏng
+  - 'SME nhỏ: quy tắc đơn giản, vd A-X đệm ở cửa hàng; A-Z và C đệm ở DC, chuyển khi cần'
+  how_to_read_results: Lợi ích đến từ gộp rủi ro; giảm mạnh nếu cầu tương quan.
+  pitfalls: ['Guaranteed service giả định cầu bị chặn trên và có biện pháp bất thường khi vượt', 'Công cụ hộp đen planner không hiểu thì bị ghi đè hoặc bỏ xó']
+  example: '4 cửa hàng, d=20, sigma=8: A 182 cái (6,84 triệu/năm), B 158 cái (5,91 triệu/năm); giá vốn 150.000đ, giữ 25%.'
+- id: m10_eo_process
+  name_vi: Quy trình hàng tồn đọng và lỗi thời
+  name_en: Excess and obsolete review
+  origin: Quy trình quản trị hằng tháng nêu trong bài.
+  components: [Tuổi tồn 0-90 / 91-180 / 181-365 / >365 ngày, Số ngày tồn = tồn/cầu bình quân ngày, Cờ hết mốt/sắp hết hạn/có bản thay thế, Quyết định bán ngay hay giữ, Cắt nguyên nhân]
+  when_to_use: Rà soát tồn kho hằng tháng.
+  how_to_apply:
+  - Gắn tuổi và số ngày tồn
+  - Gắn cờ rủi ro
+  - So R_now với PV = (R_future - C_hold)/(1+r), bỏ giá vốn đã chi
+  - 'Cắt nguyên nhân: MOQ quá lớn, mở mã không có quy trình ngừng, khuyến mãi dự báo quá đà'
+  how_to_read_results: Bán ngay nếu R_now > PV (xét thêm thuế, hợp đồng, giá đại lý).
+  pitfalls: [Tiếc giá vốn]
+  example: 'An Phát: bán ngay 99 triệu so giữ 12 tháng PV ~42,6 triệu (minh họa).'
+procedures:
+- id: m10_p_safety_stock
+  name: Tính SS, ROP, fill rate cho một mã
+  steps:
+  - Đổi d, sigma_d, L, sigma_lt về cùng đơn vị thời gian; sigma_d là sai số dự báo
+  - sigma_dlt = sqrt(L*sigma_d^2 + d^2*sigma_lt^2); xem thành phần nào chi phối
+  - Kiểm phân phối lead time; lệch hoặc hai đỉnh thì dùng phân vị thực nghiệm/mô phỏng (bootstrap)
+  - Chọn mục tiêu CSL (m10_safety_stock) hoặc fill rate (giải G(k) = (1-beta)*Q/sigma_dlt)
+  - ROP = d*L + SS; tính thêm fill rate và chi phí giữ để so phương án
+  - Tính tham số riêng cho mùa cao điểm nếu cầu và lead time tương quan
+  outputs: SS, ROP, Q, fill rate, chi phí giữ năm
+- id: m10_p_reduce_ss
+  name: Chọn đòn bẩy giảm tồn an toàn
+  steps:
+  - Tính SS hiện tại
+  - Chạy kịch bản giảm sigma_d, giảm L, giảm sigma_lt từng cái
+  - Tính tiền tiết kiệm mỗi kịch bản, trừ phụ phí phải trả nhà cung cấp
+  - Chọn đòn bẩy có lợi ròng lớn nhất; giảm đệm từng bước có ngưỡng dừng
+  outputs: Bảng kịch bản SS và kế hoạch giảm
+- id: m10_p_rollout
+  name: Lộ trình 6 bước cho SME
+  steps:
+  - '0-2 tuần: làm sạch dữ liệu, đếm nhóm A, chuẩn hóa mã; đo độ chính xác tồn'
+  - '3-4 tuần: ABC-XYZ + cờ tới hạn/hết hạn bằng Excel'
+  - Đặt mục tiêu phục vụ theo nhóm
+  - '5-8 tuần: tính SS, ROP, Q cho nhóm A trước'
+  - '9-16 tuần: chạy thử (8-12 tuần), đo fill rate và DIO, giảm đệm từng bước'
+  - 'Hằng tháng họp tồn kho (hàng chậm, tham số, nhà cung cấp); hằng quý cập nhật sigma, L'
+  outputs: File tham số, báo cáo tồn kho một trang, biên bản họp
+decision_rules:
+- Nếu sigma_lt làm phần d^2*sigma_lt^2 chi phối thì ưu tiên đàm phán giao đúng hẹn trước khi đầu tư dự báo
+- Nếu lead time lệch hoặc hai đỉnh thì không tin công thức chuẩn, dùng phân vị mô phỏng hoặc xử lý nguyên nhân trễ
+- Nếu mục tiêu kinh doanh là khách mua được hàng thì đặt mục tiêu theo fill rate, không CSL đồng loạt
+- Nếu mã tới hạn, dễ hết hạn hoặc không có nguồn thay thế thì cờ này thắng ô ABC-XYZ
+- 'Nếu cầu đều (ADI<1,32) và CV thấp thì (s,Q) hoặc (R,S) với SS công thức; CV cao thì SS theo sai số dự báo/phân vị'
+- 'Nếu cầu rời và giá trị/tới hạn cao thì (S-1,S) Poisson hoặc Croston/SBA; không thì đặt theo đơn, không tồn'
+- Nếu chuyển sang rà soát định kỳ thì tính lại mức đặt theo R+L
+- Nếu quyết định đặt hàng thì dùng vị thế tồn kho, không dùng tồn trên kệ
+- Nếu R_now > (R_future - C_hold)/(1+r) thì bán ngay hàng tồn đọng
+- Nếu hàng chậm giá cao thì xét đặt theo đơn, ký gửi, gộp một kho cho nhiều chi nhánh
+- Nếu dữ liệu tồn/đơn vị/lead time/MOQ chưa sạch thì chưa bật tự động đặt hàng và chưa mua phần mềm
+- Nếu phụ phí cho giao đúng hẹn lớn hơn tiết kiệm tồn kho thì không trả, trừ khi còn giảm mất đơn hoặc cước gấp
+- Nếu cầu giảm thì cập nhật tham số đặt hàng ngay, không dùng dự báo năm cũ
+benchmarks:
+- {metric: Ngưỡng ABC, value: 'A đến 80% giá trị lũy kế; B đến 95%; C còn lại', context: Quy ước phổ biến, confidence: medium}
+- {metric: Ngưỡng XYZ theo CV, value: 'X <= 0,5; Y 0,5-1,0; Z > 1,0', context: 'Quy ước, không phải chuẩn khoa học, tự hiệu chỉnh', confidence: low}
+- {metric: Ngưỡng ADI / CV2, value: '1,32 / 0,49', context: 'Syntetos-Boylan-Croston 2005', confidence: medium}
+- {metric: Fill rate mục tiêu khởi điểm, value: 'A tới hạn 98-99%; A thường và B 96-98% (theo biên gộp); C 90-95% hoặc đặt theo đơn', context: Gợi ý của bài, confidence: low}
+- {metric: Chi phí giữ hàng, value: '18-30%/năm', context: 'Giả định minh họa, không phải số đo của doanh nghiệp bạn', confidence: low}
+- {metric: Lãi suất cho vay ngắn hạn VN, value: 'quanh 8-9%/năm', context: 'Theo báo Nhân Dân, cuối 10/2026; khác theo ngân hàng/khách; cần đối chiếu', confidence: low}
+- {metric: Quy mô và cách làm, value: '<200 mã: hai thùng + ROP thủ công; 200-3.000: ABC-XYZ, ROP/SS tự tính; >3.000 hoặc nhiều kho: (R,S) tự động, xét MEIO', context: Gợi ý của bài, confidence: low}
+- {metric: P&G tiết kiệm tiền mặt 2009, value: '1,5 tỷ USD; >90% đơn vị kinh doanh (~70 tỷ USD doanh thu) dùng công cụ', context: 'Farasyn và cộng sự, Interfaces 2011, tác giả liên quan công bố, không đối chứng', confidence: medium}
+- {metric: Độ chính xác dữ liệu sản phẩm Target Canada, value: 'khoảng 30%', context: 'Nguồn thứ cấp, chưa đối chiếu bản gốc', confidence: low}
+pitfalls:
+- Đặt mức phục vụ cao đồng loạt "cho chắc"
+- Hiểu 95% CSL là 95% nhu cầu được đáp ứng
+- Nhìn tồn trên kệ thay vì vị thế tồn kho nên đặt trùng
+- Dùng độ lệch doanh số thô thay sai số dự báo
+- Nhân sigma ngày với L thay vì căn L; trộn đơn vị thời gian
+- Rà soát định kỳ mà vẫn chỉ bảo vệ L
+- Dùng phân phối chuẩn cho hàng bán chậm, cầu lumpy
+- Tính SS một lần rồi để nhiều năm
+- Giảm tồn kho theo chỉ tiêu cuối quý (đẩy đơn sang quý sau, rối nhà cung cấp)
+- Giảm tồn quá mức làm mất doanh thu và khách
+- Mua phần mềm trước khi làm sạch dữ liệu
+- Giữ hàng chết vì tiếc giá vốn
+- Không ghi nhận cầu bị mất khi hết hàng (doanh số bị chặn kéo dự báo xuống)
+- Tính tỷ lệ còn hàng theo cách có thể lách bằng việc tắt bổ sung tự động
+- Lẫn thùng và cái, "tồn ma"
+sme_vn_guidance:
+- Bắt đầu bằng bảng tính trên khoảng 20% mã chiếm phần lớn giá trị; giao một người chịu trách nhiệm tham số, có lịch rà soát
+- Đo cả tiền giải phóng lẫn fill rate để tránh giảm tồn bằng cách thiếu hàng
+- 'Phần mềm POS giúp ghi tồn và cảnh báo; đa số SME vẫn cần bảng tính riêng cho SS có biến động lead time và fill rate; hỏi nhà cung cấp phần mềm họ tính ROP theo công thức nào'
+- 'Giá công bố đọc ngày 25/12/2026, cần kiểm lại (confidence low): KiotViet bán lẻ 270.000đ / 330.000đ / 490.000đ (trang không ghi rõ kỳ tính, có phí chi nhánh theo tháng); Sapo POS 170.000đ / 249.000đ / 449.000đ / 600.000đ mỗi tháng (điều kiện theo gói)'
+- Excel/Google Sheets đủ cho ABC-XYZ, ROP, SS; Python (numpy, pandas) miễn phí để mô phỏng; ERP/WMS và công cụ MEIO báo giá theo dự án, chỉ khi dữ liệu và quy trình đã ổn
+- 'Kế toán/thuế (cần đối chiếu, mốc 12/2026, không phải tư vấn thuế): dự phòng giảm giá hàng tồn kho theo chế độ kế toán và thuế hiện hành; từ năm tài chính 2026 Thông tư 99/2025/TT-BTC thay Thông tư 200/2014/TT-BTC; điều kiện trích lập và khấu trừ (trước đây gắn Thông tư 48/2019/TT-BTC) cần đối chiếu và hỏi kế toán'
+- Nhà cung cấp rẻ hơn 2% nhưng giao thất thường có thể đắt hơn; khi so giá tính cả tồn kho kéo theo (MOQ, lead time)
+- Cao điểm Tết cầu tăng đồng thời giao chậm; tính tham số riêng
+case_lessons:
+- name: Procter & Gamble - đưa tối ưu tồn kho vào việc hằng ngày của planner
+  type: success
+  setup: 'Chương trình ~10 năm (Farasyn và cộng sự, Interfaces 2011): công cụ một tầng trước, nhiều tầng cho chuỗi phức tạp, chọn theo cây quyết định; planner là người dùng.'
+  key_calculations:
+  - 'Năm 2009 tiết kiệm tiền mặt 1,5 tỷ USD (tiền giải phóng, không phải lãi)'
+  - '~70% công cụ một tầng, ~30% nhiều tầng; kế hoạch mở rộng nhiều tầng lên 65% trong ba năm'
+  - 'Giả định minh họa của người viết bài: giữ hàng 20%/năm thì lợi ích năm ~300 triệu USD (không phải số P&G)'
+  lesson: Đơn giản trước, phức tạp sau; công cụ chỉ có giá trị khi người dùng tin và dùng. Kết quả 2009 có thể gắn bối cảnh khủng hoảng.
+  data_reliability: unverified
+- name: Target Canada 2013-2015 - kệ trống trong khi kho đầy
+  type: failure
+  setup: 'Mở rộng quá nhanh; 15/01/2015 công bố đóng 133 cửa hàng (~17.600 nhân viên), dự kiến lỗ trước thuế ~5,4 tỷ USD từ hoạt động ngưng (thông cáo Target). Chi tiết vận hành theo báo chí trích lại.'
+  key_calculations:
+  - 'Minh họa: ROP=30, hệ thống ghi tồn 40 nhưng thực tế 0 (nhầm quy đổi thùng/cái) -> không bao giờ đặt; doanh số 0 -> dự báo 0, vòng lặp tự củng cố'
+  - 'Dữ liệu SAP đúng khoảng 30% (ước tính, chưa đối chiếu)'
+  lesson: 'Thuật toán đúng trên dữ liệu sai vẫn cho quyết định sai; kiểm dữ liệu chủ trước khi tự động hóa, thí điểm, ghi log mọi ghi đè, KPI còn hàng kiểm thực tại kệ. Không quy toàn bộ việc rút lui cho tồn kho (giá, vị trí, tốc độ mở rộng, kỳ vọng khách).'
+  data_reliability: unverified
+- name: MWG giảm tồn kho 2023
+  type: success
+  setup: 'Sức mua điện tử yếu, doanh thu thuần 2023 giảm ~11%; tồn đầu 2022 29.180, cuối 2022 25.696, cuối 2023 21.824 tỷ; giá vốn 102.543 (2022), 95.759 (2023). Số từ báo chí/trang tổng hợp, nên đối chiếu BCTC kiểm toán.'
+  key_calculations:
+  - 'Tồn bình quân 27.438 -> 23.760 tỷ; vòng quay 3,74 -> 4,03; DIO 97,7 -> 90,6 ngày'
+  - 'Số dư cuối năm giảm 3.872 tỷ (-15%)'
+  - 'Cải thiện thật (giữ DIO 2022 với giá vốn 2023) khoảng 1.863 tỷ'
+  lesson: So DIO chứ không chỉ số tuyệt đối; báo DIO kèm biên gộp (lãi sau thuế 2023 giảm rất mạnh, một phần tồn giảm có thể do xả hàng biên thấp).
+  data_reliability: unverified
+- name: Công ty hư cấu An Phát (phân phối thiết bị điện, Bình Dương)
+  type: sme
+  setup: '>200 đại lý, ~900 mã, 1 kho; đệm đồng loạt "15 ngày hàng". LED 9W: d=40, sigma_d=12, L=10, sigma_lt=3, giá vốn 38.000đ, Q=1.200, giữ 24%, đệm hiện 600 cái.'
+  key_calculations:
+  - 'sigma_dlt 125,9: đệm 600 ~ k 4,8, quá thừa cho mã này'
+  - 'Hiện tại: SS 600, ROP 1.000, tồn TB 1.200, vốn 45,6tr, giữ 10,94tr/năm, fill ~100%'
+  - 'CSL 95%: SS 207, ROP 607, vốn 30,7tr, giữ 7,36tr, fill 99,8%'
+  - 'Fill 99%: SS 117 (CSL ~82%), ROP 517, giữ 6,54tr'
+  - 'CSL 95% + sigma_lt=1: SS 91, ROP 491, giữ 6,30tr, fill 99,9%'
+  - 'Phụ phí 1% giao đúng hẹn: 14.600x38.000x1% = 5,55tr/năm so tiết kiệm (207-91)x38.000x24% = 1,06tr -> không đáng nếu chỉ tính tồn kho'
+  - '40 mã A: đệm thừa lý thuyết 597tr; đạt 70% = 418tr giải phóng một lần, giữ giảm ~100tr/năm'
+  - 'Chi phí: dữ liệu 45tr một lần, phần mềm 5,9tr/năm, người theo dõi 48tr/năm; lợi ích ròng ~46tr/năm, hoàn vốn ~12 tháng (chưa tính giảm mất đơn và rủi ro đệm quá thấp)'
+  - 'Hàng chết 180tr: bán ngay 99tr (55%) so giữ 12 tháng PV ~42,6tr'
+  lesson: 'Đệm theo rủi ro từng mã; chọn CSL 95% thận trọng khi dữ liệu lead time mới có vài đơn; giảm từng bước 600 -> 400 -> 250 -> 207, dừng nếu fill rate < 98%; 90 ngày: tuần 1-3 đếm kho/chuẩn hóa/ghi lead time, 4-6 ROP mới cho 10 mã, 7-12 mở 40 mã.'
+  data_reliability: illustrative
+worked_examples:
+- name: SS và đòn bẩy (đèn LED, minh họa)
+  inputs: {d: 40, sigma_d: 12, L: 10, sigma_lt: 3, csl: 0.95}
+  steps:
+  - 'sigma_dlt = sqrt(1.440 + 14.400) = 125,9 (lead time chiếm 91% phương sai)'
+  - 'SS = 207, ROP = 607'
+  - 'Chỉ tính biến động cầu: SS ~62 (thiếu hơn 2/3)'
+  - 'sigma_d giảm nửa: SS 200; L 10->5: SS 202; sigma_lt 3->1: SS 91'
+  result: Cải thiện độ tin cậy giao hàng là đòn bẩy mạnh nhất ở mã này; mã khác có thể đảo ngược, phải tính.
+- name: Lead time hai đỉnh (mô phỏng 400.000 lần, seed 1)
+  inputs: {lead_time: '8 ngày (5/6 đơn) hoặc 20 ngày (1/6)', d: 40, sigma_d: 12}
+  steps:
+  - 'numpy: L = rng.choice([8,20], N, p=[5/6,1/6]); X = rng.normal(40*L, 12*sqrt(L))'
+  - 'ROP công thức = mean(X) + 1,645*std(X) ≈ 701, xác suất đủ hàng thực ≈ 83,8%'
+  - 'Phân vị 95% của X ≈ 828'
+  result: Công thức chuẩn hứa 95% chỉ đạt khoảng 84%; dùng phân vị thực nghiệm.
+- name: Cầu tự tương quan AR(1)
+  inputs: {rho: 0.3, L: 10, sigma_d: 12}
+  steps:
+  - 'Hệ số phương sai = 1 + 2*sum_{h=1..9}(1-h/10)*0,3^h ≈ 1,73'
+  - 'SS chỉ cầu 62 -> 82; cộng cả lead time 207 -> 214'
+  result: Cầu tự tương quan làm đệm lớn hơn công thức độc lập.
+- name: CSL giống nhau, fill rate khác theo lô (minh họa)
+  inputs: {sigma_dlt: 150, csl: 0.95}
+  steps:
+  - 'SS = 247'
+  - 'Q 200/500/1.000/3.000: fill 98,4 / 99,4 / 99,7 / 99,9%'
+  - 'SS cần cho fill 99%: 274 / 216 / 167 / 74; CSL tương ứng 96,6 / 92,5 / 86,7 / 68,9%'
+  result: CSL đồng loạt gây thừa ở mã lô lớn, thiếu ở mã lô nhỏ.
+practice_questions:
+- q: 'd=25/ngày, sigma_d=10, L=8, sigma_lt=2, CSL 95%. SS, ROP?'
+  a: 'sigma_dlt = sqrt(800+2.500) = 57,4; SS ≈ 94,5; ROP ≈ 294,5'
+- q: 'sigma_dlt=80, k=1,2, Q=400. ESC, fill rate, CSL?'
+  a: 'G(1,2)=0,0561; ESC 4,49; fill 98,9%; CSL 88,5%'
+- q: Cùng số liệu trên, cần fill rate 98%. k và SS?
+  a: 'G(k) = 0,02x400/80 = 0,1 -> k ≈ 0,90; SS ≈ 72'
+- q: 'Chuỗi 0,4,0,0,6,0,2,0,0,8: phân loại, Croston và SBA alpha 0,1?'
+  a: 'ADI 2,5; CV2 ≈ 0,27 -> intermittent; z≈4,38, p≈2,18; Croston ≈ 2,01/kỳ; SBA ≈ 1,91'
+- q: '(R,S): d=20, sigma_d=6, R=7, L=4, CSL 95%. S? So (s,Q) liên tục?'
+  a: 'S ≈ 252,7 (SS ~33); liên tục ROP ≈ 99,7 (SS ~20)'
+- q: Chuỗi mỹ phẩm muốn fill rate 99% cho mọi mã, vì sao có thể tồi?
+  a: Mã biên thấp/sắp hết hạn; mã thay thế cho nhau (khách mua mã khác); chi phí đệm tăng phi tuyến khi gần 100%
+- q: Tỷ lệ còn hàng hệ thống 98% nhưng đại lý vẫn kêu thiếu, kiểm gì?
+  a: Tồn ma, định nghĩa KPI (mã hay số lượng), đơn bị từ chối không ghi, lệch đơn vị, hàng giữ chỗ cho đơn khác
+- q: 'Hàng cồng kềnh, rẻ, bán đều: DC giữ đệm hay đẩy về cửa hàng?'
+  a: 'Gợi ý: hàng đều thì lợi ích gộp rủi ro nhỏ, cồng kềnh làm chi phí kho cửa hàng cao; so mặt bằng, cước chuyển kho, lead time DC-cửa hàng'
+- q: 'Dự án: ABC-XYZ, ROP cho 20 mã, 12 tháng dữ liệu, mô phỏng 1 năm'
+  a: So fill rate mô phỏng với công thức và giải thích chênh lệch (phân phối lead time, cầu rời, tự tương quan, rà soát định kỳ)
+checklist:
+- Một đơn vị cơ sở mỗi mã, có bảng quy đổi thùng/cái
+- Lead time đo thực (đặt đến cất hàng), lưu từng đơn
+- Đánh dấu ngày hết hàng và ngày khuyến mãi
+- Đếm chu kỳ nhóm A theo lịch
+- ABC theo giá trị, XYZ theo CV đã loại mùa vụ, ADI/CV2 cho hàng rời rạc
+- Cờ tới hạn, dễ hết hạn, không thay thế được
+- 'Mục tiêu ghi rõ CSL hay fill rate, đo theo mã/số lượng/đơn'
+- d, sigma_d, L, sigma_lt cùng đơn vị thời gian; sigma là sai số dự báo
+- Kiểm phân phối lead time; lệch/hai đỉnh thì dùng phân vị
+- Rà soát định kỳ dùng R+L; quyết định đặt theo vị thế tồn kho
+- Giảm đệm từng bước, có ngưỡng dừng; mọi ghi đè tham số có lý do và log
+- 'Họp hằng tháng: hàng >180 ngày, hàng thiếu, nhà cung cấp trễ'
+- Quyết định hàng chậm theo giá trị hiện tại, không theo giá vốn đã bỏ
+- Báo cáo tách tiền giải phóng một lần và lợi ích hằng năm, kèm DIO và biên gộp
+excel_google_sheets_templates:
+- |
+  Tham số một mã. B2=cầu TB/ngày, B3=sigma cầu (sai số dự báo), B4=lead time TB, B5=sigma lead time, B6=CSL, B7=Q
+  B9  sigma cầu trong LT : =SQRT(B4*B3^2+B2^2*B5^2)
+  B10 k                  : =NORM.S.INV(B6)
+  B11 SS                 : =B10*B9
+  B12 ROP                : =B2*B4+B11
+  B13 G(k)               : =NORM.S.DIST(B10,FALSE)-B10*(1-NORM.S.DIST(B10,TRUE))
+  B14 fill rate xấp xỉ   : =1-B9*B13/B7
+  Tìm k cho fill rate mục tiêu: thay B10 bằng một số, Goal Seek đặt B14 = mục tiêu, đổi B10.
+- 'Bảng ABC-XYZ, cột: Mã | Cầu T1..T12 | Giá vốn | Giá trị năm | % lũy kế | ABC | TB | sigma | CV | XYZ | ADI | CV2 | Cờ tới hạn | Chính sách'
+- |
+  Báo cáo tồn kho hằng tháng (một trang); cột: KPI | Định nghĩa | Tháng này | Tháng trước | Hành động
+  Fill rate (số lượng) = SL giao ngay / SL đặt
+  DIO = tồn TB / giá vốn một ngày
+  Tỷ lệ hàng > 180 ngày = giá trị tuổi tồn > 180 / tổng
+  Độ chính xác tồn = mã đếm khớp / mã đã đếm
+  Đúng hẹn nhà cung cấp = đơn đúng hạn / tổng đơn
+- |
+  Script nhiều mã (pandas):
+  import pandas as pd
+  from statistics import NormalDist
+  N = NormalDist()
+  def params(r):
+      sig = (r.L*r.sd_d**2 + r.d**2*r.sd_L**2)**0.5
+      k = N.inv_cdf(r.csl)
+      g = N.pdf(k) - k*(1-N.cdf(k))
+      return pd.Series({"SS": k*sig, "ROP": r.d*r.L + k*sig, "fill": 1 - sig*g/r.Q})
+  df = pd.DataFrame([dict(sku="LED9W", d=40, sd_d=12, L=10, sd_L=3, csl=0.95, Q=1200)])
+  print(df.join(df.apply(params, axis=1)))  # SS~207, ROP~607, fill~0.998
+source_file: 10-inventory-optimization.md

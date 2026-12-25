@@ -1,0 +1,705 @@
+# m05 - An ninh mạng (chỉ nội dung phòng thủ). Nguồn viết và tra cứu 12/2026.
+id: m05
+name_vi: An ninh mạng - quản trị rủi ro số và phòng thủ cho SME
+name_en: Cybersecurity risk management and defense for SMEs
+purpose: 'Coi an ninh mạng là bài toán quản trị rủi ro kinh doanh: giảm xác suất, giảm thiệt hại và hồi phục nhanh
+  với chi phí hợp lý (không ai hứa được "không bao giờ bị tấn công"). Gồm CIA, NIST CSF 2.0, định lượng rủi ro bằng
+  tiền (ALE, ROSI, Gordon-Loeb, rủi ro đuôi), bộ phòng thủ tối thiểu, sao lưu, ứng cứu sự cố. Chỉ phòng thủ, không
+  hướng dẫn tấn công; không phải tư vấn pháp lý hay đầu tư.'
+when_to_use:
+- '"Nên chi bao nhiêu cho bảo mật?", "Gói này có đáng tiền không?"'
+- Lập sổ rủi ro, quy rủi ro ra tiền, so ngân sách bảo mật với khoản chi khác
+- SME hỏi bắt đầu bảo vệ từ đâu (lộ trình 30-90-180 ngày)
+- Nghi bị mã độc tống tiền, mất tiền do email/giọng/video giả, bị chiếm fanpage hay tài khoản quảng cáo
+- Nhận yêu cầu đổi tài khoản thanh toán hoặc chuyển tiền gấp
+- Đặt RPO/RTO, thiết kế sao lưu, viết kế hoạch ứng cứu, offboarding
+- Đánh giá nhà cung cấp SaaS/cloud, cân nhắc bảo hiểm an ninh mạng
+prerequisites: []
+related_modules:
+- 'm01: đưa bảo mật vào lộ trình chuyển đổi số'
+- 'm02: cloud - chia sẻ trách nhiệm, cấu hình/tài khoản/dữ liệu là việc của khách'
+- 'm03: quản trị AI (giả giọng, giả video)'
+- 'm04: rủi ro kênh sàn'
+- 'm07: IoT là cửa vào, đổi mật khẩu mặc định, tách mạng'
+- 'm08: bot cần tài khoản riêng, quyền hạn chế'
+- 'Ngoài skill: data privacy (9-business-law-and-ethics/07), change management (5-organizational-behavior/07), project
+  management (6-operations-management/06)'
+concepts:
+- term_vi: Tam giác CIA
+  term_en: Confidentiality, Integrity, Availability
+  definition: 'Bí mật (chỉ người được phép xem: phân quyền, mã hóa, MFA); Toàn vẹn (không bị sửa trái phép: xác minh
+    kênh thứ hai, nhật ký thay đổi, phân tách nhiệm vụ); Sẵn sàng (dùng được khi cần: sao lưu cô lập, kế hoạch khôi
+    phục, dự phòng).'
+  why_it_matters: Người không chuyên chỉ nghĩ đến "bị lộ", trong khi mất khả năng hoạt động và dữ liệu bị sửa thường
+    gây thiệt hại tiền trực tiếp lớn hơn. Khái niệm kinh điển, không gắn một tác giả; thiếu tính xác thực và chống
+    chối bỏ.
+- term_vi: Tài sản, mối đe dọa, lỗ hổng, rủi ro
+  term_en: Asset, Threat, Vulnerability, Risk
+  definition: 'Tài sản = thứ có giá trị (database khách); mối đe dọa = tác nhân gây hại (kẻ lừa đảo, mã độc); lỗ hổng
+    = điểm yếu (không MFA, chưa vá); rủi ro = khả năng mối đe dọa khai thác lỗ hổng gây thiệt hại. Định tính: Rủi
+    ro = Khả năng x Tác động.'
+  why_it_matters: Giảm rủi ro bằng giảm khả năng (đóng lỗ hổng) hoặc giảm tác động (sao lưu, bảo hiểm, ứng cứu).
+- term_vi: Đặc điểm riêng của rủi ro số
+  term_en: Cyber risk characteristics
+  definition: Đối thủ có chủ đích và thích nghi; lây lan đồng thời (một mật khẩu chung mở nhiều hệ thống); bất đối xứng
+    (phòng thủ phải đúng mọi chỗ); đuôi dày (một năm xấu mất nhiều năm lợi nhuận); ngoại tác (khách chịu hậu quả lộ
+    dữ liệu nên luật phải ép).
+  why_it_matters: Không thể quản như cháy/trộm, và không thể chỉ giao cho IT.
+- term_vi: Phòng thủ theo tầng
+  term_en: Defense in depth
+  definition: 'Con người (báo cáo nghi ngờ) -> Danh tính (MFA/passkey, quản lý mật khẩu, quyền tối thiểu) -> Thiết
+    bị (cập nhật tự động, mã hóa ổ, EDR) -> Mạng (tách Wi-Fi khách, không mở quản trị từ xa ra Internet) -> Dữ liệu
+    (phân loại, mã hóa, hạn chế xuất) -> Khôi phục (3-2-1-1-0, diễn tập).'
+  why_it_matters: Biện pháp nào cũng có lúc thủng; mô hình "lát phô mai" (James Reason, 1990, an toàn công nghiệp) -
+    tai nạn xảy ra khi các lỗ trùng nhau.
+- term_vi: Quyền tối thiểu và Zero Trust
+  term_en: Least privilege / Zero Trust
+  definition: 'Mỗi người chỉ có quyền cần cho việc đang làm; không tin mặc định vì "đang trong mạng công ty". SME:
+    MFA + tài khoản riêng + tài khoản quản trị tách biệt + rà quyền hằng quý.'
+  why_it_matters: Zero Trust do John Kindervag (Forrester) đề xuất khoảng 2010; NIST SP 800-207 (2020). Không cần mua
+    nền tảng đắt tiền.
+- term_vi: RPO và RTO
+  term_en: Recovery Point / Time Objective
+  definition: 'RPO = lượng dữ liệu tối đa chấp nhận mất (đo bằng thời gian); RTO = phải chạy lại trong bao lâu. Ví
+    dụ shop online: RPO 4 giờ; RTO 24 giờ cho bán hàng, 72 giờ cho kế toán.'
+  why_it_matters: Là quyết định kinh doanh, không để IT tự chọn; quyết định tần suất sao lưu và ngân sách.
+- term_vi: Xác thực đa yếu tố
+  term_en: Multi-factor authentication (MFA) / passkey
+  definition: Yêu cầu thêm yếu tố ngoài mật khẩu; khóa bảo mật/passkey chống lừa đảo tốt hơn SMS và thông báo đẩy.
+  why_it_matters: 'Biện pháp nền có bằng chứng mạnh nhất (xem benchmarks).'
+- term_vi: Lừa đảo đổi tài khoản thanh toán
+  term_en: Business Email Compromise (BEC)
+  definition: Email/cuộc gọi giả nhà cung cấp hoặc lãnh đạo yêu cầu đổi số tài khoản hay chuyển gấp; AI cho phép giả
+    giọng, giả video.
+  why_it_matters: Không còn tin được "nghe đúng giọng sếp"; lỗ hổng chính là quy trình tiền.
+- term_vi: Mã độc tống tiền
+  term_en: Ransomware
+  definition: Dữ liệu bị mã hóa kèm đòi tiền, thường đã bị lấy cắp trước; thường tìm phá sao lưu đang nối mạng.
+  why_it_matters: Sao lưu cô lập đã thử khôi phục quyết định doanh nghiệp có lựa chọn hay không.
+- term_vi: Bốn cách xử lý rủi ro
+  term_en: Avoid, Mitigate, Transfer, Accept
+  definition: Tránh (không lưu dữ liệu không cần), Giảm (kiểm soát), Chuyển (bảo hiểm, hợp đồng), Chấp nhận (ghi rõ,
+    có người ký).
+  why_it_matters: Bảo hiểm giúp chịu cú sốc dòng tiền nhưng có loại trừ (vd chiến tranh, không duy trì biện pháp đã
+    khai); xem định nghĩa sự cố, mức khấu trừ, yêu cầu báo trước.
+- term_vi: Chia sẻ trách nhiệm với nhà cung cấp
+  term_en: Shared responsibility
+  definition: Thuê SaaS/cloud/agency không chuyển được trách nhiệm với khách hàng; cấu hình, tài khoản, dữ liệu thường
+    là việc của bạn.
+  why_it_matters: Một nhà cung cấp trung gian ngừng có thể làm cả khách hàng ngừng.
+formulas:
+- id: m05_risk_score
+  name_vi: Điểm rủi ro định tính
+  name_en: Likelihood x Impact
+  expression_latex: 'R = L \times I'
+  expression_python: likelihood * impact
+  excel: =B2*C2
+  variables:
+  - {symbol: likelihood, meaning: Điểm khả năng xảy ra, unit: 'điểm (thang tự đặt)'}
+  - {symbol: impact, meaning: Điểm mức tác động, unit: 'điểm (thang tự đặt)'}
+  when_to_use: Sàng lọc nhanh khi chưa ước được tiền
+  why_it_works: Rủi ro cần cả hai yếu tố; giảm một trong hai đều giảm rủi ro.
+  assumptions: [Thang điểm do doanh nghiệp tự đặt và dùng nhất quán]
+  pitfalls: [Màu đỏ/vàng/xanh không so được với khoản chi khác; cần chuyển sang ALE]
+  interpretation: Chỉ để xếp thứ tự, không phải số tiền.
+  example:
+    inputs: {likelihood: 4, impact: 5}
+    steps: ['4 x 5 (illustrative)']
+    result: '20'
+- id: m05_sle
+  name_vi: Thiệt hại một lần
+  name_en: Single Loss Expectancy
+  expression_latex: 'SLE = \sum_k C_k'
+  expression_python: sum(components)
+  excel: =SUM(B2:B9)
+  variables:
+  - {symbol: components, meaning: 'Danh sách cấu phần: lãi gộp mất, tiền bị chiếm, nhân công nhàn rỗi, nhập lại dữ liệu,
+      ứng cứu, dựng lại hệ thống, pháp lý/phạt/thông báo, bù đắp khách, làm thêm', unit: triệu đồng}
+  when_to_use: Ước thiệt hại một sự cố trước khi tính ALE
+  why_it_works: Thiệt hại gồm nhiều dòng tiền; tiền chuộc chỉ là một (hoặc không có).
+  assumptions: [Các cấu phần không tính trùng]
+  pitfalls:
+  - Chỉ tính tiền chuộc
+  - Dùng doanh thu thay lãi gộp; quên khách mua bù
+  - Bỏ nhân công nhàn rỗi, đánh giá thấp chi phí ứng cứu
+  - Mất niềm tin khách khó đo - ghi riêng dạng kịch bản
+  interpretation: Ghi nguồn từng cấu phần (sao kê, báo giá, giả định).
+  example:
+    inputs: {components: [130.5, 120.0, 22.5, 24.0, 180.0, 90.0, 60.0, 30.0]}
+    steps: ['Cộng 8 cấu phần của case An Nhiên (illustrative)']
+    result: '657.0 triệu'
+- id: m05_lost_gross_margin
+  name_vi: Lãi gộp mất do gián đoạn
+  name_en: Lost gross margin
+  expression_latex: 'L = \frac{R_{năm}}{365}\, d\, p\, m\,(1-b)'
+  expression_python: annual_online_revenue / 365 * days * pct_affected * gross_margin * (1 - recapture)
+  excel: =Rev/365*Days*Pct*Margin*(1-Recapture)
+  variables:
+  - {symbol: annual_online_revenue, meaning: Doanh thu năm của kênh bị gián đoạn, unit: triệu đồng}
+  - {symbol: days, meaning: Số ngày ảnh hưởng, unit: ngày}
+  - {symbol: pct_affected, meaning: Tỷ lệ doanh thu bị mất trong ngày, unit: '0-1'}
+  - {symbol: gross_margin, meaning: Biên lãi gộp, unit: '0-1'}
+  - {symbol: recapture, meaning: Tỷ lệ khách mua bù sau, unit: '0-1'}
+  when_to_use: Cấu phần doanh thu trong SLE; đặt RTO
+  why_it_works: Mất doanh thu thì cũng không tốn giá vốn, nên thiệt hại là lãi gộp, trừ phần khách quay lại mua.
+  assumptions: [Doanh thu đều theo ngày (bỏ mùa vụ)]
+  pitfalls: [Ngày sale cao điểm thiệt hại lớn hơn mức bình quân]
+  interpretation: Lấy doanh thu thay lãi gộp thổi phồng hơn 3 lần trong case An Nhiên.
+  example:
+    inputs: {annual_online_revenue: 42000, days: 6, pct_affected: 0.6, gross_margin: 0.45, recapture: 0.3}
+    steps: ['Ngày: 42.000/365 = 115,07', 'Doanh thu mất: x6x60% = 414,2', 'x45% x70% = 130,5']
+    result: '130.5 triệu (illustrative)'
+- id: m05_hourly_downtime_margin
+  name_vi: Lãi gộp mất mỗi giờ ngừng bán
+  name_en: Hourly downtime cost
+  expression_latex: 'H = \frac{R_{năm}}{365 \times h}\, m'
+  expression_python: annual_online_revenue / 365 / selling_hours * gross_margin
+  excel: =Rev/365/Hours*Margin
+  variables:
+  - {symbol: annual_online_revenue, meaning: Doanh thu online năm, unit: triệu đồng}
+  - {symbol: selling_hours, meaning: Số giờ bán mỗi ngày, unit: giờ}
+  - {symbol: gross_margin, meaning: Biên lãi gộp, unit: '0-1'}
+  when_to_use: Đặt mục tiêu RTO đúng mức
+  why_it_works: Quy mỗi giờ chậm khôi phục ra tiền để so với chi phí rút ngắn RTO.
+  assumptions: [Bán đều trong giờ mở; chưa tính mua bù]
+  pitfalls: [Chỉ là lãi gộp, chưa gồm ứng cứu và uy tín]
+  interpretation: Shop 60 tỷ/năm, 70% online - khoảng 8,2 triệu doanh thu, 3,7 triệu lãi gộp mỗi giờ.
+  example:
+    inputs: {annual_online_revenue: 42000, selling_hours: 14, gross_margin: 0.45}
+    steps: ['115,07/14 = 8,22', 'x45% = 3,70']
+    result: '3.7 triệu/giờ (illustrative)'
+- id: m05_ale
+  name_vi: Thiệt hại kỳ vọng hằng năm
+  name_en: Annualized Loss Expectancy
+  expression_latex: 'ALE = SLE \times ARO'
+  expression_python: sle * aro
+  excel: =C2*D2
+  variables:
+  - {symbol: sle, meaning: Thiệt hại một lần, unit: triệu đồng}
+  - {symbol: aro, meaning: 'Số lần kỳ vọng mỗi năm (0,2 = khoảng 5 năm một lần)', unit: lần/năm}
+  when_to_use: So rủi ro với chi phí kiểm soát bằng cùng đơn vị tiền
+  why_it_works: Trung bình có trọng số theo tần suất; dùng trong quản trị rủi ro CNTT từ thập niên 1970.
+  assumptions: [SLE và ARO là ước lượng]
+  pitfalls: [ALE là trung bình, che rủi ro đuôi; ARO thường là số đoán]
+  interpretation: Dùng để xếp ưu tiên; kèm độ nhạy và P95/P99.
+  example:
+    inputs: {sle: 1200, aro: 0.1}
+    steps: ['1.200 x 0,1']
+    result: '120 triệu/năm'
+- id: m05_portfolio_benefit
+  name_vi: Lợi ích gói kiểm soát trên cả sổ rủi ro
+  name_en: Portfolio ALE reduction
+  expression_latex: 'B = \sum_i SLE_i ARO_i - \sum_i SLE''_i ARO''_i'
+  expression_python: |
+    def portfolio_benefit(before, after):
+        return sum(s * a for s, a in before) - sum(s * a for s, a in after)
+    portfolio_benefit(before, after)
+  excel: =SUMPRODUCT(SLE_truoc,ARO_truoc)-SUMPRODUCT(SLE_sau,ARO_sau)
+  variables:
+  - {symbol: before, meaning: 'Danh sách cặp (SLE, ARO) trước kiểm soát', unit: 'triệu đồng, lần/năm'}
+  - {symbol: after, meaning: 'Danh sách cặp (SLE, ARO) sau kiểm soát, cùng thứ tự', unit: 'triệu đồng, lần/năm'}
+  when_to_use: Một gói giảm nhiều rủi ro cùng lúc
+  why_it_works: Tính theo gói tránh phân bổ chi phí tùy tiện từng dòng.
+  assumptions: [Rủi ro cộng được theo kỳ vọng]
+  pitfalls: [Đừng tính ROSI từng dòng rồi cộng]
+  interpretation: MFA/quy trình chủ yếu giảm ARO; sao lưu và EDR giảm thêm SLE.
+  example:
+    inputs:
+      before: [[900, 0.2], [600, 0.15], [250, 0.3], [500, 0.1], [40, 0.5]]
+      after: [[315, 0.07], [600, 0.045], [175, 0.045], [400, 0.05], [14, 0.5]]
+    steps: ['ALE trước = 415', 'ALE sau = 83,9']
+    result: '331.1 triệu/năm (illustrative)'
+- id: m05_rosi
+  name_vi: Tỷ suất lợi ích đầu tư bảo mật
+  name_en: Return on Security Investment
+  expression_latex: 'ROSI = \frac{(ALE_{trước}-ALE_{sau}) - C}{C}'
+  expression_python: (ale_before - ale_after - cost) / cost
+  excel: =(E2-H2-I2)/I2
+  variables:
+  - {symbol: ale_before, meaning: ALE trước kiểm soát, unit: triệu đồng/năm}
+  - {symbol: ale_after, meaning: ALE sau kiểm soát, unit: triệu đồng/năm}
+  - {symbol: cost, meaning: Chi phí kiểm soát (năm đầu gồm cả khoản một lần), unit: triệu đồng}
+  when_to_use: Đánh giá gói kiểm soát
+  why_it_works: Kiểm soát không tạo doanh thu; giá trị là thiệt hại tránh được trên mỗi đồng bỏ ra.
+  assumptions: [Lợi ích đạt đủ ngay trong năm]
+  pitfalls: [ROSI âm không miễn nghĩa vụ pháp lý/hợp đồng; luôn kèm độ nhạy]
+  interpretation: '>0 lợi ích kỳ vọng vượt chi phí. Tách năm đầu (có chi một lần) và trạng thái ổn định.'
+  example:
+    inputs: {ale_before: 415, ale_after: 83.9, cost: 184.7}
+    steps: ['Ổn định: (415-83,9-184,7)/184,7 = 79%', 'Năm đầu cost=259,8 cho 27%']
+    result: '0.793 (79%, illustrative)'
+- id: m05_gordon_loeb
+  name_vi: Mốc chi tiêu Gordon-Loeb
+  name_en: Gordon-Loeb investment ceiling
+  expression_latex: 'z^* \le \frac{1}{e}\, vL \approx 0.37\, vL'
+  expression_python: expected_loss / math.e
+  excel: =ExpectedLoss/EXP(1)
+  variables:
+  - {symbol: expected_loss, meaning: 'Thiệt hại kỳ vọng vL (v = xác suất bị vi phạm, L = thiệt hại)', unit: triệu đồng}
+  when_to_use: Kiểm tra ngân sách có quá tay không
+  why_it_works: 'Gordon và Loeb (2002, ACM TISSEC): với một lớp hàm xác suất vi phạm giảm dần theo đầu tư, lợi ích
+    biên giảm dần và đầu tư tối ưu không vượt khoảng 1/e thiệt hại kỳ vọng.'
+  assumptions: [Hàm xác suất vi phạm thuộc lớp mô hình đã xét; kẻ tấn công không phản ứng lại]
+  pitfalls: [Là mốc kiểm tra không phải định luật (hàm khác cho trần khác); nghĩa vụ pháp lý vẫn phải chi]
+  interpretation: Chi vượt mốc thì rà cắt hạng mục hoặc thương lượng, trừ khi bắt buộc.
+  example:
+    inputs: {expected_loss: 415}
+    steps: ['415/2,718']
+    result: '152.7 triệu'
+- id: m05_payback_months
+  name_vi: Thời gian hoàn vốn phần đầu tư một lần
+  name_en: Payback period (months)
+  expression_latex: 'PB = \frac{I_0}{(B - C)/12}'
+  expression_python: one_off / ((annual_benefit - annual_cost) / 12)
+  excel: =I0/((B-C)/12)
+  variables:
+  - {symbol: one_off, meaning: Chi phí một lần, unit: triệu đồng}
+  - {symbol: annual_benefit, meaning: Lợi ích kỳ vọng năm, unit: triệu đồng}
+  - {symbol: annual_cost, meaning: Chi phí hằng năm, unit: triệu đồng}
+  when_to_use: Trình bày cho chủ doanh nghiệp
+  why_it_works: Số tháng lợi ích ròng cần để bù khoản chi ban đầu.
+  assumptions: [Lợi ích rải đều theo tháng (thực tế đuôi dày, không đều)]
+  pitfalls: [Không có nghĩa nếu lợi ích ròng <= 0]
+  interpretation: Lợi ích là thiệt hại tránh được kỳ vọng, không phải tiền thu về thật.
+  example:
+    inputs: {one_off: 75.1, annual_benefit: 331.1, annual_cost: 184.7}
+    steps: ['(331,1-184,7)/12 = 12,2', '75,1/12,2']
+    result: '6.2 tháng (illustrative)'
+- id: m05_npv_control
+  name_vi: NPV gói kiểm soát
+  name_en: NPV of security controls
+  expression_latex: 'NPV = -I_0 + \sum_{t=1}^{n} \frac{B_t - C_t}{(1+r)^t}'
+  expression_python: -one_off + sum((annual_benefit - annual_cost) / (1 + rate) ** t for t in range(1, years + 1))
+  excel: =-I0+NPV(r,net1:netn)
+  variables:
+  - {symbol: one_off, meaning: Chi phí một lần, unit: triệu đồng}
+  - {symbol: annual_benefit, meaning: Lợi ích kỳ vọng năm, unit: triệu đồng}
+  - {symbol: annual_cost, meaning: Chi phí năm, unit: triệu đồng}
+  - {symbol: rate, meaning: Suất chiết khấu, unit: '0-1'}
+  - {symbol: years, meaning: Số năm (số nguyên), unit: năm}
+  when_to_use: Đầu tư nhiều năm
+  why_it_works: Chiết khấu dòng lợi ích ròng tương lai về hiện tại.
+  assumptions: [Lợi ích và chi phí không đổi qua các năm]
+  pitfalls: [Chỉ đưa một con số NPV mà không cho bảng độ nhạy]
+  interpretation: NPV > 0 đáng làm theo kỳ vọng.
+  example:
+    inputs: {one_off: 75.1, annual_benefit: 331.1, annual_cost: 184.7, rate: 0.14, years: 3}
+    steps: ['Ròng 146,4/năm', 'Chiết khấu 14% trong 3 năm rồi trừ 75,1']
+    result: '+264.8 triệu (illustrative)'
+- id: m05_breakeven_benefit_ratio
+  name_vi: Tỷ lệ lợi ích tối thiểu để hòa vốn
+  name_en: Break-even benefit realisation
+  expression_latex: 'k^* = \frac{I_0 / AF + C}{B}, \quad AF = \sum_{t=1}^{n}(1+r)^{-t}'
+  expression_python: (one_off / sum((1 + rate) ** -t for t in range(1, years + 1)) + annual_cost) / annual_benefit
+  excel: =(I0/PV(r,n,-1)+C)/B
+  variables:
+  - {symbol: one_off, meaning: Chi phí một lần, unit: triệu đồng}
+  - {symbol: annual_cost, meaning: Chi phí năm, unit: triệu đồng}
+  - {symbol: annual_benefit, meaning: Lợi ích ước tính năm, unit: triệu đồng}
+  - {symbol: rate, meaning: Suất chiết khấu, unit: '0-1'}
+  - {symbol: years, meaning: Số năm (số nguyên), unit: năm}
+  when_to_use: ARO không chắc chắn (hầu như luôn)
+  why_it_works: Tìm mức lợi ích thực làm NPV = 0.
+  assumptions: [Như NPV]
+  pitfalls: [k* gần 100% nghĩa là quyết định rất mong manh]
+  interpretation: k* = 0,66 - lợi ích thực chỉ cần đạt 66% ước tính.
+  example:
+    inputs: {one_off: 75.1, annual_cost: 184.7, annual_benefit: 331.1, rate: 0.14, years: 3}
+    steps: ['AF = 2,3216', '75,1/2,3216 + 184,7 = 217', '217/331,1']
+    result: '0.656 (khoảng 66%)'
+- id: m05_max_data_loss_hours
+  name_vi: Dữ liệu mất trong một sự cố (giờ)
+  name_en: Data loss window vs RPO
+  expression_latex: 'D = (t_{sự\,cố} - t_{backup}) \bmod 24'
+  expression_python: (incident_hour - last_backup_hour) % 24
+  excel: =MOD(incident-backup,24)
+  variables:
+  - {symbol: incident_hour, meaning: Giờ xảy ra sự cố, unit: giờ 0-23}
+  - {symbol: last_backup_hour, meaning: Giờ sao lưu cuối, unit: giờ 0-23}
+  when_to_use: Kiểm tra lịch sao lưu có đạt RPO
+  why_it_works: Mọi thay đổi sau bản sao lưu cuối là phần mất.
+  assumptions: [Sao lưu cuối thành công, khôi phục được, cách dưới 24 giờ]
+  pitfalls: [Sao lưu chưa thử khôi phục thì RPO chỉ trên giấy]
+  interpretation: D > RPO thì tăng tần suất (vd tăng dần mỗi 4 giờ).
+  example:
+    inputs: {incident_hour: 17, last_backup_hour: 23}
+    steps: ['(17-23) mod 24']
+    result: '18 giờ'
+- id: m05_restore_hours
+  name_vi: Thời gian chép khôi phục dữ liệu
+  name_en: Restore transfer time
+  expression_latex: 'T = \frac{V}{s \times 3600}'
+  expression_python: data_gb * 1000 / speed_mb_s / 3600
+  excel: =GB*1000/MBps/3600
+  variables:
+  - {symbol: data_gb, meaning: Dung lượng cần khôi phục, unit: GB (1 GB = 1.000 MB)}
+  - {symbol: speed_mb_s, meaning: Tốc độ khôi phục, unit: MB/giây}
+  when_to_use: Kiểm tra RTO có khả thi
+  why_it_works: Dung lượng chia tốc độ là cận dưới của thời gian khôi phục.
+  assumptions: [Tốc độ ổn định]
+  pitfalls: [Chưa gồm dựng máy, kiểm tra - RTO thực dài hơn đáng kể]
+  interpretation: Nếu riêng chép đã vượt RTO thì phải đổi kiến trúc sao lưu.
+  example:
+    inputs: {data_gb: 500, speed_mb_s: 50}
+    steps: ['500.000/50 = 10.000 giây']
+    result: '2.8 giờ'
+- id: m05_insurance_recovery_ratio
+  name_vi: Tỷ lệ bảo hiểm bù thiệt hại
+  name_en: Insurance recovery ratio
+  expression_latex: 'r = \frac{P}{L}'
+  expression_python: insurance_paid / total_impact
+  excel: =P/L
+  variables:
+  - {symbol: insurance_paid, meaning: Bồi thường đã ghi nhận, unit: tiền}
+  - {symbol: total_impact, meaning: Tổng tác động tài chính ước tính, unit: cùng đơn vị}
+  when_to_use: Đặt kỳ vọng cho bảo hiểm
+  why_it_works: Cho thấy phần doanh nghiệp vẫn tự chịu.
+  assumptions: [Cùng kỳ ghi nhận]
+  pitfalls: [Bồi thường ghi nhận sau làm tỷ lệ cuối khác]
+  interpretation: Giả định bảo hiểm chỉ bù một phần và chậm.
+  example:
+    inputs: {insurance_paid: 220, total_impact: 750}
+    steps: ['220/750; với 650 thì 34%']
+    result: '0.293 (29%)'
+frameworks:
+- id: m05_cia
+  name_vi: Tam giác CIA
+  name_en: CIA triad
+  origin: Khái niệm kinh điển của ngành, không gắn một tác giả.
+  components: [Bí mật, Toàn vẹn, Sẵn sàng]
+  when_to_use: Liệt kê rủi ro cho từng tài sản
+  how_to_apply:
+  - Với mỗi tài sản quan trọng hỏi lộ thì sao, bị sửa thì sao, không dùng được thì sao
+  - Chọn biện pháp theo trụ bị đe dọa
+  how_to_read_results: Trụ nào gây thiệt hại tiền lớn nhất thì ưu tiên.
+  pitfalls: [Chỉ lo lộ dữ liệu, bỏ toàn vẹn và sẵn sàng]
+  example: 'Số tài khoản nhà cung cấp bị sửa trong email là sự cố Toàn vẹn; POS bị khóa là Sẵn sàng.'
+- id: m05_nist_csf2
+  name_vi: Khung an ninh mạng NIST CSF 2.0
+  name_en: NIST Cybersecurity Framework 2.0
+  origin: NIST (Mỹ); bản 1.0 năm 2014 cho hạ tầng trọng yếu; 2.0 tháng 02/2024 mở rộng mọi tổ chức và thêm Govern
+    vì nhiều chương trình thất bại do không ai chịu trách nhiệm.
+  components:
+  - 'Govern - ai chịu trách nhiệm, khẩu vị rủi ro, ngân sách (đầu ra: chính sách 2-3 trang)'
+  - 'Identify - có gì, ở đâu, ai vào được (đầu ra: danh sách tài sản, sổ rủi ro)'
+  - 'Protect - MFA, quản lý mật khẩu, vá lỗi, phân quyền, mã hóa, sao lưu (đầu ra: chuẩn cấu hình)'
+  - 'Detect - cảnh báo đăng nhập lạ, EDR, kiểm sao kê (đầu ra: danh sách cảnh báo)'
+  - 'Respond - ai làm gì trong giờ đầu (đầu ra: playbook, danh bạ, diễn tập)'
+  - 'Recover - RPO/RTO, diễn tập khôi phục, truyền thông khách (đầu ra: kế hoạch khôi phục)'
+  when_to_use: Rà toàn diện chương trình bảo mật
+  how_to_apply:
+  - Chỉ định 1 người phụ trách, lãnh đạo xem sổ rủi ro mỗi quý
+  - Đánh giá hiện trạng theo 6 chức năng, ghi khoảng trống
+  - Dùng thêm CIS Controls v8.1 IG1 (56 biện pháp nền tảng) để có việc làm cụ thể
+  how_to_read_results: Chức năng nào trống hoàn toàn thì làm trước.
+  pitfalls:
+  - Là khung kết quả cần đạt, không nói cài gì
+  - Không phải chứng chỉ; dễ thành checklist đẹp mà không giảm rủi ro
+  example: 'Norsk Hydro: Recover (sao lưu dùng được), Respond (làm thủ công, giao tiếp công khai), Govern (quyết không
+    trả).'
+- id: m05_threat_defense_map
+  name_vi: Bản đồ mối đe dọa - phòng thủ
+  name_en: Threat-to-defense map
+  origin: Tổng hợp trong tài liệu nguồn (nhận diện ở mức phòng thủ).
+  components:
+  - 'Phishing/giả mạo -> MFA chống lừa đảo, quy trình xác minh, nút báo cáo'
+  - 'BEC -> gọi lại theo số đã lưu trước, hai người duyệt'
+  - 'Ransomware -> vá lỗi, phân đoạn mạng, sao lưu cô lập, EDR'
+  - 'Chiếm tài khoản mạng xã hội/quảng cáo -> MFA, hạn mức thẻ, tách tài khoản quản trị'
+  - 'Nội bộ -> offboarding trong ngày, nhật ký truy cập'
+  - 'Chuỗi cung ứng -> đánh giá nhà cung cấp, giới hạn quyền của họ'
+  - 'Mất/trộm thiết bị -> mã hóa ổ, khóa/xóa từ xa'
+  when_to_use: Lập sổ rủi ro, chọn biện pháp
+  how_to_apply: ['Khớp tài sản với loại đe dọa', 'Kiểm tra biện pháp đã có thật hay chỉ có trên chính sách']
+  how_to_read_results: Đe dọa không có biện pháp tương ứng là khoảng trống.
+  pitfalls: [Tin rằng DN nhỏ không bị nhắm - nhiều tấn công tự động hóa]
+  example: Fanpage đổi chủ, chi quảng cáo lạ -> MFA + hạn mức thẻ + tài khoản quản trị riêng.
+- id: m05_backup_32110
+  name_vi: Sao lưu 3-2-1-1-0
+  name_en: 3-2-1-1-0 backup rule
+  origin: Mở rộng của quy tắc 3-2-1 để chống mã độc phá sao lưu nối mạng.
+  components: [3 bản dữ liệu, 2 loại phương tiện, 1 bản ngoài địa điểm, 1 bản bất biến/tách mạng, 0 lỗi khi thử khôi
+      phục]
+  when_to_use: Thiết kế hoặc rà sao lưu
+  how_to_apply: ['Đặt RPO/RTO theo kinh doanh', 'Tạo lịch và bản cô lập', 'Thử khôi phục định kỳ, gồm khôi phục toàn
+      phần']
+  how_to_read_results: Chưa khôi phục thử thì coi như chưa có sao lưu.
+  pitfalls: [Sao lưu cùng mạng nội bộ; chỉ thử khôi phục một file]
+  example: 'An Nhiên: sao lưu cùng mạng, bản ngoài cũ 9 ngày -> mất dữ liệu đơn 9 ngày.'
+- id: m05_monte_carlo
+  name_vi: Mô phỏng Monte Carlo rủi ro đuôi
+  name_en: Loss-distribution simulation (FAIR-like)
+  origin: Cách tiếp cận tương tự FAIR (Factor Analysis of Information Risk).
+  components: ['Số sự cố mỗi năm ~ Poisson(ARO)', 'Thiệt hại mỗi lần ~ lognormal có trung bình = SLE', 'Đọc trung
+      bình, trung vị, P90/P95/P99, P(vượt ngưỡng tiền mặt)']
+  when_to_use: Quyết định dự phòng tiền mặt; khi ALE chưa đủ
+  how_to_apply:
+  - 'Với mỗi rủi ro: mu = ln(SLE) - sigma^2/2 (sigma = 0,8 trong ví dụ, giả định)'
+  - 'numpy: rng = np.random.default_rng(42); N = 200000; so_lan = rng.poisson(ARO, N); muc = rng.lognormal(mu, sigma,
+    so_lan.sum()); tong += np.bincount(np.repeat(np.arange(N), so_lan), weights=muc, minlength=N)'
+  - Cộng các rủi ro, lấy np.percentile và np.mean(tong > nguong)
+  - Thử nhiều khoảng giá trị đầu vào (độ nhạy)
+  how_to_read_results: Trung vị thấp nhưng trung bình cao = lệch phải; dự phòng theo P95/P99 cộng khả năng vay/bảo
+    hiểm.
+  pitfalls: ['Đầu vào đoán mò thì đầu ra đẹp cũng vô nghĩa', 'Giả định rủi ro độc lập - thực tế đuôi có thể dày hơn']
+  example: 'An Nhiên trước/sau: trung bình 413/83, trung vị 119/2, P95 1.741/494, P99 3.253/1.171 triệu; P(>1 tỷ/năm)
+    12,9%/1,4% (illustrative).'
+procedures:
+- id: m05_quantify_and_decide
+  name: Định lượng rủi ro và quyết định đầu tư
+  steps:
+  - Kiểm kê tài sản, liệt kê rủi ro (đe dọa + lỗ hổng + tài sản)
+  - Tính SLE đủ cấu phần (lãi gộp mất, nhàn rỗi, ứng cứu, dựng lại, tiền bị chiếm, pháp lý, bù đắp khách)
+  - Ước ARO, tính ALE trước và sau kiểm soát
+  - Lập chi phí gói (một lần, hằng năm)
+  - Tính lợi ích gói, ROSI năm đầu và ổn định, payback, NPV
+  - So với mốc Gordon-Loeb
+  - Phân tích độ nhạy (50/75/100/150% lợi ích) và tỷ lệ hòa vốn
+  - Đọc rủi ro đuôi (mô phỏng), đối chiếu tiền mặt dự phòng
+  - Kiểm tra nghĩa vụ pháp lý/hợp đồng (bắt buộc dù ROSI âm)
+  outputs: Sổ rủi ro, gói kiểm soát, bảng độ nhạy, khuyến nghị có nêu giả định
+- id: m05_incident_response
+  name: Ứng cứu sự cố 6 bước
+  steps:
+  - 'Phát hiện -> Phân loại: S1 (mã hóa dữ liệu, tiền bị chuyển, lộ dữ liệu khách; gọi ngay chủ DN, IT/đơn vị ứng
+    cứu, pháp lý, ngân hàng); S2 (chiếm tài khoản quảng cáo, máy nhiễm; người phụ trách + IT trong 1 giờ); S3 (phishing
+    được báo, chưa ai bấm; IT trong ngày)'
+  - 'Ngăn chặn: rút mạng/tắt Wi-Fi máy bị ảnh hưởng; không vội tắt nguồn nếu cần giữ bằng chứng'
+  - Dùng kênh liên lạc ngoài hệ thống bị nghi ngờ
+  - Nghi mất tiền - gọi ngay ngân hàng đề nghị phong tỏa/tra soát, báo công an
+  - 'Loại bỏ: từ máy sạch đổi mật khẩu, thu hồi phiên, bật MFA'
+  - Ghi nhật ký (giờ, việc, người); không xóa log, email
+  - 'Khôi phục: chạy chức năng khách cần nhất trước; làm thủ công cho quy trình sống còn'
+  - Đánh giá nghĩa vụ thông báo (đồng hồ 72 giờ với dữ liệu cá nhân - cần đối chiếu)
+  - Giao tiếp sớm, trung thực với khách và nhân viên
+  - Rút kinh nghiệm không đổ lỗi (5 tại sao), cập nhật ARO
+  outputs: Sự cố được khoanh vùng, nhật ký, thông báo, hành động khắc phục
+- id: m05_incident_plan_one_page
+  name: Kế hoạch ứng cứu một trang
+  steps:
+  - Người chỉ huy sự cố và người thay
+  - 'Số điện thoại: IT/đơn vị ứng cứu, ngân hàng, bảo hiểm, pháp lý'
+  - Kênh liên lạc dự phòng ngoài email công ty
+  - Nơi để bản sao lưu cô lập và ai có quyền
+  - Thứ tự khôi phục
+  - Ai đánh giá nghĩa vụ thông báo; người phát ngôn và mẫu tin khách hàng
+  - In ra giấy (khi bị khóa thì không mở được tệp); diễn tập trên bàn ít nhất 6 tháng/lần
+  outputs: Một trang in sẵn
+- id: m05_payment_verification
+  name: Xác minh thanh toán qua kênh thứ hai
+  steps:
+  - Áp dụng cho mọi yêu cầu chuyển tiền mới hoặc đổi tài khoản, bất kể người yêu cầu là ai
+  - Không dùng số điện thoại/link trong tin nhắn yêu cầu
+  - Người nhận yêu cầu tự gọi lại bằng số đã lưu từ trước (hợp đồng, danh bạ)
+  - 'Khoản vượt ngưỡng: 2 người duyệt trên 2 thiết bị; đặt hạn mức cộng dồn theo ngày'
+  - '"Gấp", "bí mật", "sếp đang họp" càng phải xác minh; nghi thì dừng, không ai bị phạt vì dừng'
+  - Lỡ chuyển thì gọi ngay ngân hàng và công an, ghi giờ
+  outputs: Quy tắc dán cạnh bàn kế toán
+- id: m05_vendor_review
+  name: Rà nhà cung cấp trước khi ký
+  steps:
+  - Có MFA, nhật ký truy cập, phân quyền không?
+  - Sao lưu thế nào, khôi phục bao lâu (đối chiếu RPO/RTO)?
+  - Báo sự cố cho tôi trong bao lâu (tôi còn hạn thông báo theo luật)?
+  - Kết thúc hợp đồng, dữ liệu trả/xóa thế nào?
+  - Chứng nhận ISO/IEC 27001, SOC 2? (tín hiệu tốt, phải kiểm phạm vi)
+  - Nhà cung cấp quan trọng - phương án nếu họ ngừng 1-2 tuần
+  outputs: Điều khoản hợp đồng và phương án dự phòng
+- id: m05_offboarding
+  name: Offboarding trong ngày
+  steps:
+  - Khóa email và đăng nhập một lần
+  - Thu hồi quyền quảng cáo, fanpage, sàn, ngân hàng, kế toán, CRM
+  - Đổi mật khẩu kho chung; thu thiết bị và khóa bảo mật
+  - Chuyển quyền sở hữu tệp, tên miền; ghi biên bản
+  outputs: Biên bản thu hồi quyền
+- id: m05_roadmap_30_90_180
+  name: Lộ trình 30-90-180 ngày
+  steps:
+  - '0-30 ngày (gần 0 đồng): MFA cho email, ngân hàng, quảng cáo, mạng xã hội, quản trị; tự cập nhật; bỏ tài khoản
+    chung; quy tắc chuyển tiền; thu quyền người đã nghỉ. Đạt: 100% tài khoản quan trọng có MFA'
+  - '31-90 ngày (vài triệu đến vài chục triệu/năm): quản lý mật khẩu; 3-2-1-1-0 và thử khôi phục; mã hóa laptop; bảo
+    vệ đầu cuối; kiểm kê tài sản. Đạt: khôi phục thử đạt RTO'
+  - '91-180 ngày: playbook và diễn tập; rà nhà cung cấp; chính sách ngắn; đánh giá dữ liệu cá nhân; cân nhắc bảo hiểm,
+    đơn vị giám sát. Đạt: diễn tập mỗi 6 tháng'
+  outputs: Kế hoạch có mốc và chỉ số hoàn thành
+decision_rules:
+- Nếu tài khoản quan trọng hoặc cổng đăng nhập từ Internet (email, VPN, Remote Desktop, trang quản trị, ngân hàng)
+  chưa có MFA thì làm ngay, không chờ tính ROSI
+- Nếu mở truy cập quản trị từ xa ra Internet thì đóng
+- Nếu yêu cầu đổi tài khoản/chuyển tiền mới, kể cả đúng luồng email cũ, thì không trả lời tại đó, gọi số đã lưu, hai
+  người duyệt
+- Nếu ROSI > 0 và NPV > 0 nhưng tỷ lệ hòa vốn gần 100% thì coi là mong manh, nêu rõ cho lãnh đạo
+- Nếu chi phí gói vượt ALE/e thì rà cắt hạng mục/thương lượng, trừ nghĩa vụ hợp đồng/pháp lý
+- Nếu xác suất thiệt hại vượt tiền mặt dự phòng đáng kể thì ưu tiên đầu tư/chuyển giao rủi ro dù ALE vừa phải
+- 'Nếu bị đòi tiền chuộc thì không tự quyết một mình: đưa pháp lý và chuyên gia ứng cứu; CISA (Mỹ) khuyến nghị không
+  trả (không bảo đảm lấy lại, dữ liệu vẫn có thể phát tán, có thể vướng trừng phạt)'
+- Nếu lộ dữ liệu cá nhân gây hại thì khởi động đồng hồ 72 giờ và hỏi luật sư (cần đối chiếu)
+- Nếu chưa có người phụ trách thì chỉ định người trước, mua công cụ sau
+- Nếu người lỡ bấm link báo cáo thì không phạt
+benchmarks:
+- {metric: MFA giảm nguy cơ chiếm tài khoản, value: khoảng 99%, context: 'Meyer và cộng sự 2023 (Microsoft, tài khoản
+    doanh nghiệp) - nghiên cứu của chính nhà cung cấp; SMS/push vẫn có thể bị lừa', confidence: medium}
+- {metric: Hiệu quả đào tạo chống phishing phổ biến, value: giảm rủi ro rất ít, context: 'Ho và cộng sự, IEEE S&P 2025,
+    hơn 19.500 nhân viên y tế, khoảng 8 tháng; phần lớn xem tài liệu nhúng dưới 1 phút. Lain và cộng sự 2022 (hơn 14.000
+    người, 15 tháng) tương tự, nhưng cơ chế báo cáo có ích', confidence: high}
+- {metric: Đổi mật khẩu định kỳ, value: không ép nếu không có dấu hiệu lộ, context: 'NIST SP 800-63B-4 (2025); ưu tiên
+    mật khẩu dài, chặn mật khẩu đã lộ', confidence: high}
+- {metric: Đường xâm nhập đầu tiên, value: khai thác lỗ hổng phần mềm 31% vụ; ransomware có trong 48% vụ, context: 'Verizon
+    DBIR 2026 (trang công bố, theo nguồn)', confidence: medium}
+- {metric: Chi phí trung bình một vụ lộ dữ liệu, value: khoảng 4,99 triệu USD, context: 'IBM 2026, mẫu chủ yếu tổ chức
+    lớn - KHÔNG dùng cho SME Việt Nam', confidence: low}
+- {metric: Tổ chức Việt Nam thiệt hại do tấn công, value: 'khoảng 52,3%; khoảng 552.000 cuộc trong năm; 51,87% chưa có
+    chống mã độc quản lý tập trung', context: 'NCA khảo sát hơn 5.300 tổ chức cuối 2025, đọc qua báo chí, tự khai', confidence: low}
+- {metric: Trần đầu tư bảo mật, value: khoảng 37% thiệt hại kỳ vọng, context: Gordon-Loeb 2002 (mô hình), confidence: medium}
+- {metric: Giá công cụ 12/2026 (có thể thay đổi), value: 'Bitwarden Teams 4 USD/người/tháng (Enterprise 6); Yubico
+    Security Key NFC khoảng 29 USD/khóa; Microsoft 365 Business Premium khoảng 22 USD/người/tháng trả năm; passkey/MFA
+    ứng dụng 0 đồng; EDR theo báo giá', context: cần đối chiếu bảng giá tại Việt Nam, confidence: low}
+pitfalls:
+- '"DN mình nhỏ, không ai nhắm tới"'
+- Mua công cụ trước, không ai vận hành, cảnh báo không ai đọc
+- Sao lưu nhưng chưa khôi phục thử
+- Tài khoản dùng chung - không truy được ai, khó thu hồi
+- Giữ dữ liệu khách "cho chắc" - tăng thiệt hại và nghĩa vụ
+- Dựa vào đào tạo làm lá chắn chính chống phishing
+- Có chính sách MFA nhưng không kiểm tra cấu hình thực tế mọi cổng
+- Dùng doanh thu thay lãi gộp, hoặc chỉ tính tiền bị mất mà bỏ ứng cứu/dựng lại
+- Lấy số thiệt hại trung bình toàn cầu làm kỳ vọng cho SME
+- Ứng cứu hoảng loạn - tắt máy mất bằng chứng, xóa email nghi ngờ, giấu khách
+- Chỉ nhìn ALE/trung bình, bỏ rủi ro đuôi
+sme_vn_guidance:
+- '1-10 người: MFA, mật khẩu riêng, sao lưu đám mây + bản offline, quy tắc tiền; chưa mua SIEM/SOC'
+- '10-50 người: thêm quản lý thiết bị, EDR có quản lý tập trung, người phụ trách kiêm nhiệm, playbook; không tự xây
+  hệ thống giám sát phức tạp'
+- '50-250 người: CSF/CIS IG1 có đo lường, đơn vị MSSP, tách mạng, đánh giá định kỳ; không chạy theo chứng chỉ trước
+  nền tảng'
+- 'Văn hóa: làm việc đúng thành việc dễ (đăng nhập một lần, tự điền), không đổ lỗi, lãnh đạo làm trước, đo tỷ lệ và
+  thời gian báo cáo chứ không chỉ tỷ lệ bấm link'
+- 'Pháp lý (mốc 12/2026, đọc qua nguồn tóm tắt, CẦN ĐỐI CHIẾU): Luật An ninh mạng 116/2025/QH15 hiệu lực 01/07/2026,
+  thay Luật An toàn thông tin mạng 2015 và Luật An ninh mạng 2018'
+- 'CẦN ĐỐI CHIẾU: Nghị định 333/2026/NĐ-CP (19/08/2026) quy định chi tiết (nguồn thứ cấp nêu 24 giờ xử lý yêu cầu
+  gỡ nội dung/dịch vụ vi phạm); Nghị định 330/2026/NĐ-CP (19/08/2026) xử phạt (nguồn thứ cấp nêu tối đa 200 triệu
+  đồng với tổ chức ở lĩnh vực an ninh mạng)'
+- 'CẦN ĐỐI CHIẾU: Luật BVDLCN 91/2025/QH15 và NĐ 356/2025 hiệu lực 01/01/2026; lộ dữ liệu cá nhân gây hại phải thông
+  báo cơ quan chuyên trách trong 72 giờ từ khi phát hiện. Nghĩa vụ báo cáo theo ngành (tài chính, viễn thông...) có
+  thể khác - hỏi luật sư'
+- Công cụ kế toán/POS/HRM Việt Nam - khi chọn dùng 5 câu hỏi nhà cung cấp
+case_lessons:
+- name: Norsk Hydro 2019 (ransomware)
+  type: success
+  setup: Tập đoàn khoảng 35.000 người; không trả tiền chuộc, khôi phục từ sao lưu, nhiều bộ phận làm thủ công. Thành
+    công ở ứng phó, không phải không bị tấn công.
+  key_calculations:
+  - 'Tác động 2019 ước 650-750 triệu NOK; bảo hiểm ghi nhận 33 + 187 = 220 triệu NOK, tức khoảng 29%-34% (có thể còn
+    ghi nhận thêm)'
+  lesson: Sao lưu quyết định bạn có lựa chọn; bảo hiểm chỉ bù một phần; lập phương án làm thủ công; giao tiếp sớm.
+  data_reliability: unverified
+- name: Change Healthcare 2024 (cổng không MFA)
+  type: failure
+  setup: Theo điều trần CEO UnitedHealth (05/2024), thông tin đăng nhập lộ dùng vào cổng truy cập từ xa không bật MFA
+    dù chính sách yêu cầu; khoảng 9 ngày sau mã độc triển khai; công ty trả 22 triệu USD.
+  key_calculations:
+  - 'Khoảng 192,7 triệu người bị ảnh hưởng (HHS); chi phí 872 triệu USD riêng Q1/2024; khoảng 2,46 tỷ USD đến hết Q3/2024
+    (nguồn thứ cấp)'
+  lesson: Có chính sách không bằng kiểm tra cấu hình; rà mọi cổng Internet, cảnh báo đăng nhập lạ; trả tiền không
+    chấm dứt thiệt hại; dự phòng khi nhà cung cấp trung gian ngừng. Không kết luận trách nhiệm pháp lý.
+  data_reliability: unverified
+- name: Arup Hồng Kông 2024 (deepfake)
+  type: failure
+  setup: Nhân viên dự cuộc gọi video giả CFO và đồng nghiệp cho "giao dịch bí mật"; chuyển tiền.
+  key_calculations:
+  - 'Khoảng 200 triệu HKD (khoảng 25,6 triệu USD), 15 lần, 5 tài khoản; bình quân khoảng 13,3 triệu HKD/lần'
+  lesson: Công nghệ lừa mới nhưng lỗ hổng là quy trình; hạn mức cộng dồn, hai người duyệt, gọi ngược số đã lưu, được
+    phép hỏi lại sếp.
+  data_reliability: unverified
+- name: VNDirect 03/2024
+  type: failure
+  setup: Ngày 24/03/2024 bị tấn công, dữ liệu bị mã hóa; khôi phục 4 giai đoạn (tra cứu trước); HOSE/HNX cho kết nối
+    lại 01/04; miễn phí giao dịch cơ sở tháng 4, miễn lãi ký quỹ trong thời gian gián đoạn. Nguyên nhân và việc trả
+    tiền không được xác nhận công khai.
+  key_calculations:
+  - 24/03 đến 01/04 = 8 ngày lịch; không có số thiệt hại đã kiểm chứng
+  lesson: Dịch vụ khách không chờ được cần RTO tính bằng giờ; chi phí giữ chân khách là cấu phần SLE; diễn tập khôi
+    phục toàn phần.
+  data_reliability: unverified
+- name: An Nhiên Cosmetics (SME giả định)
+  type: sme
+  setup: '35 người, doanh thu 60 tỷ/năm (70% online), biên gộp 45%; mật khẩu chung, NAS mở truy cập từ xa, sao lưu
+    cùng mạng, bản ngoài cũ 9 ngày. Bị chiếm tài khoản quảng cáo và mã hóa NAS + 6 máy; không trả tiền.'
+  key_calculations:
+  - 'SLE = 130,5 lãi gộp + 120 quảng cáo + 22,5 nhàn rỗi (20x5x0,45x50%) + 24 nhập lại (40x0,6) + 180 ứng cứu + 90
+    dựng máy + 60 voucher + 30 làm thêm = 657 triệu'
+  - 'Sổ rủi ro (SLE x ARO): mã độc 900x0,2 -> 315x0,07; đổi TK thanh toán 600x0,15 -> 600x0,045; chiếm fanpage 250x0,3
+    -> 175x0,045; lộ dữ liệu 500x0,1 -> 400x0,05; mất máy 40x0,5 -> 14x0,5; ALE 415 -> 83,9'
+  - 'Chi phí một lần 75,1 (khóa 15,1 + thiết lập 60); hằng năm 184,7 (mật khẩu 43,7 + EDR 42 + sao lưu 36 + đào tạo
+    15 + giám sát 48)'
+  - 'Lợi ích 331,1; ROSI năm đầu 27%, ổn định 79%; payback 6,2 tháng; NPV 3 năm 14% +264,8; mốc Gordon-Loeb 152,7 <
+    184,7'
+  - 'Độ nhạy lợi ích 50/75/100/150%: NPV -119,6 / +72,6 / +264,8 / +649 triệu; hòa vốn khoảng 66% (217 triệu/năm)'
+  - 'Mô phỏng: P(thiệt hại > 1 tỷ/năm) 12,9% -> 1,4%'
+  lesson: Gốc là không ai phụ trách (Govern). Tuần 1 đóng truy cập từ xa, MFA, bỏ mật khẩu chung; tuần 2-4 quản lý
+    mật khẩu, sao lưu cô lập, thử khôi phục; tháng 2 quy trình thanh toán, playbook; hằng quý rà quyền và cập nhật
+    ARO.
+  data_reliability: illustrative
+worked_examples:
+- name: Gói kiểm soát từ sổ rủi ro (illustrative)
+  inputs: {ale_before: 415, ale_after: 83.9, one_off: 75.1, annual_cost: 184.7, rate: 0.14, years: 3}
+  steps:
+  - 'Lợi ích = 415 - 83,9 = 331,1'
+  - 'ROSI năm đầu = (331,1 - 259,8)/259,8 = 27%'
+  - 'ROSI ổn định = (331,1 - 184,7)/184,7 = 79%'
+  - 'Payback = 75,1/(146,4/12) = 6,2 tháng'
+  - 'NPV = -75,1 + 146,4 x 2,3216 = 264,8'
+  - 'Gordon-Loeb = 415/e = 152,7 < 184,7 - rà cắt giám sát hoặc thương lượng'
+  result: Đáng làm theo kỳ vọng nhưng phải trình bảng độ nhạy (50% lợi ích thì NPV âm).
+- name: Chi phí ngừng hoạt động (illustrative)
+  inputs: {annual_online_revenue: 18000, gross_margin: 0.4, days: 4, idle_cost_per_day: 3, response_cost: 70}
+  steps:
+  - 'Doanh thu/ngày 49,3; lãi gộp/ngày 19,7; 4 ngày = 78,9'
+  - 'Nhàn rỗi 3 x 4 = 12; ứng cứu 70'
+  result: khoảng 160,9 triệu (dùng doanh thu sẽ ra 279,3 - sai)
+practice_questions:
+- {q: 'Lộ dữ liệu: 1.200 triệu/lần, 10 năm một lần. ALE và mốc Gordon-Loeb?', a: 'ALE = 120 triệu/năm; mốc khoảng 44,1
+    triệu. Chi phí tuân thủ bắt buộc vẫn phải chi.'}
+- {q: 'ALE 120 triệu, gói 50 triệu/năm giảm 70% khả năng. ROSI? Nếu chỉ giảm 40%?', a: 'Lợi ích 84, ROSI 68%. Giảm
+    40%: lợi ích 48, ROSI -4%; xét thêm đuôi và pháp lý.'}
+- {q: 'Doanh thu online 18 tỷ/năm, biên 40%, ngừng 4 ngày không mua bù, nhàn rỗi 3 triệu/ngày, ứng cứu 70 triệu. Thiệt
+    hại?', a: Khoảng 160,9 triệu.}
+- {q: 'Sao lưu 23:00, sự cố 17:00. Mất bao nhiêu giờ? RPO 4 giờ làm gì? 500 GB ở 50 MB/s mất bao lâu?', a: '18 giờ;
+    sao lưu tăng dần ít nhất 4 giờ/lần; khoảng 2,8 giờ chưa tính dựng máy, kiểm tra.'}
+- {q: 'Email đúng chữ ký, đúng luồng của nhà cung cấp yêu cầu chuyển 380 triệu vào tài khoản mới hôm nay. Xử lý?', a: 'Coi
+    là dấu hiệu đổi tài khoản (hộp thư đối tác có thể bị chiếm); không trả lời email đó; gọi số đã lưu; hai người duyệt;
+    nếu giả thì báo đối tác, giữ email, kiểm hộp thư mình; đã chuyển thì gọi ngân hàng ngay.'}
+- {q: 'Trung vị thiệt hại sau kiểm soát 2 triệu, trung bình 83 triệu - vì sao, dự phòng tiền theo số nào?', a: 'Phân
+    phối lệch phải (đa số năm không sự cố, vài năm rất lớn); dự phòng theo P95/P99 cộng khả năng vay/bảo hiểm.'}
+checklist:
+- Có người chịu trách nhiệm an ninh mạng và người thay thế
+- Lãnh đạo xem sổ rủi ro mỗi quý, có ngân sách năm
+- Có danh sách thiết bị, tài khoản quản trị, dữ liệu quan trọng, nhà cung cấp
+- Rủi ro quy ra tiền (SLE, ARO) và có phân tích độ nhạy
+- MFA/passkey cho email, ngân hàng, quảng cáo, mạng xã hội, truy cập từ xa, quản trị
+- Trình quản lý mật khẩu, không tài khoản dùng chung
+- Cập nhật tự động; không mở quản trị từ xa ra Internet
+- Laptop/điện thoại mã hóa, khóa màn hình, xóa từ xa
+- Quyền tối thiểu rà hằng quý; offboarding trong ngày
+- Wi-Fi khách và IoT tách mạng
+- Bật cảnh báo đăng nhập lạ và giao dịch bất thường
+- Sao lưu 3-2-1-1-0 có bản cô lập; đã khôi phục thử trong 6 tháng qua, đạt RPO/RTO
+- Playbook một trang đã in, danh bạ khẩn cập nhật; diễn tập trên bàn ít nhất 6 tháng/lần
+- Quy tắc xác minh thanh toán qua kênh thứ hai; văn hóa báo cáo không đổ lỗi
+- Biết nghĩa vụ theo Luật An ninh mạng 116/2025 và Luật BVDLCN 91/2025 (72 giờ) - cần đối chiếu
+- Hợp đồng nhà cung cấp có điều khoản báo sự cố, sao lưu, xóa dữ liệu
+- Đã đọc điều khoản loại trừ nếu mua bảo hiểm
+excel_google_sheets_templates:
+- name: Sổ rủi ro
+  columns: [A mã rủi ro, B mô tả (đe dọa + lỗ hổng + tài sản), C SLE (triệu), D ARO, E ALE hiện tại, F SLE sau, G ARO
+      sau, H ALE sau, I chi phí kiểm soát/năm, J ROSI, K người chịu trách nhiệm, L hạn]
+  formulas: {E2: =C2*D2, H2: =F2*G2, J2: =(E2-H2-I2)/I2}
+  note: Một kiểm soát giảm nhiều rủi ro thì tính ROSI theo gói, không cộng ROSI từng dòng.
+- name: Gói kiểm soát và độ nhạy
+  columns: [hạng mục, cách tính, chi một lần, chi hằng năm]
+  formulas: {npv: '=-I0+NPV(r, k*B-C, k*B-C, k*B-C) với k = 50%, 75%, 100%, 150%'}
+- name: Quy tắc xác minh thanh toán và kế hoạch ứng cứu một trang
+  columns: [mục, nội dung điền]
+  note: Xem procedures m05_payment_verification và m05_incident_plan_one_page.
+source_file: 05-cybersecurity.md

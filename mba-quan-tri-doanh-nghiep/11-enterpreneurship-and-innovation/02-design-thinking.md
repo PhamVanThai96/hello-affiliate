@@ -232,7 +232,7 @@ SCAMPER hữu ích khi nhóm bí; không đảm bảo ý tưởng *tốt*, chỉ
 
 **Dot-voting**: mỗi người có $k$ chấm (thường 3), dán vào ý tưởng mình thích; **bỏ phiếu độc lập, đồng thời** để tránh người nói trước kéo cả nhóm. Rủi ro: thiên về ý tưởng "dễ hiểu" hơn ý tưởng hay; phiếu *không* thay thế đánh giá bằng bằng chứng.
 
-**Ma trận Impact/Effort** (2×2): trục dọc *tác động* (1-5), trục ngang *công sức* (1-5). Điểm ưu tiên đơn giản: $\text{Điểm} = \dfrac{\text{Impact}}{\text{Effort}}$. Bốn ô: *Quick wins* (tác động cao, công thức thấp: làm ngay), *Major projects* (cao, cao: lập kế hoạch/thử nghiệm nhỏ trước), *Fill-ins* (thấp, thấp: làm nếu rảnh), *Thankless* (thấp, cao: bỏ). Khi chấm điểm, **ghi lý do và bằng chứng**; điểm tay là phán đoán, không phải dữ liệu. Ví dụ tính ở Case 3.4.
+**Ma trận Impact/Effort** (2×2): trục dọc *tác động* (1-5), trục ngang *công sức* (1-5). Điểm ưu tiên đơn giản: $\text{Điểm} = \dfrac{\text{Impact}}{\text{Effort}}$. Bốn ô: *Quick wins* (tác động cao, công sức thấp: làm ngay), *Major projects* (cao, cao: lập kế hoạch/thử nghiệm nhỏ trước), *Fill-ins* (thấp, thấp: làm nếu rảnh), *Thankless* (thấp, cao: bỏ). Khi chấm điểm, **ghi lý do và bằng chứng**; điểm tay là phán đoán, không phải dữ liệu. Ví dụ tính ở Case 3.4.
 
 ### 2.5. Prototype: nguyên mẫu độ trung thực thấp đến cao
 
@@ -587,6 +587,8 @@ Một công ty thương mại vừa ở TP.HCM (khoảng 120 nhân viên) quyế
 
 Chênh lệch: $94{,}0-20{,}4=73{,}6$ triệu; workshop đắt gấp $94{,}0/20{,}4\approx4{,}6$ lần mà **không tạo bằng chứng mới nào**.
 
+Lưu ý: 20,4 triệu chỉ là phần nghiên cứu. Kế hoạch sửa sai bên dưới còn có workshop 1 ngày; nếu cộng thêm $18\times1\times1{,}5=27$ triệu thì tổng là 47,4 triệu, khi đó cách cũ đắt khoảng 2 lần chứ không phải 4,6 lần.
+
 #### Phân tích: vì sao là "sân khấu"?
 
 Đối chiếu dấu hiệu ở 2.14.4:
@@ -673,7 +675,7 @@ Welch t-test: $t=5{,}25$, $p<0{,}001$ (xem 3.4.7). Quy đổi giá trị:
 - Bàn-giờ tăng thêm/ngày: $0{,}092\times36\approx3{,}32$.
 - Doanh thu thêm/tháng (26 ngày): $3{,}32\times23.000\times26\approx1{,}99$ triệu (23.000đ/bàn-giờ = gói 69.000đ/3 giờ, 1 người/bàn).
 - Lãi gộp (biên 58%, giả định): $\approx1{,}15$ triệu/tháng (khoảng $0{,}70$ đến $1{,}61$ theo CI).
-- **Hoàn vốn thử nghiệm**: $3{,}2/1{,}15\approx2{,}8$ tháng.
+- **Hoàn vốn thử nghiệm**: $3{,}2/1{,}15\approx2{,}8$ tháng (chưa tính 2,4 triệu voucher phỏng vấn; nếu tính thì $5{,}6/1{,}15\approx4{,}9$ tháng).
 - **Hoàn vốn ứng dụng 85 triệu**: $85/1{,}15\approx73{,}8$ tháng, tức gần **6 năm** → **không xây**.
 
 #### 3.4.6. Test với 5 người và đọc kết quả
@@ -731,7 +733,7 @@ Good-Turing coverage 0.889 | Chao1 8.0
 2. **Lấn át doanh thu cũ (cannibalization)**: một phần khách cũ có thể chuyển sang gói 69.000đ rẻ hơn; chưa đo. Nếu 30% bàn-giờ tăng thêm là chuyển từ khách giá cao hơn, lợi ích ròng giảm.
 3. **Giả định giá và biên**: 23.000đ/bàn-giờ và biên 58% là giả định; cần đo thật qua POS.
 4. **Quyết định**: giữ quy trình Zalo thủ công (chi phí gần 0), **không** xây ứng dụng 85 triệu; làm tiếp các sửa lỗi #1-#4; chạy thêm vòng test; xét xây công cụ khi lượng đặt bàn vượt ngưỡng định trước (ví dụ > 40 lượt/ngày làm chủ quán không xử lý nổi) - hoàn toàn trùng tinh thần "xây khi bằng chứng đòi hỏi" của [`01-lean-startup.md`](./01-lean-startup.md).
-5. **Điểm quan trọng**: kết quả quan trọng nhất không phải một ý tưởng mới mà là *đổi vấn đề từ "thiếu khách" sang "khách không biết chắc có chỗ"*, và tiết kiệm 81,8 triệu ($85-3{,}2$) cho dự án ứng dụng chưa chứng minh được.
+5. **Điểm quan trọng**: kết quả quan trọng nhất không phải một ý tưởng mới mà là *đổi vấn đề từ "thiếu khách" sang "khách không biết chắc có chỗ"*, và tiết kiệm 79,4 triệu ($85-3{,}2-2{,}4$) cho dự án ứng dụng chưa chứng minh được.
 
 #### 3.4.9. Bài học hành động
 

@@ -580,7 +580,7 @@ Chấm 0 = không khớp, 1 = một phần, 2 = khớp rõ (dựa trên thông t
 
 #### Phân tích từng bước
 
-1. **Tại sao đương nhiệm không đuổi theo?** Mỗi đơn nhỏ *lỗ* ở mô hình chi phí của họ; mỗi đơn lớn lãi 9.000.000 đ. Nhận đơn nhỏ còn chiếm công suất máy offset → chi phí cơ hội. Quyết định "bỏ" là hợp lý (giống 2.4).
+1. **Tại sao đương nhiệm không đuổi theo?** Đơn dưới khoảng 358 hộp bị *lỗ* ở mô hình chi phí của họ (đơn 400-500 hộp chỉ lãi mỏng); mỗi đơn lớn lãi 9.000.000 đ. Nhận đơn nhỏ còn chiếm công suất máy offset → chi phí cơ hội. Quyết định "bỏ" là hợp lý (giống 2.4).
 2. **Ngưỡng đủ tốt**: giả định khách yêu cầu **chất lượng tối thiểu 70 điểm** (độ chính xác màu, độ bền). "Hộp Nhỏ" bắt đầu 65 điểm, cải thiện 3 điểm/năm: năm 0: 65; năm 1: 68; **năm 2: 71 ≥ 70** (đã chạy). Trong 2 năm đầu chỉ nhận đơn phục vụ khách chấp nhận chất lượng thấp hơn (tem nhãn, hộp quà phụ).
 3. **Hòa vốn**: chi phí cố định 18.000.000 đ/tháng; lợi nhuận gộp mỗi đơn 690.000 đ → $18{,}000{,}000/690{,}000=26{,}09$ → cần **27 đơn/tháng** (doanh thu tại ngưỡng $27\times2{,}400{,}000=64{,}800{,}000$ đ).
 4. **Độ nhạy**: nếu lợi nhuận mỗi đơn giảm còn 500.000 đ (do nhà in lớn hạ giá), cần $18{,}000{,}000/500{,}000=36$ đơn/tháng.

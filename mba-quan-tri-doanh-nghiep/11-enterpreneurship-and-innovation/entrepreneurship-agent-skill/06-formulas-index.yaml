@@ -1,0 +1,2543 @@
+# 06-formulas-index.yaml — SINH TỰ ĐỘNG bởi tools/build_and_validate.py từ modules/*.yaml. Không sửa tay.
+total: 210
+formulas:
+- id: m01_prob_detect
+  module: m01
+  name_vi: Xác suất thấy vấn đề ít nhất một lần
+  name_en: Probability of observing a problem at least once
+  expression_latex: P=1-(1-p)^n
+  expression_python: 1-(1-p)**n
+  excel: =1-(1-p)^n
+  variables:
+  - p
+  - n
+  when_to_use: Quyết định số phỏng vấn đủ để phát hiện vấn đề
+- id: m01_interviews_needed
+  module: m01
+  name_vi: Số cuộc phỏng vấn cần
+  name_en: Interviews needed
+  expression_latex: n \ge \dfrac{\ln(1-conf)}{\ln(1-p)}
+  expression_python: __import__('math').ceil(__import__('math').log(1-conf)/__import__('math').log(1-p))
+  excel: =ROUNDUP(LN(1-conf)/LN(1-p),0)
+  variables:
+  - p
+  - conf
+  when_to_use: Trước khi lên kế hoạch phỏng vấn
+- id: m01_wilson_ci
+  module: m01
+  name_vi: Khoảng tin cậy Wilson cho tỷ lệ
+  name_en: Wilson score interval
+  expression_latex: \dfrac{\hat p+\frac{z^2}{2n}\pm z\sqrt{\frac{\hat p(1-\hat p)}{n}+\frac{z^2}{4n^2}}}{1+\frac{z^2}{n}}
+  expression_python: '(lambda ph,d: (((ph+z*z/(2*n))-z*(ph*(1-ph)/n+z*z/(4*n*n))**0.5)/d, ((ph+z*z/(2*n))+z*(ph*(1-ph)/n+z*z/(4*n*n))**0.5)/d))(x/n,
+    1+z*z/n)'
+  excel: ''
+  variables:
+  - x
+  - n
+  - z
+  when_to_use: Báo cáo tỷ lệ từ mẫu nhỏ (phỏng vấn, pilot, retention, churn)
+- id: m01_binom_cutoff
+  module: m01
+  name_vi: Ngưỡng số đăng ký để đạt (kiểm định nhị thức một phía)
+  name_en: One-sided binomial pass cutoff
+  expression_latex: 'k=\min\{x: P(X\ge x\mid N,p_0)<\alpha\}'
+  expression_python: int(min(x for x in range(N+1) if __import__('scipy.stats').stats.binom.sf(x-1,N,p0)<alpha))
+  excel: ''
+  variables:
+  - N
+  - p0
+  - alpha
+  when_to_use: 'Smoke test: xác định trước "bao nhiêu đăng ký mới coi là vượt ngưỡng"'
+- id: m01_pass_probability
+  module: m01
+  name_vi: Xác suất tuyên bố đạt (sức mạnh kiểm định)
+  name_en: Power of the pass rule
+  expression_latex: P(X\ge k\mid N,p)
+  expression_python: float(__import__('scipy.stats').stats.binom.sf(k-1,N,p_true))
+  excel: ''
+  variables:
+  - k
+  - N
+  - p_true
+  when_to_use: Kiểm tra thí nghiệm có đủ mạnh trước khi chạy
+- id: m01_sample_size_vs_threshold
+  module: m01
+  name_vi: Cỡ mẫu so với ngưỡng (một phía)
+  name_en: One-sample proportion sample size
+  expression_latex: n=\left(\dfrac{z_{1-\alpha}\sqrt{p_0(1-p_0)}+z_{1-\beta}\sqrt{p_1(1-p_1)}}{p_1-p_0}\right)^2
+  expression_python: ((z_alpha*(p0*(1-p0))**0.5+z_beta*(p1*(1-p1))**0.5)/(p1-p0))**2
+  excel: ''
+  variables:
+  - p0
+  - p1
+  - z_alpha
+  - z_beta
+  when_to_use: Tính số khách cần trước khi chạy smoke test
+- id: m01_cohort_retention
+  module: m01
+  name_vi: Tỷ lệ giữ chân theo cohort
+  name_en: Cohort retention
+  expression_latex: m_t=\dfrac{A_t}{S}
+  expression_python: active_t/cohort_size
+  excel: =COUNTIFS(...)/quy_mô (mẫu nguồn, chưa chạy thử)
+  variables:
+  - active_t
+  - cohort_size
+  when_to_use: Innovation accounting, so các vòng cải tiến
+- id: m01_viral_k
+  module: m01
+  name_vi: Hệ số lan truyền
+  name_en: Viral coefficient
+  expression_latex: K=i\times c
+  expression_python: i*c
+  excel: ''
+  variables:
+  - i
+  - c
+  when_to_use: Động cơ lan truyền
+- id: m01_viral_total
+  module: m01
+  name_vi: Tổng khách theo hạt giống khi K<1
+  name_en: Viral amplification total
+  expression_latex: N=\dfrac{S}{1-K}
+  expression_python: seeds/(1-K)
+  excel: ''
+  variables:
+  - seeds
+  - K
+  when_to_use: Ước tính khuếch đại của giới thiệu
+- id: m01_sticky_net_growth
+  module: m01
+  name_vi: Tăng trưởng ròng động cơ bám dính
+  name_en: Sticky net growth
+  expression_latex: g=a-r
+  expression_python: a-r
+  excel: ''
+  variables:
+  - a
+  - r
+  when_to_use: Sản phẩm giữ khách (thuê bao, mua lặp lại)
+- id: m01_doubling_time
+  module: m01
+  name_vi: Thời gian nhân đôi
+  name_en: Doubling time
+  expression_latex: T=\dfrac{\ln 2}{\ln(1+g)}
+  expression_python: __import__('math').log(2)/__import__('math').log(1+g)
+  excel: ''
+  variables:
+  - g
+  when_to_use: Diễn giải tốc độ tăng ròng
+- id: m01_compound_size
+  module: m01
+  name_vi: Quy mô sau t kỳ
+  name_en: Compound size
+  expression_latex: N_t=N_0(1+g)^t
+  expression_python: N0*(1+g)**t
+  excel: ''
+  variables:
+  - N0
+  - g
+  - t
+  when_to_use: Dự phóng đơn giản
+- id: m01_contribution_margin
+  module: m01
+  name_vi: Biên đóng góp mỗi đơn vị
+  name_en: Unit contribution margin
+  expression_latex: CM=P-\sum VC
+  expression_python: price-variable_cost
+  excel: ''
+  variables:
+  - price
+  - variable_cost
+  when_to_use: Kinh tế đơn vị
+- id: m01_cac
+  module: m01
+  name_vi: Chi phí thu hút khách (gồm giá trị thời gian chủ)
+  name_en: Customer acquisition cost
+  expression_latex: CAC=\dfrac{q\cdot c+A+h\cdot w}{N}
+  expression_python: (free_units*unit_cost+ad_spend+owner_hours*hourly_value)/new_customers
+  excel: ''
+  variables:
+  - free_units
+  - unit_cost
+  - ad_spend
+  - owner_hours
+  - hourly_value
+  - new_customers
+  when_to_use: So CAC pilot với CAC kênh thật
+- id: m01_churn_from_survivors
+  module: m01
+  name_vi: Tỷ lệ rời bỏ kỳ từ số còn lại
+  name_en: Churn from survivors
+  expression_latex: churn=1-\dfrac{end}{start}
+  expression_python: 1-end/start
+  excel: ''
+  variables:
+  - start
+  - end
+  when_to_use: Ước churn từ pilot (tuần 4 → 8 coi ≈ 1 tháng)
+- id: m01_ltv
+  module: m01
+  name_vi: Giá trị vòng đời khách
+  name_en: Lifetime value (simple)
+  expression_latex: LTV=\dfrac{ARPU\times GM}{churn}
+  expression_python: arpu*gm/churn
+  excel: ''
+  variables:
+  - arpu
+  - gm
+  - churn
+  when_to_use: Động cơ trả phí
+- id: m01_ltv_cac
+  module: m01
+  name_vi: Tỷ số LTV/CAC
+  name_en: LTV to CAC ratio
+  expression_latex: \dfrac{LTV}{CAC}
+  expression_python: ltv/cac
+  excel: ''
+  variables:
+  - ltv
+  - cac
+  when_to_use: Đánh giá mô hình trả phí
+- id: m01_cac_payback
+  module: m01
+  name_vi: Thời gian hoàn vốn CAC
+  name_en: CAC payback period
+  expression_latex: \dfrac{CAC}{ARPU\times GM}
+  expression_python: cac/(arpu*gm)
+  excel: ''
+  variables:
+  - cac
+  - arpu
+  - gm
+  when_to_use: Kiểm tra dòng tiền của việc mua khách
+- id: m01_max_churn_for_ratio
+  module: m01
+  name_vi: Churn tối đa để đạt tỷ số LTV/CAC mục tiêu
+  name_en: Maximum churn for target LTV/CAC
+  expression_latex: churn_{max}=\dfrac{CM_m}{R\times CAC}
+  expression_python: cm_month/(ratio*cac)
+  excel: ''
+  variables:
+  - cm_month
+  - ratio
+  - cac
+  when_to_use: Đặt ngưỡng pivot/persevere theo kinh tế đơn vị
+- id: m01_breakeven_customers
+  module: m01
+  name_vi: Số khách hòa vốn
+  name_en: Break-even customers
+  expression_latex: \lceil F/CM_m\rceil
+  expression_python: __import__('math').ceil(F/cm_month)
+  excel: ''
+  variables:
+  - F
+  - cm_month
+  when_to_use: Trước khi ký cam kết cố định
+- id: m01_customer_simulation
+  module: m01
+  name_vi: Mô phỏng số khách theo tháng (bám dính)
+  name_en: Customer stock simulation
+  expression_latex: N_{t+1}=N_t(1-churn)+a
+  expression_python: '__import__(''functools'').reduce(lambda N,_: N*(1-churn)+a, range(months), N0)'
+  excel: ''
+  variables:
+  - N0
+  - churn
+  - a
+  - months
+  when_to_use: Kiểm tra bao lâu đạt hòa vốn
+- id: m01_steady_state_customers
+  module: m01
+  name_vi: Quy mô khách tiệm cận ổn định
+  name_en: Steady-state customers
+  expression_latex: N^*=a/churn
+  expression_python: a/churn
+  excel: ''
+  variables:
+  - a
+  - churn
+  when_to_use: Trần quy mô của động cơ bám dính
+- id: m02_detection_probability
+  module: m02
+  name_vi: Xác suất phát hiện vấn đề với n người
+  name_en: Nielsen-Landauer discovery probability
+  expression_latex: P=1-(1-p)^n
+  expression_python: 1-(1-p)**n
+  excel: =1-(1-p)^n
+  variables:
+  - p
+  - n
+  when_to_use: Ước lượng cảm nhận số người cần test usability hoặc số cuộc phỏng vấn để nghe được một nhu cầu.
+- id: m02_users_needed
+  module: m02
+  name_vi: Số người cần để đạt mức phát hiện mục tiêu
+  name_en: Sample size for discovery target
+  expression_latex: n=\left\lceil \dfrac{\ln(1-T)}{\ln(1-p)}\right\rceil
+  expression_python: __import__('math').ceil(__import__('math').log(1-target)/__import__('math').log(1-p))
+  excel: =ROUNDUP(LN(1-T)/LN(1-p),0)
+  variables:
+  - p
+  - target
+  when_to_use: Lập cỡ mẫu phỏng vấn/test theo độ hiếm của vấn đề.
+- id: m02_heterogeneous_detection
+  module: m02
+  name_vi: Xác suất phát hiện kỳ vọng khi các vấn đề khác p
+  name_en: Expected discovery with heterogeneous p
+  expression_latex: \bar P_n=\dfrac{1}{K}\sum_{i=1}^{K}\left[1-(1-p_i)^n\right]
+  expression_python: sum(1-(1-p)**n for p in p_list)/len(p_list)
+  excel: =AVERAGE(1-(1-p_range)^n)
+  variables:
+  - p_list
+  - n
+  when_to_use: Kiểm tra mức lạc quan của mô hình đồng nhất khi có vấn đề hiếm.
+- id: m02_wilson_interval
+  module: m02
+  name_vi: Khoảng tin cậy Wilson cho tỷ lệ k/n
+  name_en: Wilson score interval
+  expression_latex: \dfrac{\hat p+\frac{z^2}{2n}\pm z\sqrt{\frac{\hat p(1-\hat p)}{n}+\frac{z^2}{4n^2}}}{1+\frac{z^2}{n}}
+  expression_python: (((k/n)+z*z/(2*n)-z*(((k/n)*(1-k/n)/n+z*z/(4*n*n))**0.5))/(1+z*z/n), ((k/n)+z*z/(2*n)+z*(((k/n)*(1-k/n)/n+z*z/(4*n*n))**0.5))/(1+z*z/n))
+  excel: ''
+  variables:
+  - k
+  - n
+  - z
+  when_to_use: Nhắc rằng tỷ lệ từ vài cuộc phỏng vấn rất bất định.
+- id: m02_impact_effort_score
+  module: m02
+  name_vi: Điểm ưu tiên ý tưởng Impact/Effort
+  name_en: Impact/Effort score
+  expression_latex: \text{Diem}=\dfrac{\text{Impact}}{\text{Effort}}
+  expression_python: impact/effort
+  excel: =impact/effort
+  variables:
+  - impact
+  - effort
+  when_to_use: Xếp hạng ý tưởng sau dot-voting.
+- id: m02_posterior_positive
+  module: m02
+  name_vi: Xác suất ý tưởng tốt khi thử nghiệm dương tính
+  name_en: Posterior after positive test (Bayes)
+  expression_latex: P(T|+)=\dfrac{\pi s}{\pi s+(1-\pi)(1-c)}
+  expression_python: prior*sens/(prior*sens+(1-prior)*(1-spec))
+  excel: =prior*sens/(prior*sens+(1-prior)*(1-spec))
+  variables:
+  - prior
+  - sens
+  - spec
+  when_to_use: Cập nhật niềm tin sau một thử nghiệm rẻ.
+- id: m02_posterior_negative
+  module: m02
+  name_vi: Xác suất ý tưởng tốt khi thử nghiệm âm tính
+  name_en: Posterior after negative test (Bayes)
+  expression_latex: P(T|-)=\dfrac{\pi(1-s)}{\pi(1-s)+(1-\pi)c}
+  expression_python: prior*(1-sens)/(prior*(1-sens)+(1-prior)*spec)
+  excel: =prior*(1-sens)/(prior*(1-sens)+(1-prior)*spec)
+  variables:
+  - prior
+  - sens
+  - spec
+  when_to_use: Quyết định dừng sau tín hiệu xấu.
+- id: m02_ev_invest_now
+  module: m02
+  name_vi: Giá trị kỳ vọng khi đầu tư ngay
+  name_en: Expected value without testing
+  expression_latex: EV_{now}=\pi V-I
+  expression_python: prior*V-I
+  excel: =prior*V-I
+  variables:
+  - prior
+  - V
+  - I
+  when_to_use: Mốc so sánh trước khi tính giá trị thử nghiệm.
+- id: m02_ev_with_test
+  module: m02
+  name_vi: Giá trị kỳ vọng và giá trị thông tin của thử nghiệm
+  name_en: Expected value with pilot and value of information
+  expression_latex: EV_{test}=P(+)\max(V\,P(T|+)-I,0)+P(-)\max(V\,P(T|-)-I,0)-c_{pilot};\ VOI=EV_{test}-\max(EV_{now},0)
+  expression_python: (prior*sens+(1-prior)*(1-spec))*max(V*prior*sens/(prior*sens+(1-prior)*(1-spec))-I,0) + (prior*(1-sens)+(1-prior)*spec)*max(V*prior*(1-sens)/(prior*(1-sens)+(1-prior)*spec)-I,0)
+    - pilot - max(prior*V-I,0)
+  excel: ''
+  variables:
+  - prior
+  - sens
+  - spec
+  - V
+  - I
+  - pilot
+  when_to_use: Biện minh cho một thử nghiệm nhỏ trước quyết định lớn.
+- id: m02_incremental_gross_profit
+  module: m02
+  name_vi: Lãi gộp tăng thêm mỗi tháng từ tăng lấp đầy
+  name_en: Incremental monthly gross profit
+  expression_latex: \Delta GP=\Delta o\times S\times r\times D\times m
+  expression_python: delta_occ*slots*rev_per_slot*days*margin
+  excel: =delta_occ*slots*rev_per_slot*days*margin
+  variables:
+  - delta_occ
+  - slots
+  - rev_per_slot
+  - days
+  - margin
+  when_to_use: Quy đổi kết quả thử F&B/dịch vụ theo chỗ ngồi ra tiền; tính cả điểm và cận dưới CI.
+- id: m02_payback_months
+  module: m02
+  name_vi: Thời gian hoàn vốn (tháng)
+  name_en: Payback period in months
+  expression_latex: \text{Thang}=\dfrac{\text{Chi phi}}{\Delta GP_{thang}}
+  expression_python: cost/monthly_gp
+  excel: =cost/monthly_gp
+  variables:
+  - cost
+  - monthly_gp
+  when_to_use: So sánh thử nghiệm rẻ với xây hệ thống đắt.
+- id: m02_percent_change
+  module: m02
+  name_vi: Phần trăm thay đổi
+  name_en: Percent change
+  expression_latex: \Delta\%=\dfrac{sau-truoc}{truoc}\times100
+  expression_python: (after-before)/before*100
+  excel: =(after-before)/before*100
+  variables:
+  - before
+  - after
+  when_to_use: Đọc kết quả thử trước-sau.
+- id: m02_good_turing_coverage
+  module: m02
+  name_vi: Độ phủ Good-Turing của vấn đề đã thấy
+  name_en: Good-Turing coverage
+  expression_latex: C=1-\dfrac{f_1}{N}
+  expression_python: 1-f1/N
+  excel: =1-f1/N
+  variables:
+  - f1
+  - N
+  when_to_use: Sau một vòng test, ước lượng còn bao nhiêu khối lượng vấn đề chưa thấy.
+- id: m02_chao1
+  module: m02
+  name_vi: Ước lượng Chao1 số vấn đề thực
+  name_en: Chao1 richness estimator
+  expression_latex: \hat S=S_{obs}+\dfrac{f_1^2}{2f_2}
+  expression_python: S_obs+f1**2/(2*f2)
+  excel: =S_obs+f1^2/(2*f2)
+  variables:
+  - S_obs
+  - f1
+  - f2
+  when_to_use: Ước lượng cận dưới số vấn đề còn ẩn để quyết định test thêm.
+- id: m02_task_completion_rate
+  module: m02
+  name_vi: Tỷ lệ hoàn thành nhiệm vụ khi test
+  name_en: Task completion rate
+  expression_latex: R=\dfrac{\text{Hoan thanh khong tro giup}}{\text{So nguoi test}}
+  expression_python: completed/total
+  excel: =completed/total
+  variables:
+  - completed
+  - total
+  when_to_use: Tiêu chí đạt/dừng đặt trước cho vòng test.
+- id: m02_workshop_cost
+  module: m02
+  name_vi: Chi phí cơ hội của workshop/nghiên cứu
+  name_en: Workshop opportunity cost
+  expression_latex: C=N\times d\times w+F
+  expression_python: people*days*day_rate+fee
+  excel: =people*days*day_rate+fee
+  variables:
+  - people
+  - days
+  - day_rate
+  - fee
+  when_to_use: So workshop hình thức với nghiên cứu người dùng thật.
+- id: m03_contribution_margin
+  module: m03
+  name_vi: Biên đóng góp mỗi đơn vị
+  name_en: Contribution margin
+  expression_latex: CM = P - V
+  expression_python: P - V
+  excel: =P-V
+  variables:
+  - P
+  - V
+  when_to_use: Mọi mô hình, trước khi nói quy mô.
+- id: m03_breakeven_quantity
+  module: m03
+  name_vi: Sản lượng hòa vốn
+  name_en: Break-even quantity
+  expression_latex: Q^* = F / CM
+  expression_python: F / CM
+  excel: =F/CM
+  variables:
+  - F
+  - CM
+  when_to_use: Kiểm tra công suất/quy mô tối thiểu.
+- id: m03_freemium_monthly_cm
+  module: m03
+  name_vi: Biên đóng góp tháng của freemium
+  name_en: Freemium monthly contribution
+  expression_latex: CM = N c\cdot ARPPU - N(1-c)c_{free} - N c\cdot c_{paid}
+  expression_python: users*conv*arppu - users*(1-conv)*c_free - users*conv*c_paid
+  excel: null
+  variables:
+  - users
+  - conv
+  - arppu
+  - c_free
+  - c_paid
+  when_to_use: Đánh giá freemium trước khi mở rộng người dùng miễn phí.
+- id: m03_freemium_breakeven_conversion
+  module: m03
+  name_vi: Tỷ lệ chuyển đổi hòa vốn freemium
+  name_en: Freemium break-even conversion
+  expression_latex: c^*=\dfrac{c_{free}}{ARPPU-c_{paid}+c_{free}}
+  expression_python: c_free / (arppu - c_paid + c_free)
+  excel: null
+  variables:
+  - c_free
+  - arppu
+  - c_paid
+  when_to_use: Đặt ngưỡng chuyển đổi tối thiểu.
+- id: m03_subscription_ltv
+  module: m03
+  name_vi: LTV thuê bao (churn ổn định)
+  name_en: Subscription LTV
+  expression_latex: LTV=\dfrac{ARPU\times GM}{c}
+  expression_python: arpu * gm / churn
+  excel: =ARPU*GM/churn
+  variables:
+  - arpu
+  - gm
+  - churn
+  when_to_use: Thuê bao/doanh thu định kỳ.
+- id: m03_cac
+  module: m03
+  name_vi: Chi phí thu hút khách hàng
+  name_en: Customer acquisition cost
+  expression_latex: CAC=\dfrac{S\&M}{N_{new}}
+  expression_python: spend / new_customers
+  excel: null
+  variables:
+  - spend
+  - new_customers
+  when_to_use: Đo kênh thu hút.
+- id: m03_ltv_cac_ratio
+  module: m03
+  name_vi: Tỷ số LTV/CAC
+  name_en: LTV to CAC ratio
+  expression_latex: \dfrac{LTV}{CAC}
+  expression_python: ltv / cac
+  excel: null
+  variables:
+  - ltv
+  - cac
+  when_to_use: Đánh giá khả năng sinh lời mỗi khách.
+- id: m03_cac_payback
+  module: m03
+  name_vi: Thời gian hoàn vốn CAC
+  name_en: CAC payback
+  expression_latex: \dfrac{CAC}{ARPU\times GM}
+  expression_python: cac / (arpu * gm)
+  excel: =CAC/(ARPU*GM)
+  variables:
+  - cac
+  - arpu
+  - gm
+  when_to_use: Đánh giá nhu cầu tiền mặt khi tăng trưởng.
+- id: m03_capital_turnover
+  module: m03
+  name_vi: Vòng quay vốn đầu tư
+  name_en: Capital turnover
+  expression_latex: \dfrac{\text{Doanh thu}}{\text{Von dau tu}}
+  expression_python: revenue / invested_capital
+  excel: null
+  variables:
+  - revenue
+  - invested_capital
+  when_to_use: So mô hình vốn nhẹ (nhượng quyền, nền tảng) với vốn nặng (cho thuê).
+- id: m03_marketplace_cm_order
+  module: m03
+  name_vi: Biên đóng góp mỗi đơn của sàn
+  name_en: Marketplace contribution per order
+  expression_latex: CM = AOV(t - f) - S - O
+  expression_python: aov*take - aov*pay_fee - subsidy - ops
+  excel: null
+  variables:
+  - aov
+  - take
+  - pay_fee
+  - subsidy
+  - ops
+  when_to_use: Sàn/nền tảng hai phía.
+- id: m03_marketplace_breakeven_take
+  module: m03
+  name_vi: Hoa hồng hòa vốn của sàn
+  name_en: Break-even take rate
+  expression_latex: t^*=\dfrac{V_{pay}+V_{sub}+V_{ops}}{AOV}
+  expression_python: (aov*pay_fee + subsidy + ops) / aov
+  excel: null
+  variables:
+  - aov
+  - pay_fee
+  - subsidy
+  - ops
+  when_to_use: Đặt sàn tối thiểu cho take rate.
+- id: m03_marketplace_required_take
+  module: m03
+  name_vi: Hoa hồng cần để đạt CM mục tiêu
+  name_en: Target take rate
+  expression_latex: t=\dfrac{CM^*+AOV\cdot f+S+O}{AOV}
+  expression_python: (target + aov*pay_fee + subsidy + ops) / aov
+  excel: null
+  variables:
+  - target
+  - aov
+  - pay_fee
+  - subsidy
+  - ops
+  when_to_use: Bài toán ngược định giá hoa hồng.
+- id: m03_marketplace_ltv_cac
+  module: m03
+  name_vi: LTV/CAC phía người mua của sàn
+  name_en: Marketplace buyer LTV/CAC
+  expression_latex: \dfrac{CM\cdot q\cdot \frac{1}{1-r}}{CAC}
+  expression_python: cm_order * orders_m * (1/(1-ret_m)) / cac
+  excel: null
+  variables:
+  - cm_order
+  - orders_m
+  - ret_m
+  - cac
+  when_to_use: Đánh giá sàn theo khách.
+- id: m03_liquidity
+  module: m03
+  name_vi: Xác suất khớp (thanh khoản sàn)
+  name_en: Match probability
+  expression_latex: 1-(1-p)^S
+  expression_python: 1 - (1-p)**S
+  excel: null
+  variables:
+  - p
+  - S
+  when_to_use: Quyết định độ tập trung ngách khi mở sàn.
+- id: m03_razor_blade_ltv
+  module: m03
+  name_vi: LTV mô hình razor-and-blade
+  name_en: Razor-and-blade LTV
+  expression_latex: LTV=-(C_{hw}-P_{hw})+\sum_{y=1}^{Y}\dfrac{s^{y-1}\,q\,m}{(1+r)^y}
+  expression_python: '(lambda hw_cost,hw_price,packs,blade_cm,ret,r,years: -(hw_cost-hw_price) + sum(ret**(y-1)*packs*blade_cm/(1+r)**y
+    for y in range(1,years+1)))(hw_cost,hw_price,packs,blade_cm,ret,r,years)'
+  excel: null
+  variables:
+  - hw_cost
+  - hw_price
+  - packs
+  - blade_cm
+  - ret
+  - r
+  - years
+  when_to_use: Bán lỗ nền tảng, lãi vật tư lặp lại.
+- id: m03_rental_monthly_cashflow
+  module: m03
+  name_vi: Dòng tiền ròng tháng mỗi máy cho thuê
+  name_en: Pay-per-use monthly cash flow
+  expression_latex: CF=L+\max(0,u-u_0)\,p-s
+  expression_python: lease + max(0, use - free_copies)*per_copy - service
+  excel: null
+  variables:
+  - lease
+  - use
+  - free_copies
+  - per_copy
+  - service
+  when_to_use: Cho thuê/trả theo lượt (kiểu Xerox 914).
+- id: m03_rental_payback
+  module: m03
+  name_vi: Hoàn vốn mỗi máy cho thuê
+  name_en: Rental asset payback
+  expression_latex: T=\dfrac{K}{CF}
+  expression_python: make_cost / net
+  excel: null
+  variables:
+  - make_cost
+  - net
+  when_to_use: So độ nhạy theo mức dùng.
+- id: m03_rental_npv
+  module: m03
+  name_vi: NPV cho thuê một tài sản
+  name_en: Rental NPV
+  expression_latex: NPV=-K+CF\cdot\dfrac{1-(1+r)^{-n}}{r}
+  expression_python: -make_cost + (rent - service)*(1 - (1+r)**-n)/r
+  excel: =-K+PV(r,n,-CF)
+  variables:
+  - make_cost
+  - rent
+  - service
+  - r
+  - n
+  when_to_use: So thuê với bán.
+- id: m03_rent_vs_sell_expansion
+  module: m03
+  name_vi: Hệ số mở rộng thị trường tối thiểu (thuê vs bán)
+  name_en: Required market expansion
+  expression_latex: k=\dfrac{\text{Bien ban}}{NPV_{thue}}
+  expression_python: (sale_price - make_cost) / npv_rent
+  excel: null
+  variables:
+  - sale_price
+  - make_cost
+  - npv_rent
+  when_to_use: Quyết định chuyển từ bán sang cho thuê.
+- id: m03_franchisee_payback
+  module: m03
+  name_vi: Hoàn vốn của bên nhận quyền
+  name_en: Franchisee payback
+  expression_latex: T=\dfrac{Capex+Fee}{Rev(e-r_y-m_k)}
+  expression_python: (capex + fee) / (rev*(ebitda_pct - royalty - mkt))
+  excel: null
+  variables:
+  - capex
+  - fee
+  - rev
+  - ebitda_pct
+  - royalty
+  - mkt
+  when_to_use: Kiểm tra bên nhận còn đủ biên sau phí.
+- id: m03_franchisor_annual_income
+  module: m03
+  name_vi: Thu của bên nhượng mỗi điểm/năm
+  name_en: Franchisor annual revenue per unit
+  expression_latex: I=\dfrac{Fee}{Y}+12\,Rev(r_y+m_k)
+  expression_python: fee/years + 12*rev*(royalty + mkt)
+  excel: null
+  variables:
+  - fee
+  - years
+  - rev
+  - royalty
+  - mkt
+  when_to_use: Định phí nhượng quyền.
+- id: m03_trial_users_needed
+  module: m03
+  name_vi: Số người dùng thử cần có
+  name_en: Required trial users
+  expression_latex: N=\dfrac{S}{cv}
+  expression_python: subs / conv
+  excel: null
+  variables:
+  - subs
+  - conv
+  when_to_use: Tính ngược phễu từ mục tiêu.
+- id: m03_subscription_annual_revenue
+  module: m03
+  name_vi: Doanh thu thuê bao năm
+  name_en: Annual subscription revenue
+  expression_latex: R=S\cdot P\cdot 12
+  expression_python: subs*price*12
+  excel: null
+  variables:
+  - subs
+  - price
+  when_to_use: Ước lượng doanh thu trần.
+- id: m03_years_to_recoup
+  module: m03
+  name_vi: Số năm doanh thu để hoàn vốn huy động
+  name_en: Years of revenue to recoup funding
+  expression_latex: Y=\dfrac{Funding}{R_{year}}
+  expression_python: funding / annual_revenue
+  excel: null
+  variables:
+  - funding
+  - annual_revenue
+  when_to_use: Kiểm tra hợp lý quy mô vốn so doanh thu.
+- id: m03_sample_size_two_prop
+  module: m03
+  name_vi: Cỡ mẫu mỗi nhóm (hai tỷ lệ)
+  name_en: Two-proportion sample size
+  expression_latex: n=\dfrac{\left(z_{1-\alpha/2}\sqrt{2\bar p(1-\bar p)}+z_{1-\beta}\sqrt{p_1(1-p_1)+p_2(1-p_2)}\right)^2}{(p_2-p_1)^2}
+  expression_python: '(lambda m, st, p1, p2, alpha, power: m.ceil((st.norm.ppf(1-alpha/2)*m.sqrt((p1+p2)*(1-(p1+p2)/2)) +
+    st.norm.ppf(power)*m.sqrt(p1*(1-p1)+p2*(1-p2)))**2/(p2-p1)**2))(__import__(''math''), __import__(''scipy.stats'', fromlist=[''norm'']),
+    p1, p2, alpha, power)'
+  excel: null
+  variables:
+  - p1
+  - p2
+  - alpha
+  - power
+  when_to_use: Thử "khách có đặt mua không" bằng A/B.
+- id: m03_mde_abs
+  module: m03
+  name_vi: Hiệu ứng nhỏ nhất phát hiện được (xấp xỉ)
+  name_en: Minimum detectable effect
+  expression_latex: MDE\approx(z_{1-\alpha/2}+z_{1-\beta})\sqrt{2p(1-p)/n}
+  expression_python: (__import__('scipy.stats', fromlist=['norm']).norm.ppf(1-alpha/2) + __import__('scipy.stats', fromlist=['norm']).norm.ppf(power))
+    * (2*p*(1-p)/n)**0.5
+  excel: null
+  variables:
+  - p
+  - n
+  - alpha
+  - power
+  when_to_use: Biết lưu lượng hiện có phát hiện được gì.
+- id: m03_subscription_unit_cm
+  module: m03
+  name_vi: Biên đóng góp mỗi thuê bao-tháng (giao hàng)
+  name_en: Delivery subscription unit margin
+  expression_latex: CM=P-qC-S-fP
+  expression_python: sub_price - units*pack_cogs - ship - fee_rate*sub_price
+  excel: null
+  variables:
+  - sub_price
+  - units
+  - pack_cogs
+  - ship
+  - fee_rate
+  when_to_use: Thiết kế gói thuê bao sản phẩm vật lý.
+- id: m03_cannibalization_offset_subscribers
+  module: m03
+  name_vi: Số thuê bao mới (tồn) để bù cannibalization
+  name_en: Subscribers needed to offset cannibalization
+  expression_latex: N=\dfrac{C\cdot s\cdot(m_{le}-m_{tb})}{m_{tb}}
+  expression_python: cust*s*(cm_retail - cm_sub)/cm_sub
+  excel: null
+  variables:
+  - cust
+  - s
+  - cm_retail
+  - cm_sub
+  when_to_use: Khi gói thuê bao có biên thấp hơn khách lẻ.
+- id: m03_sub_program_12m_delta
+  module: m03
+  name_vi: Chênh lệch biên đóng góp khi thêm gói thuê bao (H tháng)
+  name_en: Incremental contribution of subscription program
+  expression_latex: \Delta=\sum_{t=0}^{H-1}\left[R_t m_r+S_t m_s-O-n\,CAC-B(1-c_r)^t m_r\right]-K;\ R_t=B(1-s)(1-c_r)^t,\
+    S_t=Bs(1-c_s)^t+\dfrac{n\,(1-(1-c_s)^t)}{c_s}
+  expression_python: '(lambda base,s,n_new,churn_r,churn_s,cac,retail_cm,sub_cm,opex,setup,H: sum(base*(1-s)*(1-churn_r)**t*retail_cm
+    + (base*s*(1-churn_s)**t + n_new*(1-(1-churn_s)**t)/churn_s)*sub_cm - opex - n_new*cac - base*(1-churn_r)**t*retail_cm
+    for t in range(H)) - setup)(base,s,n_new,churn_r,churn_s,cac,retail_cm,sub_cm,opex,setup,H)'
+  excel: null
+  variables:
+  - base
+  - s
+  - n_new
+  - churn_r
+  - churn_s
+  - cac
+  - retail_cm
+  - sub_cm
+  - opex
+  - setup
+  - H
+  when_to_use: Đánh giá chương trình thuê bao có tính cannibalization.
+- id: m04_cvr
+  module: m04
+  name_vi: Tỷ lệ chuyển đổi
+  name_en: Conversion rate
+  expression_latex: \hat p = x/n
+  expression_python: x / n
+  excel: =x/n
+  variables:
+  - x
+  - n
+  when_to_use: Đo kết quả smoke test/landing page.
+- id: m04_wilson_lower
+  module: m04
+  name_vi: Cận dưới khoảng tin cậy Wilson
+  name_en: Wilson score interval lower bound
+  expression_latex: \dfrac{\hat p+\frac{z^2}{2n}-z\sqrt{\frac{\hat p(1-\hat p)}{n}+\frac{z^2}{4n^2}}}{1+\frac{z^2}{n}}
+  expression_python: (x/n + z**2/(2*n) - z*__import__('math').sqrt((x/n)*(1-x/n)/n + z**2/(4*n**2))) / (1 + z**2/n)
+  excel: =((x/n)+1.96^2/(2*n)-1.96*SQRT((x/n)*(1-x/n)/n+1.96^2/(4*n^2)))/(1+1.96^2/n)  (chưa chạy thử trong bảng tính)
+  variables:
+  - x
+  - n
+  - z
+  when_to_use: Tỷ lệ nhỏ, mẫu nhỏ (điển hình ở MVP); so cận dưới với ngưỡng để GO.
+- id: m04_wilson_upper
+  module: m04
+  name_vi: Cận trên khoảng tin cậy Wilson
+  name_en: Wilson score interval upper bound
+  expression_latex: \dfrac{\hat p+\frac{z^2}{2n}+z\sqrt{\frac{\hat p(1-\hat p)}{n}+\frac{z^2}{4n^2}}}{1+\frac{z^2}{n}}
+  expression_python: (x/n + z**2/(2*n) + z*__import__('math').sqrt((x/n)*(1-x/n)/n + z**2/(4*n**2))) / (1 + z**2/n)
+  excel: =((x/n)+1.96^2/(2*n)+1.96*SQRT((x/n)*(1-x/n)/n+1.96^2/(4*n^2)))/(1+1.96^2/n)  (chưa chạy thử trong bảng tính)
+  variables:
+  - x
+  - n
+  - z
+  when_to_use: Quyết định DỪNG (cận trên < ngưỡng), kể cả khi không có đơn nào.
+- id: m04_binom_pvalue
+  module: m04
+  name_vi: P-value kiểm định nhị thức một phía
+  name_en: Exact one-sided binomial p-value
+  expression_latex: P(X\ge x\mid n,p_0)
+  expression_python: float(__import__('scipy.stats',fromlist=['binom']).binom.sf(x-1, n, p0))
+  excel: =1-BINOM.DIST(x-1,n,p0,TRUE)
+  variables:
+  - x
+  - n
+  - p0
+  when_to_use: 'Kiểm tra CVR thật có vượt ngưỡng tối thiểu (H1: p > p0).'
+- id: m04_critical_k
+  module: m04
+  name_vi: Số đơn tối hạn để bác bỏ H0
+  name_en: Critical number of successes
+  expression_latex: 'k^*=\min\{k: P(X\ge k\mid n,p_0)\le\alpha\}'
+  expression_python: '(lambda n, p0, alpha: next(k for k in range(n+2) if __import__(''scipy.stats'',fromlist=[''binom'']).binom.sf(k-1,
+    n, p0) <= alpha))(n, p0, alpha)'
+  excel: =BINOM.INV(n,p0,1-alpha)+1
+  variables:
+  - n
+  - p0
+  - alpha
+  when_to_use: Đặt tiêu chí "cần ít nhất k đơn" trước khi chạy.
+- id: m04_power
+  module: m04
+  name_vi: Độ mạnh của thiết kế
+  name_en: Statistical power
+  expression_latex: \text{Power}=P(X\ge k\mid n,p_1)
+  expression_python: float(__import__('scipy.stats',fromlist=['binom']).binom.sf(k-1, n, p1))
+  excel: ''
+  variables:
+  - k
+  - n
+  - p1
+  when_to_use: Kiểm tra mẫu có đủ phát hiện kịch bản mong đợi.
+- id: m04_sample_size_threshold
+  module: m04
+  name_vi: Cỡ mẫu nhỏ nhất theo kiểm định ngưỡng
+  name_en: Sample size for one-sided binomial test
+  expression_latex: 'n^*=\min\{n: P(X\ge k^*_n\mid p_1)\ge 1-\beta\}'
+  expression_python: '(lambda p0, p1, alpha, power: (lambda b: next(n for n in range(20, 20000) if b.sf(next(k for k in range(n+2)
+    if b.sf(k-1, n, p0) <= alpha)-1, n, p1) >= power))(__import__(''scipy.stats'',fromlist=[''binom'']).binom))(p0, p1, alpha,
+    power)'
+  excel: ''
+  variables:
+  - p0
+  - p1
+  - alpha
+  - power
+  when_to_use: Tính trước số lượt nhấp/ngân sách tối thiểu.
+- id: m04_sample_size_wilson
+  module: m04
+  name_vi: Cỡ mẫu theo nửa độ rộng Wilson
+  name_en: Sample size for Wilson half-width
+  expression_latex: n^*=\min\left\{n:\dfrac{z\sqrt{p(1-p)/n+z^2/(4n^2)}}{1+z^2/n}\le h\right\}
+  expression_python: 'next(n for n in __import__(''itertools'').count(2) if (lambda n, p, h, z: z*__import__(''math'').sqrt(p*(1-p)/n+z**2/(4*n**2))/(1+z**2/n)
+    <= h)(n, p, h, z))'
+  excel: ''
+  variables:
+  - p
+  - h
+  - z
+  when_to_use: Khi cần ước lượng CVR đủ chính xác (không chỉ so ngưỡng).
+- id: m04_clicks_from_budget
+  module: m04
+  name_vi: Số lượt nhấp từ ngân sách
+  name_en: Clicks from budget
+  expression_latex: n=\lfloor B/CPC\rfloor
+  expression_python: int(budget // cpc)
+  excel: =ROUNDDOWN(budget/cpc,0)
+  variables:
+  - budget
+  - cpc
+  when_to_use: Kiểm tra ngân sách có đủ cỡ mẫu.
+- id: m04_cpa
+  module: m04
+  name_vi: Chi phí cho mỗi đơn (CPA)
+  name_en: Cost per acquisition
+  expression_latex: CPA=\text{Chi phí}/x
+  expression_python: cost / x
+  excel: =cost/x
+  variables:
+  - cost
+  - x
+  when_to_use: So chi phí mua một đơn với lợi nhuận biên.
+- id: m04_contribution
+  module: m04
+  name_vi: Lợi nhuận biên đóng góp trên đơn
+  name_en: Unit contribution margin
+  expression_latex: CM=P-COGS-Ship
+  expression_python: price - cogs - shipping
+  excel: ''
+  variables:
+  - price
+  - cogs
+  - shipping
+  when_to_use: Lập kinh tế đơn vị trước khi đặt ngưỡng.
+- id: m04_cpa_to_contribution
+  module: m04
+  name_vi: CPA so với contribution
+  name_en: CPA-to-contribution ratio
+  expression_latex: r=CPA/CM
+  expression_python: cpa / contribution
+  excel: ''
+  variables:
+  - cpa
+  - contribution
+  when_to_use: Đánh giá lỗ/lãi đơn đầu; làm điều kiện dừng.
+- id: m04_breakeven_cvr
+  module: m04
+  name_vi: CVR hòa vốn đơn đầu
+  name_en: First-order breakeven CVR
+  expression_latex: CVR_{BE}=CPC/CM
+  expression_python: cpc / contribution
+  excel: ''
+  variables:
+  - cpc
+  - contribution
+  when_to_use: Đặt ngưỡng từ kinh tế đơn vị thay vì "ngành thường 2-3%".
+- id: m04_ltv_cac
+  module: m04
+  name_vi: LTV/CAC theo số đơn/khách
+  name_en: LTV to CAC on contribution
+  expression_latex: \dfrac{LTV}{CAC}=\dfrac{m\cdot CM}{CAC}
+  expression_python: orders * contribution / cac
+  excel: ''
+  variables:
+  - orders
+  - contribution
+  - cac
+  when_to_use: Xem mua lại có cứu được kinh tế đơn vị.
+- id: m04_orders_for_ltv_target
+  module: m04
+  name_vi: Số đơn/khách cần để đạt LTV/CAC mục tiêu
+  name_en: Orders needed for target LTV/CAC
+  expression_latex: m^*=R\cdot CPA/CM
+  expression_python: target * cpa / contribution
+  excel: ''
+  variables:
+  - target
+  - cpa
+  - contribution
+  when_to_use: Kiểm tra độ thực tế của kỳ vọng mua lại.
+- id: m04_rice
+  module: m04
+  name_vi: Điểm RICE
+  name_en: RICE score
+  expression_latex: RICE=\dfrac{R\times I\times C}{E}
+  expression_python: r * i * c / e
+  excel: =R*I*C/E
+  variables:
+  - r
+  - i
+  - c
+  - e
+  when_to_use: Xếp hạng backlog.
+- id: m04_maintenance_growth
+  module: m04
+  name_vi: Hệ số tăng chi phí bảo trì do nợ kỹ thuật
+  name_en: Compounding maintenance cost
+  expression_latex: (1+g)^t
+  expression_python: (1 + g) ** t
+  excel: ''
+  variables:
+  - g
+  - t
+  when_to_use: Minh họa lý do phải trả nợ trước khi mở rộng.
+- id: m04_avoided_loss
+  module: m04
+  name_vi: Rủi ro kỳ vọng loại bỏ nhờ thí nghiệm
+  name_en: Expected avoided loss (rough VoI)
+  expression_latex: P_{sai}\times I_{full}
+  expression_python: p_wrong * full_cost
+  excel: ''
+  variables:
+  - p_wrong
+  - full_cost
+  when_to_use: Biện minh ngân sách thí nghiệm.
+- id: m04_price_cut_pct
+  module: m04
+  name_vi: Tỷ lệ giảm giá
+  name_en: Price reduction percentage
+  expression_latex: (P_0-P_1)/P_0
+  expression_python: (p0 - p1) / p0
+  excel: ''
+  variables:
+  - p0
+  - p1
+  when_to_use: Đọc tín hiệu định giá quá tay (case Juicero).
+- id: m05_ellis_score
+  module: m05
+  name_vi: Điểm Ellis
+  name_en: Ellis score
+  expression_latex: \hat{p}=\frac{k}{n}
+  expression_python: k / n
+  excel: =k/n
+  variables:
+  - k
+  - n
+  when_to_use: Chỉ báo sớm trước khi đầu tư tăng trưởng.
+- id: m05_wilson_ci
+  module: m05
+  name_vi: Khoảng tin cậy Wilson
+  name_en: Wilson score interval
+  expression_latex: \frac{\hat{p}+\frac{z^2}{2n}\pm z\sqrt{\frac{\hat{p}(1-\hat{p})}{n}+\frac{z^2}{4n^2}}}{1+\frac{z^2}{n}},\
+    \hat{p}=\frac{k}{n}
+  expression_python: '(lambda p, d, h: ((p + z*z/(2*n))/d - h, (p + z*z/(2*n))/d + h))(k/n, 1 + z*z/n, z*((k/n)*(1-k/n)/n
+    + z*z/(4*n*n))**0.5/(1 + z*z/n))'
+  excel: null
+  variables:
+  - k
+  - n
+  - z
+  when_to_use: Mọi lần báo cáo điểm Ellis hoặc một tỷ lệ mẫu.
+- id: m05_sample_size
+  module: m05
+  name_vi: Cỡ mẫu theo sai số biên
+  name_en: Sample size for margin of error
+  expression_latex: n=\frac{z^2 p(1-p)}{m^2}
+  expression_python: __import__('math').ceil(z**2 * p * (1 - p) / m**2)
+  excel: =ROUNDUP(z^2*p*(1-p)/m^2,0)
+  variables:
+  - z
+  - p
+  - m
+  when_to_use: Thiết kế khảo sát Ellis/NPS.
+- id: m05_false_pass_prob
+  module: m05
+  name_vi: Xác suất tưởng nhầm đã đạt ngưỡng
+  name_en: False-pass probability (binomial)
+  expression_latex: P(X\ge\lceil t n\rceil),\ X\sim Bin(n,p)
+  expression_python: float(__import__('scipy.stats', fromlist=['binom']).binom.sf(__import__('math').ceil(t*n - 1e-9) - 1,
+    n, p))
+  excel: =1-BINOM.DIST(ROUNDUP(t*n,0)-1,n,p,TRUE)
+  variables:
+  - p
+  - n
+  - t
+  when_to_use: Chứng minh vì sao không kết luận từ mẫu nhỏ.
+- id: m05_fisher_segment
+  module: m05
+  name_vi: So sánh hai phân khúc (Fisher, odds ratio)
+  name_en: Fisher exact test between segments
+  expression_latex: OR=\frac{a/(n_a-a)}{b/(n_b-b)}
+  expression_python: '(lambda r: (float(r[0]), float(r[1])))(__import__(''scipy.stats'', fromlist=[''fisher_exact'']).fisher_exact([[a,
+    na - a], [b, nb - b]]))'
+  excel: null
+  variables:
+  - a
+  - na
+  - b
+  - nb
+  when_to_use: Kiểm tra một phân khúc có khác biệt thật so với phần còn lại.
+- id: m05_retention
+  module: m05
+  name_vi: Retention cohort
+  name_en: Cohort retention
+  expression_latex: R_{c,t}=\frac{N_{c,t}}{N_{c,0}}
+  expression_python: '[x / counts[0] for x in counts]'
+  excel: =H3/$G3
+  variables:
+  - counts
+  when_to_use: Đọc đường cong phẳng theo từng cohort và phân khúc.
+- id: m05_churn
+  module: m05
+  name_vi: Churn theo kỳ
+  name_en: Period churn
+  expression_latex: churn_{c,t}=1-\frac{N_{c,t}}{N_{c,t-1}}
+  expression_python: '[1 - counts[i] / counts[i-1] for i in range(1, len(counts))]'
+  excel: =1-H3/G3
+  variables:
+  - counts
+  when_to_use: Xác định điểm đường cong đi ngang.
+- id: m05_retention_curve_model
+  module: m05
+  name_vi: Mô hình đường retention giả lập có sàn
+  name_en: Retention curve with floor
+  expression_latex: R(m)=f+(1-f)e^{-d\,m}
+  expression_python: f + (1 - f) * __import__('math').exp(-d * m)
+  excel: =f+(1-f)*EXP(-d*m)
+  variables:
+  - f
+  - d
+  - m
+  when_to_use: Sinh dữ liệu minh họa (nguồn dùng f=0,32; d=0,9 cho có PMF; f=0,02; d=0,5 cho không PMF).
+- id: m05_nps
+  module: m05
+  name_vi: Chỉ số NPS
+  name_en: Net Promoter Score
+  expression_latex: NPS=\%Promoters_{9-10}-\%Detractors_{0-6}
+  expression_python: 100 * (sum(1 for s in scores if s >= 9) - sum(1 for s in scores if s <= 6)) / len(scores)
+  excel: =(COUNTIF(R,">=9")-COUNTIF(R,"<=6"))/COUNT(R)*100
+  variables:
+  - scores
+  when_to_use: Chỉ báo phụ về ý định giới thiệu, đi cùng Ellis và retention.
+- id: m05_k_factor
+  module: m05
+  name_vi: Hệ số lan truyền k
+  name_en: k-factor (viral coefficient)
+  expression_latex: k=i\times c
+  expression_python: i * c
+  excel: =i*c
+  variables:
+  - i
+  - c
+  when_to_use: Đo sức truyền miệng/giới thiệu.
+- id: m05_viral_total
+  module: m05
+  name_vi: Tổng khách khuếch đại từ hạt giống
+  name_en: Viral amplification total
+  expression_latex: Total=\frac{S}{1-k},\ k<1
+  expression_python: S / (1 - k)
+  excel: =S/(1-k)
+  variables:
+  - S
+  - k
+  when_to_use: Ước lượng khuếch đại khi k<1.
+- id: m05_ltv
+  module: m05
+  name_vi: Giá trị vòng đời khách (churn ổn định)
+  name_en: Lifetime value
+  expression_latex: LTV\approx\frac{ARPU\times GM}{churn}
+  expression_python: arpu * gm / churn
+  excel: =arpu*gm/churn
+  variables:
+  - arpu
+  - gm
+  - churn
+  when_to_use: Khi churn đã ổn định, nhiều dữ liệu.
+- id: m05_ltv_window
+  module: m05
+  name_vi: LTV cửa sổ cố định từ cohort thực tế
+  name_en: Fixed-window LTV
+  expression_latex: LTV_W=\frac{\sum_{t=0}^{T}N_t}{N_0}\times AOV\times GM
+  expression_python: sum(counts) / counts[0] * aov * gm
+  excel: =SUM(M0:MT)/M0*aov*gm
+  variables:
+  - counts
+  - aov
+  - gm
+  when_to_use: Dữ liệu còn ít (vài tháng cohort).
+- id: m05_cac
+  module: m05
+  name_vi: Chi phí có khách
+  name_en: Customer acquisition cost
+  expression_latex: CAC=\frac{S\&M}{NewCustomers}
+  expression_python: sm_cost / new_customers
+  excel: =sm_cost/new_customers
+  variables:
+  - sm_cost
+  - new_customers
+  when_to_use: Đánh giá hiệu quả có khách.
+- id: m05_ltv_cac
+  module: m05
+  name_vi: Tỷ số LTV/CAC
+  name_en: LTV to CAC ratio
+  expression_latex: \frac{LTV}{CAC}
+  expression_python: ltv / cac
+  excel: =ltv/cac
+  variables:
+  - ltv
+  - cac
+  when_to_use: Cổng unit economics trước khi scale.
+- id: m05_payback
+  module: m05
+  name_vi: Thời gian hoàn vốn CAC
+  name_en: CAC payback period
+  expression_latex: Payback=\frac{CAC}{ARPU\times GM}
+  expression_python: cac / (arpu * gm)
+  excel: =cac/(arpu*gm)
+  variables:
+  - cac
+  - arpu
+  - gm
+  when_to_use: Đánh giá áp lực dòng tiền.
+- id: m05_cmgr
+  module: m05
+  name_vi: Tăng trưởng gộp bình quân kỳ
+  name_en: Compound monthly growth rate
+  expression_latex: CMGR=\left(\frac{V_{end}}{V_{start}}\right)^{1/n}-1
+  expression_python: (v_end / v_start) ** (1 / n) - 1
+  excel: =(v_end/v_start)^(1/n)-1
+  variables:
+  - v_start
+  - v_end
+  - n
+  when_to_use: Tóm tắt tăng trưởng MRR/doanh thu nhiều kỳ (cũng dùng cho tăng trưởng tuần).
+- id: m05_magic_number
+  module: m05
+  name_vi: Magic number SaaS
+  name_en: SaaS magic number
+  expression_latex: MN=\frac{(Rev_t-Rev_{t-1})\times 4}{S\&M_{t-1}}
+  expression_python: (rev_t - rev_prev) * 4 / sm_prev
+  excel: =(rev_t-rev_prev)*4/sm_prev
+  variables:
+  - rev_t
+  - rev_prev
+  - sm_prev
+  when_to_use: Doanh nghiệp SaaS sau PMF cân nhắc tăng đầu tư.
+- id: m05_ndr_residual_spend
+  module: m05
+  name_vi: Mức chi tương đối của khách còn lại để đạt NDR
+  name_en: Required expansion of retained customers for a given NDR
+  expression_latex: x=\frac{NDR\times N_0}{N_1}
+  expression_python: ndr * n0 / n1
+  excel: null
+  variables:
+  - ndr
+  - n0
+  - n1
+  when_to_use: Diễn giải NDR/NRR của SaaS B2B.
+- id: m05_webvan_breakeven_orders
+  module: m05
+  name_vi: Số đơn hòa vốn mỗi kho
+  name_en: Break-even orders per warehouse
+  expression_latex: Q=\frac{Capex/L+F}{c}
+  expression_python: (capex / years + fixed_opex) / contribution
+  excel: =(capex/years+fixed_opex)/contribution
+  variables:
+  - capex
+  - years
+  - fixed_opex
+  - contribution
+  when_to_use: Kiểm tra trước khi cam kết hạ tầng cố định.
+- id: m06_ice
+  module: m06
+  name_vi: Điểm ưu tiên ICE
+  name_en: ICE score
+  expression_latex: ICE=(I+C+E)/3
+  expression_python: (impact+confidence+ease)/3
+  excel: =AVERAGE(I,C,E)
+  variables:
+  - impact
+  - confidence
+  - ease
+  when_to_use: Cần chấm backlog nhanh trong ~10 phút.
+- id: m06_rice
+  module: m06
+  name_vi: Điểm ưu tiên RICE
+  name_en: RICE score
+  expression_latex: RICE=\frac{Reach\times Impact\times Confidence}{Effort}
+  expression_python: reach*impact*confidence/effort
+  excel: =R*I*C/E
+  variables:
+  - reach
+  - impact
+  - confidence
+  - effort
+  when_to_use: Khi có dữ liệu Reach. Thường gắn với Intercom (theo hiểu biết chung, chưa tra lại tác giả/năm).
+- id: m06_prob_at_least_one_win
+  module: m06
+  name_vi: Xác suất có ít nhất một thí nghiệm thắng
+  name_en: Probability of at least one win
+  expression_latex: P=1-(1-p)^N
+  expression_python: 1-(1-p)**N
+  excel: =1-(1-p)^N
+  variables:
+  - p
+  - N
+  when_to_use: Đặt nhịp thí nghiệm, giải thích vì sao số lượng quan trọng.
+- id: m06_cumulative_lift
+  module: m06
+  name_vi: Hiệu ứng cộng dồn theo số thắng kỳ vọng
+  name_en: Compounded lift
+  expression_latex: L=\ell^{Np}
+  expression_python: lift**(N*p)
+  excel: =lift^(N*p)
+  variables:
+  - lift
+  - N
+  - p
+  when_to_use: Minh họa giá trị tốc độ thí nghiệm (mô hình đồ chơi).
+- id: m06_k_factor
+  module: m06
+  name_vi: Hệ số lan truyền k
+  name_en: k-factor
+  expression_latex: k=i\times c
+  expression_python: i*c
+  excel: =i*c
+  variables:
+  - i
+  - c
+  when_to_use: Đánh giá referral/viral.
+- id: m06_viral_total_finite
+  module: m06
+  name_vi: Tổng khách sau m chu kỳ viral
+  name_en: Viral total after m cycles
+  expression_latex: T_m=S\frac{1-k^{m+1}}{1-k}
+  expression_python: S*(1-k**(m+1))/(1-k)
+  excel: =S*(1-k^(m+1))/(1-k)
+  variables:
+  - S
+  - k
+  - m
+  when_to_use: Dự phóng khách từ lan truyền trong một khoảng thời gian.
+- id: m06_viral_limit
+  module: m06
+  name_vi: Giới hạn tổng khách khi k<1
+  name_en: Viral limit
+  expression_latex: T_\infty=\frac{S}{1-k}
+  expression_python: S/(1-k)
+  excel: =S/(1-k)
+  variables:
+  - S
+  - k
+  when_to_use: Ước mức khuếch đại tối đa của referral.
+- id: m06_conversion_for_k_one
+  module: m06
+  name_vi: Tỷ lệ chuyển đổi cần để k=1
+  name_en: Conversion needed for k=1
+  expression_latex: c^*=1/i
+  expression_python: 1/i
+  excel: =1/i
+  variables:
+  - i
+  when_to_use: Kiểm tra mục tiêu "viral tự chạy" có thực tế không.
+- id: m06_total_growth_pct
+  module: m06
+  name_vi: Phần trăm tăng trưởng tổng
+  name_en: Total growth percentage
+  expression_latex: g=(X_1-X_0)/X_0
+  expression_python: (x_end-x_start)/x_start
+  excel: =(x_end-x_start)/x_start
+  variables:
+  - x_start
+  - x_end
+  when_to_use: Kiểm chứng các tuyên bố "tăng X%".
+- id: m06_cmgr
+  module: m06
+  name_vi: Tăng trưởng gộp theo tháng
+  name_en: Compound monthly growth rate (CMGR)
+  expression_latex: CMGR=(X_1/X_0)^{1/t}-1
+  expression_python: (x_end/x_start)**(1/t)-1
+  excel: =(x_end/x_start)^(1/t)-1
+  variables:
+  - x_start
+  - x_end
+  - t
+  when_to_use: So tốc độ tăng giữa các giai đoạn dài ngắn khác nhau.
+- id: m06_doubling_time
+  module: m06
+  name_vi: Thời gian nhân đôi
+  name_en: Doubling time
+  expression_latex: t_2=\frac{\ln 2}{\ln(1+r)}
+  expression_python: __import__('math').log(2)/__import__('math').log(1+r)
+  excel: =LN(2)/LN(1+r)
+  variables:
+  - r
+  when_to_use: Diễn giải CMGR bằng ngôn ngữ dễ hiểu.
+- id: m06_cac
+  module: m06
+  name_vi: CAC theo kênh (cũng dùng cho blended/paid)
+  name_en: Customer acquisition cost
+  expression_latex: CAC=\frac{\text{Chi phi}}{\text{Khach moi tra tien}}
+  expression_python: cost/new_customers
+  excel: =cost/new_customers
+  variables:
+  - cost
+  - new_customers
+  when_to_use: So sánh kênh.
+- id: m06_payback
+  module: m06
+  name_vi: Thời gian thu hồi CAC
+  name_en: CAC payback (months)
+  expression_latex: PB=\frac{CAC}{ARPU\times GM}
+  expression_python: cac/(arpu*gm)
+  excel: =cac/(arpu*gm)
+  variables:
+  - cac
+  - arpu
+  - gm
+  when_to_use: Đánh giá tốc độ quay vòng vốn, đặc biệt paid loop.
+- id: m06_ltv
+  module: m06
+  name_vi: Giá trị vòng đời đơn giản
+  name_en: Simple LTV
+  expression_latex: LTV=\frac{ARPU\times GM}{churn}
+  expression_python: arpu*gm/churn
+  excel: =arpu*gm/churn
+  variables:
+  - arpu
+  - gm
+  - churn
+  when_to_use: Tính LTV nhanh theo kênh.
+- id: m06_ltv_cac
+  module: m06
+  name_vi: Tỷ số LTV/CAC
+  name_en: LTV to CAC ratio
+  expression_latex: LTV/CAC
+  expression_python: ltv/cac
+  excel: =ltv/cac
+  variables:
+  - ltv
+  - cac
+  when_to_use: Quyết định kênh có đáng chi.
+- id: m06_incremental_customers
+  module: m06
+  name_vi: Khách tăng thêm nhờ chương trình
+  name_en: Incremental customers
+  expression_latex: \Delta=n(p_t-p_c)
+  expression_python: n*(p_t-p_c)
+  excel: =n*(p_t-p_c)
+  variables:
+  - n
+  - p_t
+  - p_c
+  when_to_use: Tách khách vốn sẽ đến.
+- id: m06_incremental_cac
+  module: m06
+  name_vi: CAC biên
+  name_en: Incremental CAC
+  expression_latex: CAC_{bien}=\frac{\text{Chi phi them}}{\text{Khach tang them}}
+  expression_python: extra_cost/(treat_customers-control_customers)
+  excel: =extra_cost/(treat-control)
+  variables:
+  - extra_cost
+  - treat_customers
+  - control_customers
+  when_to_use: Đánh giá referral/khuyến mãi so với kênh khác.
+- id: m06_two_prop_diff_ci_low
+  module: m06
+  name_vi: Cận dưới CI 95% chênh lệch hai tỷ lệ
+  name_en: 95% CI lower bound of difference
+  expression_latex: (p_1-p_0)-1.96\sqrt{\frac{p_1(1-p_1)}{n_1}+\frac{p_0(1-p_0)}{n_0}}
+  expression_python: (p1-p0)-1.96*(p1*(1-p1)/n1+p0*(1-p0)/n0)**0.5
+  excel: null
+  variables:
+  - p1
+  - p0
+  - n1
+  - n0
+  when_to_use: Đọc kết quả thí nghiệm referral (cận trên đổi dấu trừ thành cộng).
+- id: m06_sample_size_two_proportions
+  module: m06
+  name_vi: Cỡ mẫu mỗi nhóm cho hai tỷ lệ
+  name_en: Sample size for two proportions
+  expression_latex: n=\frac{\left(z_{1-\alpha/2}\sqrt{2\bar p(1-\bar p)}+z_{1-\beta}\sqrt{p_0(1-p_0)+p_1(1-p_1)}\right)^2}{(p_1-p_0)^2}
+  expression_python: __import__('math').ceil(((__import__('statistics').NormalDist().inv_cdf(1-alpha/2)*(2*((p0+p1)/2)*(1-(p0+p1)/2))**0.5+__import__('statistics').NormalDist().inv_cdf(power)*(p0*(1-p0)+p1*(1-p1))**0.5)**2)/(p1-p0)**2)
+  excel: null
+  variables:
+  - p0
+  - p1
+  - alpha
+  - power
+  when_to_use: Trước khi chạy A/B; kiểm tra lưu lượng có đủ không.
+- id: m06_steady_state
+  module: m06
+  name_vi: Trần khách hoạt động (thùng thủng)
+  name_en: Leaky bucket steady state
+  expression_latex: N^*=A/c
+  expression_python: A/c
+  excel: =A/c
+  variables:
+  - A
+  - c
+  when_to_use: Xem acquisition hiện tại đưa đến quy mô tối đa bao nhiêu.
+- id: m06_active_after_t
+  module: m06
+  name_vi: Số khách hoạt động sau T tháng
+  name_en: Active customers after T months
+  expression_latex: N_T=\frac{A}{c}\left(1-(1-c)^T\right)
+  expression_python: A/c*(1-(1-c)**T)
+  excel: =A/c*(1-(1-c)^T)
+  variables:
+  - A
+  - c
+  - T
+  when_to_use: Theo dõi tiến đến trần (dạng đóng của vòng lặp N = N(1-c)+A, bắt đầu từ 0).
+- id: m06_required_acquisition
+  module: m06
+  name_vi: Khách mới cần để đạt trần mục tiêu
+  name_en: Required monthly acquisition
+  expression_latex: A=N^*\times c
+  expression_python: target_cap*c
+  excel: =N*c
+  variables:
+  - target_cap
+  - c
+  when_to_use: So chi phí tăng acquisition với giảm churn.
+- id: m06_fraud_loss
+  module: m06
+  name_vi: Thất thoát do gian lận thưởng
+  name_en: Referral fraud loss
+  expression_latex: L=n\times R\times f
+  expression_python: n_referrals*reward_total*fraud_rate
+  excel: =n*reward*f
+  variables:
+  - n_referrals
+  - reward_total
+  - fraud_rate
+  when_to_use: Trước khi chạy referral có tiền; đặt trần ngân sách.
+- id: m07_net_burn
+  module: m07
+  name_vi: Đốt tiền ròng hàng tháng
+  name_en: Net burn
+  expression_latex: \text{Net burn}=C-R
+  expression_python: costs - revenue
+  excel: =B2-B3
+  variables:
+  - costs
+  - revenue
+  when_to_use: Bước đầu khi tính runway.
+- id: m07_runway
+  module: m07
+  name_vi: Số tháng còn sống
+  name_en: Runway
+  expression_latex: \text{Runway}=\dfrac{\text{Cash}}{\text{Net burn}}
+  expression_python: cash / net_burn
+  excel: =B1/(B2-B3)
+  variables:
+  - cash
+  - net_burn
+  when_to_use: Đánh giá còn bao lâu để học; kích hoạt tripwire.
+- id: m07_experiments_k
+  module: m07
+  name_vi: Số thí nghiệm khả thi
+  name_en: Feasible number of experiments
+  expression_latex: k=\left\lfloor\dfrac{(\text{Runway}-R_{dp})\times 4{,}345}{T_{week}}\right\rfloor
+  expression_python: __import__('math').floor((runway - reserve_months) * 4.345 / cycle_weeks)
+  excel: =FLOOR(((B1/(B2-B3))-B4)*4.345/B5,1)
+  variables:
+  - runway
+  - reserve_months
+  - cycle_weeks
+  when_to_use: Quyết định cắt chi phí, rút chu kỳ, gọi vốn hay dừng.
+- id: m07_p_at_least_one
+  module: m07
+  name_vi: Xác suất ít nhất một thí nghiệm thành công
+  name_en: Probability of at least one success
+  expression_latex: P(\ge1)=1-(1-p)^k
+  expression_python: 1 - (1 - p) ** k
+  excel: =1-(1-B6)^k
+  variables:
+  - p
+  - k
+  when_to_use: Minh họa tư duy về đủ/không đủ lần thử.
+- id: m07_experiments_needed
+  module: m07
+  name_vi: Số thí nghiệm cần để đạt xác suất mục tiêu
+  name_en: Experiments needed
+  expression_latex: k_{80\%}=\left\lceil\dfrac{\ln(1-0{,}8)}{\ln(1-p)}\right\rceil
+  expression_python: __import__('math').ceil(__import__('math').log(1 - target) / __import__('math').log(1 - p))
+  excel: null
+  variables:
+  - target
+  - p
+  when_to_use: So với k hiện có để thấy khoảng thiếu.
+- id: m07_runway_after_transition
+  module: m07
+  name_vi: Runway còn lại sau giai đoạn chuyển đổi
+  name_en: Runway after pivot transition
+  expression_latex: R_{new}=\dfrac{\text{Cash}-\big[(C+\Delta C)-Rev(1-d)\big]\,m}{C-Rev_{new}}
+  expression_python: (cash - ((costs + extra_cost) - revenue * (1 - rev_drop)) * trans_months) / (costs - new_revenue)
+  excel: null
+  variables:
+  - cash
+  - costs
+  - extra_cost
+  - revenue
+  - rev_drop
+  - trans_months
+  - new_revenue
+  when_to_use: Ước tính giá phải trả của pivot trước khi quyết.
+- id: m07_investor_share
+  module: m07
+  name_vi: Tỷ lệ sở hữu của nhà đầu tư mới
+  name_en: New investor ownership
+  expression_latex: s=\dfrac{I}{V_{pre}+I}
+  expression_python: raise_amount / (pre_money + raise_amount)
+  excel: null
+  variables:
+  - raise_amount
+  - pre_money
+  when_to_use: Pivot cần vốn mới; tính pha loãng trước khi họp nhà đầu tư.
+- id: m07_founder_after_esop
+  module: m07
+  name_vi: Tỷ lệ founder sau vòng và ESOP
+  name_en: Founder ownership after round and ESOP
+  expression_latex: f=\left(1-\dfrac{I}{V_{post}}\right)(1-e)
+  expression_python: founder_initial * (1 - raise_amount / (pre_money + raise_amount)) * (1 - esop)
+  excel: null
+  variables:
+  - founder_initial
+  - raise_amount
+  - pre_money
+  - esop
+  when_to_use: Đánh giá pha loãng tích lũy.
+- id: m07_wilson_lower
+  module: m07
+  name_vi: Cận dưới khoảng tin cậy Wilson
+  name_en: Wilson score interval lower bound
+  expression_latex: \dfrac{\hat p+\frac{z^2}{2n}-z\sqrt{\frac{\hat p(1-\hat p)}{n}+\frac{z^2}{4n^2}}}{1+\frac{z^2}{n}}
+  expression_python: (x/n + z**2/(2*n) - z*((x/n)*(1-x/n)/n + z**2/(4*n**2))**0.5) / (1 + z**2/n)
+  excel: =((x/n)+1.96^2/(2*n)-1.96*SQRT((x/n)*(1-x/n)/n+1.96^2/(4*n^2)))/(1+1.96^2/n)
+  variables:
+  - x
+  - n
+  - z
+  when_to_use: So tỷ lệ (chuyển đổi) với ngưỡng đặt trước.
+- id: m07_wilson_upper
+  module: m07
+  name_vi: Cận trên khoảng tin cậy Wilson
+  name_en: Wilson score interval upper bound
+  expression_latex: \dfrac{\hat p+\frac{z^2}{2n}+z\sqrt{\frac{\hat p(1-\hat p)}{n}+\frac{z^2}{4n^2}}}{1+\frac{z^2}{n}}
+  expression_python: (x/n + z**2/(2*n) + z*((x/n)*(1-x/n)/n + z**2/(4*n**2))**0.5) / (1 + z**2/n)
+  excel: null
+  variables:
+  - x
+  - n
+  - z
+  when_to_use: Kết luận 'chắc chắn dưới ngưỡng'.
+- id: m07_retention_plateau
+  module: m07
+  name_vi: Mô hình retention có mức phẳng
+  name_en: Retention plateau model
+  expression_latex: r(t)=L+(1-L)e^{-kt}
+  expression_python: L + (1 - L) * __import__('math').exp(-k * t)
+  excel: null
+  variables:
+  - L
+  - k
+  - t
+  when_to_use: So cohort trước/sau pivot; ước lượng L bằng scipy.optimize.curve_fit (bounds L trong [0,1], k trong [0,5]).
+- id: m07_weeks_to_target
+  module: m07
+  name_vi: Tuần chạm ngưỡng theo xu hướng tuyến tính
+  name_en: Weeks to reach target (linear trend)
+  expression_latex: t^*=\bar{t}+\dfrac{\text{target}-\bar{r}}{b_{hi}}
+  expression_python: week_mean + (target - rate_mean) / slope
+  excel: null
+  variables:
+  - target
+  - week_mean
+  - rate_mean
+  - slope
+  when_to_use: Kiểm tra kịch bản lạc quan xem xu hướng có kịp chạm ngưỡng.
+- id: m07_break_even_customers
+  module: m07
+  name_vi: Điểm hòa vốn khách/ngày
+  name_en: Break-even customers per day
+  expression_latex: BEP=\dfrac{\text{Opex}}{(1-\text{GVHB})\times AOV\times 30}
+  expression_python: opex / ((1 - cogs_rate) * aov * 30)
+  excel: =Opex/((1-GVHB)*AOV*30)
+  variables:
+  - opex
+  - cogs_rate
+  - aov
+  when_to_use: Tính lại unit economics của mô hình mới trước khi đầu tư.
+- id: m07_monthly_ebitda
+  module: m07
+  name_vi: EBITDA tháng theo khách và giá trị đơn
+  name_en: Monthly EBITDA
+  expression_latex: EBITDA=N\times AOV\times 30\times(1-\text{GVHB})-\text{Opex}
+  expression_python: customers * aov * 30 * (1 - cogs_rate) - opex
+  excel: null
+  variables:
+  - customers
+  - aov
+  - cogs_rate
+  - opex
+  when_to_use: Phân tích độ nhạy kịch bản pivot.
+- id: m07_pivot_cost
+  module: m07
+  name_vi: Tổng chi phí pivot
+  name_en: Total cost of pivot
+  expression_latex: C_{pivot}=CAPEX+(E_{base}-E_{trans})\times m
+  expression_python: capex + (ebitda_base - ebitda_trans) * trans_months
+  excel: null
+  variables:
+  - capex
+  - ebitda_base
+  - ebitda_trans
+  - trans_months
+  when_to_use: Trước khi cam kết vốn.
+- id: m07_payback_months
+  module: m07
+  name_vi: Thời gian hoàn chi phí pivot
+  name_en: Pivot payback
+  expression_latex: PB=\dfrac{C_{pivot}}{\Delta EBITDA}
+  expression_python: pivot_cost / ebitda_gain
+  excel: null
+  variables:
+  - pivot_cost
+  - ebitda_gain
+  when_to_use: So sánh phương án pivot.
+- id: m07_spend_per_user
+  module: m07
+  name_vi: Vốn đã dùng trên mỗi người dùng
+  name_en: Capital used per user
+  expression_latex: \dfrac{\text{Raised}-\text{Returned}}{\text{Users}}
+  expression_python: (raised - returned) / users
+  excel: null
+  variables:
+  - raised
+  - returned
+  - users
+  when_to_use: Định cỡ chi phí học (case Quibi).
+- id: m08_post_money
+  module: m08
+  name_vi: Định giá post-money
+  name_en: Post-money valuation
+  expression_latex: \text{Post}=\text{Pre}+\text{Invest}
+  expression_python: pre + invest
+  excel: =Pre+Invest
+  variables:
+  - pre
+  - invest
+  when_to_use: Mọi vòng giá.
+- id: m08_investor_stake
+  module: m08
+  name_vi: Tỷ lệ sở hữu nhà đầu tư
+  name_en: Investor ownership
+  expression_latex: \text{Stake}=\dfrac{\text{Invest}}{\text{Pre}+\text{Invest}}
+  expression_python: invest/(pre+invest)
+  excel: =Invest/(Pre+Invest)
+  variables:
+  - pre
+  - invest
+  when_to_use: Đàm phán giá và % bán.
+- id: m08_berkus
+  module: m08
+  name_vi: Phương pháp Berkus
+  name_en: Berkus method
+  expression_latex: V=m\sum_i s_i
+  expression_python: max_per_factor * sum(scores)
+  excel: ''
+  variables:
+  - max_per_factor
+  - scores
+  when_to_use: Pre-revenue rất sớm.
+- id: m08_scorecard
+  module: m08
+  name_vi: Phương pháp Scorecard
+  name_en: Scorecard method (Bill Payne)
+  expression_latex: V=\bar{V}_{pre}\sum_i w_i c_i
+  expression_python: avg_pre * sum(w*c for w, c in zip(weights, comparisons))
+  excel: =AvgPre*SUMPRODUCT(w,c)
+  variables:
+  - avg_pre
+  - weights
+  - comparisons
+  when_to_use: Có dữ liệu so sánh khu vực.
+- id: m08_vc_method
+  module: m08
+  name_vi: VC method (post-money đã điều chỉnh pha loãng)
+  name_en: Venture capital method
+  expression_latex: \text{Post}=\dfrac{\text{Exit}\cdot\prod_i(1-d_i)}{\text{MOIC}}
+  expression_python: exit_value * __import__('math').prod([1 - d for d in dilutions]) / target_moic
+  excel: =Exit*PRODUCT(1-d)/MOIC
+  variables:
+  - exit_value
+  - dilutions
+  - target_moic
+  when_to_use: Có kịch bản exit.
+- id: m08_implied_irr
+  module: m08
+  name_vi: IRR ngầm định từ MOIC
+  name_en: Implied IRR
+  expression_latex: \text{IRR}=\text{MOIC}^{1/n}-1
+  expression_python: target_moic ** (1/years) - 1
+  excel: =MOIC^(1/n)-1
+  variables:
+  - target_moic
+  - years
+  when_to_use: Hiểu kỳ vọng của quỹ.
+- id: m08_dilution_cumulative
+  module: m08
+  name_vi: Sở hữu sau nhiều vòng
+  name_en: Cumulative dilution
+  expression_latex: S_{n}=S_0\prod_i(1-d_i)
+  expression_python: initial_stake * __import__('math').prod([1 - d for d in dilutions])
+  excel: ''
+  variables:
+  - initial_stake
+  - dilutions
+  when_to_use: Ước lượng nhanh qua nhiều vòng.
+- id: m08_pool_shuffle_stake
+  module: m08
+  name_vi: Sở hữu cổ đông cũ sau vòng có top-up pool trong pre-money
+  name_en: Stake after round with pre-money option pool
+  expression_latex: S'=S\cdot\dfrac{1-p-q}{1-e}
+  expression_python: stake_before * (1 - investor_pct - pool_target) / (1 - esop_before)
+  excel: ''
+  variables:
+  - stake_before
+  - investor_pct
+  - pool_target
+  - esop_before
+  when_to_use: Cap table có ESOP giữ tỷ lệ cố định post-money.
+- id: m08_fully_diluted_pct
+  module: m08
+  name_vi: Tỷ lệ fully diluted
+  name_en: Fully diluted ownership
+  expression_latex: \%=\dfrac{n_i}{\sum_j n_j}
+  expression_python: holder_shares / total_shares
+  excel: =C2/SUM($C$2:$C$20)
+  variables:
+  - holder_shares
+  - total_shares
+  when_to_use: Bảng cap table.
+- id: m08_price_per_share
+  module: m08
+  name_vi: Giá mỗi cổ phần
+  name_en: Price per share
+  expression_latex: P=\dfrac{\text{Invest}}{n_{new}}
+  expression_python: invest / new_shares
+  excel: =Invest/Shares
+  variables:
+  - invest
+  - new_shares
+  when_to_use: Cap table, anti-dilution.
+- id: m08_value_breakeven_multiple
+  module: m08
+  name_vi: Bội số tăng giá trị để pha loãng vẫn có lợi
+  name_en: Dilution break-even value multiple
+  expression_latex: \dfrac{V_{new}}{V_{old}}>\dfrac{1}{1-d}
+  expression_python: 1 / (1 - dilution)
+  excel: ''
+  variables:
+  - dilution
+  when_to_use: Quyết định có bán thêm cổ phần.
+- id: m08_vested_shares
+  module: m08
+  name_vi: Số cổ phần đã vested
+  name_en: Vested shares
+  expression_latex: V(m)=\begin{cases}0 & m<c\\ N\min(m,T)/T & m\ge c\end{cases}
+  expression_python: 0 if months < cliff else shares * min(months, total_months) / total_months
+  excel: =IF(m<12,0,N*MIN(m,48)/48)
+  variables:
+  - shares
+  - months
+  - total_months
+  - cliff
+  when_to_use: Founder/nhân viên rời hoặc lập lịch vesting.
+- id: m08_liq_nonparticipating
+  module: m08
+  name_vi: Payout 1x non-participating (một nhà đầu tư ưu tiên)
+  name_en: 1x non-participating payout
+  expression_latex: \max(\min(E,I),\ sE)
+  expression_python: max(min(exit_value, invest), own_pct * exit_value)
+  excel: =MAX(MIN(E,I),s*E)
+  variables:
+  - exit_value
+  - invest
+  - own_pct
+  when_to_use: Waterfall exit.
+- id: m08_liq_participating
+  module: m08
+  name_vi: Payout 1x participating
+  name_en: 1x participating payout
+  expression_latex: \min(E,I)+s\,(E-\min(E,I))
+  expression_python: min(exit_value, invest) + own_pct * (exit_value - min(exit_value, invest))
+  excel: ''
+  variables:
+  - exit_value
+  - invest
+  - own_pct
+  when_to_use: Term sheet có participating.
+- id: m08_liq_participating_cap
+  module: m08
+  name_vi: Payout participating có trần
+  name_en: Capped participating payout
+  expression_latex: \max\left(\min(P,kI),\ sE\right),\ P=\min(E,I)+s(E-\min(E,I))
+  expression_python: max(min(min(exit_value, invest) + own_pct * (exit_value - min(exit_value, invest)), cap_multiple * invest),
+    own_pct * exit_value)
+  excel: ''
+  variables:
+  - exit_value
+  - invest
+  - own_pct
+  - cap_multiple
+  when_to_use: Participating có cap.
+- id: m08_conversion_point
+  module: m08
+  name_vi: Điểm chuyển đổi non-participating
+  name_en: Conversion point
+  expression_latex: E^*=\dfrac{I}{s}
+  expression_python: invest / own_pct
+  excel: ''
+  variables:
+  - invest
+  - own_pct
+  when_to_use: Biết exit nào ưu tiên hết tác dụng.
+- id: m08_antidilution_weighted_average
+  module: m08
+  name_vi: Giá chuyển đổi weighted average (broad-based)
+  name_en: Broad-based weighted average
+  expression_latex: CP_2=CP_1\dfrac{A+B}{A+C}
+  expression_python: cp1 * (a + b_old) / (a + c_new)
+  excel: ''
+  variables:
+  - cp1
+  - a
+  - b_old
+  - c_new
+  when_to_use: Down round.
+- id: m08_full_ratchet_price
+  module: m08
+  name_vi: Giá chuyển đổi full ratchet
+  name_en: Full ratchet price
+  expression_latex: CP_2=\min(CP_1,\ P_{new})
+  expression_python: min(cp1, p_new)
+  excel: ''
+  variables:
+  - cp1
+  - p_new
+  when_to_use: Term sheet có full ratchet.
+- id: m08_converted_shares
+  module: m08
+  name_vi: Số CP ưu đãi quy đổi
+  name_en: As-converted shares
+  expression_latex: n=\dfrac{I}{CP}
+  expression_python: invest / conversion_price
+  excel: ''
+  variables:
+  - invest
+  - conversion_price
+  when_to_use: Tính tỷ lệ sau anti-dilution.
+- id: m08_safe_cap_stake
+  module: m08
+  name_vi: Tỷ lệ post-money SAFE theo cap
+  name_en: Post-money SAFE ownership at cap
+  expression_latex: s=\dfrac{I}{\text{Cap}}
+  expression_python: safe_amount / cap
+  excel: =I/Cap
+  variables:
+  - safe_amount
+  - cap
+  when_to_use: Ước nhanh % SAFE.
+- id: m08_safe_cap_shares
+  module: m08
+  name_vi: Số CP SAFE nhận theo cap
+  name_en: SAFE shares at cap
+  expression_latex: n=\dfrac{F}{1-s}-F,\ s=I/\text{Cap}
+  expression_python: fd_shares_pre / (1 - safe_amount / cap) - fd_shares_pre
+  excel: ''
+  variables:
+  - safe_amount
+  - cap
+  - fd_shares_pre
+  when_to_use: So cap với discount.
+- id: m08_safe_discount_price
+  module: m08
+  name_vi: Giá vòng và CP SAFE theo discount
+  name_en: SAFE discount mechanism
+  expression_latex: P=\dfrac{V_{pre}-I/(1-d)}{F},\ n=\dfrac{I}{(1-d)P}
+  expression_python: safe_amount / ((1 - discount) * ((pre_money_round - safe_amount / (1 - discount)) / fd_shares_pre))
+  excel: ''
+  variables:
+  - safe_amount
+  - discount
+  - pre_money_round
+  - fd_shares_pre
+  when_to_use: So với cơ chế cap.
+- id: m08_conversion_price_min
+  module: m08
+  name_vi: Giá chuyển đổi (đơn giản hóa)
+  name_en: Conversion price (simplified)
+  expression_latex: P_c=\min\left((1-d)P_{round},\ \dfrac{\text{Cap}}{F}\right)
+  expression_python: min((1 - discount) * round_price, cap / fd_shares_pre)
+  excel: ''
+  variables:
+  - discount
+  - round_price
+  - cap
+  - fd_shares_pre
+  when_to_use: Convertible note/SAFE có cả cap và discount.
+- id: m08_note_shares
+  module: m08
+  name_vi: CP nhận từ convertible note (lãi đơn)
+  name_en: Convertible note conversion
+  expression_latex: n=\dfrac{G(1+rt)}{\min((1-d)P,\ \text{Cap}/F)}
+  expression_python: principal * (1 + rate * years) / min((1 - discount) * round_price, cap / fd_shares_pre)
+  excel: ''
+  variables:
+  - principal
+  - rate
+  - years
+  - discount
+  - round_price
+  - cap
+  - fd_shares_pre
+  when_to_use: Mô phỏng note.
+- id: m08_runway
+  module: m08
+  name_vi: Runway
+  name_en: Runway
+  expression_latex: \text{Runway}=\dfrac{\text{Cash}}{\text{Cost}-\text{Revenue}}
+  expression_python: cash / (cost - revenue)
+  excel: =Cash/(Cost-Rev)
+  variables:
+  - cash
+  - cost
+  - revenue
+  when_to_use: Lập kế hoạch gọi vốn, cắt chi phí.
+- id: m08_months_to_cash_out
+  module: m08
+  name_vi: Số tháng đến khi hết tiền khi doanh thu tăng (default alive)
+  name_en: Months to cash out with growth
+  expression_latex: '\min\{m: C_0+\sum_{i=0}^{m-1}R(1+g)^i-mK<0\}-1'
+  expression_python: '(lambda cash, revenue, cost, growth, horizon: next((m - 1 for m in range(1, horizon + 1) if cash + sum(revenue
+    * (1 + growth) ** i for i in range(m)) - cost * m < 0), None))(cash, revenue, cost, growth, horizon)'
+  excel: ''
+  variables:
+  - cash
+  - revenue
+  - cost
+  - growth
+  - horizon
+  when_to_use: Kiểm tra default alive/dead.
+- id: m08_burn_multiple
+  module: m08
+  name_vi: Burn multiple
+  name_en: Burn multiple (David Sacks)
+  expression_latex: \text{BM}=\dfrac{\text{Net burn}}{\text{Net new ARR}}
+  expression_python: net_burn_month * 12 / net_new_arr
+  excel: =NetBurnMonth*12/NetNewARR
+  variables:
+  - net_burn_month
+  - net_new_arr
+  when_to_use: Đánh giá hiệu quả dùng vốn.
+- id: m08_gross_margin
+  module: m08
+  name_vi: Biên lợi nhuận gộp
+  name_en: Gross margin
+  expression_latex: \text{GM}=\dfrac{\text{Rev}-\text{COGS}}{\text{Rev}}
+  expression_python: (revenue - cogs) / revenue
+  excel: =(Rev-COGS)/Rev
+  variables:
+  - revenue
+  - cogs
+  when_to_use: Chỉ số nhà đầu tư xem.
+- id: m08_valuation_drop
+  module: m08
+  name_vi: Mức giảm định giá
+  name_en: Valuation drop
+  expression_latex: 1-\dfrac{V_{new}}{V_{old}}
+  expression_python: 1 - new_value / old_value
+  excel: ''
+  variables:
+  - new_value
+  - old_value
+  when_to_use: Down round, định giá lại.
+- id: m09_expected_value
+  module: m09
+  name_vi: Giá trị kỳ vọng
+  name_en: Expected value
+  expression_latex: E[V]=\sum_i p_i v_i
+  expression_python: sum(pi*vi for pi,vi in zip(p,v))
+  excel: =SUMPRODUCT(p_range,v_range)
+  variables:
+  - p
+  - v
+  when_to_use: Causation khi có xác suất đáng tin (rủi ro).
+- id: m09_simple_npv
+  module: m09
+  name_vi: NPV đơn giản (chưa chiết khấu)
+  name_en: Simple NPV
+  expression_latex: NPV=E[V]-I
+  expression_python: ev-invest
+  excel: ''
+  variables:
+  - ev
+  - invest
+  when_to_use: Kiểm tra nhanh theo causation; làm nếu > 0.
+- id: m09_affordable_loss_check
+  module: m09
+  name_vi: Điều kiện bước hợp lệ theo AL
+  name_en: Affordable loss rule
+  expression_latex: L\le AL
+  expression_python: max_loss<=al
+  excel: ''
+  variables:
+  - max_loss
+  - al
+  when_to_use: Trước mỗi bước thử.
+- id: m09_total_loss_budget
+  module: m09
+  name_vi: Điều kiện tổng ngân sách thua lỗ
+  name_en: Total loss budget
+  expression_latex: \sum_k L_k\le B
+  expression_python: sum(losses)<=budget
+  excel: =IF(SUM(L)<=B,"OK","VƯỢT B")
+  variables:
+  - losses
+  - budget
+  when_to_use: Cổng dừng khi thử nhiều vòng.
+- id: m09_al_budget_from_savings
+  module: m09
+  name_vi: Ngân sách thua lỗ theo tỷ lệ tiết kiệm
+  name_en: Loss budget from savings
+  expression_latex: B=r\times S
+  expression_python: rate*savings
+  excel: ''
+  variables:
+  - rate
+  - savings
+  when_to_use: Đặt AL/B ban đầu.
+- id: m09_max_pilots
+  module: m09
+  name_vi: Số pilot tối đa trong ngân sách
+  name_en: Maximum pilots
+  expression_latex: n=\lfloor B/L_{pilot}\rfloor
+  expression_python: int(budget//pilot_loss)
+  excel: =INT(B/L)
+  variables:
+  - budget
+  - pilot_loss
+  when_to_use: Lập kế hoạch số lần thử.
+- id: m09_prob_at_least_one
+  module: m09
+  name_vi: Xác suất ít nhất một tín hiệu dương
+  name_en: At least one success
+  expression_latex: 1-(1-p)^n
+  expression_python: 1-(1-p)**n
+  excel: ''
+  variables:
+  - p
+  - n
+  when_to_use: Định lượng lợi ích của nhiều lần thử.
+- id: m09_pilot_breakeven_interpolation
+  module: m09
+  name_vi: Chi phí pilot hòa vốn (nội suy tuyến tính)
+  name_en: Pilot cost break-even interpolation
+  expression_latex: c^*=c_1+(c_2-c_1)\dfrac{y_1-y^*}{y_1-y_2}
+  expression_python: c1+(c2-c1)*(y1-target)/(y1-y2)
+  excel: ''
+  variables:
+  - c1
+  - y1
+  - c2
+  - y2
+  - target
+  when_to_use: Ước chi phí pilot tối đa còn hơn causal trong mô hình.
+- id: m09_partner_leverage
+  module: m09
+  name_vi: Đòn bẩy đối tác
+  name_en: Partner leverage (heuristic of the source)
+  expression_latex: \text{Don bay}=\dfrac{\text{Gia tri cam ket}}{AL}
+  expression_python: committed/al
+  excel: =doanh_thu_cam_ket/AL (chưa chạy thử)
+  variables:
+  - committed
+  - al
+  when_to_use: So các đối tác cam kết trước.
+- id: m09_contract_revenue
+  module: m09
+  name_vi: Doanh thu cam kết theo hợp đồng suất ăn
+  name_en: Committed contract revenue
+  expression_latex: R=n_{ngay}\times d\times m\times P
+  expression_python: per_day*days*months*price
+  excel: ''
+  variables:
+  - per_day
+  - days
+  - months
+  - price
+  when_to_use: Định giá cam kết của đối tác.
+- id: m09_round_net
+  module: m09
+  name_vi: Lãi ròng một vòng thử
+  name_en: Round net profit
+  expression_latex: \Pi=nP-nV-F
+  expression_python: units*price-units*var_cost-fixed
+  excel: ''
+  variables:
+  - units
+  - price
+  - var_cost
+  - fixed
+  when_to_use: Đánh giá vòng bán thử.
+- id: m09_worst_case_round
+  module: m09
+  name_vi: Mất tối đa của một vòng (bán 0)
+  name_en: Worst-case round loss
+  expression_latex: L=nV+F
+  expression_python: units*var_cost+fixed
+  excel: ''
+  variables:
+  - units
+  - var_cost
+  - fixed
+  when_to_use: Điền cột L trong sổ AL.
+- id: m09_subscription_contribution
+  module: m09
+  name_vi: Lãi gộp mỗi khách thuê bao/tuần
+  name_en: Weekly subscription contribution
+  expression_latex: m=P_{wk}-k(c+s)
+  expression_python: price_week-meals*(cogs+ship)
+  excel: ''
+  variables:
+  - price_week
+  - meals
+  - cogs
+  - ship
+  when_to_use: Gói trả trước.
+- id: m09_contract_monthly_net
+  module: m09
+  name_vi: Lãi ròng tháng khi có hợp đồng và chia doanh thu
+  name_en: Monthly net with revenue share
+  expression_latex: \Pi=nP-(nV+s\,nP)-L_{ab}
+  expression_python: units*price-(units*var_cost+share*units*price)-labor
+  excel: ''
+  variables:
+  - units
+  - price
+  - var_cost
+  - share
+  - labor
+  when_to_use: Vòng 3 Bếp Nhà Lan (góc bếp quán nhận 5%).
+- id: m09_breakeven_units
+  module: m09
+  name_vi: Số suất hòa vốn hoạt động
+  name_en: Operating break-even units
+  expression_latex: Q=\dfrac{F}{P-V}
+  expression_python: fixed/(price-var_cost)
+  excel: ''
+  variables:
+  - fixed
+  - price
+  - var_cost
+  when_to_use: Kiểm tra phương án causation mở bếp bài bản.
+- id: m09_causal_commitment
+  module: m09
+  name_vi: Cam kết tối thiểu của phương án causation
+  name_en: Minimum causal commitment
+  expression_latex: C=I_0+F\times t
+  expression_python: initial+fixed_month*months
+  excel: ''
+  variables:
+  - initial
+  - fixed_month
+  - months
+  when_to_use: Đo mức mất tối đa của kế hoạch bài bản.
+- id: m09_actual_loss
+  module: m09
+  name_vi: Đã mất thực tế và còn lại so với B
+  name_en: Realised loss remaining
+  expression_latex: B-\sum(chi_k-thu_k)
+  expression_python: budget-sum(s-r for s,r in zip(spend,revenue))
+  excel: ''
+  variables:
+  - budget
+  - spend
+  - revenue
+  when_to_use: Cập nhật sổ AL (Bài 7).
+- id: m09_asset_recovery_ratio
+  module: m09
+  name_vi: Tỷ lệ thu hồi vốn từ bán tài sản
+  name_en: Asset recovery ratio
+  expression_latex: r=\dfrac{\text{Gia ban tai san}}{\text{Von huy dong}}
+  expression_python: sale/raised
+  excel: ''
+  variables:
+  - sale
+  - raised
+  when_to_use: Đo mức mất của dự án thất bại (Better Place).
+- id: m10_exp_trajectory
+  module: m10
+  name_vi: Quỹ đạo hiệu năng/nhu cầu dạng mũ
+  name_en: Exponential trajectory
+  expression_latex: P(t)=P_0(1+g)^{t}
+  expression_python: P0*(1+g)**t
+  excel: =P0*(1+g)^t (chưa chạy thử trong nguồn)
+  variables:
+  - P0
+  - g
+  - t
+  when_to_use: Dựng quỹ đạo đương nhiệm, kẻ phá vỡ, nhu cầu chính và đáy để so sánh
+- id: m10_crossover_year
+  module: m10
+  name_vi: Năm đầu tiên đạt "đủ tốt" (điểm cắt)
+  name_en: Crossover year
+  expression_latex: t^{*}=\min\{t:\;P_0(1+g)^t\ge D_0(1+g_D)^t\}
+  expression_python: 0 if P0>=D0 else (__import__("math").ceil(__import__("math").log(D0/P0)/__import__("math").log((1+g)/(1+g_D)))
+    if g>g_D else None)
+  excel: ''
+  variables:
+  - P0
+  - g
+  - D0
+  - g_D
+  when_to_use: Hỏi khi nào kẻ phá vỡ đủ tốt cho đáy/phân khúc chính
+- id: m10_min_rate
+  module: m10
+  name_vi: Tốc độ cải tiến tối thiểu để đủ tốt sau T năm
+  name_en: Minimum improvement rate
+  expression_latex: r^{*}=\left(\dfrac{D_0(1+g_D)^T}{P_0}\right)^{1/T}-1
+  expression_python: (D0*(1+g_D)**T/P0)**(1/T)-1
+  excel: ''
+  variables:
+  - D0
+  - g_D
+  - T
+  - P0
+  when_to_use: Kiểm tra điều kiện cần của con đường đi lên; câu hỏi 4 của mẫu kiểm tra phá vỡ
+- id: m10_overshoot
+  module: m10
+  name_vi: Tỷ số phục vụ quá mức
+  name_en: Overshoot ratio
+  expression_latex: O(t)=\dfrac{P_{inc}(t)}{D_{main}(t)}
+  expression_python: P_inc0*(1+g_inc)**t/(D0*(1+g_D)**t)
+  excel: ''
+  variables:
+  - P_inc0
+  - g_inc
+  - D0
+  - g_D
+  - t
+  when_to_use: Đo mức hiệu năng thừa so với nhu cầu
+- id: m10_prob_good_enough
+  module: m10
+  name_vi: Xác suất đủ tốt khi tốc độ cải tiến bất định (Monte Carlo)
+  name_en: Monte Carlo probability of being good enough
+  expression_latex: p=\Pr\left[P_0(1+r)^T\ge D_0(1+g_D)^T\right],\; r\sim\max(N(\mu,\sigma),0)
+  expression_python: float(__import__("numpy").mean(P0*(1+__import__("numpy").clip(__import__("numpy").random.default_rng(seed).normal(mu,sigma,n),0.0,None))**T
+    >= D0*(1+g_D)**T))
+  excel: ''
+  variables:
+  - P0
+  - D0
+  - g_D
+  - T
+  - mu
+  - sigma
+  - n
+  - seed
+  when_to_use: Khi không chắc kẻ phá vỡ cải tiến nhanh tới đâu
+- id: m10_logistic_trajectory
+  module: m10
+  name_vi: Quỹ đạo dạng chữ S (logistic)
+  name_en: Logistic S-curve trajectory
+  expression_latex: P(t)=\dfrac{C}{1+\left(\dfrac{C}{P_0}-1\right)e^{-kt}}
+  expression_python: cap/(1+(cap/P0-1)*__import__("math").exp(-k*t))
+  excel: ''
+  variables:
+  - cap
+  - P0
+  - k
+  - t
+  when_to_use: Công nghệ có trần vật lý, chi phí, quy định
+- id: m10_scurve_window
+  module: m10
+  name_vi: Cửa sổ đủ tốt của quỹ đạo S
+  name_en: Good-enough window
+  expression_latex: W=\{t\le H:\;P_{S}(t)\ge D_0(1+g_D)^t\}
+  expression_python: '(lambda w: [min(w),max(w)] if w else [])([t for t in range(H+1) if cap/(1+(cap/P0-1)*__import__("math").exp(-k*t))
+    >= D0*(1+g_D)**t])'
+  excel: ''
+  variables:
+  - cap
+  - P0
+  - k
+  - D0
+  - g_D
+  - H
+  when_to_use: Kiểm tra phá vỡ có cửa sổ thời gian đóng lại không
+- id: m10_segment_gross_profit
+  module: m10
+  name_vi: Tổng lợi nhuận gộp theo phân khúc
+  name_en: Gross profit by segment
+  expression_latex: GP=\sum_i R_i m_i
+  expression_python: sum(r*m for r,m in zip(revenues,margins))
+  excel: =SUMPRODUCT(revenues,margins)
+  variables:
+  - revenues
+  - margins
+  when_to_use: Xem phân khúc nào nuôi công ty và đáy đóng góp bao nhiêu
+- id: m10_incremental_gp
+  module: m10
+  name_vi: Lợi nhuận gộp tăng thêm của phương án đầu tư
+  name_en: Incremental gross profit
+  expression_latex: \Delta GP=R\cdot g\cdot m
+  expression_python: revenue*growth*margin
+  excel: ''
+  variables:
+  - revenue
+  - growth
+  - margin
+  when_to_use: So hai phương án dùng cùng 40 triệu USD (mở rộng đáy vs nâng cấp cao cấp)
+- id: m10_price_war_gp
+  module: m10
+  name_vi: Lợi nhuận gộp đáy khi hạ biên để đáp trả
+  name_en: Low-end gross profit after margin cut
+  expression_latex: GP_{low}=R_{low}\cdot m_{new}
+  expression_python: revenue*margin_new
+  excel: ''
+  variables:
+  - revenue
+  - margin_new
+  when_to_use: Đánh giá phản ứng hạ giá của đương nhiệm
+- id: m10_blended_margin
+  module: m10
+  name_vi: Biên gộp bình quân (cái bẫy rời đáy)
+  name_en: Blended gross margin
+  expression_latex: \bar m=\dfrac{\sum R_i m_i}{\sum R_i}
+  expression_python: sum(r*m for r,m in zip(revenues,margins))/sum(revenues)
+  excel: ''
+  variables:
+  - revenues
+  - margins
+  when_to_use: Giải thích vì sao rời phân khúc đáy trông như cải thiện
+- id: m10_order_profit
+  module: m10
+  name_vi: Lãi/lỗ một đơn hàng theo cấu trúc chi phí
+  name_en: Order profit
+  expression_latex: \pi=qp-(S+qv)
+  expression_python: q*p-(setup+q*v)
+  excel: ''
+  variables:
+  - q
+  - p
+  - setup
+  - v
+  when_to_use: So cấu trúc chi phí của đương nhiệm và kẻ thách thức trên cùng đơn nhỏ
+- id: m10_profit_margin
+  module: m10
+  name_vi: Biên lợi nhuận
+  name_en: Profit margin
+  expression_latex: m=\dfrac{Doanh\ thu-Chi\ phi}{Doanh\ thu}
+  expression_python: (revenue-cost)/revenue
+  excel: ''
+  variables:
+  - revenue
+  - cost
+  when_to_use: So sánh phân khúc/đơn hàng
+- id: m10_breakeven_orders
+  module: m10
+  name_vi: Số đơn hòa vốn
+  name_en: Break-even orders
+  expression_latex: n^{*}=\left\lceil\dfrac{FC}{\pi_{don}}\right\rceil
+  expression_python: __import__("math").ceil(fixed_cost/profit_per_order)
+  excel: =ROUNDUP(FC/profit,0)
+  variables:
+  - fixed_cost
+  - profit_per_order
+  when_to_use: Kiểm tra mô hình chi phí thấp có sống được không
+- id: m10_years_to_threshold
+  module: m10
+  name_vi: Số năm đạt ngưỡng đủ tốt (cải tiến tuyến tính)
+  name_en: Years to good-enough threshold
+  expression_latex: n=\left\lceil\dfrac{Q^{*}-Q_0}{\Delta}\right\rceil
+  expression_python: max(0,__import__("math").ceil((threshold-q0)/step))
+  excel: ''
+  variables:
+  - threshold
+  - q0
+  - step
+  when_to_use: Lập đường đi lên cho SME thách thức
+- id: m10_christensen_score
+  module: m10
+  name_vi: Điểm khớp 3 điều kiện (thang 0-6)
+  name_en: Three-condition fit score
+  expression_latex: S=d_1+d_2+d_3,\; d_i\in\{0,1,2\}
+  expression_python: d1+d2+d3
+  excel: ''
+  variables:
+  - d1
+  - d2
+  - d3
+  when_to_use: Tập dùng khung, tránh ngoại suy khi viết pitch/chiến lược
+- id: m10_customer_profit_film
+  module: m10
+  name_vi: Lợi nhuận một khách theo mô hình dao cạo - lưỡi dao
+  name_en: Razor-and-blade customer profit
+  expression_latex: \Pi=years\cdot rolls\cdot p_f\cdot m_f+p_c m_c
+  expression_python: years*rolls*roll_price*roll_margin+camera_price*camera_margin
+  excel: ''
+  variables:
+  - years
+  - rolls
+  - roll_price
+  - roll_margin
+  - camera_price
+  - camera_margin
+  when_to_use: Giải thích động cơ không đầu tư vào công nghệ làm mất doanh thu lặp lại (ví dụ Kodak)

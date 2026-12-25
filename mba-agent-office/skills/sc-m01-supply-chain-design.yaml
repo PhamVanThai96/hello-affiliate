@@ -1,0 +1,1624 @@
+id: sc-m01
+title: "Chuỗi cung ứng m01: Thiết kế chuỗi cung ứng"
+summary: "Chọn đúng loại chuỗi (hiệu quả / đáp ứng / lai) và đúng hình mạng lưới (số kho, vị trí, điểm phân tách, tự làm hay thuê) bằng tổng chi phí và mức dịch vụ trước khi tối ưu vận hành, vì phần lớn chi phí và khả năng phản ứng đã bị khóa từ lúc thiết kế."
+agents: ["ops_expert"]
+order: 21
+when: ["fisher", "push pull", "lean hay agile", "hieu qua hay dap ung", "chien luoc chuoi cung ung", "mo kho", "dat kho", "may kho", "trong tam", "vi tri kho", "mang luoi phan phoi", "gia cong", "thue 3pl", "tu lam kho", "make or buy", "tu san xuat hay thue", "thiet ke chuoi cung ung", "supply chain design"]
+body_max: 2683
+sections:
+  - id: "m01-tong-quan"
+    title: "Tổng quan m01"
+    tags: ["m01", "thiết", "kế", "chuỗi", "cung", "ứng", "supply", "chain", "design"]
+    text: |-
+      Thiết kế chuỗi cung ứng (Supply Chain Design) — module m01
+
+      Mục đích: Chọn đúng loại chuỗi (hiệu quả / đáp ứng / lai) và đúng hình mạng lưới (số kho, vị trí, điểm phân tách, tự làm hay thuê) bằng tổng chi phí và mức dịch vụ trước khi tối ưu vận hành, vì phần lớn chi phí và khả năng phản ứng đã bị khóa từ lúc thiết kế.
+
+      Dùng khi:
+      - Nên mở thêm kho / đóng kho / thuê 3PL không, đặt ở đâu
+      - Sản phẩm này cần chuỗi rẻ hay chuỗi nhanh; có đáng sản xuất gần dù giá vốn cao hơn
+      - Hàng vừa thiếu vừa ế, hoặc theo trào lưu/mùa vụ
+      - Gộp tồn kho giảm được bao nhiêu; có nên trì hoãn dán nhãn/lắp ráp (postponement)
+      - Tự sản xuất / tự làm kho, đội xe hay mua ngoài (make-or-buy)
+      - Mở rộng nhanh sang thị trường mới, đổi hệ thống ERP hoặc mạng kho
+
+      Module liên quan: - 'm02: Mua hàng và tìm nguồn - chọn nhà cung cấp cụ thể sau khi quyết định cấu trúc make-or-buy' - 'm03: Logistics và phân phối - 3PL/4PL, cước theo tải trọng' - 'm09: Bullwhip - ít tầng, lead time ngắn làm dịu khuếch đại đơn hàng' - 'm10: Tối ưu tồn kho - tồn kho an toàn, lead time biến động, fill rate' - 'm11: Rủi ro và phục hồi - TTR/TTS, đa nguồn cho mạng lưới mỏng' - 'm12: Đo lường và S&OP …
+
+      Công thức (tra chi tiết bằng skill_search("<id>")):
+      - m01_newsvendor: Lượng đặt tối ưu và lợi nhuận kỳ vọng một mùa (người bán bá…
+      - m01_mediation_cost: Chi phí điều phối thị trường (mùa một lần đặt)
+      - m01_max_speed_premium: Giá vốn tối đa đáng trả cho nguồn gần (phần bù tốc độ)
+      - m01_cv: Hệ số biến thiên nhu cầu
+      - m01_product_score: Phiếu chấm sản phẩm chọn loại chuỗi
+      - m01_center_of_gravity: Trọng tâm có trọng số
+      - m01_weiszfeld: Trung vị hình học có trọng số (Weiszfeld 1937)
+      - m01_weighted_site_score: Chấm điểm vị trí theo yếu tố
+      - m01_facility_total_cost: Chọn tập kho tối thiểu chi phí cố định và vận tải (liệt kê …
+      - m01_pooled_ss_ratio: Tỷ lệ tồn kho an toàn khi gộp n kho có tương quan (quy luật…
+      - m01_safety_stock: Tồn kho an toàn một kho gộp nhiều vùng/biến thể
+      - m01_postponement_max_cost: Phí công đoạn muộn tối đa chịu được khi trì hoãn
+      - m01_make_buy_breakeven: Sản lượng hòa vốn tự làm hay mua (kế toán)
+      - m01_make_npv: NPV của phương án tự làm so với mua ngoài
+      - m01_npv_breakeven_volume: Sản lượng hòa vốn theo NPV
+      - m01_network_cost: Tổng chi phí mạng kho mỗi tháng (vận tải + cố định + giữ tồ…
+
+      Kho tra cứu của module: Khái niệm 11, Công thức 16, frameworks 7, Quy trình 4, Quy tắc quyết định 13, Chuẩn so sánh 7, Lỗi thường gặp 11, Lưu ý SME Việt Nam 8, Bài học case 4, Ví dụ có lời giải 3, Câu hỏi luyện tập 6, Checklist 16, Mẫu Excel/Sheets 4. Tra bằng skill_search với từ khoá chủ đề (vd "ví dụ TCO", "lỗi thường gặp tồn kho an toàn").
+  - id: "m01-concepts-1"
+    title: "Khái niệm: Thiết kế chuỗi cung ứng"
+    tags: ["khái", "niệm", "thiết", "kế", "chuỗi", "cung", "ứng"]
+    text: |-
+      term_vi: Thiết kế chuỗi cung ứng
+      term_en: Supply Chain Design
+      definition: Quyết định cấu trúc - làm gì/không làm gì, đặt nhà máy và kho ở đâu, phục vụ thị trường từ điểm nào, giữ tồn ở tầng nào, mua theo mô hình nào. Khác với vận hành (đặt hàng hôm nay, xếp xe chiều nay).
+      why_it_matters: Đắt và khó đảo ngược (thuê kho 5 năm, mua dây chuyền, hợp đồng 3 năm) nên đặt trần cho mọi tối ưu về sau.
+  - id: "m01-concepts-2"
+    title: "Khái niệm: Ba tầng quyết định"
+    tags: ["khái", "niệm", "ba", "tầng", "quyết", "định"]
+    text: |-
+      term_vi: Ba tầng quyết định
+      term_en: Strategy / Planning / Operation
+      definition: 'Chopra & Meindl: thiết kế (vài năm; số kho, vị trí, make-or-buy; đảo rất tốn kém), hoạch định (vài tháng - 1 năm; sản lượng mùa, tồn mục tiêu; đảo vừa), vận hành (ngày/tuần; xếp đơn, tuyến xe; dễ đảo).'
+      why_it_matters: Không dùng công cụ vận hành để chữa lỗi thiết kế.
+  - id: "m01-concepts-3"
+    title: "Khái niệm: Phù hợp chiến lược"
+    tags: ["khái", "niệm", "phù", "hợp", "chiến", "lược"]
+    text: |-
+      term_vi: Phù hợp chiến lược
+      term_en: Strategic fit
+      definition: Ba câu trả lời khớp nhau - khách trả tiền cho gì (giá, có sẵn, nhanh, đa dạng, tùy biến); cầu và cung bất định đến đâu; tổng chi phí nằm ở đâu - và cùng hướng chiến lược cạnh tranh.
+      why_it_matters: Không chuỗi nào tối đa được mọi thứ cùng lúc; phải chọn ưu tiên.
+  - id: "m01-concepts-4"
+    title: "Khái niệm: Chức năng vật lý và chức năng điều phối thị trường"
+    tags: ["khái", "niệm", "chức", "năng", "vật", "lý", "và", "điều", "phối", "thị", "trường"]
+    text: |-
+      term_vi: Chức năng vật lý và chức năng điều phối thị trường
+      term_en: Physical vs market mediation function
+      definition: Vật lý = biến nguyên liệu thành hàng và chuyển đi (chi phí sản xuất, vận tải, lưu kho). Điều phối = đúng hàng đến đúng nơi khách muốn (chi phí mất doanh thu do thiếu, giảm giá thanh lý do ế).
+      why_it_matters: Hàng chức năng tiền nằm ở chi phí vật lý nên tối ưu rẻ; hàng sáng tạo chi phí điều phối có thể lớn hơn nên đáng trả cho tốc độ và đệm.
+  - id: "m01-concepts-5"
+    title: "Khái niệm: Hàng chức năng và hàng sáng tạo"
+    tags: ["khái", "niệm", "hàng", "chức", "năng", "và", "sáng", "tạo"]
+    text: |-
+      term_vi: Hàng chức năng và hàng sáng tạo
+      term_en: Functional vs innovative products
+      definition: 'Chức năng (gạo, muối, giấy vệ sinh): vòng đời dài, biên thấp, sai số dự báo thấp (Fisher nêu khoảng 10%), ít thanh lý. Sáng tạo (thời trang, đồ chơi trào lưu, điện thoại mới): vòng đời vài tháng, biên cao, sai số 40-100%, thanh lý nhiều.'
+      why_it_matters: Quyết định loại chuỗi theo SKU/nhóm SKU, không theo cả công ty; một sản phẩm đổi loại theo vòng đời (sáng tạo khi ra mắt, chức năng khi bão hòa).
+  - id: "m01-concepts-6"
+    title: "Khái niệm: Đẩy - kéo và điểm phân tách"
+    tags: ["khái", "niệm", "đẩy", "kéo", "và", "điểm", "phân", "tách"]
+    text: |-
+      term_vi: Đẩy - kéo và điểm phân tách
+      term_en: Push - pull, decoupling point
+      definition: Đẩy = làm theo dự báo; kéo = làm khi có đơn thật. Điểm chuyển giữa hai phần là điểm phân tách, nơi đặt tồn kho đệm.
+      why_it_matters: Đặt đúng điểm này quyết định tồn kho nằm ở dạng nào và thời gian giao khách phải chờ.
+  - id: "m01-concepts-7"
+    title: "Khái niệm: Trì hoãn"
+    tags: ["khái", "niệm", "trì", "hoãn"]
+    text: |-
+      term_vi: Trì hoãn
+      term_en: Postponement
+      definition: 'Giữ hàng ở dạng chung càng lâu càng tốt. Ba loại: hình thức (lắp, pha, nhuộm, dán nhãn - vd pha sơn tại cửa hàng), thời gian (giữ ở kho trung tâm, giao theo đơn), địa điểm (gom một kho thay vì rải nhiều kho). Alderson (1950), Bucklin (1965).'
+      why_it_matters: Sai số dự báo của tổng nhỏ hơn tổng sai số từng biến thể (bù trừ). Không nên khi công đoạn muộn đắt hơn nhiều, chất lượng khó kiểm soát ở kho, hoặc cầu các biến thể tương quan chặt.
+  - id: "m01-concepts-8"
+    title: "Khái niệm: Gộp rủi ro"
+    tags: ["khái", "niệm", "gộp", "rủi", "ro"]
+    text: |-
+      term_vi: Gộp rủi ro
+      term_en: Risk pooling
+      definition: Gộp tồn kho nhiều vùng/biến thể để biến động bù trừ. Eppen (1979), Maister (1976, quy luật căn bậc hai).
+      why_it_matters: Lợi ích giảm mạnh khi cầu tương quan; chỉ áp dụng cho tồn kho an toàn, không cho tồn chu kỳ.
+  - id: "m01-concepts-9"
+    title: "Khái niệm: Tổng chi phí"
+    tags: ["khái", "niệm", "tổng", "chi", "phí"]
+    text: |-
+      term_vi: Tổng chi phí
+      term_en: Total cost (logistics)
+      definition: Mua/sản xuất + vận tải (chặng chính, trung chuyển, giao cuối, xe rỗng, phụ phí) + kho (thuê, người, thiết bị, điện, hư mất) + tồn kho (lãi vốn, bảo hiểm, lỗi thời) + điều phối thị trường (mất đơn, thanh lý) + rủi ro (gián đoạn, phạt trễ). Lewis, Culliton và Steele đề xuất năm 1956.
+      why_it_matters: Tối ưu một khoản thường đẩy chi phí sang khoản khác. Hay bị bỏ sót nhất là chi phí điều phối, lãi vốn tồn kho, rủi ro.
+  - id: "m01-concepts-10"
+    title: "Khái niệm: Tự làm hay thuê ngoài ở cấp mạng lưới"
+    tags: ["khái", "niệm", "tự", "làm", "hay", "thuê", "ngoài", "cấp", "mạng", "lưới"]
+    text: |-
+      term_vi: Tự làm hay thuê ngoài ở cấp mạng lưới
+      term_en: Make-or-buy
+      definition: Công ty sở hữu khâu nào (nhà máy, kho, đội xe), giao khâu nào cho bên khác. Cần đủ ba lăng kính - chi phí hòa vốn (có chiết khấu), chi phí giao dịch (Coase 1937, Williamson), năng lực cốt lõi (Prahalad & Hamel 1990).
+      why_it_matters: Thuê dần khâu "không quan trọng" có thể mất năng lực thiết kế hoặc tạo đối thủ từ nhà thầu; tự làm giữ công suất nhàn rỗi khi cầu giảm.
+  - id: "m01-concepts-11"
+    title: "Khái niệm: SCOR"
+    tags: ["khái", "niệm", "scor"]
+    text: |-
+      term_vi: SCOR
+      term_en: Supply Chain Operations Reference
+      definition: 'Khung mô tả quy trình: Plan - Source - Make - Deliver - Return (- Enable); ASCM công bố SCOR Digital Standard (2022) theo Orchestrate, Plan, Order, Source, Transform, Fulfill, Return.'
+      why_it_matters: Là khung mô tả, không phải công cụ ra quyết định thiết kế; nêu phiên bản khi dùng.
+  - id: "m01-formulas-1"
+    title: "Công thức: m01_newsvendor — Lượng đặt tối ưu và lợi nhuận kỳ vọng một mùa (người bán báo, cầu chuẩn)"
+    tags: ["công", "thức", "m01_newsvendor", "lượng", "đặt", "tối", "ưu", "và", "lợi", "nhuận", "kỳ", "vọng"]
+    text: |-
+      id: m01_newsvendor
+      name_vi: Lượng đặt tối ưu và lợi nhuận kỳ vọng một mùa (người bán báo, cầu chuẩn)
+      name_en: Newsvendor optimal quantity and expected profit
+      expression_latex: \frac{P-C}{P-S} = \Phi(z),\; Q^* = \mu + z\sigma,\; E[\Pi] = P(\mu - L) + S(Q-\mu+L) - CQ,\; L=\sigma[\phi(z)-z(1-\Phi(z))]
+      expression_python: |
+        def newsvendor(P, C, S, mu, sigma):
+            import statistics
+            N = statistics.NormalDist()
+            z = N.inv_cdf((P - C) / (P - S))
+            Q = mu + z * sigma
+            lost = sigma * (N.pdf(z) - z * (1 - N.cdf(z)))
+            left = Q - mu + lost
+            profit = P * (mu - lost) + S * left - C * Q
+            return {"Q": round(Q), "lost": round(lost), "left": round(left), "profit": round(profit)}
+        newsvendor(P, C, S, mu, sigma)
+      excel: =mu+NORM.S.INV((P-C)/(P-S))*sigma
+      variables:
+      - symbol: P
+        meaning: giá bán
+        unit: tiền/chiếc
+      - symbol: C
+        meaning: giá vốn
+        unit: tiền/chiếc
+      - symbol: S
+        meaning: giá thanh lý hàng ế
+        unit: tiền/chiếc
+      - symbol: mu
+        meaning: cầu trung bình mùa
+        unit: chiếc
+      - symbol: sigma
+        meaning: độ lệch chuẩn sai số dự báo
+        unit: chiếc
+      when_to_use: So nguồn xa-rẻ (đặt sớm, sigma lớn) với nguồn gần-đắt (đặt muộn, sigma nhỏ) cho hàng một mùa.
+      why_it_works: Đặt thêm một chiếc còn lãi khi xác suất bán được đủ bù phần lỗ nếu ế.
+      assumptions:
+      - Cầu phân phối chuẩn
+      - Một lần đặt, không bổ sung trong mùa
+      - S < C < P
+      - Không tính phạt mất khách
+      pitfalls:
+      - Chỉ so giá mua mà bỏ chi phí ế và thiếu
+      - sigma là sai số dự báo tại thời điểm phải đặt, không phải biến động lịch sử tùy ý
+      interpretation: Chọn phương án lợi nhuận kỳ vọng cao hơn, không phải giá mua thấp hơn.
+      example:
+        inputs:
+          P: 300
+          C: 120
+          S: 60
+          mu: 1000
+          sigma: 600
+        steps:
+        - Tỷ số tới hạn = (300-120)/(300-60) = 0,75
+        - Q = 1000 + 0,6745 x 600 = 1.405
+        - Mất doanh số 89, ế 494
+        result: '{''Q'': 1405, ''lost'': 89, ''left'': 494, ''profit'': 134240}'
+  - id: "m01-formulas-2"
+    title: "Công thức: m01_mediation_cost — Chi phí điều phối thị trường (mùa một lần đặt)"
+    tags: ["công", "thức", "m01_mediation_cost", "chi", "phí", "điều", "phối", "thị", "trường", "mùa", "một", "lần"]
+    text: |-
+      id: m01_mediation_cost
+      name_vi: Chi phí điều phối thị trường (mùa một lần đặt)
+      name_en: Market mediation cost
+      expression_latex: CP = (P-C)\mu - E[\Pi],\quad tỷ\ lệ = CP / ((P-C)\mu)
+      expression_python: |
+        ((P - C) * mu - expected_profit, round(((P - C) * mu - expected_profit) / ((P - C) * mu), 3))
+      excel: =(P-C)*mu - expected_profit
+      variables:
+      - symbol: P
+        meaning: giá bán
+        unit: tiền/chiếc
+      - symbol: C
+        meaning: giá vốn
+        unit: tiền/chiếc
+      - symbol: mu
+        meaning: cầu trung bình
+        unit: chiếc
+      - symbol: expected_profit
+        meaning: lợi nhuận kỳ vọng (từ m01_newsvendor)
+        unit: tiền
+      when_to_use: Định giá "tốc độ đáng bao nhiêu" và chứng minh sản phẩm thuộc loại chức năng hay sáng tạo.
+      why_it_works: Lấy lợi nhuận nếu biết trước nhu cầu trừ lợi nhuận kỳ vọng thực, phần chênh là giá của bất định.
+      assumptions:
+      - Cùng mô hình newsvendor
+      pitfalls:
+      - Tỷ lệ thấp (hàng chức năng) thì trả thêm cho tốc độ khó có lãi
+      interpretation: 'Ví dụ nguồn (illustrative): 25,4% (xa), 12,9% (gần), 6,4% (hàng chức năng P=100, C=85, S=75, sigma=100, mu=1000).'
+      example:
+        inputs:
+          P: 300
+          C: 120
+          mu: 1000
+          expected_profit: 134240
+        steps:
+        - 'Biết trước cầu: 180 x 1000 = 180.000'
+        - 180.000 - 134.240 = 45.760 (25,4%)
+        result: (45760, 0.254)
+  - id: "m01-formulas-3"
+    title: "Công thức: m01_max_speed_premium — Giá vốn tối đa đáng trả cho nguồn gần (phần bù tốc độ)"
+    tags: ["công", "thức", "m01_max_speed_premium", "giá", "vốn", "tối", "đa", "đáng", "trả", "cho", "nguồn", "gần"]
+    text: |-
+      id: m01_max_speed_premium
+      name_vi: Giá vốn tối đa đáng trả cho nguồn gần (phần bù tốc độ)
+      name_en: Maximum nearshore unit cost (break-even speed premium)
+      expression_latex: 'C_{gần}^{max}: E\Pi(C_{gần}^{max},\sigma_{gần}) = E\Pi(C_{xa},\sigma_{xa})'
+      expression_python: |
+        def max_cost(P, S, mu, C_far, sigma_far, sigma_near):
+            import statistics
+            N = statistics.NormalDist()
+            def ep(C, sd):
+                z = N.inv_cdf((P - C) / (P - S))
+                Q = mu + z * sd
+                L = sd * (N.pdf(z) - z * (1 - N.cdf(z)))
+                return P * (mu - L) + S * (Q - mu + L) - C * Q
+            target = ep(C_far, sigma_far)
+            lo, hi = C_far, P - 0.01
+            for _ in range(80):
+                mid = (lo + hi) / 2
+                if ep(mid, sigma_near) > target:
+                    lo = mid
+                else:
+                    hi = mid
+            return (round(lo, 1), round(lo / C_far - 1, 3))
+        max_cost(P, S, mu, C_far, sigma_far, sigma_near)
+      excel: Goal Seek trên C gần cho tới khi hai lợi nhuận kỳ vọng bằng nhau
+      variables:
+      - symbol: P
+        meaning: giá bán
+        unit: tiền/chiếc
+      - symbol: S
+        meaning: giá thanh lý
+        unit: tiền/chiếc
+      - symbol: mu
+        meaning: cầu trung bình
+        unit: chiếc
+      - symbol: C_far
+        meaning: giá vốn nguồn xa
+        unit: tiền/chiếc
+      - symbol: sigma_far
+        meaning: sai số dự báo khi đặt xa
+        unit: chiếc
+      - symbol: sigma_near
+        meaning: sai số dự báo khi đặt gần (phải nhỏ hơn)
+        unit: chiếc
+      when_to_use: Trước khi đàm phán giá với xưởng gần.
+      why_it_works: Tìm giá vốn làm lợi ích giảm sai số đúng bằng phần giá trả thêm.
+      assumptions:
+      - Như newsvendor
+      - sigma_near < sigma_far
+      pitfalls:
+      - Không tính lợi ích/chi phí khác (chuyển đổi, công suất, cước)
+      - Hàng cầu ổn định thì phần bù gần bằng 0
+      interpretation: Giá chào của xưởng gần thấp hơn ngưỡng này thì đáng chuyển.
+      example:
+        inputs:
+          P: 500
+          S: 75
+          mu: 10000
+          C_far: 150
+          sigma_far: 5000
+          sigma_near: 2000
+        steps:
+        - Lợi nhuận kỳ vọng xa 2.949.316
+        - 'Ở C gần = 180: 2.931.588 (thua nhẹ)'
+        - Ngưỡng 178,4
+        result: (178.4, 0.19)
+  - id: "m01-formulas-4"
+    title: "Công thức: m01_cv — Hệ số biến thiên nhu cầu"
+    tags: ["công", "thức", "m01_cv", "hệ", "số", "biến", "thiên", "nhu", "cầu"]
+    text: |-
+      id: m01_cv
+      name_vi: Hệ số biến thiên nhu cầu
+      name_en: Coefficient of variation
+      expression_latex: CV = \sigma / \bar{x}
+      expression_python: sigma / mean
+      excel: =STDEV.S(range)/AVERAGE(range)
+      variables:
+      - symbol: sigma
+        meaning: độ lệch chuẩn nhu cầu tháng
+        unit: đơn vị
+      - symbol: mean
+        meaning: nhu cầu trung bình tháng
+        unit: đơn vị
+      when_to_use: Chấm sản phẩm chọn loại chuỗi.
+      why_it_works: Chuẩn hóa biến động theo quy mô (lệch 100 thùng lớn với SKU bán 150, nhỏ với SKU bán 5.000).
+      assumptions:
+      - mean > 0
+      pitfalls:
+      - Tính trên dữ liệu có mùa vụ chưa tách sẽ phóng đại CV
+      interpretation: '< 0,25: 0 điểm; 0,25-0,6: 1 điểm; > 0,6: 2 điểm (ngưỡng gợi ý của tài liệu nguồn).'
+      example:
+        inputs:
+          sigma: 100
+          mean: 150
+        steps:
+        - 100/150 = 0,667, được 2 điểm
+        result: '0.6667'
+  - id: "m01-formulas-5"
+    title: "Công thức: m01_product_score — Phiếu chấm sản phẩm chọn loại chuỗi"
+    tags: ["công", "thức", "m01_product_score", "phiếu", "chấm", "sản", "phẩm", "chọn", "loại", "chuỗi"]
+    text: |-
+      id: m01_product_score
+      name_vi: Phiếu chấm sản phẩm chọn loại chuỗi
+      name_en: Product scorecard (efficient vs responsive)
+      expression_latex: Điểm = \sum_{i=1}^{5} s_i,\; s_i \in \{0,1,2\}
+      expression_python: |
+        (sum(points), "hiệu quả" if sum(points) <= 3 else ("đáp ứng" if sum(points) >= 7 else "lai - tách dòng"))
+      excel: =SUM(B2:B6)
+      variables:
+      - symbol: points
+        meaning: 'danh sách 5 điểm 0-2: CV nhu cầu; vòng đời; tỷ lệ thanh lý; biên đóng góp; số biến thể đổi mỗi năm'
+        unit: điểm
+      when_to_use: Phân loại SKU/nhóm SKU.
+      why_it_works: Gộp các dấu hiệu của hàng sáng tạo thành một thang để thảo luận nhất quán.
+      assumptions:
+      - Ngưỡng là gợi ý của tài liệu nguồn, không phải chuẩn học thuật
+      pitfalls:
+      - Chấm chung cả công ty
+      - Bỏ qua bất định phía cung (xem m01_fisher_lee)
+      interpretation: 0-3 hiệu quả; 4-6 lai (cầu nền làm theo kế hoạch, phần biến động làm theo đơn); 7-10 đáp ứng.
+      example:
+        inputs:
+          points:
+          - 2
+          - 2
+          - 1
+          - 2
+          - 1
+        steps:
+        - Tổng 8
+        result: (8, 'đáp ứng')
+  - id: "m01-formulas-6"
+    title: "Công thức: m01_center_of_gravity — Trọng tâm có trọng số"
+    tags: ["công", "thức", "m01_center_of_gravity", "trọng", "tâm", "có", "số"]
+    text: |-
+      id: m01_center_of_gravity
+      name_vi: Trọng tâm có trọng số
+      name_en: Weighted center of gravity
+      expression_latex: x^* = \frac{\sum w_i x_i}{\sum w_i},\; y^* = \frac{\sum w_i y_i}{\sum w_i}
+      expression_python: |
+        (sum(wi * xi for wi, xi in zip(w, x)) / sum(w), sum(wi * yi for wi, yi in zip(w, y)) / sum(w))
+      excel: =SUMPRODUCT(w,x)/SUM(w)
+      variables:
+      - symbol: w
+        meaning: nhu cầu từng điểm
+        unit: tấn hoặc thùng/tháng
+      - symbol: x
+        meaning: tọa độ x (hoặc vĩ độ)
+        unit: km hoặc độ
+      - symbol: y
+        meaning: tọa độ y (hoặc kinh độ)
+        unit: km hoặc độ
+      when_to_use: Khoanh vùng ứng viên đặt kho.
+      why_it_works: Trung bình tọa độ có trọng số là điểm tối thiểu tổng BÌNH PHƯƠNG khoảng cách.
+      assumptions:
+      - Khoảng cách đường thẳng
+      - Bỏ qua đường thật, cảng, cao tốc, giá đất, lao động, cấm tải, lũ
+      pitfalls:
+      - Không tối thiểu tổng khoảng cách (dùng m01_weiszfeld)
+      - Cầu hai cực thì trọng tâm rơi vào nơi ít khách - gợi ý cần hai kho
+      interpretation: Chỉ dùng khoanh vùng, không phải quyết định địa điểm.
+      example:
+        inputs:
+          w:
+          - 3
+          - 1
+          x:
+          - 0
+          - 100
+          y:
+          - 0
+          - 40
+        steps:
+        - x = 100/4 = 25; y = 40/4 = 10 (ví dụ của module, illustrative)
+        result: (25.0, 10.0)
+  - id: "m01-formulas-7"
+    title: "Công thức: m01_weiszfeld — Trung vị hình học có trọng số (Weiszfeld 1937)"
+    tags: ["công", "thức", "m01_weiszfeld", "trung", "vị", "hình", "học", "có", "trọng", "số", "weiszfeld", "1937"]
+    text: |-
+      id: m01_weiszfeld
+      name_vi: Trung vị hình học có trọng số (Weiszfeld 1937)
+      name_en: Weighted geometric median
+      expression_latex: p^{(k+1)} = \frac{\sum w_i p_i / d_i(p^{(k)})}{\sum w_i / d_i(p^{(k)})}
+      expression_python: |
+        def weiszfeld(w, x, y, iters=1000):
+            import math
+            px = sum(a * b for a, b in zip(w, x)) / sum(w)
+            py = sum(a * b for a, b in zip(w, y)) / sum(w)
+            for _ in range(iters):
+                d = [max(math.hypot(px - a, py - b), 1e-9) for a, b in zip(x, y)]
+                den = sum(wi / di for wi, di in zip(w, d))
+                px, py = (sum(wi * a / di for wi, a, di in zip(w, x, d)) / den,
+                          sum(wi * b / di for wi, b, di in zip(w, y, d)) / den)
+            tkm = sum(wi * math.hypot(px - a, py - b) for wi, a, b in zip(w, x, y))
+            return (round(px, 2), round(py, 2), round(tkm, 1))
+        weiszfeld(w, x, y)
+      excel: Solver tối thiểu SUMPRODUCT(w, khoảng cách)
+      variables:
+      - symbol: w
+        meaning: nhu cầu từng điểm
+        unit: khối lượng/tháng
+      - symbol: x
+        meaning: tọa độ phẳng x
+        unit: km
+      - symbol: y
+        meaning: tọa độ phẳng y
+        unit: km
+      when_to_use: Cần điểm tối thiểu tổng khối lượng x khoảng cách.
+      why_it_works: Lặp trung bình có trọng số nghịch đảo khoảng cách, hội tụ về điểm tổng khoảng cách nhỏ nhất.
+      assumptions:
+      - Tọa độ phẳng (đổi lat/lon sang km hoặc dùng haversine cho quy mô lớn)
+      pitfalls:
+      - Khi một điểm chiếm trên 50% trọng số, nghiệm nằm tại chính điểm đó
+      interpretation: Trả về (x, y, tổng tải trọng-km).
+      example:
+        inputs:
+          w:
+          - 3
+          - 1
+          x:
+          - 0
+          - 100
+          y:
+          - 0
+          - 40
+        steps:
+        - Điểm đầu chiếm 75% trọng số nên hội tụ về (0, 0) (illustrative)
+        result: (0.0, 0.0, 107.7)
+  - id: "m01-formulas-8"
+    title: "Công thức: m01_weighted_site_score — Chấm điểm vị trí theo yếu tố"
+    tags: ["công", "thức", "m01_weighted_site_score", "chấm", "điểm", "vị", "trí", "theo", "yếu", "tố"]
+    text: |-
+      id: m01_weighted_site_score
+      name_vi: Chấm điểm vị trí theo yếu tố
+      name_en: Factor rating method
+      expression_latex: S_j = \sum_k w_k r_{jk},\; \sum w_k = 1
+      expression_python: |
+        [round(sum(wi * ri for wi, ri in zip(weights, r)), 2) for r in ratings]
+      excel: =SUMPRODUCT(weights, ratings_column)
+      variables:
+      - symbol: weights
+        meaning: trọng số tiêu chí (tổng 1)
+        unit: tỷ lệ
+      - symbol: ratings
+        meaning: danh sách điểm 1-5 của từng địa điểm
+        unit: điểm
+      when_to_use: So địa điểm cụ thể sau khi khoanh vùng.
+      why_it_works: Quy nhiều tiêu chí định tính về một thang để so.
+      assumptions:
+      - Điểm thang 1-5 do người chấm, chủ quan
+      - Cho phép bù trừ giữa tiêu chí
+      pitfalls:
+      - Không thử độ nhạy trọng số
+      - Dùng điểm bù cho điều kiện loại (pháp lý, ngập)
+      interpretation: Thứ hạng đảo khi đổi trọng số nghĩa là quyết định thật nằm ở ưu tiên của lãnh đạo.
+      example:
+        inputs:
+          weights:
+          - 0.3
+          - 0.2
+          - 0.2
+          - 0.15
+          - 0.15
+          ratings:
+          - - 4
+            - 4
+            - 3
+            - 4
+            - 3
+          - - 5
+            - 2
+            - 4
+            - 4
+            - 4
+          - - 2
+            - 5
+            - 3
+            - 3
+            - 3
+        steps:
+        - 'Tiêu chí: gần khách, giá thuê, lao động, hạ tầng/cảng, rủi ro ngập/pháp lý'
+        - 'Đổi trọng số thành 20/35/20/10/15: A 3,65; B 3,50; C 3,50 (A dẫn)'
+        result: '[3.65, 3.9, 3.1]'
+  - id: "m01-formulas-9"
+    title: "Công thức: m01_facility_total_cost — Chọn tập kho tối thiểu chi phí cố định và vận tải (liệt kê hết)"
+    tags: ["công", "thức", "m01_facility_total_cost", "chọn", "tập", "kho", "tối", "thiểu", "chi", "phí", "cố", "định"]
+    text: |-
+      id: m01_facility_total_cost
+      name_vi: Chọn tập kho tối thiểu chi phí cố định và vận tải (liệt kê hết)
+      name_en: Facility location by enumeration
+      expression_latex: \min \sum_j F_j y_j + \sum_i\sum_j c_{ij}x_{ij},\; x_{ij}\le D_i y_j
+      expression_python: |
+        def best_sites(F, c, D):
+            import itertools
+            out = []
+            for k in range(1, len(F) + 1):
+                for s in itertools.combinations(sorted(F), k):
+                    cost = sum(F[j] for j in s) + sum(D[i] * min(c[j][i] for j in s) for i in D)
+                    out.append((cost, s))
+            return min(out)
+        best_sites(F, c, D)
+      excel: Solver (biến nhị phân y_j)
+      variables:
+      - symbol: F
+        meaning: chi phí cố định mỗi kho/tháng (dict)
+        unit: tiền/tháng
+      - symbol: c
+        meaning: đơn phí trung chuyển + giao từ kho j đến vùng i (dict lồng)
+        unit: tiền/đơn vị
+      - symbol: D
+        meaning: nhu cầu từng vùng (dict)
+        unit: đơn vị/tháng
+      when_to_use: 3-10 ứng viên kho, không cần phần mềm MILP.
+      why_it_works: Số tổ hợp nhỏ nên thử hết cho nghiệm chính xác.
+      assumptions:
+      - Không giới hạn công suất (mỗi vùng lấy từ kho rẻ nhất)
+      - Không gồm tồn kho và bốc xếp (dùng m01_network_cost)
+      pitfalls:
+      - Bỏ ràng buộc dịch vụ
+      - Đáp án chỉ tốt bằng dữ liệu đầu vào
+      interpretation: Trả về (chi phí, tập kho).
+      example:
+        inputs:
+          F:
+            HCM: 180000000
+            DN: 110000000
+            HN: 150000000
+          c:
+            HCM:
+              Nam: 9000
+              Trung: 24000
+              Bac: 38000
+            DN:
+              Nam: 35000
+              Trung: 20000
+              Bac: 34000
+            HN:
+              Nam: 55000
+              Trung: 40000
+              Bac: 26000
+          D:
+            Nam: 14000
+            Trung: 4000
+            Bac: 8000
+        steps:
+        - c = trung chuyển từ xưởng + giao (An Phát, illustrative)
+        - 'Chỉ HCM: 180 + 526 = 706 triệu'
+        result: (706000000, ('HCM',))
+  - id: "m01-formulas-10"
+    title: "Công thức: m01_pooled_ss_ratio — Tỷ lệ tồn kho an toàn khi gộp n kho có tương quan (quy luật căn bậc hai)"
+    tags: ["công", "thức", "m01_pooled_ss_ratio", "tỷ", "lệ", "tồn", "kho", "an", "toàn", "khi", "gộp", "có"]
+    text: |-
+      id: m01_pooled_ss_ratio
+      name_vi: Tỷ lệ tồn kho an toàn khi gộp n kho có tương quan (quy luật căn bậc hai)
+      name_en: Risk pooling ratio (square root law)
+      expression_latex: \sigma_{gộp} = \sigma\sqrt{n+n(n-1)\rho},\quad R = \sigma_{gộp}/(n\sigma)
+      expression_python: math.sqrt(n + n * (n - 1) * rho) / n
+      excel: =SQRT(n+n*(n-1)*rho)/n
+      variables:
+      - symbol: n
+        meaning: số kho đang gộp
+        unit: kho
+      - symbol: rho
+        meaning: tương quan cầu giữa các vùng
+        unit: hệ số
+      when_to_use: Ước lượng tiết kiệm tồn kho an toàn khi gộp kho hoặc ngược lại khi tách.
+      why_it_works: Phương sai tổng gồm phương sai riêng cộng hiệp phương sai; cầu độc lập bù trừ nhau.
+      assumptions:
+      - Các vùng cùng sigma, cùng lead time, cùng mức phục vụ
+      - rho = 0 thì SS_n = SS_1 x sqrt(n)
+      pitfalls:
+      - Áp sqrt(n) khi cầu tương quan (khuyến mãi toàn quốc, Tết)
+      - Áp cho tồn chu kỳ
+      - Giả định lead time không đổi khi gộp
+      interpretation: '2/3/4 kho -> 1: rho=0: 0,707/0,577/0,500; 0,3: 0,806/0,730/0,689; 0,7: 0,922/0,894/0,880; 1: 1,0.'
+      example:
+        inputs:
+          n: 4
+          rho: 0.7
+        steps:
+        - sqrt(4 + 12 x 0,7)/4 = sqrt(12,4)/4 = 0,880
+        - Chỉ tiết kiệm 12%
+        result: '0.8803'
+  - id: "m01-formulas-11"
+    title: "Công thức: m01_safety_stock — Tồn kho an toàn một kho gộp nhiều vùng/biến thể"
+    tags: ["công", "thức", "m01_safety_stock", "tồn", "kho", "an", "toàn", "một", "gộp", "nhiều", "vùng", "biến"]
+    text: |-
+      id: m01_safety_stock
+      name_vi: Tồn kho an toàn một kho gộp nhiều vùng/biến thể
+      name_en: Pooled safety stock
+      expression_latex: SS = z\sqrt{LT\sum_a\sum_b \sigma_a\sigma_b\rho_{ab}}
+      expression_python: |
+        statistics.NormalDist().inv_cdf(service) * math.sqrt(LT * sum(a * b * (1 if i == j else rho) for i, a in enumerate(sigmas) for j, b in enumerate(sigmas)))
+      excel: =NORM.S.INV(service)*SQRT(LT*variance_pooled)
+      variables:
+      - symbol: service
+        meaning: mức phục vụ chu kỳ
+        unit: tỷ lệ
+      - symbol: sigmas
+        meaning: độ lệch chuẩn cầu tháng từng vùng/biến thể
+        unit: đơn vị
+      - symbol: rho
+        meaning: tương quan cầu từng cặp
+        unit: hệ số
+      - symbol: LT
+        meaning: lead time bổ sung
+        unit: tháng
+      when_to_use: Tính tồn an toàn theo từng cấu hình mạng hoặc phương án trì hoãn.
+      why_it_works: Cộng phương sai và hiệp phương sai, nhân căn lead time.
+      assumptions:
+      - Lead time cố định
+      - Cầu chuẩn
+      pitfalls:
+      - Lead time biến động cần công thức ở m10
+      interpretation: So tổng SS tách riêng (z x sum sigma x sqrt(LT)) với SS gộp.
+      example:
+        inputs:
+          service: 0.95
+          sigmas:
+          - 900
+          - 700
+          - 500
+          - 400
+          - 300
+          rho: 0
+          LT: 1
+        steps:
+        - Tách riêng 1,645 x 2.800 = 4.606
+        - Gộp = 1,645 x sqrt(1.800.000) = 2.207
+        result: '2206.8'
+  - id: "m01-formulas-12"
+    title: "Công thức: m01_postponement_max_cost — Phí công đoạn muộn tối đa chịu được khi trì hoãn"
+    tags: ["công", "thức", "m01_postponement_max_cost", "phí", "đoạn", "muộn", "tối", "đa", "chịu", "được", "khi", "trì"]
+    text: |-
+      id: m01_postponement_max_cost
+      name_vi: Phí công đoạn muộn tối đa chịu được khi trì hoãn
+      name_en: Break-even late-customization cost
+      expression_latex: f_{max} = \frac{(SS_{tách}-SS_{gộp}) \cdot c \cdot h}{Q}
+      expression_python: (SS_split - SS_pooled) * unit_cost * holding_rate / volume
+      excel: =(SS_split-SS_pooled)*unit_cost*holding_rate/volume
+      variables:
+      - symbol: SS_split
+        meaning: tồn an toàn tách riêng
+        unit: thùng
+      - symbol: SS_pooled
+        meaning: tồn an toàn gộp dạng chung
+        unit: thùng
+      - symbol: unit_cost
+        meaning: giá vốn
+        unit: đ/thùng
+      - symbol: holding_rate
+        meaning: phí giữ tồn mỗi tháng
+        unit: tỷ lệ/tháng
+      - symbol: volume
+        meaning: sản lượng phải xử lý muộn mỗi tháng
+        unit: thùng/tháng
+      when_to_use: Quyết định có trì hoãn dán nhãn/pha/lắp không.
+      why_it_works: Trì hoãn chỉ lời khi tiết kiệm phí giữ tồn lớn hơn chi phí công đoạn muộn tăng thêm.
+      assumptions:
+      - Chưa tính lợi ích giảm hàng hết hạn, lỗi mốt nhãn
+      pitfalls:
+      - Cho rằng trì hoãn luôn lời
+      interpretation: Phí phát sinh thực tế (đ/thùng) thấp hơn f_max thì đáng làm.
+      example:
+        inputs:
+          SS_split: 4606
+          SS_pooled: 2207
+          unit_cost: 170000
+          holding_rate: 0.02
+          volume: 8000
+        steps:
+        - Tiết kiệm 2.399 x 3.400 = 8,16 triệu/tháng
+        - Chia 8.000 thùng = 1.019 đ/thùng
+        result: '1019.6'
+  - id: "m01-formulas-13"
+    title: "Công thức: m01_make_buy_breakeven — Sản lượng hòa vốn tự làm hay mua (kế toán)"
+    tags: ["công", "thức", "m01_make_buy_breakeven", "sản", "lượng", "hòa", "vốn", "tự", "làm", "hay", "mua", "kế"]
+    text: |-
+      id: m01_make_buy_breakeven
+      name_vi: Sản lượng hòa vốn tự làm hay mua (kế toán)
+      name_en: Make-or-buy break-even volume
+      expression_latex: Q^* = \frac{F}{p-v}
+      expression_python: F / (p - v)
+      excel: =F/(p-v)
+      variables:
+      - symbol: F
+        meaning: chi phí cố định tự làm mỗi tháng
+        unit: đ/tháng
+      - symbol: p
+        meaning: đơn giá mua/thuê ngoài
+        unit: đ/đơn vị
+      - symbol: v
+        meaning: biến phí tự làm
+        unit: đ/đơn vị
+      when_to_use: Lọc nhanh make-or-buy, kho riêng vs 3PL (F = chênh chi phí cố định, p-v = chênh đơn phí).
+      why_it_works: Tại Q*, phần tiết kiệm biến phí đúng bằng chi phí cố định.
+      assumptions:
+      - p > v
+      - Bỏ qua giá trị thời gian của tiền
+      pitfalls:
+      - Dùng khấu hao làm F rồi đầu tư quá sớm - kiểm bằng m01_npv_breakeven_volume
+      interpretation: Dưới Q* nên mua/thuê; trên Q* xét tiếp NPV, chi phí giao dịch, năng lực cốt lõi.
+      example:
+        inputs:
+          F: 75000000
+          p: 2600
+          v: 1900
+        steps:
+        - 75.000.000/700 = 107.143 chai/tháng
+        result: '107142.9'
+  - id: "m01-formulas-14"
+    title: "Công thức: m01_make_npv — NPV của phương án tự làm so với mua ngoài"
+    tags: ["công", "thức", "m01_make_npv", "npv", "của", "phương", "án", "tự", "làm", "so", "với", "mua"]
+    text: |-
+      id: m01_make_npv
+      name_vi: NPV của phương án tự làm so với mua ngoài
+      name_en: NPV of make versus buy
+      expression_latex: NPV = 12 Q (p-v) \sum_{t=1}^{T}\frac{1}{(1+r)^t} - I
+      expression_python: 12 * Q * (p - v) * sum(1 / (1 + r) ** t for t in range(1, T + 1)) - I
+      excel: =PV(r,T,-12*Q*(p-v))-I
+      variables:
+      - symbol: Q
+        meaning: sản lượng tháng
+        unit: đơn vị
+      - symbol: p
+        meaning: đơn giá mua ngoài
+        unit: đ
+      - symbol: v
+        meaning: biến phí tự làm
+        unit: đ
+      - symbol: r
+        meaning: suất chiết khấu năm
+        unit: tỷ lệ
+      - symbol: T
+        meaning: số năm
+        unit: năm
+      - symbol: I
+        meaning: vốn đầu tư ban đầu
+        unit: đ
+      when_to_use: Quyết định đầu tư dây chuyền/kho riêng.
+      why_it_works: Tiền tiết kiệm tương lai phải chiết khấu trước khi so với vốn bỏ ra hôm nay.
+      assumptions:
+      - Tiết kiệm đều, dồn cuối năm
+      - Chưa gồm thuế (kể cả lá chắn khấu hao), giá trị thanh lý, rủi ro đổi mẫu, chi phí cố định vận hành ngoài vốn đầu tư
+      pitfalls:
+      - Lấy sản lượng kỳ vọng lạc quan
+      interpretation: NPV > 0 mới xét tự làm.
+      example:
+        inputs:
+          Q: 100000
+          p: 2600
+          v: 1900
+          r: 0.12
+          T: 5
+          I: 4500000000
+        steps:
+        - Hệ số niên kim 3,605
+        - NPV khoảng -1,47 tỷ
+        - '60k: -2,68; 150k: +0,04; 200k: +1,56 tỷ'
+        result: '-1471987990'
+  - id: "m01-formulas-15"
+    title: "Công thức: m01_npv_breakeven_volume — Sản lượng hòa vốn theo NPV"
+    tags: ["công", "thức", "m01_npv_breakeven_volume", "sản", "lượng", "hòa", "vốn", "theo", "npv"]
+    text: |-
+      id: m01_npv_breakeven_volume
+      name_vi: Sản lượng hòa vốn theo NPV
+      name_en: NPV break-even volume
+      expression_latex: Q_{NPV} = \frac{I}{AF_{r,T} \cdot 12 (p-v)}
+      expression_python: I / (sum(1 / (1 + r) ** t for t in range(1, T + 1)) * 12 * (p - v))
+      excel: =I/(PV(r,T,-1)*12*(p-v))
+      variables:
+      - symbol: I
+        meaning: vốn đầu tư
+        unit: đ
+      - symbol: r
+        meaning: suất chiết khấu năm
+        unit: tỷ lệ
+      - symbol: T
+        meaning: số năm
+        unit: năm
+      - symbol: p
+        meaning: đơn giá mua ngoài
+        unit: đ
+      - symbol: v
+        meaning: biến phí tự làm
+        unit: đ
+      when_to_use: Cùng m01_make_npv.
+      why_it_works: Giải NPV = 0 theo Q.
+      assumptions:
+      - Như m01_make_npv
+      pitfalls:
+      - So với hòa vốn kế toán thấp hơn và chọn số thấp
+      interpretation: 'Ví dụ: cao hơn hòa vốn kế toán 39%.'
+      example:
+        inputs:
+          I: 4500000000
+          r: 0.12
+          T: 5
+          p: 2600
+          v: 1900
+        steps:
+        - 4,5 tỷ / (3,605 x 12 x 700) = 148.612 chai/tháng
+        result: '148612.4'
+  - id: "m01-formulas-16"
+    title: "Công thức: m01_network_cost — Tổng chi phí mạng kho mỗi tháng (vận tải + cố định + giữ tồn + bốc xếp/3PL)"
+    tags: ["công", "thức", "m01_network_cost", "tổng", "chi", "phí", "mạng", "kho", "mỗi", "tháng", "vận", "tải"]
+    text: |-
+      id: m01_network_cost
+      name_vi: Tổng chi phí mạng kho mỗi tháng (vận tải + cố định + giữ tồn + bốc xếp/3PL)
+      name_en: Monthly network total cost
+      expression_latex: TC = \sum_i D_i c_{a(i)i} + \sum_{j}F_j + h\,C\sum_j \left(z\sqrt{LT_j Var_j} + \tfrac{D_j}{8}\right) + bốc\ xếp
+      expression_python: |
+        def network_cost(dcs, D, sd, c, F, LT, z, rho, unit_cost, hold, handling, pl=None):
+            import math
+            assign = {r: min(dcs, key=lambda d: c[d][r]) for r in D}
+            total = sum(D[r] * c[assign[r]][r] for r in D) + sum(F[d] for d in dcs)
+            for d in dcs:
+                rs = [r for r in D if assign[r] == d]
+                var = sum(sd[a] * sd[b] * (1 if a == b else rho) for a in rs for b in rs)
+                vol = sum(D[r] for r in rs)
+                total += (z * math.sqrt(var * LT[d]) + vol * 0.25 / 2) * unit_cost * hold
+                total += vol * (pl[d] if pl and d in pl else handling)
+            return round(total / 1e6, 1)
+        network_cost(dcs, D, sd, c, F, LT, z, rho, unit_cost, hold, handling, pl)
+      excel: SUMPRODUCT vận tải + SUM cố định + tồn kho theo từng kho
+      variables:
+      - symbol: dcs
+        meaning: tập kho mở
+        unit: danh sách
+      - symbol: D
+        meaning: cầu từng vùng
+        unit: thùng/tháng
+      - symbol: sd
+        meaning: độ lệch chuẩn từng vùng
+        unit: thùng/tháng
+      - symbol: c
+        meaning: trung chuyển + giao từ kho đến vùng
+        unit: đ/thùng
+      - symbol: F
+        meaning: cố định từng kho (với 3PL dùng phí cố định 3PL)
+        unit: đ/tháng
+      - symbol: LT
+        meaning: lead time bổ sung từng kho
+        unit: tháng
+      - symbol: z
+        meaning: hệ số mức phục vụ
+        unit: z
+      - symbol: rho
+        meaning: tương quan cầu giữa vùng
+        unit: hệ số
+      - symbol: unit_cost
+        meaning: giá vốn
+        unit: đ/thùng
+      - symbol: hold
+        meaning: phí giữ tồn tháng
+        unit: tỷ lệ
+      - symbol: handling
+        meaning: bốc xếp tại kho tự vận hành
+        unit: đ/thùng
+      - symbol: pl
+        meaning: dict đơn phí 3PL theo kho (thay handling), None nếu tự vận hành
+        unit: đ/thùng
+      when_to_use: So các phương án mạng lưới có kho tự vận hành và 3PL.
+      why_it_works: Đưa mọi khoản đánh đổi của số kho về một con số tháng.
+      assumptions:
+      - Tồn chu kỳ = nửa một tuần cầu (tuần = 1/4 tháng)
+      - Mỗi vùng lấy từ kho rẻ nhất
+      - Cước theo thùng cố định, không mùa Tết, không chi phí chuyển đổi/thuế/hạn dùng, không tính tăng doanh số nhờ giao nhanh
+      pitfalls:
+      - Chênh vài triệu/tháng nằm trong sai số dữ liệu
+      - Khi đổi sản lượng phải quyết định có đổi sigma hay không (nguồn giữ sigma cố định)
+      interpretation: Đơn vị triệu đồng/tháng; chọn thấp nhất trong các phương án đạt mức dịch vụ.
+      example:
+        inputs:
+          dcs:
+          - HCM
+          - HN
+          D:
+            Nam: 14000
+            Trung: 4000
+            Bac: 8000
+          sd:
+            Nam: 2100
+            Trung: 900
+            Bac: 1600
+          c:
+            HCM:
+              Nam: 9000
+              Trung: 24000
+              Bac: 38000
+            DN:
+              Nam: 35000
+              Trung: 20000
+              Bac: 34000
+            HN:
+              Nam: 55000
+              Trung: 40000
+              Bac: 26000
+          F:
+            HCM: 180000000
+            DN: 110000000
+            HN: 20000000
+          LT:
+            HCM: 0.25
+            DN: 0.4
+            HN: 0.5
+          z: 1.6448536
+          rho: 0.2
+          unit_cost: 170000
+          hold: 0.02
+          handling: 3500
+          pl:
+            HN: 12000
+        steps:
+        - Phương án HCM + Hà Nội thuê 3PL (F HN = 20 triệu, 12.000 đ/thùng)
+        - Kết quả 813,2 triệu so với chỉ HCM 817,1
+        result: '813.2'
+  - id: "m01-frameworks-1"
+    title: "Frameworks: m01_fisher — Ma trận Fisher hiệu quả - đáp ứng"
+    tags: ["frameworks", "m01_fisher", "ma", "trận", "fisher", "hiệu", "quả", "đáp", "ứng"]
+    text: |-
+      id: m01_fisher
+      name_vi: Ma trận Fisher hiệu quả - đáp ứng
+      name_en: Fisher's efficient vs responsive supply chain
+      origin: 'Marshall Fisher (Wharton), "What Is the Right Supply Chain for Your Product?", HBR 1997: nhiều công ty đầu tư lớn mà kết quả kém vì chuỗi sai loại cho sản phẩm.'
+      components:
+      - 'Hàng chức năng x chuỗi hiệu quả: KHỚP'
+      - 'Hàng sáng tạo x chuỗi đáp ứng: KHỚP'
+      - 'Hàng chức năng x chuỗi đáp ứng: phí tiền cho tốc độ không ai cần'
+      - 'Hàng sáng tạo x chuỗi hiệu quả: thiếu hàng và ế cùng lúc'
+      - 'Chuỗi hiệu quả: sử dụng công suất cao, lô lớn, tồn ít, chọn NCC theo giá'
+      - 'Chuỗi đáp ứng: công suất dự phòng, lô nhỏ, lead time ngắn, chọn NCC theo tốc độ'
+      when_to_use: Đặt câu hỏi loại chuỗi cho từng nhóm SKU.
+      how_to_apply:
+      - Chấm SKU (m01_product_score)
+      - Xác định loại chuỗi hiện tại
+      - Tìm ô lệch
+      - Định lượng bằng chi phí điều phối
+      how_to_read_results: 'Dùng làm khung đặt câu hỏi, không phải công thức dự đoán. Bằng chứng hỗn hợp: Selldin & Olhager (2007, doanh nghiệp Thụy Điển) thấy có liên hệ và khớp đi kèm hiệu quả tốt hơn; Lo & Power (2010, Úc) không thấy liên hệ có ý nghĩa (theo nguồn thứ cấp).'
+      pitfalls:
+      - Phân loại nhị phân quá thô
+      - Chỉ xét bất định phía cầu
+      - '"Đáp ứng" không đồng nghĩa giao nhanh (tồn nhiều vẫn có thể phản ứng chậm với thị hiếu)'
+      example: 'Áo theo mốt (illustrative): may gần đắt hơn 12,5% vẫn lãi hơn 9.518 nghìn đồng một mùa.'
+  - id: "m01-frameworks-2"
+    title: "Frameworks: m01_fisher_lee — Ma trận bất định cung - cầu của Lee"
+    tags: ["frameworks", "m01_fisher_lee", "ma", "trận", "bất", "định", "cung", "cầu", "của", "lee"]
+    text: |-
+      id: m01_fisher_lee
+      name_vi: Ma trận bất định cung - cầu của Lee
+      name_en: Lee's uncertainty framework
+      origin: 'Hau Lee, "Aligning Supply Chain Strategies with Product Uncertainties", California Management Review, 2002: bổ sung bất định phía cung (công nghệ chưa ổn định, ít nhà cung cấp).'
+      components:
+      - 'Cung ổn định x cầu ổn định: hiệu quả (efficient)'
+      - 'Cung ổn định x cầu bất định: đáp ứng (responsive)'
+      - 'Cung bất định x cầu ổn định: phòng ngừa rủi ro (risk-hedging)'
+      - 'Cung bất định x cầu bất định: nhanh nhạy (agile)'
+      when_to_use: Khi nguồn cung không chắc chắn.
+      how_to_apply:
+      - Đánh giá cầu
+      - Đánh giá cung
+      - Chọn ô
+      - Thiết kế đệm tương ứng
+      how_to_read_results: Cung bất định thì cần dự phòng nguồn/đệm (m11).
+      pitfalls:
+      - Quên đổi ô khi sản phẩm đổi giai đoạn vòng đời
+      example: 'SME dùng nguyên liệu từ một NCC duy nhất, cầu ổn định: ô phòng ngừa rủi ro.'
+  - id: "m01-frameworks-3"
+    title: "Frameworks: m01_design_process — Quy trình thiết kế mạng lưới 6 bước"
+    tags: ["frameworks", "m01_design_process", "quy", "trình", "thiết", "kế", "mạng", "lưới", "bước"]
+    text: |-
+      id: m01_design_process
+      name_vi: Quy trình thiết kế mạng lưới 6 bước
+      name_en: Network design process
+      origin: Quy trình thực hành của tài liệu nguồn.
+      components:
+      - Chiến lược và mức dịch vụ
+      - Dữ liệu gốc (SKU x vùng x tháng, chi phí, công suất, lead time)
+      - Ít nhất 3 phương án gồm "giữ nguyên"
+      - Tổng chi phí và kiểm mức dịch vụ
+      - Kịch bản và độ nhạy (cầu ±30%, cước tăng, mất 1 NCC)
+      - Chọn, lộ trình chuyển đổi, chỉ số theo dõi
+      when_to_use: Mọi quyết định mở/đóng/di dời kho, nhà máy.
+      how_to_apply:
+      - Đi tuần tự; không dựng phương án khi chưa có khối lượng theo vùng
+      how_to_read_results: Phương án mới phải thắng "giữ nguyên" đủ xa để trả chi phí chuyển đổi.
+      pitfalls:
+      - Chỉ có doanh số tiền, không có khối lượng/địa chỉ
+      - Dữ liệu chủ sai
+      example: Xem case An Phát.
+  - id: "m01-frameworks-4"
+    title: "Frameworks: m01_push_pull — Đẩy - kéo và trì hoãn"
+    tags: ["frameworks", "m01_push_pull", "đẩy", "kéo", "và", "trì", "hoãn"]
+    text: |-
+      id: m01_push_pull
+      name_vi: Đẩy - kéo và trì hoãn
+      name_en: Push-pull boundary and postponement
+      origin: Alderson (1950), Bucklin (1965) - nguyên lý trì hoãn - đầu cơ.
+      components:
+      - NCC -> nguyên liệu -> bán thành phẩm (đẩy)
+      - Điểm phân tách
+      - Lắp/đóng gói -> kho vùng -> khách (kéo)
+      - Trì hoãn hình thức / thời gian / địa điểm
+      when_to_use: Nhiều biến thể, dự báo từng biến thể kém.
+      how_to_apply:
+      - Tìm công đoạn tạo biến thể
+      - Tính tồn tách riêng vs gộp
+      - So với chi phí công đoạn muộn
+      how_to_read_results: Chỉ làm khi phí muộn thêm < f_max (m01_postponement_max_cost) hoặc có lợi ích phụ đủ bù.
+      pitfalls:
+      - Biến thể cầu tương quan chặt
+      - Chất lượng ở kho
+      example: 'HP DeskJet đầu thập niên 1990: bản địa hóa (nguồn điện, hướng dẫn) tại trung tâm phân phối thị trường thay vì tại nhà máy Vancouver (Lee, Billington & Carter 1993; cần đối chiếu số liệu bài gốc). May mặc SME: giữ vải mộc (đẩy), cắt may theo tín hiệu bán tuần đầu (kéo).'
+  - id: "m01-frameworks-5"
+    title: "Frameworks: m01_cost_tradeoff — Đường cong tổng chi phí theo số kho"
+    tags: ["frameworks", "m01_cost_tradeoff", "đường", "cong", "tổng", "chi", "phí", "theo", "số", "kho"]
+    text: |-
+      id: m01_cost_tradeoff
+      name_vi: Đường cong tổng chi phí theo số kho
+      name_en: Total cost vs number of facilities
+      origin: Tư duy tổng chi phí logistics (Lewis, Culliton, Steele 1956).
+      components:
+      - Vận tải giao hàng giảm khi thêm kho
+      - Cố định, tồn kho đệm, trung chuyển tăng
+      - Tổng hình chữ U
+      when_to_use: Quyết định số kho.
+      how_to_apply:
+      - Tính từng phương án số kho
+      - Loại phương án không đạt dịch vụ
+      - Chọn đáy chữ U
+      - Thử độ nhạy
+      how_to_read_results: Đáy có thể phẳng; khi chênh nhỏ, ưu tiên khả năng rút lui.
+      pitfalls:
+      - Chỉ nhìn cước rẻ hơn
+      example: 'An Phát: 3 kho vận tải rẻ nhất (414) nhưng tổng đắt nhất (971,4 triệu/tháng).'
+  - id: "m01-frameworks-6"
+    title: "Frameworks: m01_make_or_buy_lenses — Ba lăng kính make-or-buy"
+    tags: ["frameworks", "m01_make_or_buy_lenses", "ba", "lăng", "kính", "make", "or", "buy"]
+    text: |-
+      id: m01_make_or_buy_lenses
+      name_vi: Ba lăng kính make-or-buy
+      name_en: Cost, transaction cost, core competence
+      origin: Coase (1937), Williamson (chi phí giao dịch); Prahalad & Hamel (1990, năng lực cốt lõi).
+      components:
+      - Hòa vốn (kế toán và NPV)
+      - 'Chi phí giao dịch: tài sản chuyên dụng, bất định, tần suất cao thì rủi ro bị bắt chẹt, nghiêng tự làm/hợp đồng dài'
+      - 'Năng lực cốt lõi: giữ thứ tạo khác biệt khó bắt chước'
+      when_to_use: Sở hữu hay thuê nhà máy, kho, đội xe.
+      how_to_apply:
+      - Tính Q* và Q_NPV
+      - Đánh giá độ chuyên dụng tài sản
+      - Xác định năng lực cốt lõi
+      - Cần cả ba
+      how_to_read_results: Ba lăng kính xung đột thì nêu rõ đánh đổi.
+      pitfalls:
+      - Xác định sai ranh giới cốt lõi
+      - Chỉ nhìn khấu hao
+      example: 'Tự thổi chai: kế toán hòa vốn 107.143/tháng, NPV 148.612/tháng (illustrative).'
+  - id: "m01-frameworks-7"
+    title: "Frameworks: m01_scor — SCOR"
+    tags: ["frameworks", "m01_scor", "scor"]
+    text: |-
+      id: m01_scor
+      name_vi: SCOR
+      name_en: SCOR / SCOR Digital Standard
+      origin: ASCM; SCOR DS công bố 2022.
+      components:
+      - 'Cũ: Plan, Source, Make, Deliver, Return, Enable'
+      - 'DS: Orchestrate, Plan, Order, Source, Transform, Fulfill, Return'
+      when_to_use: Mô tả và chuẩn hóa quy trình, chọn chỉ số.
+      how_to_apply:
+      - Ánh xạ quy trình hiện tại
+      - Gắn chỉ số (m12)
+      how_to_read_results: Là bản đồ quy trình, không trả lời số kho/vị trí.
+      pitfalls:
+      - Trộn hai phiên bản
+      example: SME dùng 5 khối Plan-Source-Make-Deliver-Return để liệt kê khâu và người phụ trách.
+  - id: "m01-procedures-1"
+    title: "Quy trình: m01_p_choose_chain — Chọn loại chuỗi theo SKU"
+    tags: ["quy", "trình", "m01_p_choose_chain", "chọn", "loại", "chuỗi", "theo", "sku"]
+    text: |-
+      id: m01_p_choose_chain
+      name: Chọn loại chuỗi theo SKU
+      steps:
+      - Viết lời hứa dịch vụ theo nhóm khách (ngày giao, % có hàng)
+      - Tính CV từng SKU; chấm 5 tiêu chí (m01_product_score)
+      - Đánh giá thêm bất định phía cung (ma trận Lee)
+      - 'Hàng sáng tạo: tính chi phí điều phối và phần bù tốc độ tối đa'
+      - 'Tách danh mục: cơ bản đặt xa và rẻ, thời trang đặt gần và nhỏ; chọn điểm phân tách'
+      outputs: Bảng SKU gắn loại chuỗi, nguồn, điểm phân tách.
+  - id: "m01-procedures-2"
+    title: "Quy trình: m01_p_network — So phương án mạng lưới"
+    tags: ["quy", "trình", "m01_p_network", "so", "phương", "án", "mạng", "lưới"]
+    text: |-
+      id: m01_p_network
+      name: So phương án mạng lưới
+      steps:
+      - 'Gom 12 tháng: SKU x tỉnh x tháng, trọng lượng, thể tích, cước, giá thuê; kiểm mẫu'
+      - Khoanh vùng bằng trọng tâm/trung vị, chấm vị trí cụ thể, thử trọng số
+      - 'Lập phương án: giữ nguyên, kho tự vận hành, 3PL'
+      - Loại phương án không đạt mức dịch vụ (vd khách yêu cầu 48 giờ và phạt trễ)
+      - Tính tổng chi phí tháng (m01_network_cost), cộng chi phí chuyển đổi và rủi ro
+      - Tìm điểm hòa vốn theo sản lượng; thử cầu ±30%, cước +20%, tương quan, mất nguồn chính
+      - Đặt trước ngưỡng đi/dừng; thí điểm; ghi giả định một trang
+      outputs: Bảng so sánh phương án và phiếu thiết kế một trang.
+  - id: "m01-procedures-3"
+    title: "Quy trình: m01_p_90days — Lộ trình 90 ngày cho SME"
+    tags: ["quy", "trình", "m01_p_90days", "lộ", "90", "ngày", "cho", "sme"]
+    text: |-
+      id: m01_p_90days
+      name: Lộ trình 90 ngày cho SME
+      steps:
+      - 'Tuần 1-2: khách mục tiêu và mức dịch vụ -> bảng mức dịch vụ'
+      - 'Tuần 3-5: dữ liệu gốc đã kiểm mẫu'
+      - 'Tuần 6: phân loại SKU hiệu quả / đáp ứng / lai'
+      - 'Tuần 7-8: 3-4 phương án gồm giữ nguyên và 3PL -> bảng tổng chi phí'
+      - 'Tuần 9: độ nhạy -> điều kiện đảo quyết định'
+      - 'Tuần 10-13: thí điểm vùng nhỏ, đo, biên bản đi/dừng'
+      outputs: Quyết định đi/dừng có số liệu.
+  - id: "m01-procedures-4"
+    title: "Quy trình: m01_p_rollout — Mở rộng hoặc đổi hệ thống an toàn"
+    tags: ["quy", "trình", "m01_p_rollout", "mở", "rộng", "hoặc", "đổi", "hệ", "thống", "an", "toàn"]
+    text: |-
+      id: m01_p_rollout
+      name: Mở rộng hoặc đổi hệ thống an toàn
+      steps:
+      - Kiểm mẫu dữ liệu chủ (kích thước, trọng lượng, quy cách, đơn vị, tiền tệ, lead time), đặt ngưỡng đạt
+      - Không đổi nhiều biến số cùng lúc (thị trường, mạng kho, ERP)
+      - 'Mở theo đợt, tiêu chí đi/dừng: tỷ lệ có hàng, độ chính xác tồn'
+      - Số cửa hàng/điểm, công suất kho, dữ liệu, con người lớn cùng nhịp
+      outputs: Kế hoạch đợt và cổng kiểm soát.
+  - id: "m01-decision_rules-1"
+    title: "Quy tắc quyết định: Nếu hàng chức năng (cầu ổn định, biên thấp) thì tối ưu chi phí; không trả nhiều cho tốc độ"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "hàng", "chức", "năng", "cầu", "ổn", "biên", "thấp"]
+    text: |-
+      Nếu hàng chức năng (cầu ổn định, biên thấp) thì tối ưu chi phí; không trả nhiều cho tốc độ
+  - id: "m01-decision_rules-2"
+    title: "Quy tắc quyết định: Nếu hàng sáng tạo (khó dự báo, thanh lý rẻ) thì tính phần bù tốc độ tối đa; giá xưởng gần dưới ngưỡ…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "hàng", "sáng", "tạo", "khó", "dự", "báo", "thanh"]
+    text: |-
+      Nếu hàng sáng tạo (khó dự báo, thanh lý rẻ) thì tính phần bù tốc độ tối đa; giá xưởng gần dưới ngưỡng thì chuyển
+  - id: "m01-decision_rules-3"
+    title: "Quy tắc quyết định: Nếu điểm sản phẩm 4-6 thì tách cầu nền (theo kế hoạch) và phần biến động (theo đơn)"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "điểm", "sản", "phẩm", "thì", "tách", "cầu", "nền"]
+    text: |-
+      Nếu điểm sản phẩm 4-6 thì tách cầu nền (theo kế hoạch) và phần biến động (theo đơn)
+  - id: "m01-decision_rules-4"
+    title: "Quy tắc quyết định: Nếu phương án không đạt ràng buộc dịch vụ thì loại, dù rẻ hơn"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "phương", "án", "không", "đạt", "ràng", "buộc", "dịch"]
+    text: |-
+      Nếu phương án không đạt ràng buộc dịch vụ thì loại, dù rẻ hơn
+  - id: "m01-decision_rules-5"
+    title: "Quy tắc quyết định: Nếu cầu chia hai cực và tiết kiệm cước vượt cố định + tồn thêm thì xét hai kho"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "cầu", "chia", "hai", "cực", "và", "tiết", "kiệm"]
+    text: |-
+      Nếu cầu chia hai cực và tiết kiệm cước vượt cố định + tồn thêm thì xét hai kho
+  - id: "m01-decision_rules-6"
+    title: "Quy tắc quyết định: Nếu cầu các vùng tương quan cao thì không kỳ vọng tiết kiệm sqrt(n)"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "cầu", "các", "vùng", "tương", "quan", "cao", "thì"]
+    text: |-
+      Nếu cầu các vùng tương quan cao thì không kỳ vọng tiết kiệm sqrt(n)
+  - id: "m01-decision_rules-7"
+    title: "Quy tắc quyết định: Nếu tồn kho chỉ chiếm vài phần trăm tổng chi phí thì cước và chi phí cố định quyết định, không tran…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "tồn", "kho", "chỉ", "chiếm", "vài", "phần", "trăm"]
+    text: |-
+      Nếu tồn kho chỉ chiếm vài phần trăm tổng chi phí thì cước và chi phí cố định quyết định, không tranh luận sqrt(n)
+  - id: "m01-decision_rules-8"
+    title: "Quy tắc quyết định: Nếu sản lượng dưới hòa vốn NPV thì mua/thuê, dù đã vượt hòa vốn kế toán"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "sản", "lượng", "dưới", "hòa", "vốn", "npv", "thì"]
+    text: |-
+      Nếu sản lượng dưới hòa vốn NPV thì mua/thuê, dù đã vượt hòa vốn kế toán
+  - id: "m01-decision_rules-9"
+    title: "Quy tắc quyết định: Nếu chênh chi phí giữa phương án nhỏ hơn sai số dữ liệu thì chọn phương án dễ rút lui và thử có thờ…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "chênh", "chi", "phí", "giữa", "phương", "án", "nhỏ"]
+    text: |-
+      Nếu chênh chi phí giữa phương án nhỏ hơn sai số dữ liệu thì chọn phương án dễ rút lui và thử có thời hạn
+  - id: "m01-decision_rules-10"
+    title: "Quy tắc quyết định: Nếu phí công đoạn muộn thêm > f_max và không có lợi ích phụ thì không trì hoãn"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "phí", "công", "đoạn", "muộn", "thêm", "f_max", "và"]
+    text: |-
+      Nếu phí công đoạn muộn thêm > f_max và không có lợi ích phụ thì không trì hoãn
+  - id: "m01-decision_rules-11"
+    title: "Quy tắc quyết định: Nếu doanh thu dưới khoảng vài chục tỷ đồng (quy tắc ngón tay cái của nguồn, cần kiểm lại bằng số) t…"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "doanh", "thu", "dưới", "khoảng", "vài", "chục", "tỷ"]
+    text: |-
+      Nếu doanh thu dưới khoảng vài chục tỷ đồng (quy tắc ngón tay cái của nguồn, cần kiểm lại bằng số) thì ưu tiên 3PL/kho ngắn hạn hơn kho riêng
+  - id: "m01-decision_rules-12"
+    title: "Quy tắc quyết định: Nếu đơn vị kinh tế cấp điểm chưa đạt thì sửa trước khi nhân rộng; mật độ trước, phủ rộng sau"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "đơn", "vị", "kinh", "tế", "cấp", "điểm", "chưa"]
+    text: |-
+      Nếu đơn vị kinh tế cấp điểm chưa đạt thì sửa trước khi nhân rộng; mật độ trước, phủ rộng sau
+  - id: "m01-decision_rules-13"
+    title: "Quy tắc quyết định: Nếu linh kiện then chốt chỉ một NCC thì tính chi phí dừng máy trước khi mừng vì giá tốt"
+    tags: ["quy", "tắc", "quyết", "định", "nếu", "linh", "kiện", "then", "chốt", "chỉ", "một", "ncc"]
+    text: |-
+      Nếu linh kiện then chốt chỉ một NCC thì tính chi phí dừng máy trước khi mừng vì giá tốt
+  - id: "m01-benchmarks-1"
+    title: "Chuẩn so sánh: Sai số dự báo hàng chức năng / sáng tạo"
+    tags: ["chuẩn", "so", "sánh", "sai", "số", "dự", "báo", "hàng", "chức", "năng", "sáng", "tạo"]
+    text: |-
+      metric: Sai số dự báo hàng chức năng / sáng tạo
+      value: khoảng 10% / 40-100%
+      context: Fisher 1997
+      confidence: medium
+  - id: "m01-benchmarks-2"
+    title: "Chuẩn so sánh: Thang CV nhu cầu tháng"
+    tags: ["chuẩn", "so", "sánh", "thang", "cv", "nhu", "cầu", "tháng"]
+    text: |-
+      metric: Thang CV nhu cầu tháng
+      value: <0,25 / 0,25-0,6 / >0,6
+      context: ngưỡng gợi ý của tài liệu nguồn
+      confidence: low
+  - id: "m01-benchmarks-3"
+    title: "Chuẩn so sánh: Vòng đời / thanh lý / biên đóng góp (0-1-2 điểm)"
+    tags: ["chuẩn", "so", "sánh", "vòng", "đời", "thanh", "lý", "biên", "đóng", "góp", "điểm"]
+    text: |-
+      metric: Vòng đời / thanh lý / biên đóng góp (0-1-2 điểm)
+      value: '>2 năm, 6-24 tháng, <6 tháng / <5%, 5-20%, >20% / <20%, 20-40%, >40%'
+      context: ngưỡng gợi ý của nguồn
+      confidence: low
+  - id: "m01-benchmarks-4"
+    title: "Chuẩn so sánh: Giá kho xây sẵn miền Bắc Q3/2026"
+    tags: ["chuẩn", "so", "sánh", "giá", "kho", "xây", "sẵn", "miền", "bắc", "q3", "2026"]
+    text: |-
+      metric: Giá kho xây sẵn miền Bắc Q3/2026
+      value: khoảng 129.900 đ/m2/tháng, lấp đầy khoảng 85%
+      context: Báo Pháp luật VN 06/12/2026, không nêu hãng khảo sát; cần đối chiếu
+      confidence: low
+  - id: "m01-benchmarks-5"
+    title: "Chuẩn so sánh: Giá kho / nhà xưởng xây sẵn miền Nam Q2/2026"
+    tags: ["chuẩn", "so", "sánh", "giá", "kho", "nhà", "xưởng", "xây", "sẵn", "miền", "nam", "q2"]
+    text: |-
+      metric: Giá kho / nhà xưởng xây sẵn miền Nam Q2/2026
+      value: kho khoảng 4,6 USD/m2/tháng; xưởng khoảng 4,9 USD/m2/tháng
+      context: Cushman & Wakefield; giá chào, cần đối chiếu báo giá
+      confidence: medium
+  - id: "m01-benchmarks-6"
+    title: "Chuẩn so sánh: Giới hạn Excel Solver bản chuẩn"
+    tags: ["chuẩn", "so", "sánh", "giới", "hạn", "excel", "solver", "bản"]
+    text: |-
+      metric: Giới hạn Excel Solver bản chuẩn
+      value: 200 biến, 100 ràng buộc
+      context: kiểm 12/2026
+      confidence: medium
+  - id: "m01-benchmarks-7"
+    title: "Chuẩn so sánh: Giá anyLogistix"
+    tags: ["chuẩn", "so", "sánh", "giá", "anylogistix"]
+    text: |-
+      metric: Giá anyLogistix
+      value: khoảng 1.200 USD/tháng hoặc từ 21.800 USD/năm (các trang nêu khác nhau)
+      context: trang tổng hợp, 12/2026; hỏi hãng
+      confidence: low
+  - id: "m01-pitfalls-1"
+    title: "Lỗi thường gặp: Coi chuỗi rẻ nhất là chuỗi tốt nhất"
+    tags: ["lỗi", "thường", "gặp", "coi", "chuỗi", "rẻ", "nhất", "là", "tốt"]
+    text: |-
+      Coi chuỗi rẻ nhất là chuỗi tốt nhất
+  - id: "m01-pitfalls-2"
+    title: "Lỗi thường gặp: Đặt kho ở trọng tâm trung bình và coi là tối ưu"
+    tags: ["lỗi", "thường", "gặp", "đặt", "kho", "trọng", "tâm", "trung", "bình", "và", "coi", "là"]
+    text: |-
+      Đặt kho ở trọng tâm trung bình và coi là tối ưu
+  - id: "m01-pitfalls-3"
+    title: "Lỗi thường gặp: Áp sqrt(n) máy móc"
+    tags: ["lỗi", "thường", "gặp", "áp", "sqrt", "máy", "móc"]
+    text: |-
+      Áp sqrt(n) máy móc
+  - id: "m01-pitfalls-4"
+    title: "Lỗi thường gặp: Cho rằng trì hoãn hoặc sản xuất gần luôn có lời"
+    tags: ["lỗi", "thường", "gặp", "cho", "rằng", "trì", "hoãn", "hoặc", "sản", "xuất", "gần", "luôn"]
+    text: |-
+      Cho rằng trì hoãn hoặc sản xuất gần luôn có lời
+  - id: "m01-pitfalls-5"
+    title: "Lỗi thường gặp: Tin mô hình tối ưu hơn dữ liệu đầu vào"
+    tags: ["lỗi", "thường", "gặp", "tin", "mô", "hình", "tối", "ưu", "hơn", "dữ", "liệu", "đầu"]
+    text: |-
+      Tin mô hình tối ưu hơn dữ liệu đầu vào
+  - id: "m01-pitfalls-6"
+    title: "Lỗi thường gặp: Bỏ tồn kho và vốn lưu động (lãi trên giấy, thiếu tiền)"
+    tags: ["lỗi", "thường", "gặp", "bỏ", "tồn", "kho", "và", "vốn", "lưu", "động", "lãi", "trên"]
+    text: |-
+      Bỏ tồn kho và vốn lưu động (lãi trên giấy, thiếu tiền)
+  - id: "m01-pitfalls-7"
+    title: "Lỗi thường gặp: Mạng tối ưu chi phí nhưng mỏng (một nhà máy, một NCC) không cộng kịch bản gián đoạn"
+    tags: ["lỗi", "thường", "gặp", "mạng", "tối", "ưu", "chi", "phí", "nhưng", "mỏng", "một", "nhà"]
+    text: |-
+      Mạng tối ưu chi phí nhưng mỏng (một nhà máy, một NCC) không cộng kịch bản gián đoạn
+  - id: "m01-pitfalls-8"
+    title: "Lỗi thường gặp: Lẫn giá thuê kho xây sẵn với nhà xưởng xây sẵn"
+    tags: ["lỗi", "thường", "gặp", "lẫn", "giá", "thuê", "kho", "xây", "sẵn", "với", "nhà", "xưởng"]
+    text: |-
+      Lẫn giá thuê kho xây sẵn với nhà xưởng xây sẵn
+  - id: "m01-pitfalls-9"
+    title: "Lỗi thường gặp: Sao chép một mảnh mô hình (vd Zara giao nhiều lần nhưng vẫn đặt lô lớn từ xa)"
+    tags: ["lỗi", "thường", "gặp", "sao", "chép", "một", "mảnh", "mô", "hình", "vd", "zara", "giao"]
+    text: |-
+      Sao chép một mảnh mô hình (vd Zara giao nhiều lần nhưng vẫn đặt lô lớn từ xa)
+  - id: "m01-pitfalls-10"
+    title: "Lỗi thường gặp: Thiết kế theo đại lý lớn nhất (đại lý đổi nguồn thì mạng thành gánh nặng)"
+    tags: ["lỗi", "thường", "gặp", "thiết", "kế", "theo", "đại", "lý", "lớn", "nhất", "đổi", "nguồn"]
+    text: |-
+      Thiết kế theo đại lý lớn nhất (đại lý đổi nguồn thì mạng thành gánh nặng)
+  - id: "m01-pitfalls-11"
+    title: "Lỗi thường gặp: Chọn xưởng rẻ cho hàng theo trào lưu, ế đúng lúc hết trend"
+    tags: ["lỗi", "thường", "gặp", "chọn", "xưởng", "rẻ", "cho", "hàng", "theo", "trào", "lưu", "đúng"]
+    text: |-
+      Chọn xưởng rẻ cho hàng theo trào lưu, ế đúng lúc hết trend
+  - id: "m01-sme_vn_guidance-1"
+    title: "Lưu ý SME Việt Nam: Công cụ (giá/tính năng kiểm 12/2026, cần xác nhận): Excel + Solver, OpenSolver (miễn phí), Google O…"
+    tags: ["lưu", "sme", "việt", "nam", "công", "cụ", "giá", "tính", "năng", "kiểm", "12", "2026"]
+    text: |-
+      Công cụ (giá/tính năng kiểm 12/2026, cần xác nhận): Excel + Solver, OpenSolver (miễn phí), Google OR-Tools / PuLP (miễn phí), QGIS (miễn phí); anyLogistix, AIMMS SC Navigator, Coupa Supply Chain Design cho doanh nghiệp lớn (theo báo giá). Đa số SME chỉ cần Excel và dữ liệu sạch.
+  - id: "m01-sme_vn_guidance-2"
+    title: "Lưu ý SME Việt Nam: Gom dữ liệu khối lượng/thể tích/địa chỉ giao theo tỉnh trước; đây thường là nút thắt"
+    tags: ["lưu", "sme", "việt", "nam", "gom", "dữ", "liệu", "khối", "lượng", "thể", "tích", "địa"]
+    text: |-
+      Gom dữ liệu khối lượng/thể tích/địa chỉ giao theo tỉnh trước; đây thường là nút thắt
+  - id: "m01-sme_vn_guidance-3"
+    title: "Lưu ý SME Việt Nam: Thuê 3PL thử 6 tháng, hợp đồng có điều khoản kết thúc, sở hữu dữ liệu, mức dịch vụ; đo thời gian gi…"
+    tags: ["lưu", "sme", "việt", "nam", "thuê", "3pl", "thử", "tháng", "hợp", "đồng", "có", "điều"]
+    text: |-
+      Thuê 3PL thử 6 tháng, hợp đồng có điều khoản kết thúc, sở hữu dữ liệu, mức dịch vụ; đo thời gian giao, đơn đúng hạn, hao hụt, doanh số
+  - id: "m01-sme_vn_guidance-4"
+    title: "Lưu ý SME Việt Nam: Xin báo giá thuê/cước thực tế tại đúng khu vực, ghi ngày; không lấy giá trung bình vùng làm số cam …"
+    tags: ["lưu", "sme", "việt", "nam", "xin", "báo", "giá", "thuê", "cước", "thực", "tế", "tại"]
+    text: |-
+      Xin báo giá thuê/cước thực tế tại đúng khu vực, ghi ngày; không lấy giá trung bình vùng làm số cam kết
+  - id: "m01-sme_vn_guidance-5"
+    title: "Lưu ý SME Việt Nam: Tính kịch bản mất khách/đại lý lớn"
+    tags: ["lưu", "sme", "việt", "nam", "tính", "kịch", "bản", "mất", "khách", "đại", "lý", "lớn"]
+    text: |-
+      Tính kịch bản mất khách/đại lý lớn
+  - id: "m01-sme_vn_guidance-6"
+    title: "Lưu ý SME Việt Nam: Không dùng một chính sách tồn kho cho mọi SKU; SKU ổn định tối ưu chi phí, mẫu mới/mùa vụ tối ưu tố…"
+    tags: ["lưu", "sme", "việt", "nam", "không", "dùng", "một", "chính", "sách", "tồn", "kho", "cho"]
+    text: |-
+      Không dùng một chính sách tồn kho cho mọi SKU; SKU ổn định tối ưu chi phí, mẫu mới/mùa vụ tối ưu tốc độ
+  - id: "m01-sme_vn_guidance-7"
+    title: "Lưu ý SME Việt Nam: Ghi mọi giả định mô hình ở một trang, kiểm lại sau 6 tháng"
+    tags: ["lưu", "sme", "việt", "nam", "ghi", "mọi", "giả", "định", "mô", "hình", "một", "trang"]
+    text: |-
+      Ghi mọi giả định mô hình ở một trang, kiểm lại sau 6 tháng
+  - id: "m01-sme_vn_guidance-8"
+    title: "Lưu ý SME Việt Nam: Điều khoản hợp đồng, thuế, pháp lý thuê kho/3PL cần đối chiếu với chuyên gia; module không tư vấn p…"
+    tags: ["lưu", "sme", "việt", "nam", "điều", "khoản", "hợp", "đồng", "thuế", "pháp", "lý", "thuê"]
+    text: |-
+      Điều khoản hợp đồng, thuế, pháp lý thuê kho/3PL cần đối chiếu với chuyên gia; module không tư vấn pháp lý/đầu tư
+  - id: "m01-case_lessons-1"
+    title: "Bài học case: Zara (Inditex) - trả thêm cho tốc độ ở phần hàng nhạy xu hướng"
+    tags: ["bài", "học", "case", "zara", "inditex", "trả", "thêm", "cho", "tốc", "độ", "phần", "hàng"]
+    text: |-
+      name: Zara (Inditex) - trả thêm cho tốc độ ở phần hàng nhạy xu hướng
+      type: success
+      setup: 'Sản xuất phần thời trang gần trụ sở, logistics tập trung, giao cửa hàng thường xuyên (HBR 11/2004: hai lần/tuần tại thời điểm đó), chấp nhận công suất dư. Là mạng lai (đa số nhà máy tính mọi công đoạn ở châu Á).'
+      key_calculations:
+      - 'FY2025 (kết thúc 31/01/2026): doanh thu khoảng 39,9 tỷ EUR (+3,2%), lãi ròng khoảng 6,22 tỷ EUR (qua báo chí)'
+      - 6.684 nhà máy tại 49 thị trường (gồm sợi, dệt); khoảng 50% nhà sản xuất thành phẩm ở gần (FAQ cũ, chưa xác nhận cho 2025)
+      - 'SKU illustrative P=500, mu=10.000, xa C=150 sigma=5.000, gần sigma=2.000: phần bù tối đa +19,0% (S=75), +23,8% (S=50), +37,0% (S=50, sigma 6.000/1.500)'
+      lesson: Lợi thế đến từ hệ nhất quán; càng khó dự báo và thanh lý càng rẻ thì càng đáng trả cho gần. Không quy toàn bộ kết quả tài chính cho chuỗi; mô hình thời trang nhanh bị chỉ trích về môi trường, lao động.
+      data_reliability: unverified
+  - id: "m01-case_lessons-2"
+    title: "Bài học case: Target Canada 2013-2015"
+    tags: ["bài", "học", "case", "target", "canada", "2013", "2015"]
+    text: |-
+      name: Target Canada 2013-2015
+      type: failure
+      setup: Vào thị trường mới quy mô lớn ngay từ đầu, mạng kho mới, ERP (SAP) mới; kệ trống, trục trặc trung tâm phân phối; 15/01/2015 ngừng hoạt động, bảo hộ theo CCAA.
+      key_calculations:
+      - 133 cửa hàng, khoảng 17.600 nhân viên; lỗ trước thuế từ hoạt động ngừng Q4/2014 khoảng 5,4 tỷ USD; chi phí tiền mặt đóng cửa 500-600 triệu USD; sớm nhất có lãi 2021
+      - 5,4 tỷ/133 = 40,6 triệu USD/cửa hàng (chia số học); 17.600/133 = 132 người
+      - '"Chỉ khoảng 30% dữ liệu sản phẩm chính xác" (dẫn lại Canadian Business, cần đối chiếu)'
+      lesson: Dữ liệu chủ sai -> đặt hàng/xếp kho sai -> ứ kho, trống kệ -> doanh số thấp không gánh được chi phí cố định (chuỗi nhân quả là diễn giải). Mở theo đợt, kiểm dữ liệu trước, không chồng nhiều thay đổi. Nguyên nhân thất bại còn tranh luận (giá, kỳ vọng khách, tốc độ mở, chuỗi).
+      data_reliability: unverified
+  - id: "m01-case_lessons-3"
+    title: "Bài học case: Bách Hóa Xanh (MWG) - thu gọn rồi mở lại theo mật độ quanh kho"
+    tags: ["bài", "học", "case", "bách", "hóa", "xanh", "mwg", "thu", "gọn", "rồi", "mở", "lại"]
+    text: |-
+      name: Bách Hóa Xanh (MWG) - thu gọn rồi mở lại theo mật độ quanh kho
+      type: success
+      setup: Chuỗi siêu thị nhỏ bán hàng tươi; mật độ mạng quyết định chi phí giao và hao hụt.
+      key_calculations:
+      - Cuối 4/2022 khoảng 2.140 cửa hàng -> cuối 8/2022 khoảng 1.726 (giảm 414, 19,3%), doanh thu TB khoảng 1,36 tỷ đ/cửa hàng/tháng
+      - 2025 lãi khoảng 710 tỷ đ; nửa đầu 2026 doanh thu 28.300 tỷ (+25%), mở 632; cuối 6/2026 3.191 cửa hàng
+      - 'Ước thô 2026: 28.300/6/2.875 = 1,6 tỷ/cửa hàng/tháng (không so trực tiếp được với 2022)'
+      lesson: Sửa đơn vị kinh tế cấp điểm trước, nhân rộng theo cụm quanh kho; đóng điểm dưới ngưỡng là bình thường. Cơ chế là giải thích của tài liệu, không phải số MWG; không tìm được số kho, bán kính, chi phí logistics đáng tin. Mở ra vùng xa là rủi ro chính.
+      data_reliability: unverified
+  - id: "m01-case_lessons-4"
+    title: "Bài học case: Gia vị An Phát (hư cấu) - một, hai hay ba kho"
+    tags: ["bài", "học", "case", "gia", "vị", "an", "phát", "hư", "cấu", "một", "hai", "hay"]
+    text: |-
+      name: Gia vị An Phát (hư cấu) - một, hai hay ba kho
+      type: sme
+      setup: Xưởng Bình Dương, kho HCM; đại lý Bắc chờ 4-5 ngày. Cầu Nam/Trung/Bắc 14.000/4.000/8.000 thùng (sd 2.100/900/1.600). Giao từ HCM 9/24/38 nghìn đ; DN trung chuyển 11 nghìn, giao 24/9/23 nghìn; HN trung chuyển 17 nghìn, giao 38/23/9 nghìn. Cố định 180/110/150 triệu; LT 0,25/0,4/0,5 tháng; vốn 170.000 đ; giữ 2%/tháng; 95%; rho 0,2; bốc xếp 3.500 đ.
+      key_calculations:
+      - 'Triệu đ/tháng (vận tải/cố định/giữ tồn/tổng gồm bốc xếp): HCM 526/180/20,1/817,1; HCM+HN 430/330/24,2/875,2; HCM+DN 478/290/23,9/882,9; 3 kho 414/440/26,4/971,4; không có HCM 1.065-1.403'
+      - Hòa vốn kho HN tự vận hành so chỉ HCM khoảng 12.844 thùng Bắc/tháng
+      - '3PL HN (20 triệu + 12.000 đ/thùng) ở 8/10/12/16 nghìn thùng: 813,2 / 890,1 / 966,9 / 1.120,6 so chỉ HCM 817,1 / 900,9 / 984,8 / 1.152,5 và kho riêng 875,2 / 935,1 / 994,9 / 1.114,6'
+      - 3PL rẻ hơn chỉ HCM từ khoảng 6.892 thùng; kho riêng rẻ hơn 3PL từ (150-20) triệu/(12.000-3.500) = 15.294 thùng
+      - 'Đổi rho 0 -> 1 (chưa gồm bốc xếp): HCM 724,8 -> 729,9; HCM+HN 783,8 -> 785,8; 3 kho 880,4'
+      - 'Trì hoãn nhãn 5 biến thể (sd 900/700/500/400/300, LT 1 tháng): f_max 1.019 (rho 0), 629 (rho 0,3); chỉ 3 biến thể chậm: 919 / 589; phí thật giả định 1.500 đ thì lỗ'
+      lesson: Chọn thử 3PL Hà Nội 6 tháng (lợi chi phí chỉ khoảng 3,9 triệu/tháng, trong sai số; giá trị thật là thời gian giao giả định 1-2 ngày và khả năng rút lui). Xét kho riêng khi cầu Bắc >= khoảng 15.300 thùng ổn định 2 quý; đóng nếu < 6.900. Chưa mở kho Đà Nẵng, chưa trì hoãn nhãn.
+      data_reliability: illustrative
+  - id: "m01-worked_examples-1"
+    title: "Ví dụ có lời giải: Áo một mùa - nguồn xa-rẻ hay gần-đắt (illustrative)"
+    tags: ["ví", "dụ", "có", "lời", "giải", "áo", "một", "mùa", "nguồn", "xa", "rẻ", "hay"]
+    text: |-
+      name: Áo một mùa - nguồn xa-rẻ hay gần-đắt (illustrative)
+      inputs:
+        P: 300
+        S: 60
+        mu: 1000
+        A: C=120, sigma=600
+        B: C=135, sigma=250
+      steps:
+      - 'A: Q=1.405; mất 89, ế 494; LN kỳ vọng 134.240; LN biết trước 180.000; điều phối 45.760 (25,4%)'
+      - 'B: Q=1.122; mất 50, ế 173; LN kỳ vọng 143.759; biết trước 165.000; điều phối 21.241 (12,9%)'
+      - Đơn vị nghìn đồng (giá tính theo nghìn đ/chiếc)
+      result: B thắng 9.518 nghìn đồng dù giá mua cao hơn 12,5%.
+  - id: "m01-worked_examples-2"
+    title: "Ví dụ có lời giải: Vị trí kho theo tấn-km (illustrative)"
+    tags: ["ví", "dụ", "có", "lời", "giải", "vị", "trí", "kho", "theo", "tấn", "km", "illustrative"]
+    text: |-
+      name: Vị trí kho theo tấn-km (illustrative)
+      inputs:
+        tan_thang: HCM 5.200, Cần Thơ 1.400, Đà Nẵng 1.600, Hà Nội 3.400, Hải Phòng 900
+        distance: đường chim bay
+      steps:
+      - 'Tổng tấn-km/tháng: trọng tâm TB (14,88 B; 106,56 Đ) 6.426.900; trung vị Weiszfeld (tại TP.HCM) 6.051.719; Đà Nẵng 6.740.116; Cần Thơ 7.071.924; Hà Nội 8.709.233'
+      - Tọa độ thành phố không có trong nguồn nên tính lại có thể lệch nhẹ (dưới 0,2%)
+      result: Trọng tâm TB tệ hơn đặt tại TP.HCM khoảng 6%; nhu cầu hai cực gợi ý xét hai kho.
+  - id: "m01-worked_examples-3"
+    title: "Ví dụ có lời giải: Make-or-buy chai (illustrative)"
+    tags: ["ví", "dụ", "có", "lời", "giải", "make", "or", "buy", "chai", "illustrative"]
+    text: |-
+      name: Make-or-buy chai (illustrative)
+      inputs:
+        I: 4500000000
+        khau_hao_thang: 75000000
+        v: 1900
+        p: 2600
+        r: 0.12
+        T: 5
+      steps:
+      - Hòa vốn kế toán 107.143 chai/tháng; NPV 148.612 (cao hơn 39%)
+      - 'NPV (tỷ đ) ở 60k/100k/150k/200k: -2,68 / -1,47 / +0,04 / +1,56'
+      - Chưa gồm thuế, thanh lý, rủi ro đổi mẫu
+      result: Dưới khoảng 148.600 chai/tháng nên mua.
+  - id: "m01-practice_questions-1"
+    title: "Câu hỏi luyện tập: 4 kho vùng, sd mỗi vùng 100, cùng lead time. Gộp 1 kho: tồn an toàn còn bao nhiêu % nếu rho=0 và rh…"
+    tags: ["câu", "hỏi", "luyện", "tập", "kho", "vùng", "sd", "mỗi", "100", "cùng", "lead", "time"]
+    text: |-
+      q: '4 kho vùng, sd mỗi vùng 100, cùng lead time. Gộp 1 kho: tồn an toàn còn bao nhiêu % nếu rho=0 và rho=0,7?'
+      a: 50% và sqrt(12,4)/4 = 88,0%.
+  - id: "m01-practice_questions-2"
+    title: "Câu hỏi luyện tập: Cố định 75 triệu/tháng, biến phí 1.900, mua 2.600. Sản lượng 90.000 chai/tháng chọn gì theo kế toán?"
+    tags: ["câu", "hỏi", "luyện", "tập", "cố", "định", "75", "triệu", "tháng", "biến", "phí", "900"]
+    text: |-
+      q: Cố định 75 triệu/tháng, biến phí 1.900, mua 2.600. Sản lượng 90.000 chai/tháng chọn gì theo kế toán?
+      a: 'Hòa vốn 107.143; tự làm 246 triệu, mua 234 triệu: mua. Theo NPV càng nên mua.'
+  - id: "m01-practice_questions-3"
+    title: "Câu hỏi luyện tập: An Phát, miền Bắc 10.000 thùng: phương án nào rẻ nhất, chênh bao nhiêu so chỉ HCM?"
+    tags: ["câu", "hỏi", "luyện", "tập", "an", "phát", "miền", "bắc", "10", "000", "thùng", "phương"]
+    text: |-
+      q: 'An Phát, miền Bắc 10.000 thùng: phương án nào rẻ nhất, chênh bao nhiêu so chỉ HCM?'
+      a: 'HCM + HN thuê 3PL: 890,1 so 900,9, rẻ hơn 10,8 triệu/tháng.'
+  - id: "m01-practice_questions-4"
+    title: "Câu hỏi luyện tập: Nước mắm bán ổn định, biên 12%, muốn \"chuỗi nhanh\" 5 kho tỉnh. Hỏi gì trước?"
+    tags: ["câu", "hỏi", "luyện", "tập", "nước", "mắm", "bán", "ổn", "định", "biên", "12", "muốn"]
+    text: |-
+      q: Nước mắm bán ổn định, biên 12%, muốn "chuỗi nhanh" 5 kho tỉnh. Hỏi gì trước?
+      a: 'Khách có trả thêm cho giao nhanh không; CV cầu; tỷ lệ thiếu/ế; cố định 5 kho so tiết kiệm cước; thử bằng 3PL. Hàng chức năng, biên thấp: nghiêng hiệu quả.'
+  - id: "m01-practice_questions-5"
+    title: "Câu hỏi luyện tập: Vì sao trọng tâm trung bình có thể đặt kho ở nơi ít khách? Khi nào nghĩ tới hai kho?"
+    tags: ["câu", "hỏi", "luyện", "tập", "vì", "sao", "trọng", "tâm", "trung", "bình", "có", "thể"]
+    text: |-
+      q: Vì sao trọng tâm trung bình có thể đặt kho ở nơi ít khách? Khi nào nghĩ tới hai kho?
+      a: Trung bình tọa độ của hai cụm xa nhau nằm giữa; hai kho khi cầu hai cực và cước tiết kiệm vượt cố định + tồn thêm.
+  - id: "m01-practice_questions-6"
+    title: "Câu hỏi luyện tập: Khi nào An Phát đáng trì hoãn dán nhãn?"
+    tags: ["câu", "hỏi", "luyện", "tập", "khi", "nào", "an", "phát", "đáng", "trì", "hoãn", "dán"]
+    text: |-
+      q: Khi nào An Phát đáng trì hoãn dán nhãn?
+      a: Phí muộn thêm thấp hơn khoảng 630 đ/thùng (rho 0,3, 5 biến thể; riêng 3 biến thể chậm thì dưới khoảng 590), hoặc lợi ích phụ (giảm hết hạn, lỗi mốt nhãn) bù chênh. Đo trước ở 3 biến thể chậm.
+  - id: "m01-checklist-1"
+    title: "Checklist: Đã viết lời hứa dịch vụ theo nhóm khách (ngày giao, % có hàng)"
+    tags: ["checklist", "đã", "viết", "lời", "hứa", "dịch", "vụ", "theo", "nhóm", "khách", "ngày", "giao"]
+    text: |-
+      Đã viết lời hứa dịch vụ theo nhóm khách (ngày giao, % có hàng)
+  - id: "m01-checklist-2"
+    title: "Checklist: Đã phân loại SKU hiệu quả/đáp ứng/lai, xét bất định phía cung"
+    tags: ["checklist", "đã", "phân", "loại", "sku", "hiệu", "quả", "đáp", "ứng", "lai", "xét", "bất"]
+    text: |-
+      Đã phân loại SKU hiệu quả/đáp ứng/lai, xét bất định phía cung
+  - id: "m01-checklist-3"
+    title: "Checklist: Chiến lược chuỗi cùng hướng chiến lược cạnh tranh"
+    tags: ["checklist", "chiến", "lược", "chuỗi", "cùng", "hướng", "cạnh", "tranh"]
+    text: |-
+      Chiến lược chuỗi cùng hướng chiến lược cạnh tranh
+  - id: "m01-checklist-4"
+    title: "Checklist: Đã chọn điểm phân tách và lý do"
+    tags: ["checklist", "đã", "chọn", "điểm", "phân", "tách", "và", "lý", "do"]
+    text: |-
+      Đã chọn điểm phân tách và lý do
+  - id: "m01-checklist-5"
+    title: "Checklist: Dữ liệu cầu theo vùng đã kiểm mẫu (không chỉ doanh số tiền)"
+    tags: ["checklist", "dữ", "liệu", "cầu", "theo", "vùng", "đã", "kiểm", "mẫu", "không", "chỉ", "doanh"]
+    text: |-
+      Dữ liệu cầu theo vùng đã kiểm mẫu (không chỉ doanh số tiền)
+  - id: "m01-checklist-6"
+    title: "Checklist: Có ít nhất 3 phương án gồm giữ nguyên và thuê ngoài"
+    tags: ["checklist", "có", "ít", "nhất", "phương", "án", "gồm", "giữ", "nguyên", "và", "thuê", "ngoài"]
+    text: |-
+      Có ít nhất 3 phương án gồm giữ nguyên và thuê ngoài
+  - id: "m01-checklist-7"
+    title: "Checklist: Tổng chi phí gồm vận tải, kho, tồn, bốc xếp, chuyển đổi"
+    tags: ["checklist", "tổng", "chi", "phí", "gồm", "vận", "tải", "kho", "tồn", "bốc", "xếp", "chuyển"]
+    text: |-
+      Tổng chi phí gồm vận tải, kho, tồn, bốc xếp, chuyển đổi
+  - id: "m01-checklist-8"
+    title: "Checklist: Đã kiểm mức dịch vụ trước khi so chi phí"
+    tags: ["checklist", "đã", "kiểm", "mức", "dịch", "vụ", "trước", "khi", "so", "chi", "phí"]
+    text: |-
+      Đã kiểm mức dịch vụ trước khi so chi phí
+  - id: "m01-checklist-9"
+    title: "Checklist: Đã tính hòa vốn và độ nhạy (cầu, cước, tương quan)"
+    tags: ["checklist", "đã", "tính", "hòa", "vốn", "và", "độ", "nhạy", "cầu", "cước", "tương", "quan"]
+    text: |-
+      Đã tính hòa vốn và độ nhạy (cầu, cước, tương quan)
+  - id: "m01-checklist-10"
+    title: "Checklist: Đã thử trọng số chấm vị trí, biết điều kiện đảo thứ hạng"
+    tags: ["checklist", "đã", "thử", "trọng", "số", "chấm", "vị", "trí", "biết", "điều", "kiện", "đảo"]
+    text: |-
+      Đã thử trọng số chấm vị trí, biết điều kiện đảo thứ hạng
+  - id: "m01-checklist-11"
+    title: "Checklist: Giá thuê, cước từ báo giá hiện hành, ghi ngày"
+    tags: ["checklist", "giá", "thuê", "cước", "từ", "báo", "hiện", "hành", "ghi", "ngày"]
+    text: |-
+      Giá thuê, cước từ báo giá hiện hành, ghi ngày
+  - id: "m01-checklist-12"
+    title: "Checklist: Make-or-buy xét hòa vốn có chiết khấu, chi phí giao dịch, năng lực cốt lõi"
+    tags: ["checklist", "make", "or", "buy", "xét", "hòa", "vốn", "có", "chiết", "khấu", "chi", "phí"]
+    text: |-
+      Make-or-buy xét hòa vốn có chiết khấu, chi phí giao dịch, năng lực cốt lõi
+  - id: "m01-checklist-13"
+    title: "Checklist: Có nguồn dự phòng hoặc đệm cho điểm đơn lẻ"
+    tags: ["checklist", "có", "nguồn", "dự", "phòng", "hoặc", "đệm", "cho", "điểm", "đơn", "lẻ"]
+    text: |-
+      Có nguồn dự phòng hoặc đệm cho điểm đơn lẻ
+  - id: "m01-checklist-14"
+    title: "Checklist: Hợp đồng thuê ngoài có rút lui, sở hữu dữ liệu, mức dịch vụ"
+    tags: ["checklist", "hợp", "đồng", "thuê", "ngoài", "có", "rút", "lui", "sở", "hữu", "dữ", "liệu"]
+    text: |-
+      Hợp đồng thuê ngoài có rút lui, sở hữu dữ liệu, mức dịch vụ
+  - id: "m01-checklist-15"
+    title: "Checklist: Mở theo đợt, có tiêu chí đi/dừng; dữ liệu chủ đạt ngưỡng trước khi đổi hệ thống"
+    tags: ["checklist", "mở", "theo", "đợt", "có", "tiêu", "chí", "đi", "dừng", "dữ", "liệu", "chủ"]
+    text: |-
+      Mở theo đợt, có tiêu chí đi/dừng; dữ liệu chủ đạt ngưỡng trước khi đổi hệ thống
+  - id: "m01-checklist-16"
+    title: "Checklist: Đặt ngưỡng xem lại thiết kế (sản lượng, thời gian)"
+    tags: ["checklist", "đặt", "ngưỡng", "xem", "lại", "thiết", "kế", "sản", "lượng", "thời", "gian"]
+    text: |-
+      Đặt ngưỡng xem lại thiết kế (sản lượng, thời gian)
+  - id: "m01-excel_google_sheets_templates-1"
+    title: "Mẫu Excel/Sheets: Phiếu thiết kế một trang: sản phẩm/SKU, ngày | khách và lời hứa dịch vụ (ngày giao, % có hàng) | lo…"
+    tags: ["mẫu", "excel", "sheets", "phiếu", "thiết", "kế", "một", "trang", "sản", "phẩm", "sku", "ngày"]
+    text: |-
+      Phiếu thiết kế một trang: sản phẩm/SKU, ngày | khách và lời hứa dịch vụ (ngày giao, % có hàng) | loại nhu cầu (điểm/10) | điểm phân tách | tự làm/thuê, nguồn chính và dự phòng | kho (số, vị trí, ai vận hành) | tổng chi phí/tháng (vận tải, kho, tồn, điều phối, rủi ro) | 3 giả định then chốt | ngưỡng đổi thiết kế | người phụ trách, ngày xem lại
+  - id: "m01-excel_google_sheets_templates-2"
+    title: "Mẫu Excel/Sheets: Bảng so phương án: cột Giữ nguyên, P1, P2, P3; hàng tổng chi phí/tháng, % đơn đúng hạn ước, vốn đầu…"
+    tags: ["mẫu", "excel", "sheets", "bảng", "so", "phương", "án", "cột", "giữ", "nguyên", "p1", "p2"]
+    text: |-
+      Bảng so phương án: cột Giữ nguyên, P1, P2, P3; hàng tổng chi phí/tháng, % đơn đúng hạn ước, vốn đầu tư, chi phí chuyển đổi, khả năng rút lui (1-5), kịch bản xấu nhất
+  - id: "m01-excel_google_sheets_templates-3"
+    title: "Mẫu Excel/Sheets: Bảng chi phí mạng: nhu cầu và sd theo vùng; ma trận đơn phí kho x vùng; =SUMPRODUCT(cầu, đơn phí); …"
+    tags: ["mẫu", "excel", "sheets", "bảng", "chi", "phí", "mạng", "nhu", "cầu", "và", "sd", "theo"]
+    text: |-
+      Bảng chi phí mạng: nhu cầu và sd theo vùng; ma trận đơn phí kho x vùng; =SUMPRODUCT(cầu, đơn phí); tồn an toàn =NORM.S.INV(0.95)*sd_gộp*SQRT(LT); phí giữ = (SS + cầu/8)*giá vốn*2%
+  - id: "m01-excel_google_sheets_templates-4"
+    title: "Mẫu Excel/Sheets: Phiếu chấm sản phẩm 5 tiêu chí (CV =STDEV.S/AVERAGE) và chấm vị trí =SUMPRODUCT(trọng số, điểm)"
+    tags: ["mẫu", "excel", "sheets", "phiếu", "chấm", "sản", "phẩm", "tiêu", "chí", "cv", "stdev", "average"]
+    text: |-
+      Phiếu chấm sản phẩm 5 tiêu chí (CV =STDEV.S/AVERAGE) và chấm vị trí =SUMPRODUCT(trọng số, điểm)
+  - id: "m01-nguon"
+    title: "Nguồn"
+    tags: ["nguồn"]
+    text: |-
+      source_file: 01-supply-chain-design.md

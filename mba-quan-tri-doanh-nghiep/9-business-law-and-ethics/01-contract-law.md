@@ -23,7 +23,7 @@
 | Luật Công chứng 2024, số 46/2024/QH15 (thông qua 26/11/2024, hiệu lực 01/7/2025); Nghị định 104/2025/NĐ-CP hướng dẫn | Còn hiệu lực, thay Luật Công chứng 2014 | Đã tra |
 | Luật Trọng tài thương mại 2010, số 54/2010/QH12 (hiệu lực 01/01/2011) | Tìm kiếm không thấy bản sửa đổi/thay thế được thông qua trong 2025–2026 | Số hiệu theo kiến thức nền; tình trạng sửa đổi cần đối chiếu |
 | Nghị định 22/2017/NĐ-CP về hòa giải thương mại | Cần đối chiếu có được sửa/thay thế chưa | Chưa tra trong phiên này |
-| Công ước Viên 1980 về mua bán hàng hóa quốc tế (CISG) | VN gia nhập năm 2015, có hiệu lực với VN từ 01/01/2017 (theo kiến thức nền) | Chưa tra trực tiếp trong phiên này |
+| Công ước Viên 1980 về mua bán hàng hóa quốc tế (CISG) | VN gia nhập năm 2015, có hiệu lực với VN từ 01/01/2017 ; VN tuyên bố bảo lưu yêu cầu hình thức văn bản theo Điều 12 và 96 | [WIPO Lex](https://www.wipo.int/wipolex/en/treaties/parties/remarks/VN/292) (tra 25/12/2026) |
 | Bộ luật Tố tụng dân sự 2015 (92/2015/QH13) | Đã được sửa đổi nhiều lần; có văn bản hợp nhất năm 2026 (21/VBHN-VPQH theo kết quả tìm kiếm) | Cần đối chiếu bản hợp nhất |
 
 ---
@@ -388,17 +388,19 @@ Hợp đồng có yếu tố nước ngoài (người ký, hàng hóa, nơi th�
 
 #### 2.12.2. Công ước Viên 1980 (CISG)
 
-**Nguồn gốc:** do Ủy ban Luật Thương mại Quốc tế của Liên Hợp Quốc (UNCITRAL) soạn, thông qua năm 1980, nhằm thống nhất luật mua bán hàng hóa giữa các nước để giảm chi phí tìm hiểu luật từng nước. **Việt Nam gia nhập năm 2015, hiệu lực từ 01/01/2017** (theo kiến thức nền, cần đối chiếu).
+**Nguồn gốc:** do Ủy ban Luật Thương mại Quốc tế của Liên Hợp Quốc (UNCITRAL) soạn, thông qua năm 1980, nhằm thống nhất luật mua bán hàng hóa giữa các nước để giảm chi phí tìm hiểu luật từng nước. **Việt Nam gia nhập năm 2015, hiệu lực từ 01/01/2017** (theo [WIPO Lex](https://www.wipo.int/wipolex/en/treaties/parties/remarks/VN/292), tra 25/12/2026).
 
 | Nội dung | Quy tắc chính |
 |----------|---------------|
 | Phạm vi | Mua bán hàng hóa giữa các bên có trụ sở ở **hai nước khác nhau đều là thành viên** (hoặc quy tắc tư pháp quốc tế dẫn tới luật nước thành viên) |
 | Loại trừ | Các bên có thể loại trừ CISG bằng thỏa thuận rõ ràng |
-| Hình thức | Không yêu cầu hợp đồng bằng văn bản (tùy bảo lưu từng nước; VN không bảo lưu để yêu cầu văn bản, cần đối chiếu) |
+| Hình thức | Công ước gốc (Điều 11) không yêu cầu văn bản, nhưng nước thành viên được bảo lưu (Điều 96). **VN có bảo lưu**: khi một bên có trụ sở tại VN, các quy định cho phép hình thức không phải văn bản (Điều 11, 29, Phần II) không áp dụng |
 | Bồi thường | Điều 74: bồi thường tổn thất kể cả lợi nhuận bị mất, nhưng **không vượt quá mức bên vi phạm đã dự liệu hoặc phải dự liệu** khi ký hợp đồng |
 | Vi phạm cơ bản | Cho phép hủy hợp đồng khi vi phạm cơ bản |
 
 **Điểm thực hành:** nếu bạn mua bán với đối tác nước thành viên CISG mà không muốn áp dụng thì phải ghi rõ trong hợp đồng; nếu không, CISG sẽ tự động áp dụng. Doanh nghiệp VN thường không biết điều này.
+
+**Vì bảo lưu Điều 96:** lập bằng văn bản cả hợp đồng, chào hàng, chấp nhận, sửa đổi và chấm dứt. Đừng dựa vào thỏa thuận miệng qua điện thoại. Việc email hay tin nhắn có được coi là văn bản hay không cần đối chiếu Luật Thương mại (Điều 27), Luật Giao dịch điện tử và hỏi luật sư.
 
 #### 2.12.3. Incoterms (chỉ liên kết, không phải luật)
 

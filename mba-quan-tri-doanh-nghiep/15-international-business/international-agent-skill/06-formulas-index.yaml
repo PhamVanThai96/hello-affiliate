@@ -1,0 +1,1884 @@
+# 06-formulas-index.yaml — SINH TỰ ĐỘNG bởi tools/build_and_validate.py từ modules/*.yaml. Không sửa tay.
+total: 149
+formulas:
+- id: m01_trade_openness
+  module: m01
+  name_vi: Độ mở thương mại
+  name_en: Trade openness
+  expression_latex: \dfrac{X+M}{GDP}\times 100\%
+  expression_python: (x + m) / gdp * 100
+  excel: =(X+M)/GDP*100
+  variables:
+  - x
+  - m
+  - gdp
+  when_to_use: Đo mức gắn một nền kinh tế với thương mại thế giới.
+- id: m01_hhi
+  module: m01
+  name_vi: Chỉ số tập trung Herfindahl-Hirschman
+  name_en: HHI
+  expression_latex: HHI=\sum_i s_i^2
+  expression_python: sum(s**2 for s in shares_pct)
+  excel: =SUMPRODUCT(D2:D20,D2:D20)*10000
+  variables:
+  - shares_pct
+  when_to_use: Đo phụ thuộc theo thị trường, khách hàng, nguồn cung.
+- id: m01_grubel_lloyd
+  module: m01
+  name_vi: Chỉ số thương mại nội ngành Grubel-Lloyd
+  name_en: Grubel-Lloyd index
+  expression_latex: GL=1-\dfrac{|X-M|}{X+M}
+  expression_python: 1 - abs(x - m) / (x + m)
+  excel: =1-ABS(X-M)/(X+M)
+  variables:
+  - x
+  - m
+  when_to_use: Xem ngành vừa xuất vừa nhập (dấu hiệu tham gia chuỗi giá trị) hay một chiều.
+- id: m01_share
+  module: m01
+  name_vi: Tỷ trọng của một phần trong tổng
+  name_en: Share of total
+  expression_latex: s=\dfrac{part}{total}\times 100\%
+  expression_python: part / total * 100
+  excel: =C2/SUM($C$2:$C$20)
+  variables:
+  - part
+  - total
+  when_to_use: Bản đồ phụ thuộc; đầu vào cho HHI.
+- id: m01_fob_price_ratio
+  module: m01
+  name_vi: Giá FOB mới so với cũ khi chia sẻ thay đổi thuế
+  name_en: Net price ratio under tariff sharing
+  expression_latex: p=\dfrac{1+t_0+(1-a)(t_1-t_0)}{1+t_1}
+  expression_python: (1 + t0 + (1 - a) * (t1 - t0)) / (1 + t1)
+  excel: =(1+t0+(1-a)*(t1-t0))/(1+t1)
+  variables:
+  - t0
+  - t1
+  - a
+  when_to_use: Khách đòi giảm giá vì thuế; soạn điều khoản chia sẻ thuế.
+- id: m01_quantity_ratio
+  module: m01
+  name_vi: Sản lượng mới so với cũ (co giãn tuyến tính)
+  name_en: Quantity ratio
+  expression_latex: q=1-e\cdot\dfrac{(1-a)(t_1-t_0)}{1+t_0}
+  expression_python: 1 - e * ((1 - a) * (t1 - t0) / (1 + t0))
+  excel: =1-e*((1-a)*(t1-t0)/(1+t0))
+  variables:
+  - e
+  - t0
+  - t1
+  - a
+  when_to_use: Ước sản lượng theo kịch bản thuế.
+- id: m01_tariff_ebit
+  module: m01
+  name_vi: EBIT theo kịch bản thuế
+  name_en: EBIT under tariff scenario
+  expression_latex: EBIT=R p q - R v q + GP_{other} - FC
+  expression_python: "def tariff_ebit(rev, v, gp_other, fc, t0, t1, a, e):\n    p = (1 + t0 + (1 - a) * (t1 - t0)) / (1 +\
+    \ t1)\n    q = 1 - e * ((1 - a) * (t1 - t0) / (1 + t0))\n    return rev * p * q - rev * v * q + gp_other - fc\ntariff_ebit(rev,\
+    \ v, gp_other, fc, t0, t1, a, e)"
+  excel: =rev*p*q-rev*v*q+gp_other-fc
+  variables:
+  - rev
+  - v
+  - gp_other
+  - fc
+  - t0
+  - t1
+  - a
+  - e
+  when_to_use: Lượng hóa tác động thuế lên lãi, lập kịch bản.
+- id: m01_breakeven_tariff
+  module: m01
+  name_vi: Mức thuế hòa vốn EBIT
+  name_en: Break-even tariff
+  expression_latex: t_1^{*}:\ EBIT(t_1^{*})=0
+  expression_python: "def breakeven_tariff(rev, v, gp_other, fc, t0, a, e):\n    def ebit(t1):\n        p = (1 + t0 + (1 -\
+    \ a) * (t1 - t0)) / (1 + t1)\n        q = 1 - e * ((1 - a) * (t1 - t0) / (1 + t0))\n        return rev * p * q - rev *\
+    \ v * q + gp_other - fc\n    lo, hi = t0, t0 + 1.0\n    if ebit(lo) <= 0 or ebit(hi) > 0:\n        return None\n    for\
+    \ _ in range(60):\n        mid = (lo + hi) / 2\n        if ebit(mid) > 0:\n            lo = mid\n        else:\n     \
+    \       hi = mid\n    return lo\nbreakeven_tariff(rev, v, gp_other, fc, t0, a, e)"
+  excel: Goal Seek - đặt ô EBIT = 0 bằng cách đổi ô t1
+  variables:
+  - rev
+  - v
+  - gp_other
+  - fc
+  - t0
+  - a
+  - e
+  when_to_use: Biết thuế lên đến đâu thì hết lãi.
+- id: m01_expected_value
+  module: m01
+  name_vi: Giá trị kỳ vọng theo kịch bản
+  name_en: Expected value
+  expression_latex: EV=\sum_i p_i x_i
+  expression_python: sum(p * x for p, x in zip(probs, values))
+  excel: =SUMPRODUCT(probs,values)
+  variables:
+  - probs
+  - values
+  when_to_use: Gộp kịch bản thuế/tỷ giá/cước.
+- id: m01_npv_diversification
+  module: m01
+  name_vi: Giá trị hiện tại ròng của phương án đa dạng hóa
+  name_en: NPV
+  expression_latex: NPV=\sum_{t=0}^{n}\dfrac{CF_t}{(1+r)^t}
+  expression_python: sum(cf / (1 + r) ** t for t, cf in enumerate(cashflows))
+  excel: =CF0+NPV(r,CF1:CFn)
+  variables:
+  - cashflows
+  - r
+  when_to_use: Đánh giá đầu tư mở thị trường thứ hai.
+- id: m01_irr
+  module: m01
+  name_vi: Tỷ suất hoàn vốn nội bộ
+  name_en: IRR
+  expression_latex: \sum_{t=0}^{n}\dfrac{CF_t}{(1+IRR)^t}=0
+  expression_python: "def irr(cashflows):\n    lo, hi = 0.0, 2.0\n    for _ in range(80):\n        mid = (lo + hi) / 2\n \
+    \       if sum(cf / (1 + mid) ** t for t, cf in enumerate(cashflows)) > 0:\n            lo = mid\n        else:\n    \
+    \        hi = mid\n    return lo\nirr(cashflows)"
+  excel: =IRR(CF0:CFn)
+  variables:
+  - cashflows
+  when_to_use: So với suất chiết khấu.
+- id: m01_input_cost_shock
+  module: m01
+  name_vi: Tác động giá đầu vào nhập lên lợi nhuận
+  name_en: Input cost shock on profit
+  expression_latex: \%\Delta LN=-\dfrac{C_{imp}\times g}{LN}
+  expression_python: -(import_cost * price_rise) / profit
+  excel: =-(import_cost*price_rise)/profit
+  variables:
+  - import_cost
+  - price_rise
+  - profit
+  when_to_use: Doanh nghiệp không xuất khẩu nhưng dùng đầu vào nhập.
+- id: m01_required_cagr
+  module: m01
+  name_vi: Tốc độ tăng kép cần để đạt mục tiêu
+  name_en: Required CAGR
+  expression_latex: g=(T/C)^{1/n}-1
+  expression_python: (target / current) ** (1 / years) - 1
+  excel: =(target/current)^(1/years)-1
+  variables:
+  - target
+  - current
+  - years
+  when_to_use: Kiểm tra tính khả thi của kế hoạch tăng trưởng.
+- id: m01_cost_times
+  module: m01
+  name_vi: Mức giảm chi phí
+  name_en: Cost reduction
+  expression_latex: 1-\dfrac{C_{new}}{C_{old}}
+  expression_python: 1 - new_cost / old_cost
+  excel: =1-new_cost/old_cost
+  variables:
+  - new_cost
+  - old_cost
+  when_to_use: Định lượng lợi ích hạ chi phí giao dịch/logistics.
+- id: m01_exposure_score
+  module: m01
+  name_vi: Điểm phơi nhiễm toàn cầu
+  name_en: Global exposure score
+  expression_latex: S=\sum w_i d_i
+  expression_python: sum(w * d for w, d in zip(weights, scores))
+  excel: =SUMPRODUCT(weights,scores)
+  variables:
+  - weights
+  - scores
+  when_to_use: Thảo luận ưu tiên giảm rủi ro.
+- id: m02_npv
+  module: m02
+  name_vi: Giá trị hiện tại ròng của phương án thâm nhập
+  name_en: NPV
+  expression_latex: NPV=\sum_{t=0}^{n} \frac{CF_t}{(1+r)^t}
+  expression_python: sum(c / (1 + r) ** t for t, c in enumerate(cfs))
+  excel: =CF0+NPV(r,CF1:CF5)
+  variables:
+  - r
+  - cfs
+  when_to_use: So giá trị tạo ra giữa các phương thức.
+- id: m02_irr
+  module: m02
+  name_vi: Tỷ suất hoàn vốn nội bộ
+  name_en: IRR
+  expression_latex: \sum_{t=0}^{n} \frac{CF_t}{(1+IRR)^t}=0
+  expression_python: "def irr(cfs, lo=-0.99, hi=10.0):\n    f = lambda r: sum(c / (1 + r) ** t for t, c in enumerate(cfs))\n\
+    \    for _ in range(200):\n        mid = (lo + hi) / 2\n        if f(mid) > 0:\n            lo = mid\n        else:\n\
+    \            hi = mid\n    return mid\nirr(cfs)"
+  excel: =IRR(CF0:CF5)
+  variables:
+  - cfs
+  when_to_use: Chỉ số phụ bên cạnh NPV.
+- id: m02_expected_npv
+  module: m02
+  name_vi: NPV kỳ vọng theo kịch bản
+  name_en: Expected NPV
+  expression_latex: E[NPV]=\sum_i p_i \cdot NPV_i
+  expression_python: sum(p * v for p, v in zip(probs, npvs))
+  excel: =SUMPRODUCT(xac_suat,npv_kich_ban)
+  variables:
+  - probs
+  - npvs
+  when_to_use: Ít nhất 3 kịch bản (xấu/cơ sở/tốt); cũng dùng cho rủi ro rời rạc như bị sao chép công thức.
+- id: m02_npv_per_capital
+  module: m02
+  name_vi: NPV kỳ vọng trên một đồng vốn
+  name_en: Expected NPV per unit of capital
+  expression_latex: \frac{E[NPV]}{I_0}
+  expression_python: expected_npv / capital
+  excel: =expected_npv/von
+  variables:
+  - expected_npv
+  - capital
+  when_to_use: Khi vốn bị giới hạn.
+- id: m02_weighted_score
+  module: m02
+  name_vi: Chấm điểm có trọng số chọn phương thức
+  name_en: Weighted scoring
+  expression_latex: S=\sum_j w_j s_j,\quad \sum_j w_j=1
+  expression_python: sum(w * s for w, s in zip(weights, scores))
+  excel: =SUMPRODUCT($B$2:$B$8,C2:C8)
+  variables:
+  - weights
+  - scores
+  when_to_use: So tiêu chí định tính sau khi đã loại phương án vi phạm ràng buộc cứng.
+- id: m02_breakeven_volume
+  module: m02
+  name_vi: Sản lượng hòa vốn chi phí giữa xuất khẩu và sản xuất tại chỗ
+  name_en: Export vs FDI break-even volume
+  expression_latex: Q^*=\frac{F_F-F_X}{v_X-v_F}
+  expression_python: (f_fdi - f_exp) / (v_exp - v_fdi)
+  excel: =(F_FDI-F_XK)/(v_XK-v_FDI)
+  variables:
+  - f_fdi
+  - f_exp
+  - v_exp
+  - v_fdi
+  when_to_use: Quyết định sản xuất tại chỗ khi đã có ước lượng sản lượng.
+- id: m02_total_cost
+  module: m02
+  name_vi: Tổng chi phí năm của một phương án cung ứng
+  name_en: Total annual cost
+  expression_latex: TC=F+v \cdot Q
+  expression_python: fixed + unit_cost * q
+  excel: =F+v*Q
+  variables:
+  - fixed
+  - unit_cost
+  - q
+  when_to_use: Lập bảng so XK và FDI ở vài mức sản lượng.
+- id: m02_export_cf
+  module: m02
+  name_vi: Dòng tiền năm khi xuất khẩu trực tiếp (mô hình case SME)
+  name_en: Direct export annual cash flow
+  expression_latex: CF=P-t\cdot\max(P,0),\quad P=R\cdot m-F
+  expression_python: (revenue * cm - fixed) - tax * max(revenue * cm - fixed, 0)
+  excel: =(DT*bien-DP)-thue*MAX(DT*bien-DP,0)
+  variables:
+  - revenue
+  - cm
+  - fixed
+  - tax
+  when_to_use: 'Dựng dòng tiền phương án XK; cộng giá trị cuối = bội số x CF năm cuối (case: 3x).'
+- id: m02_license_cf
+  module: m02
+  name_vi: Dòng tiền năm của bên cấp phép
+  name_en: Licensor annual cash flow
+  expression_latex: CF=P-t\cdot\max(P,0),\quad P=\rho R_L+U-S
+  expression_python: (royalty * licensee_rev + upfront - support) - tax * max(royalty * licensee_rev + upfront - support,
+    0)
+  excel: =(royalty*DT+phi-ho_tro)-thue*MAX(royalty*DT+phi-ho_tro,0)
+  variables:
+  - royalty
+  - licensee_rev
+  - upfront
+  - support
+  - tax
+  when_to_use: Định giá licensing; chạy thêm kịch bản bị sao chép (mất royalty và giá trị cuối).
+- id: m02_jv_partner_cf
+  module: m02
+  name_vi: Dòng tiền năm về công ty từ liên doanh kèm bán nguyên liệu cô đặc
+  name_en: JV partner cash flow with supply margin
+  expression_latex: CF=D+R\cdot c\cdot g\cdot(1-t)
+  expression_python: "def jv_cf(jv_rev, ebitda_margin, share, retention, supply_ratio, supply_margin, tax):\n    e = jv_rev\
+    \ * ebitda_margin\n    dist = share * (e * (1 - tax) * (1 - retention) if e > 0 else e)\n    return dist + jv_rev * supply_ratio\
+    \ * supply_margin * (1 - tax)\njv_cf(jv_rev, ebitda_margin, share, retention, supply_ratio, supply_margin, tax)"
+  excel: =share*IF(E>0,E*(1-t)*(1-giu_lai),E)+DT*ty_le*bien*(1-t)
+  variables:
+  - jv_rev
+  - ebitda_margin
+  - share
+  - retention
+  - supply_ratio
+  - supply_margin
+  - tax
+  when_to_use: Định giá phần của mình trong JV (không lấy doanh thu JV làm của mình).
+- id: m03_score_gap
+  module: m03
+  name_vi: Chênh lệch điểm theo chiều
+  name_en: Dimension score gap
+  expression_latex: \Delta_i=I_{ij}-I_{ih}
+  expression_python: target - home
+  excel: =C2-B2
+  variables:
+  - target
+  - home
+  when_to_use: Lọc 2-3 chiều chênh lớn để đặt giả thuyết.
+- id: m03_vsm_pdi
+  module: m03
+  name_vi: PDI theo VSM 2013
+  name_en: VSM 2013 Power Distance formula
+  expression_latex: PDI=35(m_{07}-m_{02})+25(m_{20}-m_{23})+C_{pd}
+  expression_python: 35*(m07-m02) + 25*(m20-m23) + c_pd
+  excel: =35*(m07-m02)+25*(m20-m23)+Cpd
+  variables:
+  - m02
+  - m07
+  - m20
+  - m23
+  - c_pd
+  when_to_use: Nghiên cứu tự khảo sát bằng mẫu tương đương; SME chủ yếu dùng để hiểu cách đo.
+- id: m03_kogut_singh
+  module: m03
+  name_vi: Chỉ số khoảng cách văn hóa Kogut-Singh
+  name_en: Kogut-Singh cultural distance index
+  expression_latex: CD_{jh}=\frac{1}{K}\sum_{i=1}^{K}\frac{(I_{ij}-I_{ih})^2}{V_i}
+  expression_python: sum((j-h)**2/v for j, h, v in zip(scores_j, scores_h, variances))/len(variances)
+  excel: =SUMPRODUCT((C2:C7-B2:B7)^2/D2:D7)/6
+  variables:
+  - scores_j
+  - scores_h
+  - variances
+  when_to_use: Xếp hạng nhiều thị trường theo độ gần văn hóa, như một đầu vào phụ.
+- id: m03_euclidean_distance
+  module: m03
+  name_vi: Khoảng cách Euclid giữa hai hồ sơ văn hóa
+  name_en: Euclidean cultural distance
+  expression_latex: D=\sqrt{\sum_i (I_{ij}-I_{ih})^2}
+  expression_python: math.sqrt(sum((j-h)**2 for j, h in zip(scores_j, scores_h)))
+  excel: =SQRT(SUMXMY2(C2:C7,B2:B7))
+  variables:
+  - scores_j
+  - scores_h
+  when_to_use: So nhanh, không cần phương sai; kiểm tra độ nhạy theo phiên bản điểm.
+- id: m03_two_proportion_test
+  module: m03
+  name_vi: Kiểm định z hai tỷ lệ và khoảng tin cậy 95%
+  name_en: Two-proportion z-test with 95% CI
+  expression_latex: z=\dfrac{p_2-p_1}{\sqrt{\bar p(1-\bar p)(1/n_1+1/n_2)}}
+  expression_python: "def two_prop(x1, n1, x2, n2):\n    p1, p2 = x1/n1, x2/n2\n    p = (x1+x2)/(n1+n2)\n    z = (p2-p1)/math.sqrt(p*(1-p)*(1/n1+1/n2))\n\
+    \    pv = math.erfc(abs(z)/math.sqrt(2))\n    se = math.sqrt(p1*(1-p1)/n1 + p2*(1-p2)/n2)\n    return z, pv, p2-p1-1.96*se,\
+    \ p2-p1+1.96*se\ntwo_prop(x1, n1, x2, n2)\n"
+  excel: p=(x1+x2)/(n1+n2); z=(x2/n2-x1/n1)/SQRT(p*(1-p)*(1/n1+1/n2)); p-value =2*(1-NORM.S.DIST(ABS(z),TRUE))
+  variables:
+  - x1
+  - n1
+  - x2
+  - n2
+  when_to_use: Đọc kết quả A/B test thông điệp.
+- id: m03_sample_size_two_proportions
+  module: m03
+  name_vi: Cỡ mẫu mỗi nhóm cho A/B test hai tỷ lệ
+  name_en: Sample size per arm, two proportions
+  expression_latex: n=\dfrac{\left(z_{1-\alpha/2}\sqrt{2\bar p(1-\bar p)}+z_{power}\sqrt{p_1(1-p_1)+p_2(1-p_2)}\right)^2}{(p_2-p_1)^2}
+  expression_python: math.ceil((1.959964*math.sqrt(2*((p1+p2)/2)*(1-(p1+p2)/2)) + 0.841621*math.sqrt(p1*(1-p1)+p2*(1-p2)))**2/(p2-p1)**2)
+  excel: =ROUNDUP((NORM.S.INV(0.975)*SQRT(2*pb*(1-pb))+NORM.S.INV(0.8)*SQRT(p1*(1-p1)+p2*(1-p2)))^2/(p2-p1)^2,0)
+  variables:
+  - p1
+  - p2
+  when_to_use: Trước khi chạy quảng cáo thử, để biết ngân sách có đủ.
+- id: m03_visits_per_arm
+  module: m03
+  name_vi: Lượt truy cập mỗi nhóm mua được từ ngân sách
+  name_en: Visits per arm from budget
+  expression_latex: n=\dfrac{Budget}{2\times CPV}
+  expression_python: budget / cost_per_visit / 2
+  excel: =budget/cpv/2
+  variables:
+  - budget
+  - cost_per_visit
+  when_to_use: So với cỡ mẫu cần thiết.
+- id: m03_success_order_margin
+  module: m03
+  name_vi: Lãi góp một đơn thành công
+  name_en: Contribution per successful order
+  expression_latex: M=P(1-cogs-fee)-ship
+  expression_python: price*(1-cogs_rate-fee_rate) - ship
+  excel: =price*(1-cogs_rate-fee_rate)-ship
+  variables:
+  - price
+  - cogs_rate
+  - fee_rate
+  - ship
+  when_to_use: Đánh giá thông điệp bằng lợi nhuận, không chỉ chuyển đổi.
+- id: m03_return_order_loss
+  module: m03
+  name_vi: Lỗ một đơn hoàn
+  name_en: Loss per returned order
+  expression_latex: L=0.5\times P\times cogs+ship+handling
+  expression_python: price*cogs_rate*cogs_loss_share + ship + handling
+  excel: =price*cogs_rate*cogs_loss_share+ship+handling
+  variables:
+  - price
+  - cogs_rate
+  - cogs_loss_share
+  - ship
+  - handling
+  when_to_use: Khi thông điệp/chính sách hoàn tiền làm đổi tỷ lệ hoàn.
+- id: m03_contribution_per_1000_visits
+  module: m03
+  name_vi: Lãi góp sau quảng cáo trên 1.000 lượt truy cập
+  name_en: Contribution after ads per 1,000 visits
+  expression_latex: C=O\left[(1-r)M-rL\right]-1000\times CPV
+  expression_python: orders*((1-return_rate)*margin - return_rate*loss) - 1000*cost_per_visit
+  excel: =orders*((1-r)*M-r*L)-1000*cpv
+  variables:
+  - orders
+  - return_rate
+  - margin
+  - loss
+  - cost_per_visit
+  when_to_use: Chỉ số chính để chọn giữa hai thông điệp.
+- id: m03_breakeven_conversion
+  module: m03
+  name_vi: Tỷ lệ chuyển đổi hòa vốn
+  name_en: Break-even conversion rate
+  expression_latex: CR^*=\dfrac{CPV}{(1-r)M-rL}
+  expression_python: cost_per_visit / ((1-return_rate)*margin - return_rate*loss)
+  excel: =cpv/((1-r)*M-r*L)
+  variables:
+  - cost_per_visit
+  - return_rate
+  - margin
+  - loss
+  when_to_use: Đặt ngưỡng dừng trước khi thử; so với cận dưới CI.
+- id: m03_weighted_market_score
+  module: m03
+  name_vi: Điểm chọn thị trường có trọng số
+  name_en: Weighted market score
+  expression_latex: S=\sum_k w_k s_k
+  expression_python: sum(w*s for w, s in zip(weights, scores))
+  excel: =SUMPRODUCT(weights,scores)
+  variables:
+  - weights
+  - scores
+  when_to_use: Chọn thị trường; văn hóa chỉ là một cột.
+- id: m04_opportunity_cost
+  module: m04
+  name_vi: Chi phí cơ hội (đơn vị sản phẩm B bỏ để làm 1 sản phẩm A)
+  name_en: Opportunity cost
+  expression_latex: OC_A=\dfrac{h_A}{h_B}
+  expression_python: hours_a / hours_b
+  excel: =hours_a/hours_b
+  variables:
+  - hours_a
+  - hours_b
+  when_to_use: Xác định ai chuyên gì; tự làm hay thuê ngoài.
+- id: m04_rca
+  module: m04
+  name_vi: Lợi thế so sánh hiển thị (RCA, Balassa 1965)
+  name_en: Revealed comparative advantage
+  expression_latex: RCA=\dfrac{x_i/X_i}{x_w/X_w}
+  expression_python: (x_i / X_i) / (x_w / X_w)
+  excel: =(x_i/X_i)/(x_w/X_w)
+  variables:
+  - x_i
+  - X_i
+  - x_w
+  - X_w
+  when_to_use: Kiểm ngành nào nước chuyên môn hóa hơn mức thế giới.
+- id: m04_gravity_ratio
+  module: m04
+  name_vi: Tỷ số lực kéo trọng lực giữa hai thị trường
+  name_en: Gravity pull ratio
+  expression_latex: \dfrac{T_A}{T_B}=\dfrac{Y_A}{Y_B}\left(\dfrac{D_B}{D_A}\right)^{\theta}
+  expression_python: (gdp_a / gdp_b) * (dist_b / dist_a) ** theta
+  excel: =(gdp_a/gdp_b)*(dist_b/dist_a)^theta
+  variables:
+  - gdp_a
+  - gdp_b
+  - dist_a
+  - dist_b
+  - theta
+  when_to_use: Sàng lọc thị trường cùng một nước xuất (A và Y_i triệt tiêu).
+- id: m04_diamond_score
+  module: m04
+  name_vi: Điểm Kim cương có trọng số
+  name_en: Weighted diamond score
+  expression_latex: S=\sum_k w_k s_k,\ \sum_k w_k=1
+  expression_python: sum(w * s for w, s in zip(weights, scores))
+  excel: =SUMPRODUCT(weights,scores)
+  variables:
+  - weights
+  - scores
+  when_to_use: Tóm tắt đánh giá định tính môi trường ngành (cũng dùng cho chấm thị trường).
+- id: m04_domestic_value_share
+  module: m04
+  name_vi: Tỷ trọng giá trị trong nước (đơn giản)
+  name_en: Simple domestic value-added share
+  expression_latex: s=\dfrac{E-M}{E}
+  expression_python: (export_value - imported_inputs) / export_value
+  excel: =(export_value-imported_inputs)/export_value
+  variables:
+  - export_value
+  - imported_inputs
+  when_to_use: Ước lượng phần giá trị giữ lại của một lô/dòng hàng.
+- id: m04_capacity_profit
+  module: m04
+  name_vi: Lợi nhuận năm khi sản phẩm mới chen vào công suất OEM
+  name_en: Capacity-constrained annual profit
+  expression_latex: \pi=\min(D_{OEM},Cap-q)\,m_{OEM}+q\,m_{new}-F-F_{add}
+  expression_python: min(oem_demand, capacity - q_new) * m_oem + q_new * m_new - fixed_cost - extra_fixed
+  excel: =MIN(oem_demand,capacity-q_new)*m_oem+q_new*m_new-fixed_cost-extra_fixed
+  variables:
+  - oem_demand
+  - capacity
+  - q_new
+  - m_oem
+  - m_new
+  - fixed_cost
+  - extra_fixed
+  when_to_use: So OEM với ODM/OBM khi chung công suất.
+- id: m04_npv
+  module: m04
+  name_vi: NPV phương án (dòng năm 0 âm)
+  name_en: Net present value
+  expression_latex: NPV=\sum_{t=0}^{n}\dfrac{CF_t}{(1+r)^t}
+  expression_python: sum(cf / (1 + rate) ** t for t, cf in enumerate(cashflows))
+  excel: =CF0+NPV(rate,CF1:CFn)
+  variables:
+  - cashflows
+  - rate
+  when_to_use: So giữ OEM với ODM/OBM.
+- id: m04_breakeven_units
+  module: m04
+  name_vi: Sản lượng hòa vốn của định phí thêm
+  name_en: Incremental breakeven volume
+  expression_latex: Q^*=\begin{cases}F/m_{new}, & F/m_{new}\le S\\ S+\dfrac{F-S\,m_{new}}{m_{new}-m_{OEM}}, & F/m_{new}>S\end{cases}
+  expression_python: "def breakeven_units(extra_fixed, m_new, m_oem, spare_capacity):\n    if extra_fixed <= spare_capacity\
+    \ * m_new:\n        return extra_fixed / m_new\n    return spare_capacity + (extra_fixed - spare_capacity * m_new) / (m_new\
+    \ - m_oem)\nbreakeven_units(extra_fixed, m_new, m_oem, spare_capacity)\n"
+  excel: =IF(F<=S*m_new, F/m_new, S+(F-S*m_new)/(m_new-m_oem))
+  variables:
+  - extra_fixed
+  - m_new
+  - m_oem
+  - spare_capacity
+  when_to_use: Cần bao nhiêu sp ODM/OBM mỗi năm để bù định phí thêm.
+- id: m04_breakeven_price
+  module: m04
+  name_vi: Giá bán làm NPV tăng thêm bằng 0
+  name_en: Breakeven price for incremental NPV
+  expression_latex: P^*=P-\dfrac{\Delta NPV}{\sum_t q_t/(1+r)^t}
+  expression_python: price - delta_npv / sum(q / (1 + rate) ** t for t, q in enumerate(volumes, 1))
+  excel: =price-delta_npv/NPV(rate,volumes)
+  variables:
+  - price
+  - delta_npv
+  - volumes
+  - rate
+  when_to_use: Đo biên an toàn giá.
+- id: m04_expected_value
+  module: m04
+  name_vi: NPV kỳ vọng hai kịch bản
+  name_en: Two-scenario expected value
+  expression_latex: EV=p\,V_{event}+(1-p)\,V_{base}
+  expression_python: p_event * value_event + (1 - p_event) * value_base
+  excel: =p*value_event+(1-p)*value_base
+  variables:
+  - p_event
+  - value_event
+  - value_base
+  when_to_use: Rủi ro mất khách lớn.
+- id: m05_net_exposure
+  module: m05
+  name_vi: Phơi nhiễm ròng theo đồng tiền và kỳ
+  name_en: Net exposure by currency and period
+  expression_latex: NE_{c,t}=Thu_{c,t}-Chi_{c,t}
+  expression_python: '[t - c for t, c in zip(thu, chi)]'
+  excel: =SUMIFS(thu, dong_tien, c, ky, t)-SUMIFS(chi, dong_tien, c, ky, t)
+  variables:
+  - thu
+  - chi
+  when_to_use: Bước đầu tiên của mọi phân tích phơi nhiễm.
+- id: m05_profit_sensitivity
+  module: m05
+  name_vi: Độ nhạy lợi nhuận theo tỷ giá
+  name_en: Profit sensitivity to exchange rate
+  expression_latex: \Delta LN=\delta\,(Thu\times S_{mua}-Chi\times S_{ban})
+  expression_python: delta * (thu * s_mua - chi * s_ban)
+  excel: =delta*(Thu*S_mua-Chi*S_ban)
+  variables:
+  - delta
+  - thu
+  - s_mua
+  - chi
+  - s_ban
+  when_to_use: Trả lời '1% tỷ giá = bao nhiêu đồng lợi nhuận'. Kết quả ở đơn vị nghìn VND nếu thu/chi là nghìn ngoại tệ.
+- id: m05_breakeven_rate_move
+  module: m05
+  name_vi: Mức đổi tỷ giá làm lợi nhuận về 0
+  name_en: Break-even exchange rate move
+  expression_latex: \delta^{*}=\dfrac{LN_0}{Thu\times S_{mua}-Chi\times S_{ban}}
+  expression_python: ln0 / (thu * s_mua - chi * s_ban)
+  excel: =LN0/(Thu*S_mua-Chi*S_ban)
+  variables:
+  - ln0
+  - thu
+  - s_mua
+  - chi
+  - s_ban
+  when_to_use: Biết biên chịu đựng tỷ giá.
+- id: m05_var
+  module: m05
+  name_vi: Value at Risk tỷ giá (tham số)
+  name_en: Parametric FX Value at Risk
+  expression_latex: VaR=V\,\sigma\,\sqrt{t}\,z
+  expression_python: v * sigma * math.sqrt(t) * z
+  excel: =V*sigma*SQRT(t)*z
+  variables:
+  - v
+  - sigma
+  - t
+  - z
+  when_to_use: Gắn xác suất cho độ nhạy. CFaR dùng cùng logic cho dòng tiền cả kỳ kế hoạch.
+- id: m05_var_schedule
+  module: m05
+  name_vi: VaR cộng dồn theo lịch dòng tiền tháng
+  name_en: Summed VaR over monthly schedule
+  expression_latex: VaR=\sum_{m}(U_m S_U\sigma_U+E_m S_E\sigma_E)\sqrt{m/12}\,z
+  expression_python: sum((u*s_u*sig_u + e*s_e*sig_e) * math.sqrt((i+1)/12) * z for i, (u, e) in enumerate(zip(usd, eur)))
+  excel: 'Mỗi tháng: =(U*S_U*sigU+E*S_E*sigE)*SQRT(m/12)*z rồi SUM'
+  variables:
+  - usd
+  - eur
+  - s_u
+  - s_e
+  - sig_u
+  - sig_e
+  - z
+  when_to_use: Kế hoạch nhiều tháng, nhiều đồng, muốn ước lượng nhanh và bảo thủ.
+- id: m05_translation_exposure
+  module: m05
+  name_vi: Phơi nhiễm chuyển đổi
+  name_en: Translation exposure
+  expression_latex: TE=TS_{FX}-No_{FX}
+  expression_python: tai_san_nt - no_nt
+  excel: =TaiSanNgoaiTe-NoNgoaiTe
+  variables:
+  - tai_san_nt
+  - no_nt
+  when_to_use: Hợp nhất công ty con, đánh giá lại khoản mục ngoại tệ, kiểm tra covenant.
+- id: m05_hedge_ratio
+  module: m05
+  name_vi: Tỷ lệ phòng ngừa
+  name_en: Hedge ratio
+  expression_latex: h=\dfrac{\text{Giá trị đã phòng}}{\text{Phơi nhiễm ròng}}
+  expression_python: da_phong / phoi_nhiem_rong
+  excel: =DaPhong/PhoiNhiemRong
+  variables:
+  - da_phong
+  - phoi_nhiem_rong
+  when_to_use: Theo dõi việc tuân thủ chính sách.
+- id: m05_layered_hedge
+  module: m05
+  name_vi: Khối lượng phòng theo mức chắc chắn
+  name_en: Certainty-tiered hedge amount
+  expression_latex: H=\sum_i X_i\,h_i
+  expression_python: sum(x*h for x, h in zip(phoi_nhiem, ty_le))
+  excel: =SUMPRODUCT(phoi_nhiem, ty_le)
+  variables:
+  - phoi_nhiem
+  - ty_le
+  when_to_use: Áp dụng chính sách phân tầng (vd A 90%, B 70%, C 30% - ví dụ, không phải chuẩn).
+- id: m05_min_variance_hedge
+  module: m05
+  name_vi: Khối lượng phòng tối thiểu hóa phương sai
+  name_en: Minimum-variance hedge
+  expression_latex: h^{*}=\dfrac{Cov(\Delta CF,\Delta S)}{Var(\Delta S)}
+  expression_python: "def min_var(d_cf, d_s):\n    mc, ms = statistics.mean(d_cf), statistics.mean(d_s)\n    cov = sum((a-mc)*(b-ms)\
+    \ for a, b in zip(d_cf, d_s))\n    return cov / sum((b-ms)**2 for b in d_s)\nmin_var(d_cf, d_s)\n"
+  excel: =COVARIANCE.S(dCF,dS)/VAR.S(dS)
+  variables:
+  - d_cf
+  - d_s
+  when_to_use: Khi số lượng ngoại tệ cũng bất định và tương quan với tỷ giá.
+- id: m05_forward_value
+  module: m05
+  name_vi: Giá trị nhận được khi bán kỳ hạn
+  name_en: Forward hedge proceeds
+  expression_latex: Q\times F
+  expression_python: q * f
+  excel: =Q*F
+  variables:
+  - q
+  - f
+  when_to_use: 'Khoản chắc chắn; với khoản phải trả thì đây là chi phí khóa. Không phòng: Q x S1.'
+- id: m05_put_value
+  module: m05
+  name_vi: Giá trị thu được khi mua quyền chọn bán
+  name_en: Protective put proceeds
+  expression_latex: Q\max(S_1,K)-P
+  expression_python: q * max(s1, k) - p
+  excel: =Q*MAX(S1,K)-P
+  variables:
+  - q
+  - s1
+  - k
+  - p
+  when_to_use: Khoản chưa chắc, cặp ngoại tệ có thị trường (vd EUR/USD; cần hỏi ngân hàng có chào không).
+- id: m05_collar_value
+  module: m05
+  name_vi: Giá trị thu được với collar phí 0
+  name_en: Zero-cost collar proceeds
+  expression_latex: Q\min(\max(S_1,K_1),K_2)
+  expression_python: q * min(max(s1, k1), k2)
+  excel: =Q*MIN(MAX(S1,K1),K2)
+  variables:
+  - q
+  - s1
+  - k1
+  - k2
+  when_to_use: Muốn bỏ phí, chấp nhận trần.
+- id: m05_multilateral_netting
+  module: m05
+  name_vi: Vị thế ròng trong bù trừ đa phương
+  name_en: Multilateral netting positions
+  expression_latex: N_i=\sum_j P_{j\to i}-\sum_j P_{i\to j}
+  expression_python: "def net(m):\n    n = len(m)\n    pos = [sum(m[j][i] for j in range(n)) - sum(m[i]) for i in range(n)]\n\
+    \    gross = sum(map(sum, m))\n    after = sum(p for p in pos if p > 0)\n    return pos, gross, after, 1 - after/gross\n\
+    net(m)\n"
+  excel: =SUM(cột i)-SUM(hàng i); giảm = 1-SUMIF(vị_thế,">0")/SUM(ma_trận)
+  variables:
+  - m
+  when_to_use: Nhiều công ty/đơn vị nợ chéo.
+- id: m05_netting_spread_saving
+  module: m05
+  name_vi: Tiết kiệm chênh lệch mua bán nhờ netting
+  name_en: Bid-ask saving from matching
+  expression_latex: M=\min(Thu,Chi)\,(S_{ban}-S_{mua})
+  expression_python: min(thu, chi) * (s_ban - s_mua)
+  excel: =MIN(Thu,Chi)*(S_ban-S_mua)
+  variables:
+  - thu
+  - chi
+  - s_ban
+  - s_mua
+  when_to_use: Vừa thu vừa chi cùng đồng.
+- id: m05_fx_loan_cost
+  module: m05
+  name_vi: Chi phí lãi và gốc của vay ngoại tệ quy VND
+  name_en: VND-equivalent cost of FX loan
+  expression_latex: C=L\,[(1+r_{USD})(1+d)-1]
+  expression_python: l * ((1 + r_nt) * (1 + d) - 1)
+  excel: =L*((1+r_nt)*(1+d)-1)
+  variables:
+  - l
+  - r_nt
+  - d
+  when_to_use: So với vay VND (L x r_vnd) ở nhiều kịch bản.
+- id: m05_fx_loan_breakeven
+  module: m05
+  name_vi: Mức mất giá hòa vốn khi vay ngoại tệ
+  name_en: Break-even depreciation for FX borrowing
+  expression_latex: d^{*}=\dfrac{1+r_{VND}}{1+r_{USD}}-1
+  expression_python: (1 + r_vnd) / (1 + r_nt) - 1
+  excel: =(1+r_vnd)/(1+r_nt)-1
+  variables:
+  - r_vnd
+  - r_nt
+  when_to_use: Quyết định vay đồng nào.
+- id: m05_overhedge_loss
+  module: m05
+  name_vi: Lỗ khi đơn hàng hủy mà vẫn phải giao kỳ hạn
+  name_en: Over-hedge loss on cancelled order
+  expression_latex: L=Q_h\,(S_{ban,1}-F)
+  expression_python: q_hedge * (s_ban_1 - f)
+  excel: =Q*(S_ban_1-F)
+  variables:
+  - q_hedge
+  - s_ban_1
+  - f
+  when_to_use: Kiểm tra rủi ro phòng thừa trước khi ký cho phần dự báo.
+- id: m05_leveraged_forward_payoff
+  module: m05
+  name_vi: Lãi/lỗ một kỳ của kỳ hạn đòn bẩy (đơn giản hóa)
+  name_en: Leveraged forward period payoff
+  expression_latex: PL=\begin{cases}N_1(S-K),&S\ge K\\N_2(S-K),&S<K\end{cases}
+  expression_python: n1*(s-k) if s >= k else n2*(s-k)
+  excel: =IF(S>=K,N1*(S-K),N2*(S-K))
+  variables:
+  - s
+  - k
+  - n1
+  - n2
+  when_to_use: Vẽ bảng lãi/lỗ ở ít nhất 5 mức tỷ giá trước khi xem xét accumulator/TARF.
+- id: m06_scorecard
+  module: m06
+  name_vi: Điểm scorecard rủi ro quốc gia
+  name_en: Weighted country risk score
+  expression_latex: S=\sum_j w_j x_j,\ \sum w_j=1
+  expression_python: sum(w*x for w,x in zip(weights,scores))
+  excel: =SUMPRODUCT(trọng_số, điểm)
+  variables:
+  - weights
+  - scores
+  when_to_use: So sánh, sàng lọc thị trường theo điều quan trọng với chính doanh nghiệp.
+- id: m06_scorecard_reweight
+  module: m06
+  name_vi: 'Thử độ nhạy: đổi trọng số một tiêu chí'
+  name_en: Weight sensitivity
+  expression_latex: w'_j=w_j\frac{1-t}{1-w_k},\ w'_k=t
+  expression_python: "def reweighted_score(weights, scores, k, t):\n    new = [w * (1 - t) / (1 - weights[k]) for w in weights]\n\
+    \    new[k] = t\n    return sum(w * x for w, x in zip(new, scores))\nreweighted_score(weights, scores, k, t)"
+  excel: ''
+  variables:
+  - weights
+  - scores
+  - k
+  - t
+  when_to_use: Trước khi kết luận nước nào hơn khi điểm sát nhau.
+- id: m06_crp_damodaran
+  module: m06
+  name_vi: Phần bù rủi ro quốc gia (Damodaran)
+  name_en: Country Risk Premium
+  expression_latex: CRP=DS\times\frac{\sigma_{equity}}{\sigma_{bond}}
+  expression_python: default_spread * vol_ratio
+  excel: =default_spread*vol_ratio
+  variables:
+  - default_spread
+  - vol_ratio
+  when_to_use: Ước lượng CRP để cộng vào chi phí vốn chủ.
+- id: m06_total_erp
+  module: m06
+  name_vi: Tổng phần bù rủi ro vốn chủ
+  name_en: Total equity risk premium
+  expression_latex: ERP_{total}=ERP_{mature}+CRP
+  expression_python: erp_mature + crp
+  excel: =ERP_mature+CRP
+  variables:
+  - erp_mature
+  - crp
+  when_to_use: Đọc bảng Damodaran.
+- id: m06_cost_of_equity_lambda
+  module: m06
+  name_vi: Chi phí vốn chủ theo mức phơi nhiễm lambda
+  name_en: Cost of equity with lambda exposure
+  expression_latex: k_e=R_f+\beta\,ERP_{mature}+\lambda\,CRP
+  expression_python: rf + beta * erp_mature + lam * crp
+  excel: =Rf + beta*ERP + lambda*CRP
+  variables:
+  - rf
+  - beta
+  - erp_mature
+  - lam
+  - crp
+  when_to_use: Công ty có mức phơi nhiễm khác trung bình nước.
+- id: m06_cost_of_equity_beta
+  module: m06
+  name_vi: Chi phí vốn chủ, gộp CRP vào beta
+  name_en: Cost of equity, beta approach
+  expression_latex: k_e=R_f+\beta(ERP_{mature}+CRP)
+  expression_python: rf + beta * (erp_mature + crp)
+  excel: =Rf + beta*(ERP+CRP)
+  variables:
+  - rf
+  - beta
+  - erp_mature
+  - crp
+  when_to_use: Khi không ước lượng được lambda.
+- id: m06_npv
+  module: m06
+  name_vi: Giá trị hiện tại ròng
+  name_en: Net Present Value
+  expression_latex: NPV=-I_0+\sum_{t=1}^{n}\frac{CF_t}{(1+r)^t}
+  expression_python: -i0 + sum(c / (1 + r) ** t for t, c in enumerate(cfs, 1))
+  excel: =-I0 + NPV(r, CF1:CF5)
+  variables:
+  - i0
+  - cfs
+  - r
+  when_to_use: Đánh giá dự án ở nước ngoài, cho từng kịch bản.
+- id: m06_expected_npv
+  module: m06
+  name_vi: NPV kỳ vọng theo kịch bản
+  name_en: Expected NPV
+  expression_latex: E[NPV]=\sum_i p_i NPV_i,\ \sum p_i=1
+  expression_python: sum(p * v for p, v in zip(probs, npvs))
+  excel: =SUMPRODUCT(xác_suất, NPV_kịch_bản)
+  variables:
+  - probs
+  - npvs
+  when_to_use: Rủi ro rời rạc, bất đối xứng.
+- id: m06_sd_npv
+  module: m06
+  name_vi: Độ lệch chuẩn NPV theo kịch bản
+  name_en: Standard deviation of NPV
+  expression_latex: \sigma=\sqrt{\sum p_i(NPV_i-E)^2}
+  expression_python: sum(p * (v - sum(a * b for a, b in zip(probs, npvs))) ** 2 for p, v in zip(probs, npvs)) ** 0.5
+  excel: =SQRT(SUMPRODUCT(xác_suất, (NPV-E)^2))
+  variables:
+  - probs
+  - npvs
+  when_to_use: So phương án có và không chuyển rủi ro.
+- id: m06_breakeven_expropriation_prob
+  module: m06
+  name_vi: Xác suất trưng thu hòa vốn
+  name_en: Break-even expropriation probability
+  expression_latex: p_x^*=\frac{(1-p_f)V_{ok}+p_f V_{fx}}{V_{ok}-V_x}
+  expression_python: ((1 - p_fx) * npv_ok + p_fx * npv_fx) / (npv_ok - npv_exp)
+  excel: ''
+  variables:
+  - p_fx
+  - npv_ok
+  - npv_fx
+  - npv_exp
+  when_to_use: Kiểm tra quyết định nhạy thế nào với xác suất khó ước lượng nhất.
+- id: m06_expected_loss
+  module: m06
+  name_vi: Tổn thất tín dụng kỳ vọng
+  name_en: Expected Loss
+  expression_latex: EL=EAD\times PD\times LGD
+  expression_python: ead * pd * lgd
+  excel: =EAD*PD*LGD
+  variables:
+  - ead
+  - pd
+  - lgd
+  when_to_use: Bán chịu cho khách nước ngoài, so với phí bảo hiểm.
+- id: m06_loss_given_default_amount
+  module: m06
+  name_vi: Khoản mất nếu sự cố xảy ra
+  name_en: Loss if default occurs
+  expression_latex: L=EAD\times LGD
+  expression_python: ead * lgd
+  excel: =EAD*LGD
+  variables:
+  - ead
+  - lgd
+  when_to_use: Đặt trần phơi nhiễm (giới hạn sống còn).
+- id: m06_portfolio_el
+  module: m06
+  name_vi: Tổn thất kỳ vọng danh mục nhiều nước
+  name_en: Portfolio expected loss
+  expression_latex: EL_p=\sum_i EAD_i PD_i LGD_i
+  expression_python: sum(e * p * l for e, p, l in zip(eads, pds, lgds))
+  excel: =SUMPRODUCT(EAD, PD, LGD)
+  variables:
+  - eads
+  - pds
+  - lgds
+  when_to_use: Theo dõi rủi ro tập trung.
+- id: m06_credit_insurance_net_value
+  module: m06
+  name_vi: Giá trị kỳ vọng ròng của bảo hiểm tín dụng
+  name_en: Expected net value of credit insurance
+  expression_latex: V=c\cdot EL-Phí
+  expression_python: coverage * ead * pd * lgd - premium
+  excel: =coverage*EAD*PD*LGD - phí
+  variables:
+  - coverage
+  - ead
+  - pd
+  - lgd
+  - premium
+  when_to_use: Quyết định mua bảo hiểm tín dụng.
+- id: m06_pri_premium
+  module: m06
+  name_vi: Phí PRI hằng năm
+  name_en: Annual PRI premium
+  expression_latex: Phí=c\cdot I\cdot s
+  expression_python: coverage * investment * rate
+  excel: =coverage*vốn*tỷ_lệ_phí
+  variables:
+  - coverage
+  - investment
+  - rate
+  when_to_use: Đưa phí vào dòng tiền từng kịch bản.
+- id: m06_breakeven_premium
+  module: m06
+  name_vi: Phí suất PRI hòa vốn (dò nhị phân)
+  name_en: Break-even PRI premium rate
+  expression_latex: E[NPV_{ins}(s^*)]=E[NPV]
+  expression_python: "def breakeven_rate(r, probs, ok, fx, exp_ins, plain, insured_sum, i0):\n    def npv(c):\n        return\
+    \ -i0 + sum(x / (1 + r) ** t for t, x in enumerate(c, 1))\n    base = sum(p * npv(c) for p, c in zip(probs, plain))\n\
+    \    lo, hi = 0.0, 0.2\n    for _ in range(60):\n        s = (lo + hi) / 2\n        f = s * insured_sum\n        flows\
+    \ = [[x - f for x in ok], [x - f for x in fx],\n                 [x - (f if t < 3 else 0) for t, x in enumerate(exp_ins)]]\n\
+    \        if sum(p * npv(c) for p, c in zip(probs, flows)) > base:\n            lo = s\n        else:\n            hi =\
+    \ s\n    return lo\nbreakeven_rate(r, probs, ok, fx, exp_ins, plain, insured_sum, i0)"
+  excel: Goal Seek trên ô phí suất
+  variables:
+  - r
+  - probs
+  - ok
+  - fx
+  - exp_ins
+  - plain
+  - insured_sum
+  - i0
+  when_to_use: Biết mức phí tối đa hợp lý theo giá trị kỳ vọng.
+- id: m06_fob_after_tariff
+  module: m06
+  name_vi: Giá FOB giữ được khi thuế tăng
+  name_en: FOB retained after tariff
+  expression_latex: FOB=\frac{P_{landed}}{1+t_{MFN}+t_{add}}
+  expression_python: landed / (1 + mfn + extra)
+  excel: =giá_đến/(1+thuế_MFN+thuế_cộng_thêm)
+  variables:
+  - landed
+  - mfn
+  - extra
+  when_to_use: Stress test đơn hàng khi nhà xuất khẩu chịu hết phần thuế tăng.
+- id: m06_fob_shared_tariff
+  module: m06
+  name_vi: Giá FOB khi hai bên chia phần thuế tăng
+  name_en: FOB with shared tariff increase
+  expression_latex: FOB=\frac{P_0+a\,(F_0(1+t_{MFN}+t_1)-P_0)}{1+t_{MFN}+t_1}
+  expression_python: (landed0 + buyer_share * (fob0 * (1 + mfn + extra_new) - landed0)) / (1 + mfn + extra_new)
+  excel: ''
+  variables:
+  - landed0
+  - fob0
+  - mfn
+  - extra_new
+  - buyer_share
+  when_to_use: Đàm phán điều khoản chia sẻ thuế.
+- id: m06_unit_margin
+  module: m06
+  name_vi: Biên lãi trên đơn hàng
+  name_en: Unit margin
+  expression_latex: m=\frac{FOB-C}{FOB}
+  expression_python: (fob - cost) / fob
+  excel: =(FOB-giá_thành)/FOB
+  variables:
+  - fob
+  - cost
+  when_to_use: Đọc kết quả stress test thuế.
+- id: m07_location_score
+  module: m07
+  name_vi: Chấm điểm địa điểm có trọng số
+  name_en: Weighted factor rating
+  expression_latex: S_j=\sum_i w_i s_{ij},\ \sum w_i=1
+  expression_python: sum(w*s for w, s in zip(weights, scores))
+  excel: =SUMPRODUCT(weights,scores)
+  variables:
+  - weights
+  - scores
+  when_to_use: So địa điểm trộn yếu tố tiền và khó quy tiền.
+- id: m07_center_of_gravity
+  module: m07
+  name_vi: Trọng tâm theo khối lượng (một tọa độ)
+  name_en: Center of gravity
+  expression_latex: x^*=\frac{\sum x_iV_i}{\sum V_i}
+  expression_python: sum(x*v for x, v in zip(coords, volumes))/sum(volumes)
+  excel: =SUMPRODUCT(coords,volumes)/SUM(volumes)
+  variables:
+  - coords
+  - volumes
+  when_to_use: Khoanh vùng tìm vị trí kho; tính riêng cho vĩ độ và kinh độ.
+- id: m07_sqrt_safety_stock
+  module: m07
+  name_vi: Tồn kho an toàn theo số kho (căn bậc hai)
+  name_en: Square root rule
+  expression_latex: SS(n)=z\,\sigma\sqrt{L}\sqrt{n}
+  expression_python: z*sigma*math.sqrt(L)*math.sqrt(n)
+  excel: =z*sigma*SQRT(L)*SQRT(n)
+  variables:
+  - z
+  - sigma
+  - L
+  - n
+  when_to_use: Quyết định gom hay tách kho.
+- id: m07_warehouse_total_cost
+  module: m07
+  name_vi: Tổng chi phí mạng kho theo số kho
+  name_en: Total network cost
+  expression_latex: TC=SS\cdot v\cdot h+C_{vc}+C_{fix}
+  expression_python: ss*unit_value*hold_rate + transport + fixed
+  excel: =ss*unit_value*hold_rate+transport+fixed
+  variables:
+  - ss
+  - unit_value
+  - hold_rate
+  - transport
+  - fixed
+  when_to_use: So phương án 1, 3, 5 kho.
+- id: m07_pipeline_cost
+  module: m07
+  name_vi: Chi phí vốn hàng đi đường
+  name_en: Pipeline inventory carrying cost
+  expression_latex: C_{pipe}=P\cdot i\cdot L/365
+  expression_python: P*i*L/365
+  excel: =P*i*L/365
+  variables:
+  - P
+  - i
+  - L
+  when_to_use: Thành phần TLC khi lead time dài.
+- id: m07_total_landed_cost
+  module: m07
+  name_vi: Tổng chi phí đến kho/đơn vị
+  name_en: Total Landed Cost
+  expression_latex: TLC=P+F+I+D+C_{pipe}+C_{inv}+C_{qual}+C_{delay}
+  expression_python: P + freight_ins + duty + P*i*L/365 + c_inv + P*defect_rate*handling + delays*delay_cost/Q
+  excel: =P+FI+D+P*i*L/365+Cinv+P*defect*k+delays*cost/Q
+  variables:
+  - P
+  - freight_ins
+  - duty
+  - i
+  - L
+  - c_inv
+  - defect_rate
+  - handling
+  - delays
+  - delay_cost
+  - Q
+  when_to_use: So sánh nguồn trong nước và quốc tế tại cùng một điểm giao.
+- id: m07_breakeven_plus_one
+  module: m07
+  name_vi: Sản lượng hòa vốn cơ sở "+1"
+  name_en: Break-even volume for second site
+  expression_latex: Q^*=F/\Delta c
+  expression_python: F/delta_c
+  excel: =F/delta_c
+  variables:
+  - F
+  - delta_c
+  when_to_use: Quyết định mở cơ sở/nguồn thứ hai.
+- id: m07_dual_source_threshold
+  module: m07
+  name_vi: Ngưỡng xác suất đáng làm song nguồn
+  name_en: Dual sourcing break-even probability
+  expression_latex: p^*=\frac{Premium}{L_{single}-L_{dual}}
+  expression_python: premium/(loss_single - loss_dual)
+  excel: =premium/(loss_single-loss_dual)
+  variables:
+  - premium
+  - loss_single
+  - loss_dual
+  when_to_use: Thuyết phục ban giám đốc mua "bảo hiểm" nguồn.
+- id: m07_sourcing_expected_cost
+  module: m07
+  name_vi: Tổng chi phí kỳ vọng phương án nguồn
+  name_en: Expected annual cost of sourcing option
+  expression_latex: EC=Premium+p\cdot Loss
+  expression_python: premium + p*loss
+  excel: =premium+p*loss
+  variables:
+  - premium
+  - p
+  - loss
+  when_to_use: So đơn nguồn với song nguồn.
+- id: m07_max_mitigation_spend
+  module: m07
+  name_vi: Chi tối đa cho biện pháp giảm thiệt hại
+  name_en: Maximum mitigation spend (expected value)
+  expression_latex: Max=p\cdot L\cdot(1-r)
+  expression_python: p*loss*(1 - remain)
+  excel: =p*loss*(1-remain)
+  variables:
+  - p
+  - loss
+  - remain
+  when_to_use: Định ngân sách phòng ngừa.
+- id: m07_recovery_gap
+  module: m07
+  name_vi: Khoảng hở phục hồi và lợi nhuận chịu rủi ro
+  name_en: Recovery gap (TTR - TTS)
+  expression_latex: Gap=\max(0,TTR-TTS),\ Loss=Gap\times m
+  expression_python: max(0, ttr - tts)*weekly_loss
+  excel: =MAX(0,TTR-TTS)*weekly_loss
+  variables:
+  - ttr
+  - tts
+  - weekly_loss
+  when_to_use: Xếp hạng mắt xích để đầu tư dự phòng.
+- id: m07_tariff_per_unit
+  module: m07
+  name_vi: Thuế mỗi sản phẩm theo kịch bản
+  name_en: Tariff per unit scenario
+  expression_latex: T=FOB\times(t_{MFN}+t_{301})
+  expression_python: fob*(mfn + s301)
+  excel: =fob*(mfn+s301)
+  variables:
+  - fob
+  - mfn
+  - s301
+  when_to_use: Báo giá khi thuế đang biến động.
+- id: m07_cbam_cost
+  module: m07
+  name_vi: Chi phí CBAM (đơn giản hóa)
+  name_en: Simplified CBAM cost
+  expression_latex: Cost\approx P_{cert}\times\max(0,E-fB)\times Q
+  expression_python: p_cert*max(0, E - f*B)*Q
+  excel: =p_cert*MAX(0,E-f*B)*Q
+  variables:
+  - p_cert
+  - E
+  - f
+  - B
+  - Q
+  when_to_use: Ước chi phí của khách EU để đàm phán giá thép, nhôm... và giá trị của dữ liệu phát thải thực.
+- id: m07_max_premium_low_carbon
+  module: m07
+  name_vi: Phụ giá tối đa cho nguyên liệu carbon thấp
+  name_en: Max premium for low-carbon input
+  expression_latex: \pi^*=(Cost_{high}-Cost_{low})/Q
+  expression_python: (cost_high - cost_low)/Q
+  excel: =(cost_high-cost_low)/Q
+  variables:
+  - cost_high
+  - cost_low
+  - Q
+  when_to_use: Quyết định có đổi sang thép EAF không.
+- id: m08_landed_cost
+  module: m08
+  name_vi: Chi phí đến kho một đơn vị
+  name_en: Landed cost per unit
+  expression_latex: Landed = FOB + v \cdot c_{m3} + FOB \cdot (t_{MFN} + t_{add})
+  expression_python: fob + volume_m3 * freight_per_m3 + fob * (mfn_rate + extra_rate)
+  excel: =B2+B3*B4+B2*(B5+B6)
+  variables:
+  - fob
+  - volume_m3
+  - freight_per_m3
+  - mfn_rate
+  - extra_rate
+  when_to_use: Trước khi định giá, trước mỗi lô hàng.
+- id: m08_return_loss
+  module: m08
+  name_vi: Tổn thất hoàn hàng kỳ vọng mỗi đơn
+  name_en: Expected return loss per order
+  expression_latex: L_{hoan} = r \cdot (P - k \cdot f_{ref} P - s \cdot Landed)
+  expression_python: return_rate * (price - commission_back * referral_rate * price - salvage_share * landed)
+  excel: =B12*(B1-0.8*B7*B1-0.4*B14)
+  variables:
+  - return_rate
+  - price
+  - commission_back
+  - referral_rate
+  - salvage_share
+  - landed
+  when_to_use: Đưa rủi ro hoàn vào CM.
+- id: m08_contribution_margin
+  module: m08
+  name_vi: Lãi đóng góp một đơn
+  name_en: Contribution margin per order
+  expression_latex: CM = P - Landed - f_{ref}P - F_{ful} - F_{kho} - p_{tt}P - a_{TACoS}P - L_{hoan}
+  expression_python: price - landed - referral_rate * price - fulfillment_fee - storage_fee - payment_rate * price - tacos
+    * price - return_loss
+  excel: =B1-B14-B7*B1-B8-B9-B10*B1-B11*B1-B15
+  variables:
+  - price
+  - landed
+  - referral_rate
+  - fulfillment_fee
+  - storage_fee
+  - payment_rate
+  - tacos
+  - return_loss
+  when_to_use: Kiểm tra mỗi SKU x kênh x thị trường.
+- id: m08_breakeven_units
+  module: m08
+  name_vi: Điểm hòa vốn theo đơn mỗi tháng
+  name_en: Break-even orders per month
+  expression_latex: Q_{BE} = \lceil F / CM \rceil
+  expression_python: math.ceil(fixed_cost / cm)
+  excel: =IF(B16>0, ROUNDUP(B17/B16,0), "Không hòa vốn")
+  variables:
+  - fixed_cost
+  - cm
+  when_to_use: Kiểm tra sản lượng kế hoạch có đủ không.
+- id: m08_monthly_profit
+  module: m08
+  name_vi: Lãi/lỗ tháng và quy đổi VND
+  name_en: Monthly profit
+  expression_latex: \Pi_{VND} = (CM \cdot Q - F) \cdot FX
+  expression_python: (cm * orders - fixed_cost) * fx_rate
+  excel: =(B16*B19-B17)*B20
+  variables:
+  - cm
+  - orders
+  - fixed_cost
+  - fx_rate
+  when_to_use: Chạy kịch bản sản lượng, giá, TACoS, cước, thuế.
+- id: m08_tacos
+  module: m08
+  name_vi: TACoS
+  name_en: Total advertising cost of sales
+  expression_latex: TACoS = \frac{A}{R_{tong}}
+  expression_python: ad_spend / total_revenue
+  excel: =ad_spend/total_revenue
+  variables:
+  - ad_spend
+  - total_revenue
+  when_to_use: Theo dõi tuần; đặt trần trước khi chạy quảng cáo.
+- id: m08_breakeven_tacos
+  module: m08
+  name_vi: TACoS hòa vốn mức đơn
+  name_en: Break-even TACoS (unit level)
+  expression_latex: TACoS_{BE} = \frac{CM + A_{don}}{P}
+  expression_python: (cm + ad_per_order) / price
+  excel: =(B16+B11*B1)/B1
+  variables:
+  - cm
+  - ad_per_order
+  - price
+  when_to_use: Đặt trần quảng cáo.
+- id: m08_cash_locked
+  module: m08
+  name_vi: Vốn lưu động bị khóa bình quân
+  name_en: Average cash locked in pipeline
+  expression_latex: V = d \cdot [FOB (h_{coc} \cdot D_{coc} + D_{FOB}) + C_{fd} \cdot D_{fd}]
+  expression_python: daily_units * (fob * (deposit_rate * deposit_lead_days + fob_days) + freight_duty * freight_days)
+  excel: =daily_units*(fob*(deposit_rate*deposit_lead_days+fob_days)+freight_duty*freight_days)
+  variables:
+  - daily_units
+  - fob
+  - deposit_rate
+  - deposit_lead_days
+  - fob_days
+  - freight_duty
+  - freight_days
+  when_to_use: Trước khi đặt cọc lô; ước lượng vốn cần.
+- id: m08_weighted_score
+  module: m08
+  name_vi: Chấm điểm chọn kênh có trọng số
+  name_en: Weighted channel score
+  expression_latex: S = \sum_i w_i s_i
+  expression_python: sum(w * s for w, s in zip(weights, scores))
+  excel: =SUMPRODUCT(weights, scores)
+  variables:
+  - weights
+  - scores
+  when_to_use: Nói rõ giả định khi so kênh.
+- id: m08_return_rate
+  module: m08
+  name_vi: Tỷ lệ hoàn
+  name_en: Return rate
+  expression_latex: r = \frac{N_{hoan}}{N_{ban}}
+  expression_python: returned_orders / sold_orders
+  excel: =returned_orders/sold_orders
+  variables:
+  - returned_orders
+  - sold_orders
+  when_to_use: Theo dõi tuần, tách theo lý do.
+- id: m08_inventory_days
+  module: m08
+  name_vi: Ngày tồn kho
+  name_en: Days of inventory
+  expression_latex: DOI = \frac{I}{\bar{q}}
+  expression_python: stock_units / avg_daily_sales
+  excel: =stock_units/avg_daily_sales
+  variables:
+  - stock_units
+  - avg_daily_sales
+  when_to_use: Quyết định đặt lại hoặc xả.
+- id: m09_cage_distance
+  module: m09
+  name_vi: Khoảng cách CAGE tổng hợp
+  name_en: Weighted CAGE distance
+  expression_latex: D=\sum_{i\in\{C,A,G,E\}} w_i d_i
+  expression_python: sum(wi * di for wi, di in zip(w, d))
+  excel: =SUMPRODUCT(B2:E2,$B$10:$E$10)
+  variables:
+  - d
+  - w
+  when_to_use: So 3-5 nước ứng viên.
+- id: m09_attractiveness
+  module: m09
+  name_vi: Điểm hấp dẫn thị trường
+  name_en: Market attractiveness score
+  expression_latex: Att=\sum_j v_j x_j
+  expression_python: sum(vj * xj for vj, xj in zip(v, x))
+  excel: =SUMPRODUCT(G2:I2,$G$10:$I$10)
+  variables:
+  - x
+  - v
+  when_to_use: Đầu vào cho điểm thị trường điều chỉnh.
+- id: m09_adjusted_market_score
+  module: m09
+  name_vi: Điểm thị trường điều chỉnh theo khoảng cách
+  name_en: Distance-adjusted market score
+  expression_latex: S=Att\times\left(1-k\cdot\frac{D-1}{4}\right)
+  expression_python: Att * (1 - k * (D - 1) / 4)
+  excel: =J2*(1-$K$10*(F2-1)/4)
+  variables:
+  - Att
+  - D
+  - k
+  when_to_use: Xếp hạng nước ứng viên. Công cụ tự đề xuất của tài liệu, không phải bản gốc CAGE.
+- id: m09_gravity_distance_ratio
+  module: m09
+  name_vi: Tỷ lệ thương mại theo khoảng cách (trọng lực)
+  name_en: Gravity distance effect
+  expression_latex: R=m^{\beta}
+  expression_python: multiple ** beta
+  excel: =A1^B1
+  variables:
+  - multiple
+  - beta
+  when_to_use: Minh họa tác động khoảng cách địa lý khi mọi yếu tố khác như nhau.
+- id: m09_breakeven_units
+  module: m09
+  name_vi: Sản lượng hòa vốn một phương án
+  name_en: Break-even quantity
+  expression_latex: Q_{BE}=F/m
+  expression_python: F / m
+  excel: =F/m
+  variables:
+  - F
+  - m
+  when_to_use: Mỗi phương án hiện diện (đại lý, công ty con).
+- id: m09_indifference_quantity
+  module: m09
+  name_vi: Sản lượng cân bằng giữa hai phương án
+  name_en: Indifference quantity
+  expression_latex: Q_{eq}=\frac{F_2-F_1}{m_2-m_1}
+  expression_python: (F2 - F1) / (m2 - m1)
+  excel: =(F2-F1)/(m2-m1)
+  variables:
+  - F1
+  - F2
+  - m1
+  - m2
+  when_to_use: Ngưỡng chuyển từ nhà phân phối sang công ty con.
+- id: m09_localization_breakeven
+  module: m09
+  name_vi: Sản lượng hòa vốn địa phương hóa (một kỳ)
+  name_en: Adaptation break-even quantity
+  expression_latex: Q^*=\frac{F_a+Q_0 m}{m-\Delta c}
+  expression_python: (Fa + Q0 * m) / (m - dc)
+  excel: =(Fa+Q0*m)/(m-dc)
+  variables:
+  - Fa
+  - Q0
+  - m
+  - dc
+  when_to_use: Trước khi đổi công thức, bao bì, phiên bản cho một nước.
+- id: m09_presence_npv
+  module: m09
+  name_vi: NPV của một phương án hiện diện
+  name_en: NPV of a market presence option
+  expression_latex: NPV=-I_0+\sum_{t=1}^{T}\frac{Q_t m-F}{(1+r)^t}
+  expression_python: -I0 + sum((q * m - F) / (1 + r) ** (t + 1) for t, q in enumerate(Q))
+  excel: =-I0+NPV(r,Q1*m-F,Q2*m-F,Q3*m-F)
+  variables:
+  - I0
+  - Q
+  - m
+  - F
+  - r
+  when_to_use: So nhà phân phối và công ty con theo kịch bản.
+- id: m09_expected_value
+  module: m09
+  name_vi: Giá trị kỳ vọng theo kịch bản
+  name_en: Probability-weighted value
+  expression_latex: E[V]=\sum_s p_s V_s
+  expression_python: sum(pi * vi for pi, vi in zip(p, V))
+  excel: =SUMPRODUCT(p,V)
+  variables:
+  - p
+  - V
+  when_to_use: Tổng hợp NPV thấp/cơ sở/cao.
+- id: m09_required_cagr
+  module: m09
+  name_vi: Tốc độ tăng trưởng kép cần đạt
+  name_en: Required CAGR
+  expression_latex: g=(V_T/V_0)^{1/T}-1
+  expression_python: (VT / V0) ** (1 / T) - 1
+  excel: =(VT/V0)^(1/T)-1
+  variables:
+  - V0
+  - VT
+  - T
+  when_to_use: Kiểm tra mục tiêu doanh thu nước ngoài có thực tế không.
+- id: m09_max_markets
+  module: m09
+  name_vi: Số thị trường tối đa đạt ngưỡng ngân sách
+  name_en: Maximum markets at threshold
+  expression_latex: N_{max}=\lfloor B/B_{min}\rfloor
+  expression_python: B // B_min
+  excel: =INT(B/B_min)
+  variables:
+  - B
+  - B_min
+  when_to_use: Quyết định tập trung hay dàn trải.
+- id: m09_expat_annual_cost
+  module: m09
+  name_vi: Chi phí năm của một nhân sự quản lý ở nước ngoài
+  name_en: Annual cost of an overseas manager
+  expression_latex: C=12(s+h+a)+o
+  expression_python: 12 * (s + h + a) + o
+  excel: =12*(s+h+a)+o
+  variables:
+  - s
+  - h
+  - a
+  - o
+  when_to_use: So người Việt cử đi với quản lý bản địa.
+- id: m10_cif_from_cfr
+  module: m10
+  name_vi: Giá CIF khi phí bảo hiểm tính trên 110% CIF
+  name_en: CIF from CFR
+  expression_latex: CIF = \frac{CFR}{1 - 1.1\,r_{bh}}
+  expression_python: cfr / (1 - cover * r_bh)
+  excel: =CFR/(1-1.1*r_bh)
+  variables:
+  - cfr
+  - r_bh
+  - cover
+  when_to_use: Báo giá CIF/CIP từ giá CFR/CPT.
+- id: m10_price_ladder
+  module: m10
+  name_vi: Thang giá EXW -> DDP
+  name_en: Incoterms price ladder
+  expression_latex: FCA=EXW+c_{nd};\ CFR=FCA+F;\ CIF=\frac{CFR}{1-1.1r};\ DAP=CIF+c_d;\ DDP=DAP+c_b+T+(CIF+T)t_{v},\ T=CIF\cdot
+    t
+  expression_python: "def ladder(exw, c_origin, freight, r_bh, c_dest, broker, duty, vat):\n    fca = exw + c_origin\n   \
+    \ cfr = fca + freight\n    cif = cfr / (1 - 1.1 * r_bh)\n    dap = cif + c_dest\n    tax = cif * duty\n    ddp = dap +\
+    \ broker + tax + (cif + tax) * vat\n    return {'EXW': exw, 'FCA': fca, 'CFR': cfr, 'CIF': cif, 'DAP': dap, 'DDP': ddp}\n\
+    ladder(exw, c_origin, freight, r_bh, c_dest, broker, duty, vat)"
+  excel: =CFR/(1-1.1*r_bh); DDP = DAP+phí đại lý+CIF*thuế+(CIF+CIF*thuế)*VAT
+  variables:
+  - exw
+  - c_origin
+  - freight
+  - r_bh
+  - c_dest
+  - broker
+  - duty
+  - vat
+  when_to_use: Khách hỏi giá theo điều kiện khác nhau; cần thấy chi phí nào chưa tính và chỗ nào phụ thuộc biến động (cước,
+    thuế).
+- id: m10_import_tax_vnd
+  module: m10
+  name_vi: Thuế nhập khẩu và GTGT khi thông quan (VND)
+  name_en: Import duty and VAT
+  expression_latex: T_{NK}=CIF_{VND}\,t_{NK};\ GTGT=(CIF_{VND}+T_{NK})\,t_{GTGT}
+  expression_python: "def import_tax(cif_usd, fx, t_nk, t_vat):\n    base = cif_usd * fx\n    duty = base * t_nk\n    vat\
+    \ = (base + duty) * t_vat\n    return {'cif_vnd': base, 'duty': duty, 'vat': vat, 'total': duty + vat}\nimport_tax(cif_usd,\
+    \ fx, t_nk, t_vat)"
+  excel: =CIF_VND*t_NK ; =(CIF_VND+thuế NK)*t_GTGT
+  variables:
+  - cif_usd
+  - fx
+  - t_nk
+  - t_vat
+  when_to_use: Ước tiền mặt phải nộp khi thông quan và so MFN với FTA.
+- id: m10_rvc_indirect
+  module: m10
+  name_vi: Hàm lượng giá trị khu vực - gián tiếp
+  name_en: RVC build-down
+  expression_latex: RVC=\frac{FOB-VNM}{FOB}\times100\%
+  expression_python: (fob - vnm) / fob * 100
+  excel: =(FOB-VNM)/FOB
+  variables:
+  - fob
+  - vnm
+  when_to_use: Kiểm tra tiêu chí RVC khi biết giá trị nguyên liệu không xuất xứ.
+- id: m10_rvc_direct
+  module: m10
+  name_vi: Hàm lượng giá trị khu vực - trực tiếp
+  name_en: RVC build-up
+  expression_latex: RVC=\frac{VOM}{FOB}\times100\%
+  expression_python: vom / fob * 100
+  excel: =VOM/FOB
+  variables:
+  - vom
+  - fob
+  when_to_use: Khi FTA cho tính theo phần giá trị có xuất xứ.
+- id: m10_vnm_max
+  module: m10
+  name_vi: Trần nguyên liệu không xuất xứ
+  name_en: Maximum non-originating material
+  expression_latex: VNM_{max}=(1-RVC_{min})\times FOB
+  expression_python: (1 - rvc_min) * fob
+  excel: =(1-ngưỡng)*FOB
+  variables:
+  - rvc_min
+  - fob
+  when_to_use: Tính phải giảm hoặc thay bao nhiêu nguyên liệu ngoại khối.
+- id: m10_payment_total_cost
+  module: m10
+  name_vi: Tổng chi phí toàn phần của phương thức thanh toán
+  name_en: Total payment cost
+  expression_latex: TC=Phi+A_f\,r\,\frac{d}{360}+E\,p\,LGD
+  expression_python: fee + a_f * r * d / 360 + e * p * lgd
+  excel: =Phí+Af*r*d/360+E*p*LGD
+  variables:
+  - fee
+  - a_f
+  - r
+  - d
+  - e
+  - p
+  - lgd
+  when_to_use: So T/T, L/C, D/P, D/A, ghi sổ.
+- id: m10_worst_loss
+  module: m10
+  name_vi: Mất tệ nhất
+  name_en: Worst-case loss
+  expression_latex: L_{max}=E\times LGD
+  expression_python: e * lgd
+  excel: =E*LGD
+  variables:
+  - e
+  - lgd
+  when_to_use: Kiểm tra khả năng chịu đựng trước khi so TC.
+- id: m10_breakeven_default_prob
+  module: m10
+  name_vi: Xác suất vỡ hòa vốn giữa L/C và phương án khác
+  name_en: Break-even default probability
+  expression_latex: p^*=\frac{TC_{LC}-Phi_{alt}-CV_{alt}}{E_{alt}\,LGD_{alt}}
+  expression_python: (tc_ref - fee - capital_cost) / (e * lgd)
+  excel: =(TC_LC-Phí-Chi phí vốn)/(E*LGD)
+  variables:
+  - tc_ref
+  - fee
+  - capital_cost
+  - e
+  - lgd
+  when_to_use: 'Khi không chắc xác suất p: hỏi p phải lớn cỡ nào thì L/C rẻ hơn.'
+- id: m10_min_deposit
+  module: m10
+  name_vi: Tỷ lệ cọc tối thiểu để mất tệ nhất trong ngưỡng
+  name_en: Minimum deposit ratio
+  expression_latex: d_{min}=1-\frac{L_{max}}{A\times LGD}
+  expression_python: max(0, 1 - max_loss / (amount * lgd))
+  excel: =MAX(0,1-L_max/(A*LGD))
+  variables:
+  - max_loss
+  - amount
+  - lgd
+  when_to_use: Thiết kế điều khoản cọc khi khách không mở L/C.
+- id: m10_fta_net_benefit
+  module: m10
+  name_vi: Lợi ròng khi dùng FTA
+  name_en: FTA net benefit
+  expression_latex: LR=TG\times(t_{MFN}-t_{FTA})-C_{cm}
+  expression_python: customs_value * (t_mfn - t_fta) - proof_cost
+  excel: =TG*(t_MFN-t_FTA)-C
+  variables:
+  - customs_value
+  - t_mfn
+  - t_fta
+  - proof_cost
+  when_to_use: Quyết định có xin C/O không và chọn FTA nào.
+- id: m10_contribution_cif
+  module: m10
+  name_vi: Lãi góp lô hàng theo giá CIF
+  name_en: Contribution margin of a CIF shipment
+  expression_latex: LG=CIF-C_{sx}-c_{nd}-F-BH
+  expression_python: cif - production - c_origin - freight - insurance
+  excel: =CIF-SX-nội địa-cước-bảo hiểm
+  variables:
+  - cif
+  - production
+  - c_origin
+  - freight
+  - insurance
+  when_to_use: Kiểm tra lãi và độ nhạy cước khi báo CIF/CFR.
+- id: m10_presentation_deadline
+  module: m10
+  name_vi: Hạn xuất trình chứng từ L/C
+  name_en: L/C presentation deadline
+  expression_latex: H=\min(N_{giao}+P,\ N_{hethan})
+  expression_python: min(ship_day + period, expiry_day)
+  excel: =MIN(ngày giao+21, ngày hết hạn)
+  variables:
+  - ship_day
+  - period
+  - expiry_day
+  when_to_use: Lập lịch ngày lùi ngay khi nhận MT700.
+- id: m10_stuck_cargo_cost
+  module: m10
+  name_vi: Chi phí ẩn khi hàng kẹt ở cảng
+  name_en: Stuck cargo hidden cost
+  expression_latex: C=n\,s+V\,r\,\frac{n}{360}+V\,k
+  expression_python: days * storage_per_day + value * r * days / 360 + value * discount
+  excel: =n*phí ngày+V*r*n/360+V*giảm giá
+  variables:
+  - days
+  - storage_per_day
+  - value
+  - r
+  - discount
+  when_to_use: Đánh giá thiệt hại khi khách không nhận/không trả.
+- id: m10_delay_capital_cost
+  module: m10
+  name_vi: Chi phí vốn khi tiền về chậm
+  name_en: Cost of delayed payment
+  expression_latex: C=V\,r\,\frac{n}{360}
+  expression_python: value * r * days / 360
+  excel: =V*r*n/360
+  variables:
+  - value
+  - r
+  - days
+  when_to_use: Ước thiệt hại do sai biệt chứng từ.
+- id: m11_thue_duoc_tru
+  module: m11
+  name_vi: Thuế nước ngoài được trừ (phương pháp khấu trừ)
+  name_en: Foreign tax credit limit
+  expression_latex: C=\min(T_f,\ G\times t_{VN})
+  expression_python: min(T_f, G * t_vn)
+  excel: =MIN(C2,B2*D2)
+  variables:
+  - T_f
+  - G
+  - t_vn
+  when_to_use: Có thuế đã khấu trừ ở nước ngoài và hiệp định/luật dùng phương pháp khấu trừ.
+- id: m11_tong_thue_khau_tru
+  module: m11
+  name_vi: Thuế nộp thêm, tổng thuế và số còn lại khi khấu trừ
+  name_en: Residual domestic tax and net proceeds under credit method
+  expression_latex: A=\max(0,\ G t_{VN}-T_f),\quad T=T_f+A,\quad R=G-T,\quad T_f=G w
+  expression_python: "def khau_tru(G, w, t_vn):\n    T_f = G * w\n    them = max(0, G * t_vn - T_f)\n    return (round(T_f,\
+    \ 2), round(them, 2), round(T_f + them, 2), round(G - T_f - them, 2))\nkhau_tru(G, w, t_vn)\n"
+  excel: Thuế nộp thêm VN =MAX(0,B2*D2-C2)
+  variables:
+  - G
+  - w
+  - t_vn
+  when_to_use: So sánh có/không ưu đãi hiệp định; lập dòng tiền thu từ nước ngoài.
+- id: m11_gross_up
+  module: m11
+  name_vi: Tính ngược giá gộp từ giá ròng
+  name_en: Withholding tax gross-up
+  expression_latex: P_{gross}=\dfrac{N}{1-w}
+  expression_python: N / (1 - w)
+  excel: =GiaRong/(1-TyLeThue)
+  variables:
+  - N
+  - w
+  when_to_use: Nhà cung cấp nước ngoài đòi giá ròng (phí dịch vụ, bản quyền, lãi vay, SaaS).
+- id: m11_markup_chi_phi
+  module: m11
+  name_vi: Tỷ suất lãi trên tổng chi phí
+  name_en: Net cost plus markup
+  expression_latex: m=\dfrac{DT-CP}{CP}
+  expression_python: (DT - CP) / CP
+  excel: =(DoanhThu-ChiPhi)/ChiPhi
+  variables:
+  - DT
+  - CP
+  when_to_use: Chỉ số kiểm định theo TNMM/giá vốn cộng lãi cho gia công, sản xuất theo hợp đồng.
+- id: m11_phan_vi_bo_so_sanh
+  module: m11
+  name_vi: Phân vị bộ so sánh (nội suy tuyến tính)
+  name_en: Interquartile-type percentile of comparables
+  expression_latex: h=(n-1)q,\quad P_q=x_{\lfloor h\rfloor}+(h-\lfloor h\rfloor)(x_{\lfloor h\rfloor+1}-x_{\lfloor h\rfloor})
+  expression_python: "def percentile_inc(data, q):\n    x = sorted(data)\n    h = (len(x) - 1) * q\n    i = int(h)\n    j\
+    \ = min(i + 1, len(x) - 1)\n    return x[i] + (h - i) * (x[j] - x[i])\npercentile_inc(data, q)\n"
+  excel: =PERCENTILE(dải_ô;0.35), =MEDIAN(dải_ô), =PERCENTILE(dải_ô;0.75)
+  variables:
+  - data
+  - q
+  when_to_use: Lập khoảng giá thị trường; khung NĐ 132/2020 là phân vị 35 đến 75 (CẦN ĐỐI CHIẾU NĐ 255/2026).
+- id: m11_dieu_chinh_gia
+  module: m11
+  name_vi: Thu nhập điều chỉnh về trung vị và thuế TNDN tăng thêm
+  name_en: Transfer pricing adjustment to median
+  expression_latex: \Delta I=CP(1+m_{med})-DT,\quad \Delta T=\Delta I\times t
+  expression_python: "def dieu_chinh(DT, CP, m_med, t):\n    dI = max(0, CP * (1 + m_med) - DT)\n    return (round(dI, 2),\
+    \ round(dI * t, 2))\ndieu_chinh(DT, CP, m_med, t)\n"
+  excel: =MAX(0,CP*(1+TrungVi)-DT); thuế =đó*t
+  variables:
+  - DT
+  - CP
+  - m_med
+  - t
+  when_to_use: CHỈ sau khi đã xác định tỷ suất nằm dưới khoảng giá thị trường.
+- id: m11_phoi_nhiem_mot_nam
+  module: m11
+  name_vi: Tổng phơi nhiễm truy thu một năm
+  name_en: One-year tax exposure with penalty and late interest
+  expression_latex: E=\Delta T(1+p+r\times d)
+  expression_python: dT * (1 + p + r * d)
+  excel: =dT*(1+Phat+LaiNgay*SoNgay)
+  variables:
+  - dT
+  - p
+  - r
+  - d
+  when_to_use: Ước mức rủi ro của một kỳ để so với lợi ích giả định hoặc chi phí tuân thủ.
+- id: m11_tran_lai_vay
+  module: m11
+  name_vi: Trần chi phí lãi vay và phần không được trừ
+  name_en: Interest deduction cap (30% EBITDA)
+  expression_latex: X=\max(0,\ I-0.3\times EBITDA),\quad \Delta T=X\times t
+  expression_python: "def tran_lai(I, EBITDA, t, cap=0.30):\n    tran = cap * EBITDA\n    khong_tru = max(0, I - tran)\n \
+    \   return (round(tran, 2), round(khong_tru, 2), round(khong_tru * t, 2))\ntran_lai(I, EBITDA, t)\n"
+  excel: =MAX(0,LaiVay-30%*EBITDA)*t
+  variables:
+  - I
+  - EBITDA
+  - t
+  when_to_use: Doanh nghiệp có giao dịch liên kết và vay nhiều.
+- id: m11_etr_globe
+  module: m11
+  name_vi: Thuế suất hiệu dụng GloBE
+  name_en: GloBE effective tax rate
+  expression_latex: ETR=\dfrac{T_{cov}}{Y_{GloBE}}
+  expression_python: T_cov / Y
+  excel: =ThueDuocTinh/ThuNhapGloBE
+  variables:
+  - T_cov
+  - Y
+  when_to_use: Tập đoàn thuộc phạm vi Pillar Two, tính theo từng nước.
+- id: m11_sbie
+  module: m11
+  name_vi: Loại trừ thu nhập dựa trên thực chất
+  name_en: Substance-based Income Exclusion
+  expression_latex: SBIE=r_L L+r_A A
+  expression_python: r_L * L + r_A * A
+  excel: =9.4%*Luong+7.4%*TaiSan
+  variables:
+  - L
+  - A
+  - r_L
+  - r_A
+  when_to_use: Trước khi tính thuế bù.
+- id: m11_thue_bu
+  module: m11
+  name_vi: Thuế bù Pillar Two (rút gọn)
+  name_en: Top-up tax (simplified)
+  expression_latex: TU=\max(0,\ 15\%-ETR)\times\max(0,\ Y_{GloBE}-SBIE)
+  expression_python: max(0, 0.15 - ETR) * max(0, Y - SBIE)
+  excel: =MAX(0,15%-ETR)*MAX(0,GloBE-SBIE)
+  variables:
+  - ETR
+  - Y
+  - SBIE
+  when_to_use: Ước tính nhanh thuế bù tại một nước.
+- id: m11_ev_tranh_chap
+  module: m11
+  name_vi: Giá trị kỳ vọng phương án tranh chấp
+  name_en: Expected value of dispute option
+  expression_latex: EV=p_{w}\times p_{e}\times S-C
+  expression_python: p_w * p_e * S - C
+  excel: =p_thang*p_thihanh*SoTien-ChiPhi
+  variables:
+  - p_w
+  - p_e
+  - S
+  - C
+  when_to_use: Chọn kiện tòa, trọng tài hay dàn xếp.
+- id: m11_nguong_thi_hanh
+  module: m11
+  name_vi: Xác suất thi hành hòa vốn so với dàn xếp
+  name_en: Break-even enforcement probability versus settlement
+  expression_latex: p_e^{*}=\dfrac{EV_{dx}+C}{p_w S}
+  expression_python: (EV_dx + C) / (p_w * S)
+  excel: =(EV_dan_xep+ChiPhi)/(p_thang*SoTien)
+  variables:
+  - EV_dx
+  - C
+  - p_w
+  - S
+  when_to_use: Kiểm độ nhạy trước khi bác đề nghị dàn xếp.

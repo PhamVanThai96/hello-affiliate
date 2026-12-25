@@ -613,7 +613,7 @@ print("khach hoa von:", need, "| dat sau", m, "thang (N=%.1f)" % N, "| tiem can 
 4. **Quyết định theo ngưỡng đặt trước**: H1 đạt (lời nói), H2 đạt điểm nhưng chưa đủ mạnh, H3 *không đạt ở kênh trả phí*, H4 chưa kiểm. → **Persevere có điều kiện**: *chưa* ký thuê bếp mới, chạy thêm **2 tháng "tinh chỉnh động cơ"** (tăng thêm khách thử lên ≥ 60, thử kênh giới thiệu, giảm churn bằng thực đơn xoay vòng/giảm tối thiểu số ngày).
 
 #### Bước 5 - Quy tắc pivot cam kết trước (liên kết file 07)
-- Nếu sau 2 tháng churn tháng **> 30%** hoặc CAC kênh trả phí **> 600.000đ** (khiến LTV/CAC < 2): **pivot** sang hướng B2B (cung cấp suất ăn theo hợp đồng cho công ty, ít khách nhưng giữ chân cao) hoặc phục vụ *sự kiện/họp* theo đơn đặt trước.
+- Nếu sau 2 tháng churn tháng **> 30%** hoặc CAC kênh trả phí **> 646.000đ** (khi churn giữ ở 17,6% thì LTV/CAC xuống dưới 2): **pivot** sang hướng B2B (cung cấp suất ăn theo hợp đồng cho công ty, ít khách nhưng giữ chân cao) hoặc phục vụ *sự kiện/họp* theo đơn đặt trước.
 - Nếu churn ≤ 16,9% **và** CAC ≤ 450.000đ: ký thuê bếp mới theo lộ trình.
 
 #### Bài học và hành động

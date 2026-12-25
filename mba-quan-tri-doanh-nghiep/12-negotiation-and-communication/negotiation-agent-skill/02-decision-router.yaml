@@ -1,0 +1,445 @@
+# 02-decision-router.yaml — tình huống đàm phán/giao tiếp -> module + công thức + playbook (module đầu là chính). Triggers xếp từ ngắn đến dài.
+routes:
+- id: r_crisis
+  situation: Sự cố, khủng hoảng, có người bị hại hoặc bài tố đang lan
+  triggers:
+  - bóc phốt
+  - tẩy chay
+  - bài tố cáo
+  - báo chí hỏi
+  - video tiêu cực
+  - khách bị thương
+  - khách bị ngộ độc
+  - lộ dữ liệu khách
+  - ngộ độc thực phẩm
+  - khủng hoảng truyền thông
+  modules:
+  - m07
+  key_formulas:
+  - m07_severity_score
+  - m07_expected_loss
+  playbook: pb_crisis_first_hours
+  related_playbooks:
+  - pb_crisis_statement
+  - pb_crisis_recovery
+- id: r_crisis_statement
+  situation: Soạn thông báo, lời xin lỗi, đính chính
+  triggers:
+  - đính chính
+  - tin đồn về
+  - thư xin lỗi
+  - đánh giá 1 sao
+  - viết lời xin lỗi
+  - thông báo giữ chỗ
+  - thông cáo báo chí
+  - khách phàn nàn công khai
+  - trả lời bình luận tiêu cực
+  modules:
+  - m07
+  - m08
+  key_formulas:
+  - m07_severity_score
+  playbook: pb_crisis_statement
+  related_playbooks:
+  - pb_crisis_first_hours
+- id: r_crisis_prepare
+  situation: Chuẩn bị sổ tay, diễn tập, phục hồi
+  triggers:
+  - người phát ngôn
+  - phục hồi uy tín
+  - sau khủng hoảng
+  - trả lời phỏng vấn
+  - sổ tay khủng hoảng
+  - diễn tập khủng hoảng
+  - phòng ngừa khủng hoảng
+  modules:
+  - m07
+  key_formulas:
+  - m07_relative_change
+  playbook: pb_crisis_recovery
+- id: r_ethics
+  situation: Rà ranh giới thuyết phục - thao túng, yêu cầu khan hiếm giả/review giả
+  triggers:
+  - đếm ngược
+  - thao túng
+  - review giả
+  - bị lừa đảo
+  - đánh giá ảo
+  - lượt mua ảo
+  - dark pattern
+  - hợp đồng kol
+  - khan hiếm giả
+  - có lừa dối không
+  - rà soát quảng cáo
+  modules:
+  - m04
+  - m08
+  key_formulas:
+  - m04_net_incremental_profit
+  playbook: pb_ethics_review
+- id: r_negotiation_prep
+  situation: Chuẩn bị một cuộc đàm phán
+  triggers:
+  - sắp đàm phán
+  - đàm phán với
+  - getting to yes
+  - thương lượng với
+  - chuẩn bị đàm phán
+  - kỳ hạn thanh toán
+  - lợi ích và lập trường
+  - đàm phán theo nguyên tắc
+  modules:
+  - m01
+  - m02
+  - m03
+  key_formulas:
+  - m01_seller_advantage
+  - m01_buyer_advantage
+  - m01_joint_value
+  playbook: pb_negotiation_prep
+  related_playbooks:
+  - pb_batna_reservation
+  - pb_zopa_concession
+- id: r_batna
+  situation: Có nên đồng ý, giá bảo lưu, phương án thay thế
+  triggers:
+  - batna
+  - watna
+  - giá bảo lưu
+  - ngưỡng bỏ đi
+  - có nên đồng ý
+  - phương án thay thế
+  - có nên chấp nhận đề nghị
+  - không thỏa thuận được thì
+  modules:
+  - m02
+  key_formulas:
+  - m02_reservation_price_rent
+  - m02_seller_reservation_price
+  - m02_expected_value
+  playbook: pb_batna_reservation
+  related_playbooks:
+  - pb_improve_batna
+- id: r_batna_weak
+  situation: Yếu thế, phụ thuộc một bên
+  triggers:
+  - yếu thế
+  - bị ép giá
+  - cải thiện batna
+  - phụ thuộc một sàn
+  - độc quyền tăng giá
+  - phụ thuộc một khách
+  - tăng sức mạnh đàm phán
+  - phụ thuộc một nhà cung cấp
+  modules:
+  - m02
+  - m01
+  key_formulas:
+  - m02_at_least_one
+  - m02_weighted_score
+  playbook: pb_improve_batna
+  related_playbooks:
+  - pb_batna_reservation
+- id: r_dispute
+  situation: Kiện/trọng tài hay hòa giải, BATNA bất định
+  triggers:
+  - bẻ kèo
+  - hòa giải
+  - khởi kiện
+  - trọng tài
+  - đòi nợ khách
+  - phá hợp đồng
+  - cây quyết định
+  - hợp đồng kỳ hạn
+  - tranh chấp hợp đồng
+  modules:
+  - m02
+  - m01
+  key_formulas:
+  - m02_litigation_batna_value
+  - m02_breakeven_judgment
+  - m02_breach_temptation
+  playbook: pb_uncertain_batna
+- id: r_zopa
+  situation: Vùng thỏa thuận, mở giá, neo và nhượng bộ
+  triggers:
+  - zopa
+  - nhượng bộ
+  - giá mở đầu
+  - ra giá trước
+  - chốt ở mức nào
+  - báo giá rẻ hơn
+  - vùng thỏa thuận
+  - hiệu ứng mỏ neo
+  - trả giá bao nhiêu
+  - khách đòi giảm giá
+  modules:
+  - m03
+  - m02
+  key_formulas:
+  - m03_zopa_rong
+  - m03_thang_du_hai_ben
+  - m03_gia_toi_uu_bat_dinh
+  playbook: pb_zopa_concession
+  related_playbooks:
+  - pb_package_deal
+- id: r_package
+  situation: Đàm phán nhiều điều khoản, bế tắc ở giá
+  triggers:
+  - meso
+  - bế tắc
+  - kẹt ở giá
+  - logrolling
+  - cùng thắng
+  - công nợ dài
+  - đổi nhượng bộ
+  - gói điều khoản
+  - nhiều điều khoản
+  modules:
+  - m03
+  - m01
+  key_formulas:
+  - m01_logrolling_score
+  - m03_zopa_goi
+  - m03_gia_tri_cong_no
+  playbook: pb_package_deal
+- id: r_lease
+  situation: Thuê mặt bằng, gia hạn, tăng tiền thuê
+  triggers:
+  - chủ nhà tăng
+  - đặt cọc thuê
+  - thuê mặt bằng
+  - tiền thuê nhà
+  - gia hạn mặt bằng
+  - miễn phí thi công
+  modules:
+  - m02
+  - m03
+  - m01
+  key_formulas:
+  - m02_stay_npv
+  - m02_reservation_price_rent
+  - m03_gia_thue_tuong_duong
+  playbook: pb_lease_negotiation
+- id: r_hard_tactics
+  situation: Gặp sức ép, chiến thuật khó, đàm phán qua tin nhắn
+  triggers:
+  - giá chót
+  - tối hậu thư
+  - hạn chót giả
+  - neo cực đoan
+  - bị gây sức ép
+  - chiến thuật khó
+  - cãi giá qua zalo
+  - đòi thêm phút chót
+  - đàm phán qua email
+  - người tốt người xấu
+  modules:
+  - m01
+  - m03
+  key_formulas:
+  - m01_seller_advantage
+  playbook: pb_hard_tactics
+- id: r_persuasion
+  situation: Viết lời mời, thuyết phục khách hoặc nội bộ
+  triggers:
+  - cialdini
+  - thuyết phục
+  - nhắc công nợ
+  - trang bán hàng
+  - khách chưa chốt
+  - thuyết phục sếp
+  - bằng chứng xã hội
+  - tin nhắn chào hàng
+  - nguyên tắc khan hiếm
+  - khách để em suy nghĩ
+  modules:
+  - m04
+  - m08
+  key_formulas:
+  - m04_breakeven_lift
+  - m04_conversion_rate
+  playbook: pb_persuasion_design
+  related_playbooks:
+  - pb_message_ab_test
+  - pb_ethics_review
+- id: r_ab_test
+  situation: Đo thông điệp, câu chuyện bằng A/B test
+  triggers:
+  - a/b test
+  - cỡ mẫu thử
+  - kiểm định z
+  - tỷ lệ chuyển đổi
+  - ab test thông điệp
+  - có ý nghĩa thống kê
+  - lãi ròng chiến dịch
+  - đo hiệu quả câu chuyện
+  modules:
+  - m04
+  - m08
+  key_formulas:
+  - m04_sample_size
+  - m04_two_prop_z
+  - m08_contribution_profit
+  playbook: pb_message_ab_test
+- id: r_culture_meet
+  situation: Gặp đối tác nước ngoài, hiểu tín hiệu
+  triggers:
+  - hofstede
+  - đối tác mỹ
+  - đa văn hóa
+  - phiên dịch
+  - đối tác hàn
+  - culture map
+  - đối tác nhật
+  - ngữ cảnh cao
+  - đối tác nước ngoài
+  - đối tác trung quốc
+  - im lặng sau báo giá
+  modules:
+  - m05
+  - m01
+  key_formulas:
+  - m05_cultural_distance
+  - m05_preparation_ev
+  playbook: pb_cross_culture_meeting
+- id: r_culture_team
+  situation: Đội đa quốc gia, liên doanh, chiến dịch ở nước ngoài
+  triggers:
+  - liên doanh
+  - đội đa quốc gia
+  - sếp người nước ngoài
+  - thị trường xuất khẩu
+  - chuyên gia nước ngoài
+  - sáp nhập xuyên văn hóa
+  - quảng cáo ở nước ngoài
+  modules:
+  - m05
+  key_formulas:
+  - m05_market_priority_score
+  - m05_expected_error_cost
+  playbook: pb_cross_culture_team
+- id: r_presentation
+  situation: Thiết kế bài thuyết trình và hỏi đáp
+  triggers:
+  - làm slide
+  - bài pitch
+  - pitch deck
+  - chào chuỗi
+  - câu hỏi khó
+  - thuyết trình
+  - vay ngân hàng
+  - elevator pitch
+  - hồi hộp khi nói
+  - gọi vốn trước nhà đầu tư
+  modules:
+  - m06
+  - m08
+  key_formulas:
+  - m06_speaking_time
+  - m06_max_words
+  - m06_main_slide_count
+  playbook: pb_presentation_design
+  related_playbooks:
+  - pb_presentation_rehearsal
+- id: r_presentation_practice
+  situation: Luyện tập, cắt bài, chấm bài, trực tuyến
+  triggers:
+  - quá giờ
+  - cắt bài
+  - sự cố máy chiếu
+  - tập thuyết trình
+  - rubric thuyết trình
+  - thuyết trình online
+  - chấm bài thuyết trình
+  modules:
+  - m06
+  key_formulas:
+  - m06_draft_duration
+  - m06_weighted_score
+  playbook: pb_presentation_rehearsal
+- id: r_storytelling
+  situation: Kể chuyện thương hiệu, sản phẩm, lãnh đạo
+  triggers:
+  - scqa
+  - kể chuyện
+  - storybrand
+  - story bank
+  - storytelling
+  - public narrative
+  - câu chuyện khách hàng
+  - câu chuyện thương hiệu
+  - giới thiệu thương hiệu
+  modules:
+  - m08
+  - m04
+  key_formulas:
+  - m08_weighted_score
+  - m08_content_payback
+  playbook: pb_story_build
+  related_playbooks:
+  - pb_message_ab_test
+- id: r_general_review
+  situation: Câu hỏi chung về giao tiếp, đàm phán
+  triggers:
+  - negotiation
+  - kỹ năng đàm phán
+  - kỹ năng giao tiếp
+  - rèn luyện đàm phán
+  - bắt đầu học đàm phán
+  modules:
+  - m01
+  - m02
+  - m06
+  key_formulas:
+  - m03_zopa_rong
+  playbook: pb_negotiation_prep
+chaining_rules:
+- when: Đàm phán một thương vụ lớn
+  chain:
+  - m02 BATNA và giá bảo lưu
+  - m03 ZOPA và nhượng bộ
+  - m01 lợi ích, gói, tiêu chuẩn
+  - m06 hoặc m08 trình bày đề xuất
+  - 'playbook: pb_batna_reservation rồi pb_zopa_concession, pb_package_deal, pb_negotiation_prep'
+- when: BATNA yếu
+  chain:
+  - m02 cải thiện phương án
+  - m01 tiêu chuẩn khách quan
+  - 'playbook: pb_improve_batna rồi pb_negotiation_prep'
+- when: Đàm phán với đối tác nước ngoài
+  chain:
+  - m05 giả thuyết văn hóa và quyền quyết định
+  - m02 BATNA
+  - m03 ZOPA
+  - m01 gói điều khoản
+  - 'playbook: pb_cross_culture_meeting rồi pb_batna_reservation, pb_package_deal'
+- when: Khủng hoảng
+  chain:
+  - m07 bảo vệ người, xác minh sự thật
+  - m07 xếp loại và thông báo
+  - m08 kể lại trung thực (chỉ sau khi ổn định)
+  - 'playbook: pb_crisis_first_hours rồi pb_crisis_statement, pb_crisis_recovery'
+- when: Viết chiến dịch bán hàng hoặc quảng cáo
+  chain:
+  - m08 câu chuyện và bằng chứng
+  - m04 nguyên tắc thuyết phục và đạo đức
+  - m04 A/B test
+  - 'playbook: pb_story_build rồi pb_ethics_review, pb_message_ab_test'
+- when: Gọi vốn, vay vốn, chào chuỗi
+  chain:
+  - m06 thiết kế từ quyết định
+  - m08 câu chuyện
+  - m02 BATNA trước khi nhận điều khoản
+  - 'playbook: pb_presentation_design rồi pb_presentation_rehearsal, pb_batna_reservation'
+- when: Nội dung chạm quảng cáo, dữ liệu cá nhân, hợp đồng
+  chain:
+  - m04 hoặc m08 rà tuyên bố và đồng ý sử dụng
+  - 'playbook: pb_ethics_review, đối chiếu văn bản hiện hành, hỏi luật sư'
+clarifying_questions_default:
+- Bạn cần quyết định hoặc đạt điều gì, với ai, hạn khi nào, ai là người quyết thật?
+- Nếu không đạt thỏa thuận thì phương án cụ thể của bạn là gì; bạn biết gì về phương án của bên kia?
+- Số liệu có thật (giá, chi phí, sản lượng, công nợ, báo giá khác) và nguồn của chúng?
+- 'Quan hệ với bên kia: một lần hay lâu dài; kênh trao đổi; bối cảnh văn hóa?'
+- 'Nếu là sự cố: có ai bị hại hoặc còn nguy cơ không, điều gì đã xác minh, điều gì chưa?'
+- Người nghe là ai, họ đang tin gì, bạn có bằng chứng và sự đồng ý sử dụng nào?

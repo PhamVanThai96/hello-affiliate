@@ -15,7 +15,7 @@ import { skillsText } from './skills.js';
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'data', 'agents');
 const SETTINGS_FILE = path.join(DIR, '_settings.json');
 const PLAYBOOK_MAX = 1600, LESSON_MAX = 240, PENDING_MAX = 40, RECENT_MAX = 12, BATCH = 3;
-const DIGEST_MIN_RUNS = 3, DIGEST_MIN_CHARS = 3000;
+const DIGEST_MIN_RUNS = 3, DIGEST_MIN_CHARS = 3000, DIGEST_MAX_CHARS = 14000;
 
 const clip = (s, n) => { s = String(s ?? ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 const plain = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
@@ -133,9 +133,11 @@ export function learnedText(agent, command = '') {
 }
 
 // ---- Skill nén ----
-const skillHash = (agent) => crypto.createHash('sha1').update(skillsText(agent, 14000)).digest('hex').slice(0, 12);
+// Bản nén chỉ đọc DIGEST_MAX_CHARS ký tự đầu nhưng thay cho TOÀN BỘ skill: agent có skill dài hơn thì không dùng bản nén, nếu không các skill phía sau bị mất.
+const digestable = (agent) => skillsText(agent).length <= DIGEST_MAX_CHARS;
+const skillHash = (agent) => crypto.createHash('sha1').update(skillsText(agent, DIGEST_MAX_CHARS)).digest('hex').slice(0, 12);
 export function digestFor(agent) {
-  if (!settings().digest) return null;
+  if (!settings().digest || !digestable(agent)) return null;
   const d = load(agent.id).digest;
   return d && d.text && d.hash === skillHash(agent) ? `\n\nKiến thức & quy chuẩn của team (bản nén tự động từ skills):\n${d.text}\n---\n` : null;
 }
@@ -173,8 +175,8 @@ export async function consolidate(agent) {
 }
 
 export async function compileDigest(agent) {
-  const d = load(agent.id), src = skillsText(agent, 14000), hash = skillHash(agent);
-  if (src.length < DIGEST_MIN_CHARS || (d.digest?.hash === hash)) return false;
+  const d = load(agent.id), src = skillsText(agent, DIGEST_MAX_CHARS), hash = skillHash(agent);
+  if (!digestable(agent) || src.length < DIGEST_MIN_CHARS || (d.digest?.hash === hash)) return false;
   const target = Math.round(src.length * 0.5);
   let out = '';
   try {
@@ -206,7 +208,7 @@ export async function flush(agents) {
         const n = await consolidate(a);
         if (n) out.push(`🧠 #${a.id} đã cập nhật kỹ năng (${n} bài học mới)`);
       }
-      if (s.digest && live() && d.runs >= DIGEST_MIN_RUNS && skillsText(a, 14000).length >= DIGEST_MIN_CHARS && d.digest?.hash !== skillHash(a)) {
+      if (s.digest && live() && d.runs >= DIGEST_MIN_RUNS && digestable(a) && skillsText(a, DIGEST_MAX_CHARS).length >= DIGEST_MIN_CHARS && d.digest?.hash !== skillHash(a)) {
         const ok = await compileDigest(a);
         if (ok) out.push(`🗜️ #${a.id}: đã nén skill (${d.digest.from} → ${d.digest.to} ký tự), các lượt sau tốn ít token hơn`);
       }
@@ -220,11 +222,11 @@ export function overview(agents) {
   return {
     settings: settings(), live: live(),
     agents: agents.map((a) => {
-      const d = load(a.id), cur = skillsText(a, 14000).length;
+      const d = load(a.id), cur = skillsText(a).length;
       return {
         id: a.id, name: a.name, role: a.role, color: a.color, runs: d.runs, ok: d.ok, failed: d.failed, approvals: d.approvals, revisions: d.revisions,
         updated: d.updated, consolidated: d.consolidated, playbook: d.playbook, pending: d.pending, recent: d.recent.slice(-3).reverse(),
-        digest: { ready: Boolean(d.digest?.text && d.digest.hash === skillHash(a)), from: d.digest?.from || cur, to: d.digest?.to || 0, eligible: cur >= DIGEST_MIN_CHARS, runs: d.runs, need: DIGEST_MIN_RUNS },
+        digest: { ready: Boolean(digestable(a) && d.digest?.text && d.digest.hash === skillHash(a)), from: d.digest?.from || cur, to: d.digest?.to || 0, eligible: digestable(a) && cur >= DIGEST_MIN_CHARS, tooLong: !digestable(a), runs: d.runs, need: DIGEST_MIN_RUNS },
       };
     }),
   };

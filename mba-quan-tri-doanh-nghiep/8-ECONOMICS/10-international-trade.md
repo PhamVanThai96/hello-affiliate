@@ -740,7 +740,7 @@ Lợi thế so sánh cho biết **ngành** nên làm; chỉ phép tính lãi gó
 | Bất khả kháng | Bao gồm đóng cửa cảng, cấm vận, thuế đột ngột (nếu thỏa thuận) |
 | Luật và trọng tài | Ví dụ VIAC, SIAC, CISG nếu phù hợp |
 
-Việt Nam là thành viên Công ước Viên về hợp đồng mua bán hàng hóa quốc tế (CISG), hiệu lực từ 1/1/2017.
+Việt Nam là thành viên Công ước Viên về hợp đồng mua bán hàng hóa quốc tế (CISG), hiệu lực từ 1/1/2017. Việt Nam bảo lưu Điều 96 nên hợp đồng với bên có trụ sở tại Việt Nam phải bằng văn bản.
 
 ### 4.5. Dòng tiền và thuế trong nước (cần đối chiếu văn bản hiện hành)
 

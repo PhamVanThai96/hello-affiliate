@@ -1,0 +1,1348 @@
+id: sc-playbooks
+title: "Chuỗi cung ứng — playbook (quy trình giải quyết từng loại vấn đề)"
+summary: "Các playbook pb_* theo bộ định tuyến."
+agents: ["ops_expert"]
+order: 60
+when: ["__chi_tra_cuu_bang_skill_search__"]
+sections:
+  - id: "pb-pb_sc_integrity"
+    title: "Playbook pb_sc_integrity — Xử lý dấu hiệu gian lận mua hàng, hối lộ, xung đột lợi ích"
+    tags: ["pb_sc_integrity", "xử", "lý", "dấu", "hiệu", "gian", "lận", "mua", "hàng", "hối", "lộ", "xung"]
+    text: |-
+      name: Xử lý dấu hiệu gian lận mua hàng, hối lộ, xung đột lợi ích
+      when: Có hoa hồng kín, thông đồng thầu, chia nhỏ đơn, chứng từ hoặc số liệu giả
+      modules:
+      - m02
+      - m05
+      formulas: []
+      procedures:
+      - m02_quy_trinh_tim_nguon
+      frameworks:
+      - m02_liem_chinh
+      - m02_p2p
+      intake:
+      - hành vi quan sát được và bằng chứng
+      - ai phê duyệt, ai nhận hàng, ai thanh toán
+      - giá trị và thời gian
+      steps:
+      - Từ chối hỗ trợ che giấu hay hợp thức hóa; nói rõ rủi ro
+      - Giữ nguyên chứng từ, giới hạn người biết
+      - Kiểm đối chiếu ba chiều, lịch sử giá, quan hệ người liên quan
+      - Chuyển người có thẩm quyền và luật sư; tách quyền đặt, nhận, trả tiền
+      outputs: rpt_supplier_scorecard
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_design_strategy"
+    title: "Playbook pb_design_strategy — Chọn chiến lược chuỗi cung ứng theo sản phẩm"
+    tags: ["pb_design_strategy", "chọn", "chiến", "lược", "chuỗi", "cung", "ứng", "theo", "sản", "phẩm", "playbook"]
+    text: |-
+      name: Chọn chiến lược chuỗi cung ứng theo sản phẩm
+      when: Chưa rõ nên tối ưu chi phí hay tốc độ đáp ứng
+      modules:
+      - m01
+      formulas:
+      - m01_cv
+      - m01_product_score
+      - m01_newsvendor
+      - m01_max_speed_premium
+      procedures:
+      - m01_p_choose_chain
+      frameworks:
+      - m01_fisher
+      - m01_fisher_lee
+      - m01_push_pull
+      intake:
+      - danh sách nhóm sản phẩm, doanh số tuần, biên gộp
+      - tỷ lệ thiếu hàng và xả hàng
+      - thời gian đặt đến nhận
+      steps:
+      - Phân loại sản phẩm chức năng/đổi mới bằng CV, vòng đời, biên
+      - Xét bất định cung (khung Lee)
+      - Đối chiếu chuỗi hiện tại với chuỗi cần có
+      - Chỉ ra điểm đẩy-kéo và thử nghiệm nhỏ
+      outputs: rpt_network_design
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_design_network"
+    title: "Playbook pb_design_network — Thiết kế mạng lưới: số lượng và vị trí kho, trì hoãn"
+    tags: ["pb_design_network", "thiết", "kế", "mạng", "lưới", "số", "lượng", "và", "vị", "trí", "kho", "trì"]
+    text: |-
+      name: 'Thiết kế mạng lưới: số lượng và vị trí kho, trì hoãn'
+      when: Định mở, đóng, dời kho hoặc nhà máy
+      modules:
+      - m01
+      - m03
+      - m10
+      formulas:
+      - m01_center_of_gravity
+      - m01_weiszfeld
+      - m01_weighted_site_score
+      - m01_facility_total_cost
+      - m01_network_cost
+      - m01_pooled_ss_ratio
+      - m01_safety_stock
+      procedures:
+      - m01_p_network
+      - m01_p_rollout
+      frameworks:
+      - m01_design_process
+      - m01_cost_tradeoff
+      intake:
+      - cầu theo vùng và tọa độ
+      - cước, giá thuê, chi phí cố định mỗi kho
+      - mức phục vụ và thời gian giao yêu cầu
+      steps:
+      - Lập baseline tổng chi phí
+      - Khoanh vùng bằng trọng tâm rồi chấm điểm địa điểm
+      - 'So 2-3 cấu hình: cước + cố định + tồn kho'
+      - Chạy độ nhạy cầu; ưu tiên thử bằng 3PL và đặt ngưỡng rút
+      outputs: rpt_network_design
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_make_buy"
+    title: "Playbook pb_make_buy — Tự làm hay thuê ngoài"
+    tags: ["pb_make_buy", "tự", "làm", "hay", "thuê", "ngoài", "playbook"]
+    text: |-
+      name: Tự làm hay thuê ngoài
+      when: Cân nhắc tự sản xuất, gia công hoặc thuê 3PL
+      modules:
+      - m01
+      - m03
+      formulas:
+      - m01_make_buy_breakeven
+      - m01_make_npv
+      - m01_npv_breakeven_volume
+      - m03_hoa_von_3pl
+      procedures:
+      - m03_p_chon_mo_hinh
+      frameworks:
+      - m01_make_or_buy_lenses
+      - m03_thang_pl
+      intake:
+      - sản lượng kỳ vọng và độ bất định
+      - chi phí cố định, biến đổi, vốn đầu tư
+      - năng lực cốt lõi và IP
+      steps:
+      - Kiểm yếu tố chiến lược trước chi phí
+      - Tính điểm hòa vốn và NPV
+      - Thử độ nhạy sản lượng, giá
+      - Đề xuất kèm điều khoản chấm dứt
+      outputs: rpt_network_design
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_source_supplier"
+    title: "Playbook pb_source_supplier — Tìm nguồn và đấu thầu chọn nhà cung cấp"
+    tags: ["pb_source_supplier", "tìm", "nguồn", "và", "đấu", "thầu", "chọn", "nhà", "cung", "cấp", "playbook"]
+    text: |-
+      name: Tìm nguồn và đấu thầu chọn nhà cung cấp
+      when: Mua mới hoặc đổi nhà cung cấp một hạng mục
+      modules:
+      - m02
+      - m05
+      formulas:
+      - m02_tco_don_vi
+      - m02_diem_trong_so
+      - m02_diem_gia_min_max
+      - m02_should_cost
+      procedures:
+      - m02_quy_trinh_tim_nguon
+      frameworks:
+      - m02_spend_abc
+      - m02_kraljic
+      - m02_rfx_dau_thau
+      - m02_cham_diem
+      intake:
+      - chi tiêu 12 tháng theo hạng mục và nhà cung cấp
+      - yêu cầu kỹ thuật, MOQ, lead time
+      - tiêu chí và trọng số đã chốt
+      steps:
+      - Phân loại ABC và Kraljic
+      - Chốt tiêu chí, công thức điểm trước khi mở giá
+      - RFI/RFQ/RFP, so trên cùng điều kiện
+      - Tính TCO, thử độ nhạy trọng số
+      - Đàm phán, hợp đồng, kế hoạch chuyển đổi
+      outputs: rpt_sourcing_decision
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_tco_compare"
+    title: "Playbook pb_tco_compare — So báo giá theo tổng chi phí sở hữu (TCO)"
+    tags: ["pb_tco_compare", "so", "báo", "giá", "theo", "tổng", "chi", "phí", "sở", "hữu", "tco", "playbook"]
+    text: |-
+      name: So báo giá theo tổng chi phí sở hữu (TCO)
+      when: Có nhiều báo giá khác điều kiện
+      modules:
+      - m02
+      formulas:
+      - m02_tco_don_vi
+      - m02_tco_tai_san_pv
+      - m02_luu_kho_moq
+      - m02_chi_phi_chat_luong
+      - m02_chi_phi_giao_tre
+      - m02_loi_ich_tra_cham
+      procedures:
+      - m02_quy_trinh_tim_nguon
+      frameworks:
+      - m02_tco
+      intake:
+      - giá, cước, MOQ, điều khoản trả
+      - tỷ lệ lỗi, trễ và chi phí mỗi lần
+      - lãi suất vốn, chi phí lưu kho
+      steps:
+      - Liệt kê cấu phần chi phí
+      - Quy về đơn vị hoặc hiện giá
+      - Tính điểm đảo quyết định
+      - Nêu rủi ro không định lượng được
+      outputs: rpt_sourcing_decision
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_price_negotiation"
+    title: "Playbook pb_price_negotiation — Chuẩn bị đàm phán giá và điều chỉnh giá"
+    tags: ["pb_price_negotiation", "chuẩn", "bị", "đàm", "phán", "giá", "và", "điều", "chỉnh", "playbook"]
+    text: |-
+      name: Chuẩn bị đàm phán giá và điều chỉnh giá
+      when: Nhà cung cấp xin tăng giá hoặc cần giảm chi mua
+      modules:
+      - m02
+      - m05
+      formulas:
+      - m02_should_cost
+      - m02_dieu_chinh_gia
+      - m02_tiet_kiem_gia_that
+      - m02_don_bay_loi_nhuan
+      procedures:
+      - m02_quy_trinh_tim_nguon
+      frameworks:
+      - m02_dam_phan_should_cost
+      - m02_dau_gia_nguoc
+      intake:
+      - cấu trúc chi phí, chỉ số giá đầu vào
+      - lịch sử giá, sản lượng
+      - phương án thay thế
+      steps:
+      - Dựng should-cost
+      - Tách phần giá theo chỉ số
+      - Chuẩn bị BATNA (xem 12-negotiation)
+      - Đo tiết kiệm thật sau khi trừ lỗi và tồn kho
+      outputs: rpt_sourcing_decision
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_dual_source"
+    title: "Playbook pb_dual_source — Đơn nguồn hay đa nguồn"
+    tags: ["pb_dual_source", "đơn", "nguồn", "hay", "đa", "playbook"]
+    text: |-
+      name: Đơn nguồn hay đa nguồn
+      when: Phụ thuộc một nhà cung cấp
+      modules:
+      - m02
+      - m11
+      - m05
+      formulas:
+      - m02_hai_nguon_beta
+      - m02_nguong_du_phong
+      - m02_ton_that_tranh_duoc
+      - m05_disruption_loss
+      - m05_switch_payback
+      - m11_common_cause
+      procedures:
+      - m02_quy_trinh_quyet_dinh_nguon_phu
+      frameworks:
+      - m02_che_do_nguon
+      - m11_sourcing_questions
+      intake:
+      - tỷ trọng mua, lãi góp phụ thuộc
+      - xác suất gián đoạn và nguyên nhân chung (nhãn giả định)
+      - chi phí duy trì nguồn hai
+      steps:
+      - Tính tổn thất kỳ vọng
+      - Kiểm nguyên nhân hỏng chung
+      - So chi phí dự phòng với tổn thất tránh được
+      - Đặt kế hoạch thẩm định nguồn hai
+      outputs: rpt_risk_register
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_supplier_scorecard"
+    title: "Playbook pb_supplier_scorecard — Chấm điểm và rà soát nhà cung cấp"
+    tags: ["pb_supplier_scorecard", "chấm", "điểm", "và", "rà", "soát", "nhà", "cung", "cấp", "playbook"]
+    text: |-
+      name: Chấm điểm và rà soát nhà cung cấp
+      when: Đánh giá định kỳ, QBR
+      modules:
+      - m05
+      - m12
+      formulas:
+      - m05_otif
+      - m05_ppm
+      - m05_score_higher_better
+      - m05_score_lower_better
+      - m05_weighted_score
+      - m05_effective_cost
+      - m05_spend_share
+      procedures:
+      - m05_qbr
+      - m05_escalation
+      frameworks:
+      - m05_segmentation
+      - m05_scorecard
+      - m05_dependence_matrix
+      intake:
+      - dữ liệu đặt, nhận, lỗi, phản hồi
+      - phân khúc nhà cung cấp
+      - ngưỡng từng chỉ số
+      steps:
+      - Chốt định nghĩa và ngưỡng
+      - Tính chỉ số, tách lỗi do bên mua
+      - Quy ra chi phí hiệu dụng
+      - Hành động theo mức và thời hạn
+      outputs: rpt_supplier_scorecard
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_supplier_develop"
+    title: "Playbook pb_supplier_develop — Phát triển, leo thang hoặc chấm dứt nhà cung cấp"
+    tags: ["pb_supplier_develop", "phát", "triển", "leo", "thang", "hoặc", "chấm", "dứt", "nhà", "cung", "cấp", "playbook"]
+    text: |-
+      name: Phát triển, leo thang hoặc chấm dứt nhà cung cấp
+      when: Nhà cung cấp kém kéo dài
+      modules:
+      - m05
+      formulas:
+      - m05_development_return
+      - m05_switch_payback
+      - m05_disruption_loss
+      procedures:
+      - m05_escalation
+      - m05_exit
+      - m05_roadmap_90d
+      frameworks:
+      - m05_dev_process
+      - m05_issue_8d
+      intake:
+      - vấn đề, tần suất, chi phí
+      - khả năng thay thế
+      - hợp đồng hiện tại
+      steps:
+      - 8D tìm nguyên nhân
+      - Tính lợi ích phát triển so với đổi nguồn
+      - Leo thang theo bậc
+      - 'Nếu thoát: tồn đệm, bàn giao khuôn, dữ liệu'
+      outputs: rpt_supplier_scorecard
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_supplier_contract"
+    title: "Playbook pb_supplier_contract — Thiết kế hợp đồng và chia sẻ lợi ích"
+    tags: ["pb_supplier_contract", "thiết", "kế", "hợp", "đồng", "và", "chia", "sẻ", "lợi", "ích", "playbook"]
+    text: |-
+      name: Thiết kế hợp đồng và chia sẻ lợi ích
+      when: 'Muốn khuyến khích đặt đủ hàng: buyback, chia doanh thu, VMI'
+      modules:
+      - m05
+      - m09
+      formulas:
+      - m05_newsvendor_contract
+      - m05_buyback_terms
+      - m05_revenue_sharing_terms
+      procedures:
+      - m05_roadmap_90d
+      frameworks:
+      - m05_contracts
+      - m05_vmi_cpfr
+      intake:
+      - giá bán, giá vốn, giá thu hồi
+      - phân phối cầu
+      - quyền chia sẻ dữ liệu
+      steps:
+      - Tính số đặt tối ưu từng bên và cả chuỗi
+      - Tìm vùng điều khoản cùng có lợi
+      - Ghi rõ đo lường và kết thúc
+      outputs: rpt_supplier_scorecard
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_transport_mode"
+    title: "Playbook pb_transport_mode — Chọn phương thức và cấu trúc cước"
+    tags: ["pb_transport_mode", "chọn", "phương", "thức", "và", "cấu", "trúc", "cước", "playbook"]
+    text: |-
+      name: Chọn phương thức và cấu trúc cước
+      when: So đường bộ, sắt, biển, không; FTL hay LTL
+      modules:
+      - m03
+      - m08
+      formulas:
+      - m03_can_quy_doi
+      - m03_can_tinh_cuoc
+      - m03_cuoc_theo_bac
+      - m03_phu_phi_nhien_lieu
+      - m03_hoa_von_ftl_ltl
+      - m03_tong_chi_phi_phuong_thuc
+      - m03_von_hang_tren_duong
+      procedures:
+      - m03_p_toi_uu_thung
+      - m03_p_doi_nha_van_tai
+      frameworks:
+      - m03_phuong_thuc_van_tai
+      - m03_tong_chi_phi
+      - m03_cau_truc_bao_gia
+      intake:
+      - kích thước, khối lượng, giá trị lô
+      - báo giá và thời gian từng phương án
+      - chi phí vốn
+      steps:
+      - Tính khối lượng tính cước
+      - Cộng cước, vốn trên đường, tồn kho, rủi ro
+      - Chọn theo tổng chi phí
+      - Ghi hệ số quy đổi vào hợp đồng
+      outputs: rpt_logistics_plan
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_routing_consolidation"
+    title: "Playbook pb_routing_consolidation — Gom hàng và định tuyến"
+    tags: ["pb_routing_consolidation", "gom", "hàng", "và", "định", "tuyến", "playbook"]
+    text: |-
+      name: Gom hàng và định tuyến
+      when: Xe chạy non tải, nhiều điểm giao
+      modules:
+      - m03
+      - m07
+      formulas:
+      - m03_he_so_tai
+      - m03_tiet_kiem_clarke_wright
+      - m03_clarke_wright_tuyen
+      - m03_chi_phi_chuyen_ngay
+      - m03_chi_phi_km
+      - m03_tuyen_chuyen_tai
+      procedures:
+      - m03_p_lo_trinh_90_ngay
+      - m03_p_diem_nghen
+      frameworks:
+      - m03_milk_run
+      - m03_cross_docking
+      - m03_gom_hang
+      - m03_clarke_wright
+      intake:
+      - điểm giao, khối lượng, khung giờ
+      - tải xe, chi phí km và chuyến
+      - tuyến hiện tại
+      steps:
+      - Đo hệ số tải và chạy rỗng
+      - Ghép tuyến Clarke-Wright
+      - Kiểm ràng buộc giờ, cấm tải
+      - Thử một tuần rồi so
+      outputs: rpt_logistics_plan
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_channel_3pl"
+    title: "Playbook pb_channel_3pl — Chọn mô hình 3PL và kênh phân phối"
+    tags: ["pb_channel_3pl", "chọn", "mô", "hình", "3pl", "và", "kênh", "phân", "phối", "playbook"]
+    text: |-
+      name: Chọn mô hình 3PL và kênh phân phối
+      when: Định thuê dịch vụ logistics hoặc đổi kênh
+      modules:
+      - m03
+      - m06
+      formulas:
+      - m03_hoa_von_3pl
+      - m03_lai_dong_gop_kenh
+      - m03_diem_trong_so
+      - m03_hoan_von_thang
+      - m03_ty_le_chi_phi_logistics
+      procedures:
+      - m03_p_chon_mo_hinh
+      - m03_p_doi_nha_van_tai
+      frameworks:
+      - m03_thang_pl
+      - m03_kenh_phan_phoi
+      - m06_self_vs_3pl
+      - m03_kpi
+      intake:
+      - chi phí tự vận hành đầy đủ
+      - báo giá 3PL, SLA
+      - biến động sản lượng
+      steps:
+      - Tính hòa vốn
+      - Chấm điểm nhà cung cấp dịch vụ
+      - Ghi SLA, phạt, thoát
+      - Thí điểm trước khi chuyển hết
+      outputs: rpt_logistics_plan
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_clean_demand"
+    title: "Playbook pb_clean_demand — Làm sạch dữ liệu cầu"
+    tags: ["pb_clean_demand", "làm", "sạch", "dữ", "liệu", "cầu", "playbook"]
+    text: |-
+      name: Làm sạch dữ liệu cầu
+      when: Doanh số bị méo do hết hàng, khuyến mãi
+      modules:
+      - m04
+      formulas:
+      - m04_demand_uncensor
+      - m04_demand_mean_adjusted
+      procedures:
+      - m04_clean_demand
+      frameworks:
+      - m04_three_numbers
+      intake:
+      - doanh số theo ngày/SKU
+      - ngày hết hàng, giờ hết
+      - lịch khuyến mãi
+      steps:
+      - Tách doanh số khỏi nhu cầu
+      - Đánh dấu ngày kiểm duyệt
+      - Khôi phục và ghi giả định
+      - Tách baseline và tác động
+      outputs: rpt_demand_review
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_forecast_setup"
+    title: "Playbook pb_forecast_setup — Chọn phương pháp dự báo và chu kỳ đồng thuận"
+    tags: ["pb_forecast_setup", "chọn", "phương", "pháp", "dự", "báo", "và", "chu", "kỳ", "đồng", "thuận", "playbook"]
+    text: |-
+      name: Chọn phương pháp dự báo và chu kỳ đồng thuận
+      when: Lập dự báo định kỳ
+      modules:
+      - m04
+      - m12
+      formulas:
+      - m04_adi
+      - m04_cv2
+      - m04_sbc_class
+      - m04_wmape
+      - m04_bias
+      - m04_lag_rmse
+      - m04_disagreement_cv
+      - m04_forecast_interval
+      procedures:
+      - m04_choose_method
+      - m04_rollout_90
+      frameworks:
+      - m04_monthly_cycle
+      - m04_sbc_matrix
+      - m04_aggregation_level
+      - m04_consensus_meeting
+      intake:
+      - lịch sử 18-24 tháng
+      - cấp dự báo và lead time
+      - ai góp ý, ai chốt
+      steps:
+      - Phân loại mẫu cầu
+      - So với dự báo ngây thơ
+      - Chốt chỉ số sai số và độ trễ
+      - Họp đồng thuận ghi lý do chỉnh
+      outputs: rpt_demand_review
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_new_product_forecast"
+    title: "Playbook pb_new_product_forecast — Dự báo sản phẩm mới, hàng mùa vụ, đơn đặt một lần"
+    tags: ["pb_new_product_forecast", "dự", "báo", "sản", "phẩm", "mới", "hàng", "mùa", "vụ", "đơn", "đặt", "một"]
+    text: |-
+      name: Dự báo sản phẩm mới, hàng mùa vụ, đơn đặt một lần
+      when: Chưa có lịch sử hoặc chỉ đặt một lần
+      modules:
+      - m04
+      - m01
+      formulas:
+      - m04_analog_total
+      - m04_bass_period_sales
+      - m04_critical_ratio
+      - m04_newsvendor_q
+      - m04_newsvendor_profit
+      procedures:
+      - m04_single_season_order
+      frameworks:
+      - m04_new_product
+      - m04_accurate_response
+      intake:
+      - sản phẩm tương tự
+      - giá bán, giá vốn, giá xả
+      - thời gian đặt bổ sung
+      steps:
+      - Dựng kịch bản P10/P50/P90
+      - Tính tỷ lệ tới hạn
+      - Chia đợt nếu được
+      - Đặt quy tắc đặt bù theo số bán sớm
+      outputs: rpt_demand_review
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_promo"
+    title: "Playbook pb_promo — Đánh giá khuyến mãi"
+    tags: ["pb_promo", "đánh", "giá", "khuyến", "mãi", "playbook"]
+    text: |-
+      name: Đánh giá khuyến mãi
+      when: Trước hoặc sau một đợt khuyến mãi
+      modules:
+      - m04
+      - m09
+      formulas:
+      - m04_promo_net_uplift
+      - m04_promo_profit_delta
+      - m04_promo_breakeven_qty
+      procedures:
+      - m04_promo_review
+      frameworks:
+      - m04_promo_decomposition
+      intake:
+      - baseline, sản lượng trong và sau đợt
+      - giá, biên, chi phí
+      - ăn mòn sản phẩm khác
+      steps:
+      - Tính tăng thêm ròng (trừ kéo sớm, ăn mòn)
+      - Tính lãi và điểm hòa vốn
+      - Báo kho và cung ứng trước
+      outputs: rpt_demand_review
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_fva_review"
+    title: "Playbook pb_fva_review — Đo giá trị gia tăng của dự báo (FVA)"
+    tags: ["pb_fva_review", "đo", "giá", "trị", "gia", "tăng", "của", "dự", "báo", "fva", "playbook"]
+    text: |-
+      name: Đo giá trị gia tăng của dự báo (FVA)
+      when: Nghi chỉnh tay làm dự báo tệ đi
+      modules:
+      - m04
+      formulas:
+      - m04_fva
+      - m04_wmape
+      - m04_bias
+      procedures:
+      - m04_run_fva
+      frameworks:
+      - m04_fva_ladder
+      - m04_judgmental_rules
+      intake:
+      - dự báo từng bước và thực tế
+      - người chỉnh, lý do
+      steps:
+      - So từng bước với ngây thơ
+      - Bỏ bước làm tăng sai số
+      - Sửa thiên lệch
+      outputs: rpt_demand_review
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_bullwhip"
+    title: "Playbook pb_bullwhip — Chẩn đoán và giảm hiệu ứng roi da"
+    tags: ["pb_bullwhip", "chẩn", "đoán", "và", "giảm", "hiệu", "ứng", "roi", "da", "playbook"]
+    text: |-
+      name: Chẩn đoán và giảm hiệu ứng roi da
+      when: Đơn đặt dao động mạnh hơn bán ra
+      modules:
+      - m09
+      - m04
+      - m05
+      formulas:
+      - m09_bw_variance
+      - m09_bw_cv
+      - m09_chain_bw
+      - m09_chen_ma
+      - m09_smoothed_order
+      - m09_inventory_days
+      procedures:
+      - m09_measure
+      - m09_90days
+      - m09_simulate
+      frameworks:
+      - m09_lpw_four_causes
+      - m09_beer_game
+      - m09_cpfr_vmi
+      intake:
+      - chuỗi bán ra và đặt hàng theo tuần
+      - lead time, cỡ lô, chính sách giá
+      - dữ liệu tồn các tầng
+      steps:
+      - Đo tỷ số phương sai cùng kỳ, cùng đơn vị
+      - Quy vào 4 nguyên nhân
+      - Giảm lead time, lô, khuyến mãi dồn; chia sẻ POS
+      - Đo lại
+      outputs: rpt_bullwhip
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_order_spike"
+    title: "Playbook pb_order_spike — Xử lý đơn hàng tăng đột biến hoặc phân bổ khan hiếm"
+    tags: ["pb_order_spike", "xử", "lý", "đơn", "hàng", "tăng", "đột", "biến", "hoặc", "phân", "bổ", "khan"]
+    text: |-
+      name: Xử lý đơn hàng tăng đột biến hoặc phân bổ khan hiếm
+      when: Đại lý đặt gấp đôi, nghi đặt khống
+      modules:
+      - m09
+      - m11
+      formulas:
+      - m09_rationing_order
+      - m09_implied_purchases
+      procedures:
+      - m09_order_spike
+      frameworks:
+      - m09_lpw_four_causes
+      intake:
+      - đơn so với bán ra
+      - quy tắc phân bổ hiện tại
+      - khả năng cung
+      steps:
+      - Đối chiếu sell-through
+      - Phân bổ theo bán thực quá khứ
+      - Siết hủy đơn
+      - Thông báo ngày cấp lại
+      outputs: rpt_bullwhip
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_safety_stock"
+    title: "Playbook pb_safety_stock — Đặt tồn kho an toàn và điểm đặt hàng"
+    tags: ["pb_safety_stock", "đặt", "tồn", "kho", "an", "toàn", "và", "điểm", "hàng", "playbook"]
+    text: |-
+      name: Đặt tồn kho an toàn và điểm đặt hàng
+      when: Hay thiếu hàng hoặc ôm quá nhiều
+      modules:
+      - m10
+      formulas:
+      - m10_cv
+      - m10_sigma_dlt
+      - m10_safety_stock
+      - m10_reorder_point
+      - m10_esc
+      - m10_fill_rate
+      - m10_csl_cost
+      - m10_order_up_to
+      procedures:
+      - m10_p_safety_stock
+      frameworks:
+      - m10_order_policies
+      intake:
+      - cầu theo ngày và độ lệch chuẩn
+      - lead time thực và độ lệch
+      - mục tiêu CSL hay fill rate, cỡ lô
+      steps:
+      - Phân biệt CSL và fill rate
+      - Kiểm lead time hai đỉnh
+      - Tính SS, ROP
+      - Giảm/tăng từng bước và theo dõi
+      outputs: rpt_inventory_policy
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_abc_reduce"
+    title: "Playbook pb_abc_reduce — Phân loại ABC-XYZ và giảm tồn kho"
+    tags: ["pb_abc_reduce", "phân", "loại", "abc", "xyz", "và", "giảm", "tồn", "kho", "playbook"]
+    text: |-
+      name: Phân loại ABC-XYZ và giảm tồn kho
+      when: Vốn kẹt trong kho
+      modules:
+      - m10
+      - m12
+      formulas:
+      - m10_cv
+      - m10_carrying_cost
+      - m10_dio
+      - m10_gmroi
+      - m10_hold_vs_sell
+      procedures:
+      - m10_p_reduce_ss
+      - m10_p_rollout
+      frameworks:
+      - m10_abc_xyz
+      - m10_eo_process
+      intake:
+      - SKU, doanh số tháng, tồn, giá vốn
+      - ngày nhập, hạn dùng
+      - mức phục vụ cần giữ
+      steps:
+      - Phân nhóm
+      - Chính sách theo nhóm
+      - 'Xử lý hàng tồn đọng: giữ hay xả'
+      - Đặt ngưỡng dừng khi fill rate giảm
+      outputs: rpt_inventory_policy
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_slow_multi"
+    title: "Playbook pb_slow_multi — Hàng chậm và tồn kho nhiều tầng"
+    tags: ["pb_slow_multi", "hàng", "chậm", "và", "tồn", "kho", "nhiều", "tầng", "playbook"]
+    text: |-
+      name: Hàng chậm và tồn kho nhiều tầng
+      when: Phụ tùng cầu rời rạc; kho tổng và cửa hàng
+      modules:
+      - m10
+      - m04
+      formulas:
+      - m10_adi_cv2
+      - m10_sba
+      - m10_poisson_fill
+      - m10_two_echelon_ss
+      - m04_croston
+      - m04_tsb
+      procedures:
+      - m10_p_safety_stock
+      frameworks:
+      - m10_demand_quadrant
+      - m10_meio
+      intake:
+      - chuỗi cầu nhiều kỳ số không
+      - cấu trúc tầng và lead time từng tầng
+      steps:
+      - Phân loại cầu
+      - Croston/SBA/TSB, Poisson
+      - Đặt đệm ở tầng rẻ nhất vẫn đạt phục vụ
+      - Kiểm bằng mô phỏng
+      outputs: rpt_inventory_policy
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_warehouse_layout"
+    title: "Playbook pb_warehouse_layout — Thiết kế dung lượng kho và slotting"
+    tags: ["pb_warehouse_layout", "thiết", "kế", "dung", "lượng", "kho", "và", "slotting", "playbook"]
+    text: |-
+      name: Thiết kế dung lượng kho và slotting
+      when: Kho chật, mở kho mới
+      modules:
+      - m06
+      formulas:
+      - m06_slots_required
+      - m06_rack_bays
+      - m06_little_dwell
+      - m06_dock_doors
+      - m06_coi
+      - m06_pick_face_min
+      - m06_pick_face_max
+      - m06_rent_monthly
+      procedures:
+      - m06_capacity_design
+      frameworks:
+      - m06_flow
+      - m06_storage_policy
+      - m06_rack_layout
+      - m06_slotting
+      - m06_site_checklist
+      intake:
+      - pallet/thùng cao điểm, lượt nhập xuất
+      - kích thước, tải sàn, chiều cao
+      - SKU theo tần suất nhặt
+      steps:
+      - Tính vị trí cần và cửa dock
+      - Bố trí luồng và slotting
+      - Kiểm PCCC, an toàn
+      - Chừa dự phòng cao điểm
+      outputs: rpt_warehouse_plan
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_picking"
+    title: "Playbook pb_picking — Tăng năng suất và độ chính xác nhặt hàng"
+    tags: ["pb_picking", "tăng", "năng", "suất", "và", "độ", "chính", "xác", "nhặt", "hàng", "playbook"]
+    text: |-
+      name: Tăng năng suất và độ chính xác nhặt hàng
+      when: Nhặt chậm, sai đơn, sai tồn
+      modules:
+      - m06
+      formulas:
+      - m06_pick_labor_hours
+      - m06_lines_per_labor_hour
+      - m06_annual_labor_cost
+      - m06_pick_accuracy
+      - m06_ira
+      - m06_cycle_count_load
+      - m06_record_accuracy_compound
+      - m06_error_savings
+      - m06_payback_months
+      procedures:
+      - m06_pick_improvement
+      - m06_cycle_count
+      - m06_investment_case
+      frameworks:
+      - m06_picking_methods
+      - m06_routing
+      - m06_wms_ladder
+      intake:
+      - đơn, dòng mỗi ngày, giờ công
+      - tỷ lệ lỗi và chi phí lỗi
+      - công cụ đang dùng
+      steps:
+      - Đo baseline
+      - Sắp lại vị trí, gom đơn trước khi mua công nghệ
+      - Đếm chu kỳ
+      - Tính hoàn vốn WMS/quét mã
+      outputs: rpt_warehouse_plan
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_peak"
+    title: "Playbook pb_peak — Chuẩn bị cao điểm và hàng hoàn"
+    tags: ["pb_peak", "chuẩn", "bị", "cao", "điểm", "và", "hàng", "hoàn", "playbook"]
+    text: |-
+      name: Chuẩn bị cao điểm và hàng hoàn
+      when: Trước Tết, ngày sale lớn
+      modules:
+      - m06
+      - m07
+      - m04
+      formulas:
+      - m06_peak_staff
+      - m06_dock_doors
+      - m06_dim_weight
+      procedures:
+      - m06_peak_plan
+      frameworks:
+      - m06_returns
+      - m06_safety
+      intake:
+      - dự báo đơn cao điểm
+      - năng suất, ca, nhà vận chuyển
+      steps:
+      - Tính nhân lực và ca
+      - Đặt trước xe, vật tư
+      - Luồng hàng hoàn riêng
+      - Chốt ngưỡng ngừng nhận đơn
+      outputs: rpt_warehouse_plan
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_cod_fail"
+    title: "Playbook pb_cod_fail — Giảm giao thất bại và tỷ lệ hoàn COD"
+    tags: ["pb_cod_fail", "giảm", "giao", "thất", "bại", "và", "tỷ", "lệ", "hoàn", "cod", "playbook"]
+    text: |-
+      name: Giảm giao thất bại và tỷ lệ hoàn COD
+      when: Hoàn đơn cao
+      modules:
+      - m07
+      formulas:
+      - m07_chi_phi_don_thanh_cong
+      - m07_ty_le_hoan_chung
+      - m07_ev_don_cod
+      - m07_delta_r_min
+      - m07_ty_le_hoan_kpi
+      procedures:
+      - m07_quy_trinh_giam_hoan
+      - m07_tinh_chi_phi_day_du
+      frameworks:
+      - m07_giam_that_bai
+      - m07_bang_kpi
+      intake:
+      - đơn COD và trả trước, tỷ lệ hoàn từng loại
+      - phí giao, hoàn, hư hỏng
+      - lý do hoàn
+      steps:
+      - Tính chi phí một đơn hoàn
+      - Xác nhận đơn, gợi ý trả trước; tính ngưỡng hòa vốn
+      - Thử A/B theo nhóm
+      - Theo dõi tỷ lệ bán
+      outputs: rpt_last_mile
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_shipper_choice"
+    title: "Playbook pb_shipper_choice — Shipper riêng hay hãng; kho vệ tinh"
+    tags: ["pb_shipper_choice", "shipper", "riêng", "hay", "hãng", "kho", "vệ", "tinh", "playbook"]
+    text: |-
+      name: Shipper riêng hay hãng; kho vệ tinh
+      when: Cân nhắc tự giao
+      modules:
+      - m07
+      - m03
+      formulas:
+      - m07_hoa_von_shipper
+      - m07_mo_hinh_ca_giao
+      - m07_quang_duong_bhh
+      - m07_hoa_von_kho
+      - m07_khoi_luong_tinh_cuoc
+      - m07_tiet_kiem_clarke_wright
+      procedures:
+      - m07_quyet_dinh_shipper
+      - m07_dam_phan_hang
+      - m07_lo_trinh_90_ngay
+      frameworks:
+      - m07_mo_hinh_giao_hang
+      - m07_bon_don_bay
+      - m07_clarke_wright
+      intake:
+      - đơn/ngày theo khu vực
+      - lương, xe, xăng
+      - bảng cước hãng
+      steps:
+      - Tính chi phí đầy đủ
+      - Tìm số đơn hòa vốn
+      - Kiểm mật độ và biến động
+      - Mô hình lai, có đường lùi
+      outputs: rpt_last_mile
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_carbon_inventory"
+    title: "Playbook pb_carbon_inventory — Kiểm kê phát thải scope 1-2-3"
+    tags: ["pb_carbon_inventory", "kiểm", "kê", "phát", "thải", "scope", "playbook"]
+    text: |-
+      name: Kiểm kê phát thải scope 1-2-3
+      when: Khách hàng hoặc quy định yêu cầu số phát thải
+      modules:
+      - m08
+      formulas:
+      - m08_ghg_emissions
+      - m08_transport_emissions
+      - m08_load_fuel
+      - m08_emission_intensity
+      procedures:
+      - m08_proc_inventory
+      - m08_proc_90day_export
+      frameworks:
+      - m08_ghg_protocol
+      - m08_materiality_matrix
+      - m08_target_setting
+      intake:
+      - điện, nhiên liệu, môi chất
+      - tấn-km theo phương thức
+      - mua hàng trọng yếu
+      steps:
+      - Chốt ranh giới và năm gốc
+      - Thu dữ liệu hoạt động
+      - Nhân hệ số có nguồn, ghi phiên bản
+      - Ghi độ không chắc chắn
+      outputs: rpt_sustainability
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_carbon_reduce"
+    title: "Playbook pb_carbon_reduce — Chọn dự án giảm phát thải"
+    tags: ["pb_carbon_reduce", "chọn", "dự", "án", "giảm", "phát", "thải", "playbook"]
+    text: |-
+      name: Chọn dự án giảm phát thải
+      when: Có nhiều ý tưởng, ngân sách hạn chế
+      modules:
+      - m08
+      formulas:
+      - m08_mac
+      - m08_project_npv
+      - m08_simple_payback
+      - m08_load_fuel
+      procedures:
+      - m08_proc_projects
+      frameworks:
+      - m08_macc
+      intake:
+      - vốn, tiết kiệm, tuổi thọ, CO2 giảm
+      steps:
+      - Tính MAC, NPV
+      - Xếp đường MACC
+      - Làm dự án MAC âm trước
+      - Đo sau triển khai
+      outputs: rpt_sustainability
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_reverse_circular"
+    title: "Playbook pb_reverse_circular — Logistics ngược, bao bì quay vòng, EPR"
+    tags: ["pb_reverse_circular", "logistics", "ngược", "bao", "bì", "quay", "vòng", "epr", "playbook"]
+    text: |-
+      name: Logistics ngược, bao bì quay vòng, EPR
+      when: Thu hồi hàng, bao bì; nghĩa vụ tái chế
+      modules:
+      - m08
+      - m06
+      formulas:
+      - m08_recovery_value
+      - m08_cost_per_cycle
+      - m08_breakeven_cycles
+      - m08_breakeven_return_rate
+      - m08_epr_contribution
+      - m08_crf
+      procedures:
+      - m08_proc_returnable
+      - m08_proc_epr
+      frameworks:
+      - m08_return_gatekeeping
+      - m08_r_ladder
+      intake:
+      - lượng bao bì theo loại
+      - tỷ lệ thu hồi, số vòng, chi phí
+      - đối tượng EPR (đối chiếu)
+      steps:
+      - Xét nghĩa vụ EPR
+      - Tính hòa vốn quay vòng
+      - Thí điểm thu hồi
+      - Đo tỷ lệ thật
+      outputs: rpt_sustainability
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_supplier_dd"
+    title: "Playbook pb_supplier_dd — Thẩm định ESG nhà cung cấp và kiểm tuyên bố xanh"
+    tags: ["pb_supplier_dd", "thẩm", "định", "esg", "nhà", "cung", "cấp", "và", "kiểm", "tuyên", "bố", "xanh"]
+    text: |-
+      name: Thẩm định ESG nhà cung cấp và kiểm tuyên bố xanh
+      when: Khách xuất khẩu yêu cầu; định quảng cáo xanh
+      modules:
+      - m08
+      - m05
+      formulas:
+      - m08_supplier_risk_score
+      procedures:
+      - m08_proc_supplier
+      frameworks:
+      - m08_oecd_due_diligence
+      - m08_green_claim_test
+      intake:
+      - danh sách nhà cung cấp, quốc gia, ngành
+      - bằng chứng cho tuyên bố
+      steps:
+      - Chấm rủi ro
+      - Thẩm tra nhóm cao
+      - Kế hoạch khắc phục
+      - Chỉ công bố điều có bằng chứng
+      outputs: rpt_sustainability
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_risk_register"
+    title: "Playbook pb_risk_register — Lập sổ rủi ro và điểm phơi nhiễm TTR/TTS"
+    tags: ["pb_risk_register", "lập", "sổ", "rủi", "ro", "và", "điểm", "phơi", "nhiễm", "ttr", "tts", "playbook"]
+    text: |-
+      name: Lập sổ rủi ro và điểm phơi nhiễm TTR/TTS
+      when: Muốn biết đứt ở đâu thì đau nhất
+      modules:
+      - m11
+      formulas:
+      - m11_risk_matrix_vs_expected_loss
+      - m11_tts
+      - m11_gap
+      - m11_performance_impact
+      - m11_rei
+      - m11_total_expected_cost
+      procedures:
+      - m11_exposure_register
+      - m11_quick_tree
+      frameworks:
+      - m11_risk_loop
+      - m11_six_risk_groups
+      - m11_ttr_tts_exposure
+      intake:
+      - nút cung, tồn, lãi góp theo nút
+      - thời gian phục hồi ước tính
+      steps:
+      - Vẽ nút trọng yếu
+      - Tính TTS, TTR, chênh
+      - Xếp theo tác động, không chỉ ma trận P×I
+      - Gán chủ rủi ro
+      outputs: rpt_risk_register
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_resilience_invest"
+    title: "Playbook pb_resilience_invest — Chọn đòn bẩy phục hồi và BCP"
+    tags: ["pb_resilience_invest", "chọn", "đòn", "bẩy", "phục", "hồi", "và", "bcp", "playbook"]
+    text: |-
+      name: Chọn đòn bẩy phục hồi và BCP
+      when: Quyết định bỏ tiền cho đệm, nguồn hai, máy phát, bảo hiểm
+      modules:
+      - m11
+      - m10
+      formulas:
+      - m11_breakeven_probability
+      - m11_extra_stock_cost
+      - m11_revenue_loss_threshold
+      - m11_lognormal_exceed_probability
+      - m11_common_cause
+      - m11_resilience_loss_area
+      - m11_generator_breakeven
+      procedures:
+      - m11_roadmap_90d
+      - m11_free_actions
+      frameworks:
+      - m11_resilience_levers
+      - m11_bcp
+      - m11_scenarios
+      - m11_contract_insurance
+      intake:
+      - phương án và chi phí năm
+      - xác suất (dải giả định), thiệt hại
+      steps:
+      - Làm việc miễn phí trước
+      - Tính xác suất hòa vốn từng phương án
+      - Thử kịch bản nguyên nhân chung
+      - Viết BCP, diễn tập
+      outputs: rpt_risk_register
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_kpi_dashboard"
+    title: "Playbook pb_kpi_dashboard — Đo OTIF, perfect order, chu kỳ tiền"
+    tags: ["pb_kpi_dashboard", "đo", "otif", "perfect", "order", "chu", "kỳ", "tiền", "playbook"]
+    text: |-
+      name: Đo OTIF, perfect order, chu kỳ tiền
+      when: Muốn bảng chỉ số chuỗi cung ứng
+      modules:
+      - m12
+      formulas:
+      - m12_perfect_order
+      - m12_otif
+      - m12_cycle_service_level
+      - m12_fill_rate
+      - m12_ccc
+      - m12_cash_released_days
+      - m12_wape_bias
+      - m12_cycle_time_stats
+      - m12_otif_penalty
+      procedures:
+      - m12_proc_baseline
+      - m12_proc_90days
+      frameworks:
+      - m12_scor_ds
+      - m12_otif_definition
+      - m12_dashboard
+      - m12_pareto_reason_code
+      intake:
+      - dữ liệu đơn, giao, lỗi theo dòng
+      - phải thu, tồn, phải trả
+      steps:
+      - Viết định nghĩa một trang
+      - Đo baseline từ dữ liệu đơn
+      - Gắn mã lý do, Pareto
+      - Ít chỉ số, có chủ sở hữu
+      outputs: rpt_kpi_dashboard
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_cost_to_serve"
+    title: "Playbook pb_cost_to_serve — Phân tích chi phí phục vụ theo khách/kênh"
+    tags: ["pb_cost_to_serve", "phân", "tích", "chi", "phí", "phục", "vụ", "theo", "khách", "kênh", "playbook"]
+    text: |-
+      name: Phân tích chi phí phục vụ theo khách/kênh
+      when: Doanh thu tăng mà lãi không tăng
+      modules:
+      - m12
+      - m03
+      formulas:
+      - m12_cost_to_serve
+      - m12_cash_released_balances
+      procedures:
+      - m12_proc_cost_to_serve
+      frameworks:
+      - m12_dashboard
+      intake:
+      - doanh thu, biên, đơn, chuyến, trả hàng, ngày nợ theo khách
+      steps:
+      - Chốt đơn giá hoạt động
+      - Phân bổ
+      - Tính lãi sau phục vụ
+      - Đổi điều kiện đơn tối thiểu, lịch giao trước khi bỏ khách
+      outputs: rpt_kpi_dashboard
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ
+  - id: "pb-pb_sop"
+    title: "Playbook pb_sop — Thiết lập và chạy S&OP/IBP hằng tháng"
+    tags: ["pb_sop", "thiết", "lập", "và", "chạy", "op", "ibp", "hằng", "tháng", "playbook"]
+    text: |-
+      name: Thiết lập và chạy S&OP/IBP hằng tháng
+      when: Sales, sản xuất, tài chính mỗi bên một số
+      modules:
+      - m12
+      - m04
+      formulas:
+      - m12_sop_capacity_plan
+      - m12_closing_inventory
+      procedures:
+      - m12_proc_capacity_options
+      - m12_proc_90days
+      frameworks:
+      - m12_sop_cycle
+      - m12_sop_maturity
+      intake:
+      - dự báo, năng lực, tồn đầu kỳ
+      - chi phí tăng ca, giữ, mất đơn
+      steps:
+      - Rà dữ liệu, cầu, cung
+      - So 2-3 phương án kèm kịch bản
+      - Họp quyết định, ghi giả định
+      - Rà lại tháng sau
+      outputs: rpt_sop
+      guardrails:
+      - Không bịa số liệu, giá, cước, thời gian giao; thiếu dữ liệu thì hỏi, giả định phải gắn nhãn GIẢ ĐỊNH
+      - 'Cước, giá phần mềm, giá thuê, quy định mốc 12/2026: đối chiếu nguồn hiện hành trước khi dùng'
+      - Số cần tính thì chạy run_command và báo kết quả đã chạy
+      - Không tư vấn đầu tư, pháp lý, thuế chính thức; không hướng dẫn gian lận thầu, hoa hồng kín, khai sai phát thải hay chứng từ

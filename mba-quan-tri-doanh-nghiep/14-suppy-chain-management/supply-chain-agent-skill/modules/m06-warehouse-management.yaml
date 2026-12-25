@@ -1,0 +1,1320 @@
+id: m06
+name_vi: Quản lý kho
+name_en: Warehouse Management
+purpose: 'Giảm chi phí và sai sót trong kho: thiết kế luồng nhập - cất - lưu - nhặt - đóng - xuất - hoàn, tính dung lượng,
+  cửa dock, slotting, chọn cách nhặt, đo năng suất và độ chính xác tồn, lập nhân lực cao điểm, quyết định WMS/3PL và vận hành
+  an toàn. Thứ tự đòn bẩy: giảm quãng đường, giảm sai sót, rồi mới tự động hoá.'
+when_to_use:
+- Kho chật, hàng để lối đi; hỏi cần bao nhiêu vị trí pallet, khoang kệ, cửa dock
+- Người nhặt đi nhiều, đơn giao trễ; hỏi nên xếp hàng ở đâu (slotting) hay gom đơn
+- Nhặt sai, đóng thiếu, hoàn nhiều; có nên mua máy quét
+- Tồn trên hệ thống không khớp kệ; thiết kế kiểm đếm luân phiên
+- 'Chuẩn bị ngày sale/Tết: cần bao nhiêu người'
+- Có nên mua WMS, thuê 3PL/fulfillment, hay tự động hoá
+- Chọn mặt bằng kho; quản lý hàng có hạn (FEFO); hàng hoàn; an toàn xe nâng và kệ
+- Tính hoàn vốn một dự án cải tiến kho
+prerequisites:
+- m03
+related_modules:
+- 'm03: Logistics & phân phối - cross-docking, trọng lượng quy đổi, cước, 3PL'
+- 'm10: Tối ưu tồn kho - EOQ, điểm đặt hàng, ABC theo giá trị (khác ABC theo lượt nhặt dùng cho slotting)'
+- 'm07: Giao chặng cuối - giờ cắt đơn, COD, hàng hoàn'
+- 'm08: Chuỗi cung ứng bền vững - logistics ngược'
+- 'm12: Đo lường hiệu quả và S&OP - KPI kho, kế hoạch đỉnh mùa'
+- 'm04: Dự báo nhu cầu - đỉnh tồn và đỉnh đơn để tính dung lượng, nhân lực'
+- 'Ngoài skill: Layout Strategy, Inventory Management (6-operations-management), IoT/RFID (13-technology-and-digital-transformation)'
+concepts:
+- term_vi: Vì sao cần kho
+  term_en: Role of warehousing
+  definition: Kho bù lệch cung - cầu về thời gian (giữ tồn đệm), số lượng (chia lẻ, break bulk), chủng loại (gom/phối hàng,
+    consolidation) và địa điểm (đưa hàng gần thị trường).
+  why_it_matters: 'Kho không làm tăng giá trị vật lý sản phẩm: mỗi lần chạm tay, mỗi mét đi bộ là chi phí. Câu hỏi quản trị:
+    đạt đúng hàng, đúng giờ với ít lần chạm, ít đi lại, ít sai nhất.'
+- term_vi: Ba vai trò kho
+  term_en: Storage / DC / Fulfillment center
+  definition: 'Kho dự trữ: hàng nằm lâu, đo mật độ và chi phí/pallet. Trung tâm phân phối (DC): nhập lớn, chia giao cửa hàng,
+    đo thời gian xoay vòng và độ chính xác. Trung tâm xử lý đơn: nhiều đơn lẻ ít dòng, đo đơn/giờ, tỷ lệ nhặt sai, giờ cắt
+    đơn (cut-off). Cross-docking xem m03.'
+  why_it_matters: Chọn đúng KPI và phương pháp nhặt theo vai trò.
+- term_vi: Cấu phần thời gian một lượt nhặt
+  term_en: Order picking time
+  definition: Đi bộ + tìm vị trí + lấy hàng + kiểm/ghi + chuẩn bị (phiếu, xe) + chờ. Đi bộ thường là khoản lớn nhất.
+  why_it_matters: 'De Koster, Le-Duc và Roodbergen (2007, EJOR), dẫn giáo trình Tompkins và cộng sự: nhặt hàng ước khoảng
+    một nửa chi phí vận hành kho, di chuyển khoảng một nửa thời gian người nhặt ở kho thủ công phương Tây. Kho của mình phải
+    tự đo.'
+- term_vi: Slotting
+  term_en: Slotting
+  definition: Gán SKU vào vị trí sao cho tổng công sức nhặt và bổ sung nhỏ nhất.
+  why_it_matters: Giảm quãng đường mà không cần thiết bị; phải thiết kế cùng cách định tuyến.
+- term_vi: Vùng vàng
+  term_en: Golden zone
+  definition: Tầm từ thắt lưng đến vai, lấy không cúi không kiễng; dành cho hàng nhặt nhiều.
+  why_it_matters: Giảm thời gian lấy và mỏi cơ.
+- term_vi: Độ chính xác tồn kho
+  term_en: Inventory record accuracy (IRA)
+  definition: Mức khớp giữa bản ghi hệ thống và thực tế kệ.
+  why_it_matters: 'Sai lệch không tự lộ ra: khách đặt hàng không tồn tại, hoặc hệ thống không đặt bổ sung vì "vẫn còn". DeHoratius
+    và Raman (2008, Management Science): khoảng 65% trong ~370.000 bản ghi ở 37 cửa hàng một nhà bán lẻ Mỹ không khớp (cửa
+    hàng, một công ty, không phải chuẩn cho kho).'
+- term_vi: Kiểm đếm luân phiên và đếm mù
+  term_en: Cycle counting / blind count
+  definition: Đếm mỗi ngày một phần, ưu tiên hàng quan trọng, người đếm không xem số hệ thống trước; tìm nguyên nhân lệch.
+    Đếm thêm khi ô về 0, lệch khi nhặt, hàng giá trị cao.
+  why_it_matters: Thay kiểm kê đại trà hằng năm; chữa nguyên nhân chứ không chỉ chỉnh số.
+- term_vi: Nguyên nhân lệch tồn
+  term_en: Root causes of record error
+  definition: Nhận sai, cất sai vị trí, nhặt nhầm, hàng hoàn chưa nhập lại, hỏng/mất không ghi, lẫn đơn vị tính (thùng và
+    cái).
+  why_it_matters: 'Lẫn đơn vị rất phổ biến và dễ sửa: một đơn vị cơ sở cộng hệ số quy đổi trên hệ thống.'
+- term_vi: Làm đúng từ cửa nhận
+  term_en: Right at receiving
+  definition: Đối chiếu PO/ASN, đếm và kiểm trước khi ký nhận, dán mã; hàng có GTIN của nhà sản xuất thì dùng, chưa có thì
+    tự sinh mã SKU và in tem; vị trí kệ cũng có tem.
+  why_it_matters: Lỗi nhận lan sang mọi khâu sau, chỉ lộ khi khách đã đặt hàng "có trên hệ thống, không có trên kệ".
+- term_vi: FIFO, FEFO, LIFO
+  term_en: Stock rotation rules
+  definition: 'FIFO: lô nhập trước ra trước (hàng không hạn/hạn rất dài). FEFO: lô hết hạn trước ra trước bất kể ngày nhập
+    (thực phẩm, dược, mỹ phẩm, hoá chất). LIFO: lô mới nhất ra trước (vật liệu rời xếp chồng không lo hỏng).'
+  why_it_matters: 'FIFO vật lý khác phương pháp tính giá tồn kế toán. Lô nhập sau có thể hết hạn trước nên phải ghi hạn lúc
+    nhận và thoả thuận tỷ lệ hạn còn lại tối thiểu (ví dụ >= 70%). Kế toán VN: từ Thông tư 200/2014 không áp dụng LIFO cho
+    chế độ doanh nghiệp; chế độ đã cập nhật sau đó - cần đối chiếu văn bản hiện hành (mốc 12/2026).'
+- term_vi: WMS và POS có quản lý kho
+  term_en: Warehouse Management System
+  definition: WMS quản tồn theo vị trí, chỉ định cất/nhặt, lô/hạn, quét mã, nhiệm vụ, cycle count. POS/kế toán chỉ có tồn
+    tổng theo kho; WCS điều khiển thiết bị tự động; ERP lo mua, bán, tài chính và nối WMS.
+  why_it_matters: Phần mềm POS "quản lý kho" không biết hàng ở ô nào; phần mềm không sửa được dữ liệu bẩn.
+- term_vi: Honeycombing
+  term_en: Honeycombing
+  definition: Chỗ trống lãng phí do ô chỉ đầy một phần mà không dùng cho hàng khác.
+  why_it_matters: Một lý do không nên tính sức chứa danh nghĩa là sức chứa thực.
+- term_vi: Thuật ngữ thao tác
+  term_en: ASN / Dock-to-stock / Cut-off / Put-away
+  definition: 'ASN: thông báo trước lô hàng đến. Dock-to-stock: giờ từ khi xe đến đến khi hàng bán được. Cut-off: giờ chốt
+    đơn để kịp chuyến. Put-away: cất hàng đã nhận vào vị trí.'
+  why_it_matters: Nhận chậm tạo tồn "ảo"; lỡ cut-off là lỡ cam kết khách.
+- term_vi: Mốc lịch sử
+  term_en: Origins
+  definition: 'COI: J. L. Heskett, 1963. Định tuyến tối ưu kho chữ nhật một khối bằng quy hoạch động: Ratliff và Rosenthal,
+    1983. Dây chuyền bucket brigade tự cân tải: Bartholdi và Eisenstein, 1996. Luật Little L = λW: J. D. C. Little chứng minh
+    1961.'
+  why_it_matters: Cho biết công cụ giải bài toán nào.
+formulas:
+- id: m06_slots_required
+  name_vi: Số vị trí pallet cần thiết
+  name_en: Required pallet positions
+  expression_latex: N=\lceil P_{peak}/u\rceil
+  expression_python: math.ceil(peak_pallets / utilization)
+  excel: =ROUNDUP(peak_pallets/utilization,0)
+  variables:
+  - symbol: peak_pallets
+    meaning: tồn đỉnh mùa
+    unit: pallet
+  - symbol: utilization
+    meaning: mức sử dụng mục tiêu
+    unit: 0-1
+  when_to_use: Thiết kế hoặc thuê dung lượng kho.
+  why_it_works: 'Chia cho hệ số < 1 để chừa ô trống: đầy quá thì người cất đi xa hơn, hàng tạm nằm lối đi.'
+  assumptions:
+  - Mục tiêu 80-85% là quy tắc kinh nghiệm, không phải hằng số
+  pitfalls:
+  - Dùng tồn trung bình thay vì đỉnh (Tết, 9.9/11.11)
+  interpretation: Làm tròn lên.
+  example:
+    inputs:
+      peak_pallets: 420
+      utilization: 0.85
+    steps:
+    - 420/0,85 = 494,1
+    result: 495 vị trí
+- id: m06_rack_bays
+  name_vi: Số khoang kệ hai mặt
+  name_en: Rack bays needed
+  expression_latex: B=\lceil N/(p\times l\times 2)\rceil
+  expression_python: math.ceil(positions / (pallets_per_level * levels * sides))
+  excel: =ROUNDUP(positions/(pallets_per_level*levels*sides),0)
+  variables:
+  - symbol: positions
+    meaning: số vị trí cần
+    unit: vị trí
+  - symbol: pallets_per_level
+    meaning: pallet mỗi tầng mỗi mặt khoang
+    unit: pallet
+  - symbol: levels
+    meaning: số tầng
+    unit: tầng
+  - symbol: sides
+    meaning: số mặt
+    unit: mặt
+  when_to_use: Đổi số vị trí ra số khoang kệ.
+  why_it_works: Mỗi khoang cung cấp p x tầng x mặt vị trí.
+  assumptions:
+  - Mọi khoang giống nhau
+  pitfalls:
+  - Quên giới hạn chiều cao, tải trọng sàn và tầng kệ
+  interpretation: Làm tròn lên.
+  example:
+    inputs:
+      positions: 1500
+      pallets_per_level: 3
+      levels: 4
+      sides: 2
+    steps:
+    - 3x4x2 = 24 vị trí/khoang
+    - 1.500/24 = 62,5
+    result: 63 khoang
+- id: m06_little_dwell
+  name_vi: Thời gian lưu trung bình (Little)
+  name_en: Average dwell time (Little's law)
+  expression_latex: W=L/\lambda
+  expression_python: avg_inventory / throughput
+  excel: =avg_inventory/throughput
+  variables:
+  - symbol: avg_inventory
+    meaning: tồn trung bình L
+    unit: pallet
+  - symbol: throughput
+    meaning: thông lượng xuất λ
+    unit: pallet/ngày
+  when_to_use: Liên hệ tồn kho, thông lượng và thời gian lưu.
+  why_it_works: Trong trạng thái ổn định, hàng trong hệ thống = tốc độ đi qua x thời gian ở lại.
+  assumptions:
+  - Hệ thống ổn định (vào xấp xỉ ra)
+  - Cùng đơn vị
+  pitfalls:
+  - Áp cho giai đoạn đang tích hàng trước mùa
+  interpretation: Muốn giảm tồn mà giữ thông lượng phải giảm thời gian lưu.
+  example:
+    inputs:
+      avg_inventory: 420
+      throughput: 60
+    steps:
+    - 420/60
+    result: 7 ngày
+- id: m06_dock_doors
+  name_vi: Số cửa dock
+  name_en: Dock door requirement
+  expression_latex: D=\lceil A\times t/u\rceil
+  expression_python: math.ceil(trucks_per_hour * hours_per_truck / utilization)
+  excel: =ROUNDUP(trucks_per_hour*hours_per_truck/utilization,0)
+  variables:
+  - symbol: trucks_per_hour
+    meaning: xe đến giờ cao điểm
+    unit: xe/giờ
+  - symbol: hours_per_truck
+    meaning: giờ dỡ/xếp mỗi xe
+    unit: giờ
+  - symbol: utilization
+    meaning: mức sử dụng mục tiêu
+    unit: 0-1
+  when_to_use: Thiết kế cửa nhận/xuất.
+  why_it_works: Tải công việc (xe-giờ mỗi giờ) chia mức bận cho phép.
+  assumptions:
+  - Xe đến tương đối đều
+  pitfalls:
+  - 'Bỏ qua ngẫu nhiên: xe dồn cục thì cần lịch hẹn (dock appointment) hoặc cửa dự phòng'
+  interpretation: Làm tròn lên.
+  example:
+    inputs:
+      trucks_per_hour: 4
+      hours_per_truck: 0.75
+      utilization: 0.8
+    steps:
+    - 4x0,75/0,8 = 3,75
+    result: 4 cửa
+- id: m06_coi
+  name_vi: Chỉ số thể tích trên lượt nhặt (COI)
+  name_en: Cube-per-Order Index
+  expression_latex: COI=V/n
+  expression_python: space_volume / picks
+  excel: '=C2/B2  ; hạng: =RANK(D2,$D$2:$D$401,1)'
+  variables:
+  - symbol: space_volume
+    meaning: thể tích phải dành cho SKU
+    unit: dm3
+  - symbol: picks
+    meaning: số lượt nhặt trong kỳ
+    unit: lượt
+  when_to_use: Xếp hạng SKU để cấp vị trí tốt.
+  why_it_works: Mỗi đơn vị thể tích "đất vàng" nên mang lại càng nhiều lượt nhặt càng tốt; COI thấp được ưu tiên.
+  assumptions:
+  - Mỗi chuyến chỉ lấy một SKU
+  - Bỏ qua tương quan giữa các SKU
+  pitfalls:
+  - Xếp theo doanh thu thay vì lượt nhặt
+  - Bỏ qua định tuyến và affinity
+  interpretation: COI càng thấp càng ưu tiên (hạng 1).
+  example:
+    inputs:
+      space_volume: 30
+      picks: 1200
+    steps:
+    - 30/1.200
+    result: 0.025 dm3/lượt
+- id: m06_pick_labor_hours
+  name_vi: Giờ công nhặt mỗi ngày
+  name_en: Daily picking labor hours
+  expression_latex: H=(d/v+n_l(t_l+t_s)+n_t t_p)/3600
+  expression_python: (distance_m / speed_mps + lines * (sec_per_line + sec_sort_per_line) + trips * sec_per_trip) / 3600
+  excel: =(distance_m/speed_mps+lines*(sec_per_line+sec_sort_per_line)+trips*sec_per_trip)/3600
+  variables:
+  - symbol: distance_m
+    meaning: tổng quãng đường ngày
+    unit: m
+  - symbol: speed_mps
+    meaning: tốc độ đi
+    unit: m/s
+  - symbol: lines
+    meaning: số dòng nhặt ngày
+    unit: dòng
+  - symbol: sec_per_line
+    meaning: giây lấy mỗi dòng
+    unit: giây
+  - symbol: sec_sort_per_line
+    meaning: giây chia mỗi dòng khi gom đơn (0 nếu từng đơn)
+    unit: giây
+  - symbol: trips
+    meaning: số chuyến (đơn / cỡ lô)
+    unit: chuyến
+  - symbol: sec_per_trip
+    meaning: giây chuẩn bị mỗi chuyến
+    unit: giây
+  when_to_use: So sánh phương án slotting/gom đơn trước khi đổi.
+  why_it_works: Cộng các cấu phần thời gian; gom đơn giảm chuyến và quãng đường nhưng thêm công chia.
+  assumptions:
+  - Không tắc lối đi, không chờ, đơn đến đều
+  pitfalls:
+  - Quên công chia khi gom đơn
+  - Gom quá lớn làm tăng lỗi chia và chờ; thử 4/8/12 rồi đo
+  interpretation: Chỉ thành tiền nếu giảm được tăng ca/thời vụ hoặc xử lý thêm đơn.
+  example:
+    inputs:
+      distance_m: 8434
+      speed_mps: 0.9
+      lines: 744
+      sec_per_line: 18
+      sec_sort_per_line: 6
+      trips: 38
+      sec_per_trip: 90
+    steps:
+    - 8434/0,9 = 9.371 s; lấy+chia 744x24 = 17.856 s; chuẩn bị 38x90 = 3.420 s
+    - Tổng 30.647 s
+    result: 8.51 giờ công/ngày
+- id: m06_lines_per_labor_hour
+  name_vi: Dòng nhặt trên giờ công
+  name_en: Lines per labor hour
+  expression_latex: LPH=n_l/H
+  expression_python: lines / labor_hours
+  excel: =lines/labor_hours
+  variables:
+  - symbol: lines
+    meaning: số dòng nhặt
+    unit: dòng
+  - symbol: labor_hours
+    meaning: tổng giờ công
+    unit: giờ
+  when_to_use: Đo năng suất nhặt.
+  why_it_works: Chuẩn hóa sản lượng theo công bỏ ra.
+  assumptions:
+  - So cùng loại đơn
+  pitfalls:
+  - 'Chỉ đo tốc độ: tăng lỗi và chấn thương; luôn đo cặp năng suất + chính xác + an toàn'
+  interpretation: Định mức lấy từ quan sát nhiều người, nhiều ngày, theo loại đơn.
+  example:
+    inputs:
+      lines: 744
+      labor_hours: 7.86
+    steps:
+    - 744/7,86
+    result: 94.66 dòng/giờ (~95)
+- id: m06_annual_labor_cost
+  name_vi: Chi phí nhân công nhặt năm
+  name_en: Annual picking labor cost
+  expression_latex: C=H\times w\times D
+  expression_python: labor_hours_day * wage_hour * days_year
+  excel: =labor_hours_day*wage_hour*days_year
+  variables:
+  - symbol: labor_hours_day
+    meaning: giờ công/ngày
+    unit: giờ
+  - symbol: wage_hour
+    meaning: lương toàn phần mỗi giờ
+    unit: đ/giờ
+  - symbol: days_year
+    meaning: ngày làm việc/năm
+    unit: ngày
+  when_to_use: Quy tiết kiệm giờ ra tiền; chia cho số đơn năm được chi phí/đơn.
+  why_it_works: Giờ x đơn giá x số ngày.
+  assumptions:
+  - Lương gồm toàn bộ chi phí (tăng ca, thời vụ)
+  pitfalls:
+  - Coi giờ giải phóng là tiền dù không cắt được
+  interpretation: Dùng cho kịch bản hoàn vốn.
+  example:
+    inputs:
+      labor_hours_day: 18.91
+      wage_hour: 45000
+      days_year: 312
+    steps:
+    - 18,91x45.000x312
+    result: 265,496,400 đ (~265,5 triệu)
+- id: m06_pick_accuracy
+  name_vi: Tỷ lệ nhặt đúng
+  name_en: Pick accuracy
+  expression_latex: A=n_{ok}/n
+  expression_python: correct_lines / total_lines
+  excel: =correct_lines/total_lines
+  variables:
+  - symbol: correct_lines
+    meaning: dòng đúng
+    unit: dòng
+  - symbol: total_lines
+    meaning: tổng dòng
+    unit: dòng
+  when_to_use: Theo dõi chất lượng nhặt; cùng dạng dùng cho tỷ lệ đơn xuất trước cut-off (đơn kịp / đơn phải xuất).
+  why_it_works: Tỷ lệ đạt trên cơ hội.
+  assumptions:
+  - Đo tại đóng gói và phản hồi khách
+  pitfalls:
+  - Chỉ đếm lỗi khách phàn nàn
+  interpretation: Lỗi 0,8% tương đương đúng 99,2%.
+  example:
+    inputs:
+      correct_lines: 992
+      total_lines: 1000
+    steps:
+    - 992/1000
+    result: '0.992'
+- id: m06_ira
+  name_vi: Độ chính xác bản ghi tồn kho
+  name_en: Inventory record accuracy
+  expression_latex: IRA=n_{match}/n_{counted}
+  expression_python: matched / counted
+  excel: =matched/counted
+  variables:
+  - symbol: matched
+    meaning: số SKU/vị trí khớp trong dung sai
+    unit: bản ghi
+  - symbol: counted
+    meaning: số SKU/vị trí được đếm
+    unit: bản ghi
+  when_to_use: Đo chất lượng dữ liệu tồn.
+  why_it_works: Đếm theo bản ghi nên sai thừa mã A, thiếu mã B không bù trừ nhau.
+  assumptions:
+  - Đã định nghĩa dung sai
+  pitfalls:
+  - Tính theo tổng giá trị thừa trừ thiếu làm che lấp sai sót
+  interpretation: 'IRA thấp: chặn nguyên nhân ở nhận hàng và hàng hoàn trước khi mua phần mềm.'
+  example:
+    inputs:
+      matched: 164
+      counted: 200
+    steps:
+    - 164/200
+    result: '0.82'
+- id: m06_cycle_count_load
+  name_vi: Khối lượng kiểm đếm luân phiên
+  name_en: Cycle count workload
+  expression_latex: c=(n_A f_A+n_B f_B+n_C f_C)/D
+  expression_python: (n_a * f_a + n_b * f_b + n_c * f_c) / work_days
+  excel: =(n_a*f_a+n_b*f_b+n_c*f_c)/work_days
+  variables:
+  - symbol: n_a
+    meaning: số SKU loại A
+    unit: SKU
+  - symbol: f_a
+    meaning: lần đếm A/năm
+    unit: lần
+  - symbol: n_b
+    meaning: số SKU loại B
+    unit: SKU
+  - symbol: f_b
+    meaning: lần đếm B/năm
+    unit: lần
+  - symbol: n_c
+    meaning: số SKU loại C
+    unit: SKU
+  - symbol: f_c
+    meaning: lần đếm C/năm
+    unit: lần
+  - symbol: work_days
+    meaning: ngày làm việc/năm
+    unit: ngày
+  when_to_use: Lập lịch đếm và nhân lực.
+  why_it_works: Tổng lượt năm chia đều ngày làm việc.
+  assumptions:
+  - Tần suất theo mức quan trọng
+  pitfalls:
+  - Quên đếm bổ sung khi ô về 0 hoặc lệch khi nhặt
+  interpretation: Nhân số phút mỗi lượt để ra phút/ngày.
+  example:
+    inputs:
+      n_a: 80
+      f_a: 12
+      n_b: 120
+      f_b: 4
+      n_c: 200
+      f_c: 2
+      work_days: 312
+    steps:
+    - 960+480+400 = 1.840 lượt/năm
+    - 1.840/312; x 4 phút ~ 24 phút/ngày
+    result: 5.90 lượt/ngày (~6)
+- id: m06_pick_face_min
+  name_vi: Mức Min mặt nhặt
+  name_en: Pick face minimum
+  expression_latex: Min=r\times LT+B
+  expression_python: rate_per_hour * replen_hours + buffer
+  excel: =rate_per_hour*replen_hours+buffer
+  variables:
+  - symbol: rate_per_hour
+    meaning: tốc độ lấy
+    unit: cái/giờ
+  - symbol: replen_hours
+    meaning: thời gian bổ sung
+    unit: giờ
+  - symbol: buffer
+    meaning: đệm
+    unit: cái
+  when_to_use: Đặt điểm gọi bổ sung từ khu dự trữ.
+  why_it_works: Phải đủ hàng dùng trong lúc chờ bổ sung, cộng đệm.
+  assumptions:
+  - Tốc độ lấy đều trong ca
+  pitfalls:
+  - Ô mặt nhặt không chứa nổi Max
+  - Bổ sung đúng giờ nhặt cao điểm gây chen lối
+  interpretation: Max = Min + lượng mỗi lần bổ sung.
+  example:
+    inputs:
+      rate_per_hour: 7.5
+      replen_hours: 2
+      buffer: 15
+    steps:
+    - 60 cái/ngày / 8 giờ = 7,5
+    - 7,5x2+15
+    result: 30 cái
+- id: m06_pick_face_max
+  name_vi: Mức Max mặt nhặt và số lần bổ sung
+  name_en: Pick face maximum
+  expression_latex: Max=Min+Q;\ k=d/Q
+  expression_python: "def pick_face_max(min_level, cases, units_per_case, daily_demand):\n    q = cases * units_per_case\n\
+    \    return (min_level + q, daily_demand / q)\npick_face_max(min_level, cases, units_per_case, daily_demand)"
+  excel: =min_level+cases*units_per_case
+  variables:
+  - symbol: min_level
+    meaning: mức Min
+    unit: cái
+  - symbol: cases
+    meaning: thùng mỗi lần bổ sung
+    unit: thùng
+  - symbol: units_per_case
+    meaning: cái mỗi thùng
+    unit: cái
+  - symbol: daily_demand
+    meaning: nhu cầu ngày
+    unit: cái/ngày
+  when_to_use: Định cỡ ô mặt nhặt và tần suất bổ sung.
+  why_it_works: Sau bổ sung tồn cao nhất xấp xỉ Min cộng lô.
+  assumptions:
+  - Bổ sung theo thùng nguyên
+  pitfalls:
+  - Ô nhỏ hơn Max
+  interpretation: Ô phải chứa đủ Max, nếu không tăng ô hoặc bổ sung thường hơn.
+  example:
+    inputs:
+      min_level: 30
+      cases: 2
+      units_per_case: 24
+      daily_demand: 60
+    steps:
+    - 30 + 48 = 78
+    - 60/48 = 1,25 lần/ngày
+    result: (78, 1.25)
+- id: m06_dim_weight
+  name_vi: Trọng lượng tính cước (quy đổi)
+  name_en: Chargeable (dimensional) weight
+  expression_latex: W=\max(W_{thực},\ D R C/k)
+  expression_python: max(actual_kg, length_cm * width_cm * height_cm / divisor)
+  excel: =MAX(actual_kg,length_cm*width_cm*height_cm/divisor)
+  variables:
+  - symbol: actual_kg
+    meaning: cân thực
+    unit: kg
+  - symbol: length_cm
+    meaning: dài
+    unit: cm
+  - symbol: width_cm
+    meaning: rộng
+    unit: cm
+  - symbol: height_cm
+    meaning: cao
+    unit: cm
+  - symbol: divisor
+    meaning: hệ số chia của hãng
+    unit: cm3/kg
+  when_to_use: Chọn cỡ hộp, ước cước.
+  why_it_works: Hàng cồng kềnh chiếm chỗ xe nên hãng tính theo thể tích.
+  assumptions:
+  - Hãng lấy số lớn hơn
+  pitfalls:
+  - 'Hệ số 5.000 hay 6.000 tùy hãng/dịch vụ: đọc hợp đồng (cần đối chiếu, mốc 12/2026)'
+  - Chưa tính làm tròn theo bậc cước
+  interpretation: Hộp quá rộng là trả cước cho không khí.
+  example:
+    inputs:
+      actual_kg: 2
+      length_cm: 40
+      width_cm: 30
+      height_cm: 20
+      divisor: 5000
+    steps:
+    - 40x30x20 = 24.000; /5.000 = 4,8 > 2
+    result: 4.8 kg
+- id: m06_peak_staff
+  name_vi: Số người cần ngày cao điểm
+  name_en: Peak staffing
+  expression_latex: n=\lceil O(H_{pick}/O_{base}+m_{pack}/60)/h\rceil
+  expression_python: math.ceil(orders * hours_per_order / useful_hours)
+  excel: =ROUNDUP(orders*hours_per_order/useful_hours,0)
+  variables:
+  - symbol: orders
+    meaning: số đơn trong ngày
+    unit: đơn
+  - symbol: hours_per_order
+    meaning: giờ công/đơn (nhặt + đóng)
+    unit: giờ/đơn
+  - symbol: useful_hours
+    meaning: giờ làm hữu ích mỗi người
+    unit: giờ
+  when_to_use: Lập kế hoạch sale/Tết.
+  why_it_works: Tổng giờ công chia sức làm một người.
+  assumptions:
+  - Năng suất không đổi khi tải tăng
+  pitfalls:
+  - Tính người mới bằng người thạo (chậm, lỗi hơn)
+  - Giờ làm thêm bị pháp luật lao động giới hạn (cần đối chiếu)
+  interpretation: 'Phần vượt: thời vụ đã tập huấn, đóng sẵn combo, điều người, hoặc 3PL.'
+  example:
+    inputs:
+      orders: 900
+      hours_per_order: 0.068
+      useful_hours: 7
+    steps:
+    - giờ/đơn = 7,86/300 + 2,5/60 = 0,068
+    - 900x0,068 = 61,2; /7 = 8,74
+    result: 9 người
+- id: m06_time_reduction_from_gain
+  name_vi: Giảm thời gian khi năng suất tăng x
+  name_en: Time saved from productivity gain
+  expression_latex: \Delta t=1-1/(1+x)
+  expression_python: 1 - 1 / (1 + gain)
+  excel: =1-1/(1+gain)
+  variables:
+  - symbol: gain
+    meaning: mức tăng năng suất
+    unit: tỷ lệ
+  when_to_use: Lập hoàn vốn từ con số "tăng x% năng suất".
+  why_it_works: Thời gian mỗi đơn vị là nghịch đảo năng suất.
+  assumptions:
+  - x là tăng sản lượng/giờ
+  pitfalls:
+  - Lấy tăng 25% năng suất thành giảm 25% giờ công
+  interpretation: Tăng 25% chỉ giảm 20% thời gian.
+  example:
+    inputs:
+      gain: 0.25
+    steps:
+    - 1 - 1/1,25
+    result: '0.2'
+- id: m06_record_accuracy_compound
+  name_vi: Xác suất bản ghi đúng hoàn toàn
+  name_en: Compound record accuracy
+  expression_latex: P=p^k
+  expression_python: field_accuracy ** n_fields
+  excel: =field_accuracy^n_fields
+  variables:
+  - symbol: field_accuracy
+    meaning: xác suất đúng mỗi trường
+    unit: 0-1
+  - symbol: n_fields
+    meaning: số trường quan trọng
+    unit: trường
+  when_to_use: Đặt ngưỡng chất lượng dữ liệu gốc trước khi chạy hệ thống.
+  why_it_works: Lỗi các trường độc lập nhân dồn.
+  assumptions:
+  - Các trường sai độc lập (đơn giản hoá)
+  pitfalls:
+  - Nghĩ 90% mỗi trường là đủ tốt
+  interpretation: 99%/trường x 5 = ~95%; 90% x 5 = ~59%. Minh hoạ toán, không phải số Target.
+  example:
+    inputs:
+      field_accuracy: 0.9
+      n_fields: 5
+    steps:
+    - 0,9^5
+    result: '0.59'
+- id: m06_error_savings
+  name_vi: Tiết kiệm nhờ giảm lỗi nhặt
+  name_en: Pick error savings
+  expression_latex: S=N(e_0-e_1)c
+  expression_python: lines_year * (error_before - error_after) * cost_per_error
+  excel: =lines_year*(error_before-error_after)*cost_per_error
+  variables:
+  - symbol: lines_year
+    meaning: dòng nhặt/năm
+    unit: dòng
+  - symbol: error_before
+    meaning: tỷ lệ lỗi trước
+    unit: 0-1
+  - symbol: error_after
+    meaning: tỷ lệ lỗi sau
+    unit: 0-1
+  - symbol: cost_per_error
+    meaning: chi phí mỗi lỗi
+    unit: đ
+  when_to_use: Lý giải đầu tư quét mã.
+  why_it_works: Số lỗi tránh được x chi phí mỗi lỗi.
+  assumptions:
+  - Chi phí lỗi gồm vận chuyển hai chiều, đóng lại; chưa gồm mất thiện cảm
+  pitfalls:
+  - 'Giả định giảm lỗi quá lạc quan: chạy thêm kịch bản'
+  interpretation: So với phí phần mềm và thiết bị.
+  example:
+    inputs:
+      lines_year: 232128
+      error_before: 0.008
+      error_after: 0.002
+      cost_per_error: 60000
+    steps:
+    - 232.128 x 0,006 = 1.392,8 lỗi; x 60.000
+    result: 83,566,080 đ (~83,6 triệu)
+- id: m06_payback_months
+  name_vi: Hoàn vốn tháng theo tỷ lệ giờ công thực tiết kiệm
+  name_en: Payback with realization scenarios
+  expression_latex: PB=12I/(L\rho+E-F)
+  expression_python: investment / (labor_saving * realization + error_saving - software_fee) * 12
+  excel: =investment/(labor_saving*realization+error_saving-software_fee)*12
+  variables:
+  - symbol: investment
+    meaning: đầu tư ban đầu
+    unit: triệu đ
+  - symbol: labor_saving
+    meaning: tiết kiệm nhân công tiềm năng/năm
+    unit: triệu đ
+  - symbol: realization
+    meaning: tỷ lệ thực hiện được
+    unit: 0-1
+  - symbol: error_saving
+    meaning: tiết kiệm lỗi/năm
+    unit: triệu đ
+  - symbol: software_fee
+    meaning: phí phần mềm/năm
+    unit: triệu đ
+  when_to_use: Quyết định đầu tư cải tiến kho.
+  why_it_works: Giờ công chỉ thành tiền nếu bớt tăng ca/thời vụ hoặc xử lý thêm đơn.
+  assumptions:
+  - Lợi ích đều qua các năm, không chiết khấu
+  pitfalls:
+  - Chỉ trình kịch bản 100%
+  - Mẫu số <= 0 nghĩa là không hoàn vốn
+  interpretation: Trình ít nhất 100% / 50% / 0%.
+  example:
+    inputs:
+      investment: 82
+      labor_saving: 155.1
+      realization: 0.5
+      error_saving: 83.5
+      software_fee: 18
+    steps:
+    - 155,1x0,5+83,5-18 = 143,05
+    - 82/143,05x12
+    result: 6.9 tháng
+- id: m06_rent_monthly
+  name_vi: Chi phí thuê kho tháng
+  name_en: Monthly warehouse rent
+  expression_latex: R=A\times p
+  expression_python: area_m2 * price_per_m2
+  excel: =area_m2*price_per_m2
+  variables:
+  - symbol: area_m2
+    meaning: diện tích
+    unit: m2
+  - symbol: price_per_m2
+    meaning: đơn giá chào
+    unit: USD/m2/tháng
+  when_to_use: Ước nhanh tự thuê so 3PL.
+  why_it_works: Diện tích x đơn giá.
+  assumptions:
+  - Chưa gồm thuế, phí quản lý, đặt cọc
+  pitfalls:
+  - Đơn giá chào chưa kiểm chứng; trả theo m2 nhưng dùng theo m3
+  interpretation: So bằng tổng chi phí mỗi đơn, không chỉ tiền thuê.
+  example:
+    inputs:
+      area_m2: 1000
+      price_per_m2: 5
+    steps:
+    - 1.000x5
+    result: 5.000 USD/tháng
+frameworks:
+- id: m06_flow
+  name_vi: Luồng kho chuẩn và điểm kiểm soát
+  name_en: Warehouse process flow
+  origin: Thực hành vận hành kho chuẩn.
+  components:
+  - 'Nhận: đối chiếu PO/ASN, đếm, kiểm chất lượng, dán mã (lỗi điển hình: ký trước đếm sau)'
+  - 'Cất: vị trí do hệ thống/quy tắc chỉ định, quét xác nhận (lỗi: để tạm lối đi)'
+  - 'Lưu: cố định/linh hoạt; bổ sung khu nhặt (lỗi: SKU rải nhiều chỗ không ghi)'
+  - 'Nhặt: quét mã vị trí VÀ mã hàng (lỗi: SKU giống nhau đặt cạnh)'
+  - 'Kiểm + đóng: quét đối chiếu, cân, chọn hộp, dán vận đơn (lỗi: thiếu quà, nhầm size)'
+  - 'Xuất: xếp theo tuyến/hãng, quét từng kiện, ký nhận (lỗi: thất lạc không rõ trách nhiệm)'
+  - 'Hoàn: khu cách ly, xử lý 24-48 giờ (mục tiêu gợi ý) (lỗi: trộn hàng bán, tồn ảo)'
+  when_to_use: Thiết kế hoặc rà soát quy trình kho.
+  how_to_apply:
+  - Vẽ luồng hiện trạng
+  - Gắn điểm kiểm soát và người chịu trách nhiệm mỗi khâu
+  - Đo lỗi theo khâu, sửa từ cửa nhận trước
+  how_to_read_results: Lỗi phát hiện ở khâu sau thường bắt nguồn khâu trước.
+  pitfalls:
+  - Bỏ khâu hàng hoàn
+  example: 'Shop online: thêm khu H (hoàn) và Q (chờ kiểm).'
+- id: m06_storage_policy
+  name_vi: Chính sách vị trí lưu trữ
+  name_en: Storage location policy
+  origin: Thực hành kho chuẩn.
+  components:
+  - 'Cố định (dedicated): mỗi SKU một ô; dễ nhớ, tốn chỗ'
+  - 'Linh hoạt (chaotic/random): cất vào ô trống bất kỳ; dùng chỗ tốt, bắt buộc hệ thống và quét mã'
+  - 'Theo lớp (class-based): A/B/C theo tần suất, trong lớp linh hoạt; cân bằng quãng đường và chỗ, phải cập nhật lớp'
+  when_to_use: Chọn cách gán ô.
+  how_to_apply:
+  - 'Ít SKU, chưa có hệ thống: cố định'
+  - 'Có quét mã tin cậy và thiếu chỗ: linh hoạt'
+  - 'Lệch nhu cầu rõ: theo lớp'
+  how_to_read_results: Cố định phải giữ chỗ cho tồn tối đa từng SKU; linh hoạt chỉ cần chỗ theo tổng tồn thực tế.
+  pitfalls:
+  - 'Dùng linh hoạt không quét: mất hệ thống là mất hàng'
+  example: 'SME vài trăm SKU: mã vị trí + lớp A gần cửa.'
+- id: m06_rack_layout
+  name_vi: Chọn kệ và luồng mặt bằng
+  name_en: Racking and U/I flow
+  origin: Thực hành thiết kế kho.
+  components:
+  - 'Selective: nhiều SKU, lấy được mọi pallet, mật độ vừa'
+  - 'Drive-in/push-back: ít SKU lượng lớn, thường LIFO, khó FIFO'
+  - 'Lối hẹp VNA: đất đắt, cần xe chuyên dụng, sàn phẳng'
+  - 'Flow rack: nhặt nhanh, FIFO tự nhiên, đắt hơn'
+  - 'Kệ tầng/trung tải: hàng nhỏ TMĐT, giới hạn tầm với'
+  - 'Luồng chữ U: nhận và xuất cùng phía, tiết kiệm mặt bằng, chung nhân lực'
+  - 'Luồng chữ I: nhận một đầu xuất đầu kia, giảm giao cắt khi khối lượng lớn'
+  when_to_use: Mua kệ, bố trí mặt bằng.
+  how_to_apply:
+  - Liệt kê SKU, lượng mỗi SKU, yêu cầu FIFO/FEFO
+  - Chọn kệ, rồi chọn luồng U/I
+  - Tính vị trí theo đỉnh
+  how_to_read_results: Kệ quyết định khả năng giữ FIFO.
+  pitfalls:
+  - Chọn kệ mật độ cao cho hàng có hạn
+  example: 'Hàng mỹ phẩm có hạn: flow rack hoặc kệ tầng theo lô.'
+- id: m06_slotting
+  name_vi: Quy tắc slotting
+  name_en: Slotting rules (COI)
+  origin: COI do J. L. Heskett đề xuất 1963.
+  components:
+  - 1. Theo lượt nhặt (số dòng đơn), không theo doanh thu
+  - 2. Vùng vàng cho hàng nhặt nhiều
+  - 3. Hàng nặng ở thấp
+  - '4. Affinity: hàng mua cùng đặt gần'
+  - 5. Tách hàng dễ nhầm nếu không quét mã
+  - '6. Ràng buộc: nguy hiểm, mùi, nhiệt độ, giá trị cao'
+  when_to_use: 'Xếp lại kho, nên làm định kỳ (SME: hằng quý).'
+  how_to_apply:
+  - Lấy lượt nhặt 90 ngày và thể tích
+  - Tính COI, xếp hạng
+  - Chọn cách định tuyến trước, rồi gán ô theo tuyến
+  - Đo quãng đường/giờ công trước và sau
+  how_to_read_results: 'Với tuyến chữ S, dồn hàng hot vào ít dãy tốt hơn rải ở đầu nhiều dãy (mô phỏng: 51,7 m/đơn so 54,4).'
+  pitfalls:
+  - Sao chép sơ đồ "hàng A gần cửa" không tính tuyến
+  example: 'Mô phỏng minh họa 400 SKU: ngẫu nhiên 83,0 m/đơn, theo tần suất 51,7.'
+- id: m06_picking_methods
+  name_vi: Phương pháp nhặt hàng
+  name_en: Order picking methods
+  origin: 'Thực hành kho; bucket brigade: Bartholdi và Eisenstein 1996.'
+  components:
+  - 'Từng đơn (discrete): ít đơn, đơn nhiều dòng; đi nhiều'
+  - 'Gom đơn (batch): đơn nhỏ, trùng SKU; cần công đoạn chia'
+  - 'Cluster: gom nhưng mỗi đơn một ngăn xe; khỏi chia sau, xe cồng kềnh'
+  - 'Theo khu (zone): kho lớn; phải cân tải khu'
+  - 'Theo đợt (wave): nhiều tuyến, cut-off rõ; dễ cứng nhắc, dồn việc'
+  - 'Hàng-đến-người (goods-to-person): khối lượng lớn ổn định; vốn lớn, phụ thuộc hệ thống'
+  when_to_use: Chọn cách tổ chức nhặt.
+  how_to_apply:
+  - Đo số dòng/đơn, độ trùng SKU, giờ cắt
+  - Thử nghiệm 4, 8, 12 đơn/chuyến
+  - Đo giờ công và lỗi chia
+  how_to_read_results: 'Đơn nhỏ: gom đơn thường lợi hơn slotting; đơn nhiều dòng: zone/tối ưu tuyến.'
+  pitfalls:
+  - Gom quá lớn tăng lỗi và chờ
+  - Công nghệ (pick-to-light, giọng nói, AR) trước khi có quét mã
+  example: 'Mộc An: gom 8 đơn giảm 18,91 xuống 8,51 giờ (vị trí ngẫu nhiên, đã tính 6 giây chia/dòng).'
+- id: m06_routing
+  name_vi: Định tuyến người nhặt
+  name_en: Picker routing
+  origin: 'Tối ưu kho chữ nhật: Ratliff và Rosenthal 1983.'
+  components:
+  - 'Chữ S: đi hết dãy có hàng'
+  - 'Quay đầu (return): vào ra cùng đầu dãy'
+  - Khoảng trống lớn nhất (largest gap)
+  - Tối ưu thuật toán (quy hoạch động)
+  when_to_use: Sắp thứ tự dòng trên phiếu nhặt.
+  how_to_apply:
+  - Chọn quy tắc đơn giản
+  - Sắp phiếu nhặt theo mã vị trí theo tuyến
+  - Kiểm tra nhân viên có đi theo
+  how_to_read_results: Quy tắc đơn giản được tuân thủ thường thắng tuyến "tối ưu" không ai theo.
+  pitfalls:
+  - Đánh mã vị trí không theo thứ tự đi
+  example: 'Kho nhỏ: chữ S.'
+- id: m06_wms_ladder
+  name_vi: Lớp phần mềm và điểm nâng lên WMS
+  name_en: Software layers and WMS triggers
+  origin: Phân tầng hệ thống kho.
+  components:
+  - 'POS/kế toán: tồn tổng, phiếu nhập xuất'
+  - 'WMS: tồn theo vị trí, chỉ định, lô/hạn, quét, cycle count'
+  - 'WCS: điều khiển băng tải/robot'
+  - 'ERP: mua bán tài chính, nối WMS'
+  when_to_use: Quyết định phần mềm.
+  how_to_apply:
+  - 'Dấu hiệu (cần 2-3 cùng lúc): nhiều người nhặt nhiều ca; nhiều đơn lẻ/ngày; theo lô/hạn; người mới mất vài tuần mới tìm
+    được hàng; lỗi nhặt/hoàn tốn đáng kể'
+  - 'Triển khai: chuẩn hóa dữ liệu gốc (SKU, mã vạch, đơn vị, kích thước, vị trí)'
+  - Viết quy trình tương lai; thử một khu vực
+  - Kiểm đếm toàn bộ lấy số mở đầu sạch
+  - Chạy song song ngắn, đào tạo trên đơn thật, tránh đỉnh mùa
+  how_to_read_results: 'Một cửa hàng vài trăm SKU: POS + mã vị trí là đủ.'
+  pitfalls:
+  - Mua phần mềm khi mã hàng còn rối
+  example: 'Target Canada: dữ liệu sai làm kho tắc.'
+- id: m06_safety
+  name_vi: Ma trận rủi ro an toàn kho
+  name_en: Warehouse safety controls
+  origin: 'Thực hành ATVSLĐ; số liệu Mỹ (OSHA/BLS): 84 người tử vong do xe nâng và xe công nghiệp có động cơ năm 2024 (unverified,
+    qua tóm tắt tìm kiếm).'
+  components:
+  - 'Xe nâng đâm người: tách lối xe/người, gương góc khuất, còi đèn, giới hạn tốc độ'
+  - 'Xe nâng lật: lái đã đào tạo, không quá tải, hạ càng khi chạy'
+  - 'Đổ kệ: ghi tải trọng tầng, chống va chân cột, kiểm định kỳ, bỏ thanh cong'
+  - 'Nâng vác/mỏi cơ: hàng nặng ở tầm thắt lưng, xe đẩy, luân phiên'
+  - 'Nóng: quạt, nước, nghỉ ca (mái tôn mùa nắng)'
+  - 'Cháy: giữ lối thoát, không chặn đầu phun/bình, tách sạc pin lithium khỏi hàng dễ cháy'
+  when_to_use: Rà soát an toàn định kỳ.
+  how_to_apply:
+  - Đi hiện trường theo từng rủi ro
+  - Ghi và khuyến khích báo suýt-sự-cố
+  - Đối chiếu văn bản pháp lý hiện hành
+  how_to_read_results: Mục tiêu 0 sự cố; số suýt-sự-cố được báo là tín hiệu tốt của văn hóa báo cáo.
+  pitfalls:
+  - Chỉ làm khi có đoàn kiểm tra
+  example: 'Kho SME: vạch lối xe và người ngay trong 90 ngày.'
+- id: m06_returns
+  name_vi: Xử lý hàng hoàn
+  name_en: Returns handling
+  origin: '"Cửa nhận thứ hai", nhất là bán online COD.'
+  components:
+  - Quét vận đơn hoàn, đối chiếu đơn gốc
+  - 'Phân loại: bán lại / đóng gói lại / trả NCC / thanh lý / hủy'
+  - Chỉ cập nhật tồn sau khi phân loại
+  - Ghi lý do hoàn, phản hồi cho bán hàng và mô tả sản phẩm
+  - Đo thời gian từ nhận đến nhập lại
+  when_to_use: Mọi kho có hàng hoàn.
+  how_to_apply:
+  - Lập khu riêng
+  - Đặt hạn xử lý
+  - Theo dõi lý do hoàn
+  how_to_read_results: Hàng càng nằm lâu càng mất giá (mùa vụ, có hạn).
+  pitfalls:
+  - Để hàng chờ kiểm lẫn hàng bán
+  example: Khu H trong mã vị trí.
+- id: m06_self_vs_3pl
+  name_vi: Tự vận hành hay thuê 3PL
+  name_en: Insource vs 3PL
+  origin: Quyết định make-or-buy cho kho.
+  components:
+  - 'Thuê khi: đơn biến động mùa mạnh, không muốn đầu tư cố định, hàng không cần quy trình đặc biệt'
+  - 'Tự làm khi: trải nghiệm đóng gói là lợi thế, hàng nhạy cảm, khối lượng ổn định'
+  - 'Tổng chi phí/đơn: thuê chỗ, nhận, nhặt, đóng, vật tư, tồn kho, phí đỉnh mùa, phí rút hàng'
+  when_to_use: Trước khi thuê kho mới hoặc khi quá tải mùa.
+  how_to_apply:
+  - Tính tổng chi phí mỗi đơn cả hai phương án
+  - 'Hỏi 3PL: tính phí theo gì, phụ phí đỉnh, đơn tối thiểu?'
+  - Cam kết tỷ lệ đúng, thời gian xử lý, bồi thường sai/mất?
+  - Tích hợp sàn/phần mềm, tần suất cập nhật tồn?
+  - Chi phí rút hàng, chấm dứt hợp đồng, ai sở hữu dữ liệu?
+  how_to_read_results: So tổng chi phí mỗi đơn và rủi ro khóa chặt, không chỉ đơn giá.
+  pitfalls:
+  - Quên phí rút hàng và phụ phí đỉnh
+  example: Thuê 3PL chỉ cho phần đơn vượt ngày sale.
+- id: m06_site_checklist
+  name_vi: Chọn mặt bằng kho
+  name_en: Warehouse site selection
+  origin: Danh sách kiểm tra thực hành.
+  components:
+  - Vị trí gần khách/NCC/điểm lấy hàng (cước, cut-off)
+  - 'Đường vào: cỡ xe, giờ cấm tải (cỡ lô)'
+  - 'Sàn: tải trọng, độ phẳng (kệ cao, xe nâng)'
+  - Chiều cao thông thủy (trả m2 dùng m3)
+  - 'Dock: sàn nâng/dốc, mái che'
+  - 'Ngập: lịch sử, cốt nền'
+  - 'PCCC: hồ sơ khớp công năng kho và loại hàng'
+  - 'Hợp đồng: thời hạn, tăng giá, trả mặt bằng, cải tạo'
+  when_to_use: Trước khi ký thuê.
+  how_to_apply:
+  - Đi từng mục, lấy hồ sơ PCCC
+  - Ước chi phí cải tạo
+  - Tránh chuyển kho giữa mùa cao điểm
+  how_to_read_results: PCCC không khớp có thể khiến không được dùng làm kho.
+  pitfalls:
+  - Chỉ so giá thuê/m2
+  example: 'Kho 1.000 m2 theo giá chào ~5 USD: ~5.000 USD/tháng chưa thuế phí.'
+procedures:
+- id: m06_capacity_design
+  name: Thiết kế dung lượng, cửa dock, mặt nhặt
+  steps:
+  - Lấy tồn đỉnh mùa (không lấy trung bình)
+  - Vị trí = đỉnh / 0,80-0,85, làm tròn lên (m06_slots_required)
+  - Đổi ra khoang kệ (m06_rack_bays)
+  - Kiểm thời gian lưu bằng Little
+  - Cửa dock theo xe giờ cao điểm; nếu dồn cục thì hẹn giờ
+  - Đặt Min/Max mặt nhặt, lịch bổ sung trước giờ nhặt cao điểm
+  outputs: Số vị trí, khoang, cửa, Min/Max.
+- id: m06_pick_improvement
+  name: Cải tiến nhặt hàng
+  steps:
+  - 'Đo nền: đơn/ngày, dòng/đơn, lượt nhặt theo SKU, giờ công, lỗi, IRA'
+  - Đánh mã vị trí và tem
+  - 'Đơn nhỏ trùng SKU: thử gom đơn/cluster 4-8-12 ở một ca; đơn nhiều dòng: zone/tuyến'
+  - Slotting theo lượt nhặt, khớp tuyến đi
+  - Quét mã vị trí và mã hàng để giảm lỗi
+  - So phương án bằng giờ công (m06_pick_labor_hours), thử thực địa trước khi nhân rộng
+  outputs: 'Bảng phương án: mét/ngày, giờ công, dòng/giờ, chi phí năm.'
+- id: m06_cycle_count
+  name: Kiểm đếm luân phiên
+  steps:
+  - Chuẩn hóa đơn vị cơ sở và hệ số quy đổi
+  - Phân A/B/C, đặt tần suất (vd tháng/quý/2 lần năm)
+  - Tính lượt/ngày
+  - 'Đếm mù, ghi phiếu: ngày, vị trí, SKU, số hệ thống, số đếm, lệch, nguyên nhân, hành động'
+  - Đếm thêm khi ô về 0, lệch khi nhặt, hàng giá trị cao
+  - Sửa nguyên nhân gốc, theo dõi IRA
+  outputs: IRA và danh sách nguyên nhân.
+- id: m06_investment_case
+  name: Lập hồ sơ hoàn vốn cải tiến
+  steps:
+  - Tính chi phí hiện trạng (giờ công, lỗi)
+  - Tính từng phương án, rẻ trước (gom đơn, mã vị trí)
+  - Cộng đầu tư ban đầu và phí hằng năm
+  - Chạy kịch bản tỷ lệ giờ công thực tiết kiệm 100/50/0% và mức giảm lỗi thận trọng
+  - 'Nêu rủi ro: lỗi chia, pin máy quét, bỏ quét khi vội; lịch tránh tuần sale'
+  outputs: Lợi ích thuần/năm và hoàn vốn theo kịch bản.
+- id: m06_peak_plan
+  name: Kế hoạch ngày cao điểm
+  steps:
+  - Dự báo đơn đỉnh
+  - Tính giờ công/đơn (nhặt + đóng)
+  - Số người = ceil(đơn x giờ/đơn / giờ hữu ích)
+  - Bố trí thời vụ tập huấn trước, đóng sẵn combo, điều người, hoặc 3PL
+  - Kiểm giới hạn giờ làm thêm (cần đối chiếu luật hiện hành)
+  outputs: Số người và phương án bù.
+- id: m06_90_days
+  name: Lộ trình SME 90 ngày
+  steps:
+  - 'Ngày 1-30: đo lỗi, giờ công, IRA; mã vị trí; dọn hàng chết; tách khu hoàn'
+  - 'Ngày 31-60: slotting theo tần suất; thử gom đơn; kiểm đếm luân phiên; vạch lối xe/người'
+  - 'Ngày 61-90: quét mã khi nhặt/đóng; bảng KPI tuần; quyết định phần mềm/thiết bị'
+  outputs: 'Kho chuẩn hóa và bảng KPI: IRA, nhặt đúng, dòng/giờ, đơn kịp cut-off, dock-to-stock, sự cố/suýt-sự-cố.'
+decision_rules:
+- Nếu muốn giảm chi phí kho thì giảm quãng đường (slotting, gom đơn, định tuyến) và sai sót (quét, mã vị trí) trước khi nghĩ
+  tự động hoá.
+- Nếu đơn ít dòng và trùng SKU thì thử gom đơn/cluster trước slotting; nếu đơn nhiều dòng thì xét zone và tối ưu tuyến.
+- Nếu tuyến đi chữ S thì dồn SKU hot vào ít dãy gần cửa, không rải đầu nhiều dãy.
+- Nếu công suất kệ sắp vượt ~85% ở đỉnh mùa thì thêm vị trí hoặc giảm tồn/thời gian lưu trước khi ép nhân viên nhanh hơn.
+- Nếu hàng có hạn dùng thì ghi hạn lúc nhận, xuất theo FEFO, quy định hạn còn lại tối thiểu với nhà cung cấp.
+- Nếu dùng vị trí linh hoạt thì bắt buộc có hệ thống và quét mã.
+- Nếu IRA thấp thì chặn nguyên nhân ở nhận hàng, đơn vị tính và hàng hoàn trước khi đầu tư phần mềm.
+- Nếu lỗi nhặt cao thì quét mã vị trí + mã hàng và tách SKU giống nhau.
+- Nếu có 2-3 dấu hiệu (nhiều người/ca, nhiều đơn lẻ, lô/hạn, người mới khó tìm hàng, lỗi tốn kém) thì xét WMS; nếu chỉ một
+  cửa hàng vài trăm SKU thì POS + kỷ luật mã vị trí là đủ.
+- Nếu sắp đỉnh mùa thì không chuyển hệ thống, không chuyển kho, không xếp lại đúng tuần sale.
+- Nếu triển khai hệ thống mới thì kiểm mẫu dữ liệu gốc, đặt ngưỡng đạt, thí điểm ít SKU/điểm rồi mở rộng.
+- 'Nếu nghe "tăng x% năng suất" thì hỏi: so với gì, đo bao lâu, đơn loại nào, chi phí bao nhiêu; quy đổi giờ giảm = 1 - 1/(1+x).'
+- Nếu giờ công giải phóng không cắt được tăng ca/thời vụ hay xử lý thêm đơn thì tính lợi ích nhân công bằng 0.
+- Nếu đơn biến động mùa mạnh và hàng không đặc thù thì so tổng chi phí/đơn với 3PL.
+benchmarks:
+- metric: Tỷ trọng nhặt hàng trong chi phí vận hành kho
+  value: khoảng một nửa (phần lớn nhất)
+  context: De Koster và cộng sự 2007 dẫn Tompkins; kho truyền thống phương Tây; qua tổng quan, phải tự đo
+  confidence: medium
+- metric: Tỷ trọng di chuyển trong thời gian người nhặt
+  value: khoảng một nửa
+  context: Kho nhặt thủ công phương Tây; Mộc An mô phỏng 41% (illustrative)
+  confidence: medium
+- metric: Mức sử dụng dung lượng thiết kế
+  value: 80-85%
+  context: Quy tắc kinh nghiệm, không phải hằng số; tùy biến động hàng
+  confidence: medium
+- metric: Mức sử dụng cửa dock mục tiêu
+  value: 80%
+  context: Giả định trong ví dụ
+  confidence: low
+- metric: Thời hạn xử lý hàng hoàn
+  value: 24-48 giờ
+  context: Mục tiêu gợi ý
+  confidence: low
+- metric: Hạn dùng còn lại tối thiểu khi nhận
+  value: '>= 70%'
+  context: Ví dụ, tự thỏa thuận với nhà cung cấp
+  confidence: low
+- metric: Số cỡ hộp chuẩn
+  value: 3-6 cỡ
+  context: Gợi ý
+  confidence: low
+- metric: Hệ số chia trọng lượng quy đổi
+  value: 5.000 hoặc 6.000 cm3/kg
+  context: Tùy hãng/dịch vụ; cần đối chiếu hợp đồng (12/2026)
+  confidence: medium
+- metric: Giá thuê kho xây sẵn phía Nam (giá chào)
+  value: quanh 5 USD/m2/tháng
+  context: Trang tổng hợp SeeTheSpace, Q3/2026; chưa đối chiếu CBRE/Savills; chưa gồm thuế phí cọc; unverified
+  confidence: low
+- metric: Sapo (POS có kho)
+  value: 170.000-999.000 đ/tháng theo gói
+  context: Truy cập 12/2026, phải kiểm tra lại; không phải WMS
+  confidence: low
+- metric: KiotViet (POS có kho)
+  value: khoảng 270.000 / 330.000 / 490.000 đ/tháng
+  context: Nguồn bên thứ ba, truy cập 12/2026; không phải WMS; unverified
+  confidence: low
+- metric: Bản ghi tồn kho không khớp ở một nhà bán lẻ Mỹ
+  value: khoảng 65% (~370.000 bản ghi, 37 cửa hàng)
+  context: DeHoratius và Raman 2008; cửa hàng, không phải kho; không làm chuẩn
+  confidence: medium
+- metric: Tử vong liên quan xe nâng/xe công nghiệp (Mỹ, 2024)
+  value: 84 người
+  context: Phát biểu OSHA 2026 trích BLS; unverified
+  confidence: low
+- metric: Quy mô < 50 đơn/ngày
+  value: mã vị trí, Sheets, FEFO, đếm luân phiên; chưa nên WMS/robot
+  context: Gợi ý, không phải ngưỡng cứng
+  confidence: low
+- metric: Quy mô 50-500 đơn/ngày
+  value: máy quét, POS/phần mềm kho, gom đơn, slotting quý; chưa nên tự động hóa lớn
+  context: Gợi ý
+  confidence: low
+- metric: Quy mô > 500 đơn/ngày nhiều ca
+  value: WMS, nhiều khu nhặt, cân/kiểm tự động; chưa tự động hóa khi cầu còn biến động mạnh
+  context: Gợi ý
+  confidence: low
+pitfalls:
+- Mua phần mềm khi dữ liệu mã hàng còn rối
+- Thưởng theo tốc độ mà không đo lỗi
+- Kiểm kê năm một lần rồi chỉnh cho khớp, không tìm nguyên nhân
+- Slotting theo doanh thu thay vì lượt nhặt
+- Xếp kho chật hơn 85% rồi trách nhân viên chậm
+- Coi an toàn là việc đối phó đoàn kiểm tra
+- Ký nhận trước rồi mới đếm; để tạm hàng ở lối đi
+- Nhầm POS có kho với WMS
+- Nhầm FIFO vật lý với phương pháp tính giá kế toán; chỉ dùng FIFO cho hàng có hạn
+- Tính dung lượng và nhân lực theo trung bình thay vì đỉnh
+- 'Quên bổ sung khu nhặt (người nhặt chờ: chi phí ẩn)'
+- Triển khai hệ thống, mạng lưới mới và quy mô lớn cùng lúc
+- Tính ROI từ thông cáo thiếu năng suất nền, chi phí, tỷ lệ lỗi
+- Chọn số liệu "đẹp nhất" khi các nguồn lệch nhau
+sme_vn_guidance:
+- 'Chọn mức đầu tư theo quy mô đơn/ngày (xem benchmarks); thay đổi rẻ trước: mã vị trí, gom đơn, đếm luân phiên, rồi máy quét.'
+- Mẫu mã vị trí [Khu]-[Dãy]-[Cột]-[Tầng]-[Ô], vd A-03-05-2-04; A nhặt nhanh, B dự trữ, H hàng hoàn, Q chờ kiểm.
+- 'Công cụ (giá truy cập 12/2026, kiểm tra lại): Sapo, KiotViet, Nhanh.vn (xin báo giá) là POS/quản lý bán hàng, không phải
+  WMS; Google Sheets + đầu đọc mã vạch cho quy mô nhỏ, một người sửa dữ liệu; Odoo Inventory cần người cấu hình; SAP EWM,
+  Oracle, Manhattan, Blue Yonder cho doanh nghiệp lớn.'
+- 'A/B đơn giản trước khi mua công nghệ: hai tổ cùng loại đơn, một tổ dùng máy quét + mã vị trí, đo 2 tuần.'
+- 'Pháp lý (cần đối chiếu văn bản hiện hành, không phải tư vấn pháp lý; mốc 12/2026): Thông tư 36/2019/TT-BLĐTBXH đưa xe nâng
+  hàng động cơ tải từ 1.000 kg vào danh mục yêu cầu nghiêm ngặt ATVSLĐ (kiểm định, huấn luyện); cơ quan quản lý lao động đã
+  thay đổi sau sắp xếp 2025, kiểm tra hiệu lực/văn bản thay thế.'
+- 'PCCC (cần đối chiếu): Luật PCCC và CNCH 55/2024/QH15 và Nghị định 105/2025/NĐ-CP (hiệu lực 01/7/2025); thẩm định thiết
+  kế tùy hạng nguy hiểm cháy nổ và quy mô; nguồn thứ cấp nhắc sửa đổi 2026 (chưa kiểm chứng) - tra bản hợp nhất.'
+- 'Kế toán (cần đối chiếu): giá trị tồn có thể theo bình quân gia quyền dù xuất vật lý FEFO; LIFO không còn được áp dụng từ
+  Thông tư 200/2014, chế độ đã cập nhật sau đó.'
+- 'Ghi hình khu đóng gói để xử lý khiếu nại: thông báo nhân viên, tuân thủ bảo vệ dữ liệu cá nhân.'
+- Giờ làm thêm ngày sale chịu giới hạn luật lao động (cần đối chiếu); người mới chậm và lỗi nhiều hơn.
+- Học nguyên tắc từ kho tự động lớn (mã vị trí, quét xác nhận, theo lô), không cần sao chép phần cứng; tự động hóa đi sau
+  chuẩn hóa.
+- RFID đọc hàng loạt, hợp hàng may mặc/tài sản tái sử dụng; thử nghiệm trước với kim loại và chất lỏng.
+case_lessons:
+- name: 'DHL Supply Chain và Ricoh: nhặt bằng kính AR (Hà Lan)'
+  type: success
+  setup: Thử 3 tuần, 10 người nhặt, hơn 20.000 món, ~9.000 đơn, công bố đầu 2015; DHL công bố hiệu quả nhặt tăng 25%; khi
+    công bố chưa quyết triển khai rộng.
+  key_calculations:
+  - '20.000/9.000 ~ 2,2 món/đơn: đơn nhỏ, chỉ dẫn trực quan có đất dụng võ'
+  - Tăng năng suất 25% = giảm thời gian 20%
+  - 'Không có năng suất nền, chi phí, tỷ lệ lỗi, hiệu ứng mới lạ: không tính được ROI'
+  lesson: Thử nhỏ với khách thật trước khi đầu tư; kính chỉ giảm tìm/xác nhận, không rút ngắn quãng đường.
+  data_reliability: unverified
+- name: 'Target Canada 2013-2015: kho đầy, kệ trống'
+  type: failure
+  setup: Mở nhanh quy mô lớn; 15/01/2015 công bố ngừng 133 cửa hàng, ~17.600 nhân viên; hệ thống mới (SAP), dữ liệu sản phẩm
+    sai.
+  key_calculations:
+  - Lỗ trước thuế dự kiến ~5,4 tỷ USD (thông cáo 1/2015); 10-K ghi ~5,1 tỷ USD
+  - Độ chính xác dữ liệu ~30% so 98-99% ở Mỹ (báo chí dẫn nguồn nội bộ, không phải số công bố)
+  - 'Minh họa toán: 0,99^5 ~ 95%, 0,90^5 ~ 59%'
+  lesson: Sai kích thước/mã vạch/tồn chặn từng khâu; không triển khai hệ thống + mạng lưới + quy mô cùng lúc; kiểm dữ liệu
+    gốc và thí điểm. Thất bại đa nguyên nhân (lịch mở gấp, đội ngũ thiếu kinh nghiệm, giá, chủng loại).
+  data_reliability: unverified
+- name: 'Vinamilk: kho tự động nhà máy sữa Việt Nam (Bình Dương)'
+  type: success
+  setup: Báo chí mô tả xe tự hành (LGV) chuyển pallet vào kho giá cao tự động có stacker crane.
+  key_calculations:
+  - 'VnBusiness: 17 tầng, 27.168 pallet, ~1.630.000 thùng (~60 thùng/pallet; ~1.598 vị trí/tầng)'
+  - 'Nguồn khác: ~6.000 m2 tới 3 triệu thùng (Báo Nghệ An); tổng các kho 50.000 pallet (Tiền Phong) - lệch phạm vi, chưa đối
+    chiếu'
+  lesson: Tự động hóa hợp khi ít SKU, pallet đồng nhất, sản lượng lớn nhiều ca, cần lô/hạn (FEFO); đánh đổi vốn, phụ thuộc
+    hệ thống, khó đổi quy cách, cần phương án dự phòng.
+  data_reliability: unverified
+- name: 'Mộc An: kho phụ kiện mỹ phẩm bán online (giả định)'
+  type: sme
+  setup: 400 SKU, 300 đơn/ngày, 744 dòng/ngày, 312 ngày; hàng đặt chỗ trống, nhặt từng đơn, lỗi 0,8%; 45.000 đ/giờ, 0,9 m/s,
+    18 s/dòng, 90 s/chuyến, 6 s chia/dòng, 60.000 đ/lỗi.
+  key_calculations:
+  - 'Ngẫu nhiên từng đơn: 24.904 m, 18,91 giờ, 39 dòng/giờ, 265,4 triệu/năm (đi bộ 41%)'
+  - 'Tần suất từng đơn: 15.525 m, 16,01 giờ, 224,8 triệu'
+  - 'Ngẫu nhiên gom 8: 8.434 m, 8,51 giờ, 119,5 triệu'
+  - 'Tần suất gom 8: 6.322 m, 7,86 giờ, 95 dòng/giờ, 110,3 triệu'
+  - 'Quét mã 0,8% -> 0,2%: ~83,5 triệu/năm; -> 0,4%: ~55,7 triệu'
+  - Đầu tư 82 triệu + phí 18 triệu/năm; lợi ích thuần 220,6 / 143,1 / 65,5 triệu -> hoàn vốn 4,5 / 6,9 / 15,0 tháng (100/50/0%
+    giờ công)
+  lesson: 'Đơn nhỏ: gom đơn trước, slotting sau (chỉ thêm 0,65 giờ/ngày); chia kịch bản hoàn vốn; thử thực địa vì mô phỏng
+    bỏ qua tắc lối, bổ sung, đơn dồn.'
+  data_reliability: illustrative
+worked_examples:
+- name: Dung lượng kho
+  inputs:
+    peak_pallets: 1200
+    utilization: 0.8
+    pallets_per_level: 3
+    levels: 4
+    sides: 2
+  steps:
+  - Vị trí = 1.200/0,8 = 1.500
+  - Mỗi khoang hai mặt 3x4x2 = 24
+  - 1.500/24 = 62,5
+  result: 63 khoang
+- name: Hoàn vốn cải tiến kho Mộc An (illustrative)
+  inputs:
+    hours_before: 18.91
+    hours_after: 7.86
+    wage: 45000
+    days: 312
+    lines_year: 232050
+    error_before: 0.008
+    error_after: 0.002
+    cost_per_error: 60000
+    investment_m: 82
+    software_m: 18
+  steps:
+  - Nhân công trước ~265,4 triệu, sau ~110,3 triệu -> tiết kiệm 155,1 triệu
+  - 'Lỗi: 232.050x0,006x60.000 = 83,5 triệu'
+  - 'Lợi ích thuần 100%: 155,1+83,5-18 = 220,6 -> 82/220,6x12 = 4,5 tháng'
+  - '50%: 143,1 -> 6,9 tháng; 0%: 65,5 -> 15,0 tháng'
+  result: Hoàn vốn 4,5-15 tháng tùy giờ công thực cắt được
+- name: Nhân lực ngày thường và sale (illustrative)
+  inputs:
+    pick_hours_per_300: 7.86
+    pack_min_per_order: 2.5
+    useful_hours: 7
+    normal_orders: 300
+    sale_orders: 900
+  steps:
+  - Giờ/đơn = 7,86/300 + 2,5/60 = 0,0679
+  - 'Thường: 20,4 giờ -> 2,9 -> 3 người'
+  - 'Sale: 61,1 giờ -> 8,7 -> 9 người'
+  result: 3 người thường, 9 người ngày sale
+- name: Min/Max mặt nhặt (illustrative)
+  inputs:
+    daily_units: 60
+    shift_hours: 8
+    replen_hours: 2
+    buffer: 15
+    cases: 2
+    units_per_case: 24
+  steps:
+  - Tốc độ 7,5 cái/giờ
+  - Min = 7,5x2+15 = 30
+  - Max = 30+48 = 78; 60/48 = 1,25 lần/ngày
+  result: Min 30, Max 78
+- name: Mô phỏng slotting/gom đơn (illustrative, 400 SKU, 10 dãy x 40 ô, 300 đơn/ngày, tuyến chữ S)
+  inputs:
+    top20_share_of_picks: 0.69
+    batch_size: 8
+  steps:
+  - 'Ngẫu nhiên: 83,0 m/đơn từng đơn; 28,1 gom 8'
+  - 'Tần suất lấp từng dãy gần cửa: 51,7; 21,1'
+  - 'Tần suất đặt ô gần cửa nhất theo khoảng cách: 54,4; 22,1'
+  result: Lấp đầy từng dãy tốt nhất với tuyến chữ S
+practice_questions:
+- q: Đỉnh tồn 1.200 pallet, mục tiêu 80%, khoang 3 pallet x 4 tầng mỗi mặt, hai mặt. Cần bao nhiêu vị trí và khoang?
+  a: 1.500 vị trí; 24 vị trí/khoang; 62,5 -> 63 khoang.
+- q: Đếm 500 ô, 35 ô lệch ngoài dung sai. IRA?
+  a: 465/500 = 93%.
+- q: Tồn trung bình 900 pallet, xuất 75 pallet/ngày. Thời gian lưu?
+  a: 12 ngày.
+- q: Mỗi đơn đi thêm 45 giây do bố trí kém, 600 đơn/ngày. Mất bao nhiêu giờ công?
+  a: 600x45/3600 = 7,5 giờ/ngày (khoảng một người toàn thời gian).
+- q: Sữa chua lô A nhập ngày 1 hạn 30/6; lô B nhập ngày 5 hạn 20/6. FEFO và FIFO xuất lô nào?
+  a: FEFO xuất B; FIFO xuất A, B có nguy cơ hết hạn.
+- q: 6 xe/giờ, dỡ 0,5 giờ/xe, mục tiêu 80%. Số cửa?
+  a: 3,75 -> 4 cửa; xe dồn cục thì hẹn giờ hoặc thêm 1 cửa dự phòng.
+- q: Năng suất tăng 25%, thời gian mỗi món giảm bao nhiêu?
+  a: 1 - 1/1,25 = 20%.
+- q: Hộp 40x30x20 cm, hệ số 5.000, cân 2 kg. Tính cước theo mấy kg?
+  a: 24.000/5.000 = 4,8 kg (lấy số lớn hơn, chưa làm tròn bậc).
+- q: 'Thiết kế: đo 1 tuần kho (dòng/đơn, lượt nhặt theo SKU, lỗi). Đề xuất thứ tự cải tiến?'
+  a: 'Đơn ít dòng trùng SKU: gom đơn; đơn nhiều dòng: zone/tối ưu tuyến; lỗi cao: quét mã, tách SKU giống; IRA thấp: chặn
+    ở nhận hàng và hoàn trước khi mua phần mềm; minh họa bằng số giờ công/lỗi.'
+- q: 200 SKU đếm, 164 khớp. IRA?
+  a: 82%.
+- q: 4 xe/giờ, mỗi xe 0,75 giờ, mục tiêu 80%. Số cửa?
+  a: 3,75 -> 4.
+checklist:
+- Mỗi SKU một mã, một đơn vị cơ sở, hệ số quy đổi
+- Mỗi vị trí có mã và tem
+- 'Nhận: đối chiếu đơn mua, đếm trước khi ký'
+- Hàng hoàn có khu riêng và thời hạn xử lý
+- Ghi lô/hạn dùng lúc nhận (hàng có hạn)
+- Xếp theo lượt nhặt; nặng ở thấp; hàng hot ở vùng vàng
+- SKU dễ nhầm được tách
+- Đã đo quãng đường/giờ công trước khi đổi
+- Đã thử gom đơn/wave theo đặc điểm đơn
+- Dung lượng tính theo đỉnh mùa, mục tiêu ~80-85%
+- Đếm luân phiên, đếm mù, ghi nguyên nhân
+- Đo IRA, tỷ lệ nhặt đúng, dòng/giờ, dock-to-stock
+- Không thưởng tốc độ bỏ chính xác
+- Tách lối người và xe nâng
+- Lái xe nâng được đào tạo; thiết bị thuộc diện kiểm định được kiểm định (đối chiếu văn bản hiện hành)
+- Kệ ghi tải trọng, kiểm hư hỏng định kỳ
+- Lối thoát, bình chữa cháy không bị che; hồ sơ PCCC phù hợp
+- Dữ liệu gốc sạch trước khi mua phần mềm
+- Thử một khu vực, tránh mùa cao điểm
+- Tính hoàn vốn nhiều kịch bản
+excel_google_sheets_templates:
+- 'Bảng slotting: SKU | Lượt nhặt 90 ngày (B) | Thể tích cần chứa dm3 (C) | COI (D) =C2/B2 | Hạng =RANK(D2;$D$2:$D$401;1)
+  (hạng nhỏ ưu tiên; dấu ; hoặc , tùy vùng) | Vị trí mới'
+- 'Phiếu đếm luân phiên: Ngày | Vị trí | SKU | Số hệ thống | Số đếm (đếm mù) | Lệch =E2-D2 | Nguyên nhân | Hành động'
+- 'KPI tuần một trang: KPI | Mục tiêu (đặt sau khi đo nền) | Tuần này | Xu hướng; dòng: IRA, tỷ lệ nhặt đúng, dòng/giờ công,
+  đơn xuất trước cut-off, dock-to-stock (giờ), sự cố và suýt-sự-cố'
+- 'Mã vị trí: [Khu]-[Dãy]-[Cột]-[Tầng]-[Ô], ví dụ A-03-05-2-04 (A nhặt nhanh, B dự trữ, H hoàn, Q chờ kiểm)'
+- 'Bảng phương án cải tiến: Phương án | Mét/ngày | Giờ công/ngày =(m/tốc độ+dòng*(s_lấy+s_chia)+chuyến*s_chuẩn_bị)/3600 |
+  Dòng/giờ | Chi phí năm =giờ*lương*ngày'
+- 'Mô phỏng Python rút gọn: tạo vị trí (dãy, ô, bên), nhu cầu lệch w=1/(i+1)^0.9, tính quãng đường tuyến chữ S cho 3.000 đơn,
+  so bố trí ngẫu nhiên với theo tần suất; thay w bằng tần suất thực (xếp giảm dần).'
+source_file: 06-warehouse-management.md

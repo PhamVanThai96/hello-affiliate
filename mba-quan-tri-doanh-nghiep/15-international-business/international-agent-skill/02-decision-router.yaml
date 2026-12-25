@@ -1,0 +1,682 @@
+# 02-decision-router.yaml — tình huống kinh doanh quốc tế -> module + công thức + playbook (module đầu là chính). Triggers xếp từ ngắn đến dài.
+routes:
+- id: r_sanction_screen
+  situation: Cấm vận, kiểm soát xuất khẩu, đối tác đáng ngờ
+  triggers:
+  - ofac
+  - cấm vận
+  - trừng phạt
+  - lách cấm vận
+  - danh sách đen
+  - hàng lưỡng dụng
+  - người dùng cuối
+  modules:
+  - m06
+  - m11
+  key_formulas: []
+  playbook: pb_sanction_screen
+  related_playbooks:
+  - pb_compliance_program
+- id: r_entry_market
+  situation: Đánh giá và chọn cách vào một thị trường nước ngoài
+  triggers:
+  - entry mode
+  - bán sang nước
+  - vào thị trường
+  - liên doanh hay
+  - đầu tư ra nước ngoài
+  - mở rộng ra nước ngoài
+  - đánh giá thị trường mới
+  - nhượng quyền ra nước ngoài
+  modules:
+  - m09
+  - m02
+  - m06
+  key_formulas:
+  - m09_attractiveness
+  - m09_cage_distance
+  - m09_adjusted_market_score
+  - m06_scorecard
+  playbook: pb_entry_market
+  related_playbooks:
+  - pb_choose_market
+  - pb_mode_compare
+  - pb_country_risk
+- id: r_choose_market
+  situation: Chọn nước đích
+  triggers:
+  - cage
+  - uppsala
+  - born global
+  - chọn thị trường
+  - nên đi nước nào
+  - khoảng cách thể chế
+  - đa dạng hay tập trung
+  modules:
+  - m09
+  - m04
+  - m03
+  key_formulas:
+  - m09_attractiveness
+  - m09_cage_distance
+  - m09_adjusted_market_score
+  - m09_gravity_distance_ratio
+  playbook: pb_choose_market
+  related_playbooks:
+  - pb_entry_market
+- id: r_mode_compare
+  situation: So phương thức bằng tài chính
+  triggers:
+  - fdi hay
+  - licensing
+  - greenfield
+  - franchising
+  - công ty con
+  - nhà phân phối hay
+  - so sánh phương thức
+  - xuất khẩu hay sản xuất
+  modules:
+  - m02
+  - m09
+  key_formulas:
+  - m02_npv
+  - m02_irr
+  - m02_expected_npv
+  - m02_npv_per_capital
+  playbook: pb_mode_compare
+  related_playbooks:
+  - pb_entry_market
+- id: r_partner_contract
+  situation: Thẩm định đối tác, hợp đồng hợp tác
+  triggers:
+  - term sheet
+  - hợp đồng đại lý
+  - bảo vệ công thức
+  - thẩm định đối tác
+  - hợp đồng phân phối
+  - hợp đồng liên doanh
+  - độc quyền phân phối
+  modules:
+  - m02
+  - m11
+  key_formulas: []
+  playbook: pb_partner_contract
+  related_playbooks:
+  - pb_compliance_program
+- id: r_change_or_exit
+  situation: 'Thị trường không đạt: đổi hoặc rút'
+  triggers:
+  - đổi đối tác
+  - đóng chi nhánh
+  - dừng thị trường
+  - thị trường thua lỗ
+  - mua lại liên doanh
+  - rút khỏi thị trường
+  modules:
+  - m02
+  - m09
+  key_formulas:
+  - m02_expected_npv
+  - m09_presence_npv
+  - m09_expected_value
+  playbook: pb_change_or_exit
+  related_playbooks:
+  - pb_mode_compare
+- id: r_culture_hypothesis
+  situation: Khác biệt văn hóa
+  triggers:
+  - hofstede
+  - kogut-singh
+  - địa phương hóa
+  - khác biệt văn hóa
+  - chủ nghĩa cá nhân
+  - khẩu vị địa phương
+  - khoảng cách quyền lực
+  modules:
+  - m03
+  - m09
+  key_formulas:
+  - m03_score_gap
+  - m03_kogut_singh
+  - m03_euclidean_distance
+  - m03_vsm_pdi
+  playbook: pb_culture_hypothesis
+  related_playbooks:
+  - pb_message_ab_test
+- id: r_message_ab_test
+  situation: A/B test thông điệp nước đích
+  triggers:
+  - cỡ mẫu
+  - a/b test
+  - thử thông điệp
+  - tỷ lệ chuyển đổi
+  - trang bán hàng nước ngoài
+  modules:
+  - m03
+  - m08
+  key_formulas:
+  - m03_two_proportion_test
+  - m03_sample_size_two_proportions
+  - m03_visits_per_arm
+  - m03_success_order_margin
+  playbook: pb_message_ab_test
+  related_playbooks:
+  - pb_culture_hypothesis
+- id: r_multicultural_team
+  situation: Đội đa văn hóa, cử chuyên gia
+  triggers:
+  - expat
+  - cử người đi
+  - đội đa quốc gia
+  - nhân sự nước ngoài
+  - quản lý đa văn hóa
+  modules:
+  - m03
+  - m09
+  key_formulas:
+  - m09_expat_annual_cost
+  playbook: pb_multicultural_team
+  related_playbooks:
+  - pb_culture_hypothesis
+- id: r_trade_position
+  situation: Lợi thế so sánh, Kim cương Porter
+  triggers:
+  - rca
+  - lợi thế so sánh
+  - kim cương porter
+  - mô hình trọng lực
+  - đường cong nụ cười
+  - lý thuyết thương mại
+  - chuỗi giá trị toàn cầu
+  modules:
+  - m04
+  - m01
+  key_formulas:
+  - m04_opportunity_cost
+  - m04_rca
+  - m04_diamond_score
+  - m04_domestic_value_share
+  playbook: pb_trade_position
+  related_playbooks:
+  - pb_upgrade_oem
+- id: r_upgrade_oem
+  situation: OEM lên ODM/OBM
+  triggers:
+  - oem
+  - odm
+  - obm
+  - gia công
+  - thương hiệu riêng
+  modules:
+  - m04
+  key_formulas:
+  - m04_capacity_profit
+  - m04_npv
+  - m04_breakeven_units
+  - m04_breakeven_price
+  playbook: pb_upgrade_oem
+  related_playbooks:
+  - pb_trade_position
+- id: r_exposure_diagnosis
+  situation: Phụ thuộc thị trường/nguồn cung, toàn cầu hóa
+  triggers:
+  - hhi
+  - toàn cầu hóa
+  - friendshoring
+  - phi toàn cầu hóa
+  - phụ thuộc một khách
+  - phụ thuộc thị trường
+  - đa dạng hóa thị trường
+  modules:
+  - m01
+  - m07
+  key_formulas:
+  - m01_hhi
+  - m01_share
+  - m01_trade_openness
+  - m01_exposure_score
+  playbook: pb_exposure_diagnosis
+  related_playbooks:
+  - pb_tariff_scenario
+  - pb_supply_disruption
+- id: r_tariff_scenario
+  situation: Thuế quan thay đổi
+  triggers:
+  - thuế quan
+  - section 301
+  - thuế đối ứng
+  - chống bán phá giá
+  - thuế nhập khẩu mỹ
+  - khách đòi giảm giá
+  - phòng vệ thương mại
+  modules:
+  - m01
+  - m06
+  - m07
+  key_formulas:
+  - m01_fob_price_ratio
+  - m01_quantity_ratio
+  - m01_tariff_ebit
+  - m01_breakeven_tariff
+  playbook: pb_tariff_scenario
+  related_playbooks:
+  - pb_exposure_diagnosis
+  - pb_customs_fta
+- id: r_fx_exposure
+  situation: Đo rủi ro tỷ giá
+  triggers:
+  - tỷ giá
+  - usd/vnd
+  - netting
+  - ngoại tệ
+  - value at risk
+  - phơi nhiễm ngoại hối
+  modules:
+  - m05
+  key_formulas:
+  - m05_net_exposure
+  - m05_profit_sensitivity
+  - m05_breakeven_rate_move
+  - m05_var
+  playbook: pb_fx_exposure
+  related_playbooks:
+  - pb_fx_hedge
+- id: r_fx_hedge
+  situation: Phòng ngừa tỷ giá
+  triggers:
+  - collar
+  - hedging
+  - forward
+  - hợp đồng kỳ hạn
+  - phòng ngừa tỷ giá
+  - hoán đổi ngoại tệ
+  - quyền chọn ngoại tệ
+  modules:
+  - m05
+  key_formulas:
+  - m05_hedge_ratio
+  - m05_layered_hedge
+  - m05_min_variance_hedge
+  - m05_forward_value
+  playbook: pb_fx_hedge
+  related_playbooks:
+  - pb_fx_exposure
+- id: r_fx_loan
+  situation: Vay ngoại tệ
+  triggers:
+  - vay đô
+  - vay usd
+  - vay ngoại tệ
+  - lãi usd thấp
+  modules:
+  - m05
+  key_formulas:
+  - m05_fx_loan_cost
+  - m05_fx_loan_breakeven
+  - m05_var
+  playbook: pb_fx_loan
+  related_playbooks:
+  - pb_fx_exposure
+- id: r_country_risk
+  situation: Rủi ro quốc gia
+  triggers:
+  - rủi ro quốc gia
+  - rủi ro chính trị
+  - bất ổn chính trị
+  - xếp hạng tín nhiệm
+  - scorecard quốc gia
+  - chuyển lợi nhuận về
+  modules:
+  - m06
+  key_formulas:
+  - m06_scorecard
+  - m06_scorecard_reweight
+  - m06_expected_loss
+  - m06_loss_given_default_amount
+  playbook: pb_country_risk
+  related_playbooks:
+  - pb_country_investment
+- id: r_country_investment
+  situation: Thẩm định đầu tư nước rủi ro
+  triggers:
+  - damodaran
+  - trưng thu
+  - phần bù rủi ro
+  - đặt xưởng ở nước
+  - npv dự án nước ngoài
+  - bảo hiểm rủi ro chính trị
+  modules:
+  - m06
+  - m02
+  - m09
+  key_formulas:
+  - m06_crp_damodaran
+  - m06_total_erp
+  - m06_cost_of_equity_lambda
+  - m06_cost_of_equity_beta
+  playbook: pb_country_investment
+  related_playbooks:
+  - pb_country_risk
+  - pb_entry_market
+- id: r_credit_insurance
+  situation: Công nợ xuất khẩu, bảo hiểm tín dụng
+  triggers:
+  - bán trả chậm
+  - bảo hiểm tín dụng
+  - công nợ nước ngoài
+  - khách không trả tiền
+  - hạn mức khách nước ngoài
+  modules:
+  - m06
+  - m10
+  key_formulas:
+  - m06_expected_loss
+  - m06_loss_given_default_amount
+  - m06_portfolio_el
+  - m06_credit_insurance_net_value
+  playbook: pb_credit_insurance
+  related_playbooks:
+  - pb_payment_terms
+  - pb_dispute
+- id: r_sourcing_tlc
+  situation: Chọn nguồn cung
+  triggers:
+  - china+1
+  - song nguồn
+  - landed cost
+  - tự làm hay mua
+  - tổng chi phí đến kho
+  - nhập hàng trung quốc
+  - nhà cung cấp nước ngoài
+  modules:
+  - m07
+  key_formulas:
+  - m07_total_landed_cost
+  - m07_pipeline_cost
+  - m07_breakeven_plus_one
+  - m07_dual_source_threshold
+  playbook: pb_sourcing_tlc
+  related_playbooks:
+  - pb_supply_disruption
+- id: r_network_design
+  situation: Địa điểm, kho
+  triggers:
+  - số kho
+  - chọn địa điểm
+  - kho ngoại quan
+  - chọn forwarder
+  - mạng lưới sản xuất
+  modules:
+  - m07
+  key_formulas:
+  - m07_location_score
+  - m07_center_of_gravity
+  - m07_sqrt_safety_stock
+  - m07_warehouse_total_cost
+  playbook: pb_network_design
+  related_playbooks:
+  - pb_sourcing_tlc
+- id: r_supply_disruption
+  situation: Đứt gãy chuỗi cung ứng
+  triggers:
+  - đứt gãy
+  - hàng về trễ
+  - chuỗi cung ứng
+  - thiếu nguyên liệu
+  - rủi ro nguồn cung
+  modules:
+  - m07
+  key_formulas:
+  - m07_recovery_gap
+  - m07_max_mitigation_spend
+  - m07_dual_source_threshold
+  playbook: pb_supply_disruption
+  related_playbooks:
+  - pb_sourcing_tlc
+- id: r_cbam_eudr
+  situation: CBAM, EUDR, truy xuất
+  triggers:
+  - cbam
+  - eudr
+  - tọa độ vườn
+  - phát thải carbon
+  - khách eu yêu cầu
+  - truy xuất nguồn gốc
+  modules:
+  - m07
+  key_formulas:
+  - m07_cbam_cost
+  - m07_max_premium_low_carbon
+  playbook: pb_cbam_eudr
+  related_playbooks:
+  - pb_customs_fta
+- id: r_cbec_unit_economics
+  situation: 'Bán hàng xuyên biên giới: lãi mỗi đơn'
+  triggers:
+  - fba
+  - etsy
+  - tacos
+  - amazon
+  - shopify
+  - de minimis
+  - bán trên sàn nước ngoài
+  - thương mại điện tử xuyên biên giới
+  modules:
+  - m08
+  key_formulas:
+  - m08_landed_cost
+  - m08_return_loss
+  - m08_return_rate
+  - m08_contribution_margin
+  playbook: pb_cbec_unit_economics
+  related_playbooks:
+  - pb_cbec_cash_test
+- id: r_cbec_cash_test
+  situation: Thử thị trường online và dòng tiền
+  triggers:
+  - lô hàng đầu
+  - sàn giữ tiền
+  - khóa tài khoản
+  - thử thị trường online
+  - vốn lưu động bán online
+  modules:
+  - m08
+  key_formulas:
+  - m08_cash_locked
+  - m08_inventory_days
+  - m08_monthly_profit
+  - m08_tacos
+  playbook: pb_cbec_cash_test
+  related_playbooks:
+  - pb_cbec_unit_economics
+- id: r_export_quote
+  situation: Báo giá và Incoterms
+  triggers:
+  - dap
+  - ddp
+  - exw
+  - giá fob
+  - giá cif
+  - incoterms
+  - báo giá xuất khẩu
+  modules:
+  - m10
+  key_formulas:
+  - m10_price_ladder
+  - m10_cif_from_cfr
+  - m10_contribution_cif
+  - m05_breakeven_rate_move
+  playbook: pb_export_quote
+  related_playbooks:
+  - pb_payment_terms
+- id: r_payment_terms
+  situation: Phương thức thanh toán
+  triggers:
+  - d/p
+  - d/a
+  - t/t
+  - l/c hay
+  - đặt cọc
+  - nhờ thu
+  - thanh toán quốc tế
+  modules:
+  - m10
+  - m06
+  key_formulas:
+  - m10_payment_total_cost
+  - m10_worst_loss
+  - m10_breakeven_default_prob
+  - m10_min_deposit
+  playbook: pb_payment_terms
+  related_playbooks:
+  - pb_export_quote
+  - pb_credit_insurance
+- id: r_lc_documents
+  situation: L/C và chứng từ
+  triggers:
+  - vận đơn
+  - ucp 600
+  - bất hợp lệ
+  - bộ chứng từ
+  - kiểm tra l/c
+  - thư tín dụng
+  - hàng kẹt cảng
+  modules:
+  - m10
+  key_formulas:
+  - m10_presentation_deadline
+  - m10_stuck_cargo_cost
+  playbook: pb_lc_documents
+  related_playbooks:
+  - pb_payment_terms
+- id: r_customs_fta
+  situation: Hải quan, xuất xứ, FTA
+  triggers:
+  - c/o
+  - rcep
+  - evfta
+  - cptpp
+  - mã hs
+  - xuất xứ
+  - hải quan
+  - thông quan
+  - hiệp định thương mại
+  modules:
+  - m10
+  - m07
+  key_formulas:
+  - m10_import_tax_vnd
+  - m10_rvc_indirect
+  - m10_rvc_direct
+  - m10_vnm_max
+  playbook: pb_customs_fta
+  related_playbooks:
+  - pb_export_quote
+- id: r_cross_border_tax
+  situation: Thuế với thu nhập xuyên biên giới
+  triggers:
+  - gross-up
+  - thuế nhà thầu
+  - hiệp định thuế
+  - tiền bản quyền
+  - đánh thuế hai lần
+  - cổ tức từ nước ngoài
+  modules:
+  - m11
+  key_formulas:
+  - m11_thue_duoc_tru
+  - m11_tong_thue_khau_tru
+  - m11_gross_up
+  playbook: pb_cross_border_tax
+  related_playbooks:
+  - pb_transfer_pricing
+- id: r_transfer_pricing
+  situation: Giá chuyển nhượng, Pillar Two
+  triggers:
+  - pillar two
+  - lãi vay liên kết
+  - công ty liên kết
+  - giá chuyển nhượng
+  - giao dịch liên kết
+  - thuế tối thiểu toàn cầu
+  modules:
+  - m11
+  key_formulas:
+  - m11_markup_chi_phi
+  - m11_phan_vi_bo_so_sanh
+  - m11_dieu_chinh_gia
+  - m11_phoi_nhiem_mot_nam
+  playbook: pb_transfer_pricing
+  related_playbooks:
+  - pb_cross_border_tax
+- id: r_compliance_program
+  situation: Tuân thủ, hối lộ, dữ liệu, SHTT
+  triggers:
+  - fcpa
+  - hối lộ
+  - phí bôi trơn
+  - sở hữu trí tuệ
+  - dữ liệu cá nhân
+  - tuân thủ quốc tế
+  - nhãn hiệu quốc tế
+  modules:
+  - m11
+  key_formulas: []
+  playbook: pb_compliance_program
+  related_playbooks:
+  - pb_sanction_screen
+- id: r_dispute
+  situation: Tranh chấp quốc tế
+  triggers:
+  - cisg
+  - tranh chấp
+  - trọng tài quốc tế
+  - khởi kiện đối tác
+  - vi phạm hợp đồng quốc tế
+  modules:
+  - m11
+  key_formulas:
+  - m11_ev_tranh_chap
+  - m11_nguong_thi_hanh
+  playbook: pb_dispute
+  related_playbooks:
+  - pb_partner_contract
+chaining_rules:
+- when: Vào thị trường mới
+  chain:
+  - m09 chọn thị trường
+  - m06 rủi ro quốc gia
+  - m02 phương thức và NPV
+  - m03 giả thuyết văn hóa
+  - m10 giao hàng, thanh toán; m05 tỷ giá; m11 tuân thủ
+  - 'playbook: pb_entry_market rồi pb_partner_contract'
+- when: Đơn xuất khẩu đầu tiên
+  chain:
+  - m06 sàng lọc đối tác
+  - m10 báo giá, thanh toán, chứng từ
+  - m05 tỷ giá
+  - 'playbook: pb_sanction_screen, pb_export_quote, pb_payment_terms, pb_customs_fta, pb_fx_exposure'
+- when: Thuế quan hoặc chính sách thị trường đích thay đổi
+  chain:
+  - m01 kịch bản thuế
+  - m07 nguồn và xuất xứ
+  - m09 đa dạng hóa
+  - 'playbook: pb_tariff_scenario rồi pb_exposure_diagnosis, pb_sourcing_tlc'
+- when: Bán online xuyên biên giới
+  chain:
+  - m08 unit economics
+  - m03 thử thông điệp
+  - m05 tỷ giá
+  - 'playbook: pb_cbec_unit_economics rồi pb_cbec_cash_test, pb_message_ab_test'
+- when: Yêu cầu có dấu hiệu lách cấm vận, thuế, xuất xứ hoặc hối lộ
+  chain:
+  - Dừng phần đó, từ chối rõ ràng
+  - m11/m06 nêu rủi ro và cách làm hợp pháp
+  - 'playbook: pb_sanction_screen, pb_compliance_program'
+clarifying_questions_default:
+- Bạn cần quyết định gì, hạn khi nào, ai quyết?
+- Sản phẩm, mã HS (nếu biết), nước đích hoặc nước nguồn là gì?
+- Số liệu thật (giá, chi phí, sản lượng, dòng tiền theo đồng tiền) và nguồn, ngày lấy?
+- Trần vốn và mức lỗ tối đa chịu được?
+- Đã có đối tác, hợp đồng, Incoterms, phương thức thanh toán nào chưa?
+- Tư cách pháp lý của bạn (hộ kinh doanh, công ty, có vốn FDI)?
