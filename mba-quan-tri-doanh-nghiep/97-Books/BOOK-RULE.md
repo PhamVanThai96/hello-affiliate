@@ -1,7 +1,7 @@
 # BOOK-RULE: luật viết tiếp sách "Từ quán nhỏ đến doanh nghiệp lớn"
 
 > Dành cho AI (và người) viết thêm chương, sửa chương hay soát sách. Đọc hết file này trước khi gõ chữ đầu tiên.
-> Cập nhật 28/12/2026, gom từ mọi góp ý của chủ sách và mọi lỗi đã sửa tới ngày đó.
+> Cập nhật 31/12/2026, sau khi viết lại cả sách theo khung sáu phần. Gom từ mọi góp ý của chủ sách và mọi lỗi đã sửa tới ngày đó.
 
 **Thứ tự ưu tiên.** Yêu cầu mới nhất của chủ sách > file này > các file quy ước cũ trong `_nguon/`. File cũ chỉ để tra lịch sử và có chỗ đã hết hiệu lực (xem mục 14).
 
@@ -92,7 +92,7 @@ Nên có thêm: `formula` khi chương có công thức, `warn` cho chỗ hay hi
 
 **Độ dài.** Phần lớn chương hiện có từ 3.800 đến 4.900 từ (không kể nguồn, hình), 5 đến 8 mục `##`. Chương mới nên nằm trong khoảng ấy. Dài hơn thì phải có lý do.
 
-**Độ dài của chương sáu phần** (khung bên dưới) được tới khoảng 8.000 từ, vì có đủ lý thuyết, case và bài tập.
+**Độ dài của chương sáu phần** (khung bên dưới) được tới khoảng 8.000 từ, vì có đủ lý thuyết, case và bài tập. Mức 3.800 đến 4.900 từ ở trên chỉ còn áp dụng cho chương dạng cũ. Vượt 8.500 từ thì cắt chỗ lặp trước, đừng cắt lời giải thích.
 
 ### Khung sáu phần (chủ sách đã duyệt ngày 30/12/2026, bắt buộc cho mọi chương)
 
@@ -124,7 +124,13 @@ Chủ sách góp ý sau khi đọc: *"chưa phân mục heading 1,2,3 rõ ràng 
 
 **Khối `theory`** trong khung này gọn: định nghĩa chính xác và cách đọc. Phần giảng dài nằm ở thân bài dưới tiêu đề `###` để người đọc tra được.
 
-**Chương ghép `p16c03` tới `p16c08`:** mục đích là phân tích một công ty bằng nhiều môn, nên các phần là `## I. Bối cảnh và câu hỏi`, `## II. Khung phân tích`, `## III. Phân tích từng bước`, `## IV. Bài học cho doanh nghiệp nhỏ`, `## V. Công cụ và biểu mẫu`, `## VI. Bài tập thực hành`, `## Phụ lục: ...`. `p00` giữ dạng ngắn, không dùng khung sáu phần.
+**Chương ghép `p16c03` tới `p16c09`:** mục đích là phân tích một công ty bằng nhiều môn, nên các phần là `## I. Bối cảnh và câu hỏi`, `## II. Khung phân tích`, `## III. Phân tích từng bước`, `## IV. Bài học cho doanh nghiệp nhỏ`, `## V. Công cụ và biểu mẫu`, `## VI. Bài tập thực hành`, `## Phụ lục: ...`. `p00` giữ dạng ngắn, không dùng khung sáu phần.
+
+**Một chuyện chỉ kể đầy đủ ở một chương.** Các chương khác nhắc một, hai câu rồi dẫn `[[pXXcYY]]`. Lỗi cũ: vụ Target Canada được kể trọn ba lần trong phần 7. Cùng một công ty xuất hiện ở nhiều chương thì số liệu phải khớp; lệch vì nguồn hay cách làm tròn thì ghi rõ lý do tại chỗ.
+
+**Người trong tình huống giả định gọi theo vai:** "chủ xưởng", "người cố vấn", không đặt tên "chị Mai", "anh Hùng".
+
+**Đổi khung thì sửa cả phần Mở đầu.** `p00c01` mô tả cách trình bày và tên các khung cho người đọc, nên phải đổi theo.
 
 **Tiêu đề của khung cũ** viết như câu thường và nói luôn nội dung, không đánh số.
 
@@ -326,6 +332,8 @@ Sau:
 - `:::formula Tên` bắt buộc có tên, giải thích từng ký hiệu và đọc hiểu độc lập, vì khối này được gom vào phụ lục Sổ tay công thức.
 - Dấu trừ trong văn và bảng dùng `−`, không dùng gạch dài.
 
+**Công thức dài phải ngắt dòng.** Công thức có nhiều chữ tiếng Việt dễ tràn khung ở máy tính. Dùng `\begin{aligned} A &= ... \\ &\quad + ... \end{aligned}` trong `$$...$$`, ngắt trước dấu cộng, trừ, nhân. `do-bo-cuc.py` báo dòng `TRAN eq`.
+
 ### Khối `check`
 
 ~~~~markdown
@@ -389,6 +397,7 @@ Mỗi khối `:::fig` chứa một JSON. Mọi loại đều cần `"title"`. `t
 | `tree`, `hub` | Phân nhánh, toả tia | `root:{t,d,c}`; `center`, `items` |
 | `pyramid`, `funnel`, `stats` | Tầng, phễu, số lớn | `levels`; `levels:[{t,v}]`; `items:[{v,t,d}]` |
 
+- Trong hình `line`, nhãn của `hlines` mặc định nằm bên phải. Đường vẽ đi ngang qua đó thì thêm `"side":"left"`. Nhãn của `points` để ngắn, chỉnh cao thấp bằng `dy`.
 - Tối đa 4 chuỗi mỗi hình. Nhãn ngắn. Nhiều nhãn dài thì dùng `horizontal`.
 - Không có loại phù hợp mới dùng `:::svg`, với màu theo class có sẵn (`s1..s4`, `l1..l4`, `ax`, `an`, `gr`), không ghi mã màu cứng.
 - Không nhãn nào được đè nhau hay tràn khung. Máy kiểm bằng `do-bo-cuc.py`.
@@ -452,7 +461,22 @@ python3 build.py --ghep
 ```
 Sau đó chạy `python3 do-bo-cuc.py 1000` và `python3 do-bo-cuc.py 500`. Chỉ in các dòng `HET` là sạch. Rồi mở sách trên trình duyệt, xem ở cỡ máy tính và cỡ điện thoại.
 
+### Kiểm đường dẫn nguồn
+Chạy thử các đường dẫn mới bằng `curl` trước khi ghép, chạy song song và đặt thời gian chờ ngắn.
+- **404:** tìm địa chỉ mới, không có thì bỏ đường dẫn và giữ tên tài liệu, tác giả, năm.
+- **403, 429, hết giờ:** thường do trang chặn máy, chưa chắc đã hỏng. Giữ lại, ghi vào danh sách cần mở tay.
+- Đường dẫn chỉ lấy từ trang đã thấy trong kết quả tìm kiếm, không viết theo trí nhớ.
+
+### Luật, thuế, chính sách
+- Tra lại hiệu lực ngay lúc viết, ghi số văn bản và ngày hiệu lực.
+- Chỉ có báo chí thì viết "theo báo chí". Chưa đối chiếu được văn bản gốc thì nói thẳng tại chỗ, đừng để câu "cần kiểm tra lại" trống không.
+- Trước khi xuất bản phải có luật sư và người làm thuế đọc phần 15, và tra lại mức thuế của Mỹ với hàng Việt Nam.
+
+### Đăng bản web
+Chỉ đăng khi chủ sách bảo. Chạy `python3 web.py <file ra>` để tạo bản cho claude.ai: bản này ẩn nút In và nút lưu ra file vì khung claude.ai chặn. Đăng đè lên link cũ để người đã có link không phải đổi, rồi mở thử khi chưa đăng nhập.
+
 ### Khi chia việc cho nhiều agent
+- Sao lưu `chuong/` trước, và sau đó so số, chú thích, link để chắc không mất gì.
 - Mỗi agent một nhóm chương riêng, không đụng chương của nhau.
 - Chỉ người điều phối được sửa công cụ, `toc.py` và chạy `--ghep`.
 - Sửa văn bằng tay từng chỗ. Không dùng script thay hàng loạt cho văn xuôi.
@@ -467,7 +491,8 @@ Sau đó chạy `python3 do-bo-cuc.py 1000` và `python3 do-bo-cuc.py 500`. Ch�
 |---|---|
 | Nhân vật Linh, chuỗi Gió Lành, hồ sơ số liệu hư cấu (QUY-UOC.md mục 1, 3, 4, 5) | Bỏ hẳn. Chuyện thật |
 | Thuật ngữ Việt trước, Anh trong chú giải (QUY-UOC.md mục 3) | Tên gốc trước, tiếng Việt trong ngoặc |
-| Chương 1.300 đến 2.000 từ (QUY-UOC.md mục 1) | Khoảng 3.800 đến 4.900 từ |
+| Chương 1.300 đến 2.000 từ (QUY-UOC.md mục 1) | Tới khoảng 8.000 từ theo khung sáu phần |
+| Mỗi chương mở một kiểu, có `scene`, `guess` | Vào thẳng phần I, chuyện thật nằm ở phần III |
 | Chú thích `[^n]` không đặt trong khối (QUY-UOC.md mục 2) | Đặt được trong `theory`, `case`, `example`, `warn`, `after` |
 | Có chương bỏ `summary` theo kiểu K1 đến K4 (PHA-KHUON.md mục B) | Chương nào cũng có `summary` và `learn` |
 | Bảng phân kiểu từng chương (PHA-KHUON.md mục E) | Chỉ để tham khảo |
@@ -488,6 +513,12 @@ Sau đó chạy `python3 do-bo-cuc.py 1000` và `python3 do-bo-cuc.py 500`. Ch�
 | Sửa một chỗ, sót chỗ lặp | Thân bài khác tổng kết | Tìm mọi nơi nhắc dữ kiện đó |
 | Số đúng, đơn vị sai | Triệu lẫn tỷ, tháng lẫn năm | Ghi đơn vị ở đầu cột, `check` |
 | Suy diễn động cơ | "Vì thấy rằng..., họ..." mà không có nguồn | Chỉ viết việc đã làm |
+| Chuyện kể trùng ở nhiều chương | Cùng công ty, cùng số liệu, cùng bài học | Kể đủ một nơi, nơi khác dẫn link |
+| Công thức tràn khung | `TRAN eq` khi đo bố cục | Ngắt dòng bằng `aligned` |
+| Đường dẫn chết | 404 | Thử trước khi ghép |
+| Dùng nghị định đã bị thay | Số văn bản cũ, "khung cũ" | Tra hiệu lực lúc viết |
+| Đặt tên người trong ví dụ giả định | "Chị Mai", "anh Hùng" | Gọi theo vai |
+| Phần Mở đầu tả cách trình bày cũ | Nhắc khung không còn dùng | Sửa `p00c01` cùng lúc |
 | Ô bảng trống | Người đọc tưởng thiếu số | Ghi "không nêu" |
 | Nhãn hình tràn, đè nhau | Hình đẹp ở máy tính, hỏng ở điện thoại | `do-bo-cuc.py` ở hai bề rộng |
 | Đường dẫn có dấu `_` bị vỡ | Chữ nghiêng lạ trong nguồn | `build.py` đã tự xử lý, đừng thêm dấu `\` |
@@ -504,7 +535,11 @@ Sau đó chạy `python3 do-bo-cuc.py 1000` và `python3 do-bo-cuc.py 500`. Ch�
 □ Không đoạn nào bắt người đọc dừng lại dò số
 □ Có dòng trống trước mọi bảng và danh sách
 □ Cuối chương: `summary`, `learn`, `read`, rồi nguồn
-□ Kiểu mở khác hai chương bên cạnh
+□ Đủ sáu phần I đến VI và phụ lục, đánh số đúng
+□ Có quy trình từ cơ bản tới nâng cao, kèm một ví dụ chạy trọn
+□ Có đoạn "Cách đọc hình" sau mỗi biểu đồ
+□ Mỗi bài tập giải bằng công thức đã giảng và có kiểm lại
+□ Không kể lại đầy đủ chuyện đã có ở chương khác
 □ `build.py --check` 0 lỗi, không có dòng `văn:`
 □ Đã đọc lại trọn chương một lượt, thành tiếng hoặc bằng mắt người mới
 
