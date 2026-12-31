@@ -5,14 +5,14 @@
 
 **Thứ tự ưu tiên.** Yêu cầu mới nhất của chủ sách > file này > các file quy ước cũ trong `_nguon/`. File cũ chỉ để tra lịch sử và có chỗ đã hết hiệu lực (xem mục 14).
 
-**Chương mẫu để bắt chước:** `_nguon/chuong/p02c01.md` (cách giảng lý thuyết trước ví dụ) và `_nguon/chuong/p02c04.md` (cách trình bày phép tính, bảng điểm).
+**Chương mẫu để bắt chước:** `_nguon/chuong/p01c02.md` (Elasticity). Chủ sách đã duyệt ngày 30/12/2026 và yêu cầu sửa cả sách theo chương này. Chương thiên về con người, ít công thức thì xem thêm `p08c10.md`.
 
 ---
 
 ## 0. Mười hai luật không được phạm
 
 1. **Giảng lý thuyết trước, ví dụ sau.** Người đọc phải biết PESTEL là gì trước khi thấy PESTEL của một công ty.
-2. **Ví dụ là chuyện thật**, của Việt Nam và quốc tế, có nguồn. Không dựng nhân vật hay công ty hư cấu.
+2. **Ví dụ là chuyện thật**, của Việt Nam và quốc tế, có nguồn. Không dựng nhân vật có tên hay công ty hư cấu. Ví dụ tính toán và case cửa hàng nhỏ được dùng số giả định nếu ghi rõ (luật 4).
 3. **Không bịa.** Số, năm, tên người, câu nói, đường dẫn: tra được mới viết, không tra được thì bỏ.
 4. **Số giả định phải ghi là giả định** và không bao giờ gắn vào tên một công ty thật.
 5. **Thuật ngữ để nguyên gốc, tiếng Việt trong ngoặc:** `Porter's Five Forces (Năm lực lượng)`.
@@ -92,7 +92,41 @@ Nên có thêm: `formula` khi chương có công thức, `warn` cho chỗ hay hi
 
 **Độ dài.** Phần lớn chương hiện có từ 3.800 đến 4.900 từ (không kể nguồn, hình), 5 đến 8 mục `##`. Chương mới nên nằm trong khoảng ấy. Dài hơn thì phải có lý do.
 
-**Tiêu đề mục** viết như câu thường và nói luôn nội dung: "Vì sao tiền hôm nay đáng giá hơn tiền ngày mai", đừng viết "Khái niệm". Không đánh số mục.
+**Độ dài của chương sáu phần** (khung bên dưới) được tới khoảng 8.000 từ, vì có đủ lý thuyết, case và bài tập.
+
+### Khung sáu phần (chủ sách đã duyệt ngày 30/12/2026, bắt buộc cho mọi chương)
+
+Chủ sách góp ý sau khi đọc: *"chưa phân mục heading 1,2,3 rõ ràng khiến người đọc không biết kiến thức đang nằm trong phân mục nào"* và *"yêu cầu bám sát nội dung kiến thức đã soạn sẵn"*. Chương nào có dòng `## I. ` thì `build.py` tự dùng cách trình bày mới. Khi luật ở mục khác của file này trái với khung sáu phần thì theo khung sáu phần. Ngoại lệ: phần Mở đầu (`p00`) và các chương ghép (`p16`), xem cuối mục này.
+
+| Phần | Đánh số mục con | Nội dung |
+|---|---|---|
+| `## I. Khái niệm và lý thuyết` | `### 1.1.` | Vấn đề cần giải quyết, định nghĩa, công thức gốc, ngưỡng, giới hạn |
+| `## II. Chi tiết từng thành phần` | `### 2.1.` | Từng thành phần, theo cùng một thứ tự trình bày |
+| `## III. Case study thực tế` | `### 3.1.`, bên trong dùng `####` | Bối cảnh, số liệu, phân tích từng bước, bài học |
+| `## IV. Ứng dụng cho doanh nghiệp nhỏ` | `### 4.1.` | Quy trình, bảng quyết định, sai lầm thường gặp |
+| `## V. Công cụ và biểu mẫu` | `### 5.1.` | Công thức Excel, mẫu ghi chép |
+| `## VI. Bài tập thực hành` | `### 6.1.` | Bài cơ bản, bài ra quyết định, bài tổng hợp |
+| `## Phụ lục: ...` | Không | Checklist, bảng công thức |
+
+**Luật nội dung đi kèm:**
+
+1. **Bám file kiến thức .md của chủ đề.** Đọc hết file nguồn trước khi viết, giữ khung khái niệm và thứ tự của nó. Bỏ hoặc rút gọn phần nào thì báo chủ sách.
+2. **Trình bày theo lối diễn dịch.** Định nghĩa, cách tính, ngưỡng, rồi mới tới ví dụ. Không mở mục bằng một câu chuyện chưa rõ dùng để làm gì.
+3. **Không con số nào tự nhiên xuất hiện.** Mỗi số phải có nguồn, có trong dữ kiện, hoặc có phép tính ngay tại chỗ. Lỗi cũ: "cầu phải có elasticity khoảng 1,6" mà không nói 1,6 tính từ đâu.
+4. **Sau mỗi biểu đồ có đoạn "Cách đọc hình":** trục là gì, nhìn vào đâu, kết luận gì.
+5. **Một quy ước tính cho cả chương.** Có nhiều cách tính phần trăm thì nói rõ đang dùng cách nào, và không so hai số tính theo hai cách. Lỗi cũ: so elasticity theo trung điểm với ngưỡng tính theo mức ban đầu.
+6. **Bài tập giải bằng đúng công thức đã giảng,** ghi đủ công thức, số thay vào, kết quả, và kiểm lại bằng cách thứ hai khi làm được.
+7. **Câu nói thẳng.** Không ẩn ý, không câu văn bỏ lửng để tạo hứng thú.
+8. **Phải sâu.** Chủ sách góp ý bản đầu của chương 8.10: *"nội dung hiện tại chưa đủ sâu sắc... đào sâu hơn về quy trình hỏi để hiểu người, hay quy trình đọc người các bước từ cơ bản tới nâng cao"*. Liệt kê đặc điểm trong bảng chưa phải là giảng. Với mỗi khái niệm lõi phải nói được cơ chế (vì sao nó xảy ra), cách làm từng bước, và chỗ dễ làm sai. Mỗi chương có ít nhất một quy trình đi từ cơ bản tới nâng cao, kèm một ví dụ chạy trọn quy trình ấy.
+9. **Case thật và case giả định.** Phần III có ít nhất một case Việt Nam và một case quốc tế có nguồn, cộng một case cửa hàng hay doanh nghiệp nhỏ giả định, ghi rõ "tình huống giả định", không đặt tên riêng.
+
+**Mở chương.** Câu dẫn `>` nói thẳng chương trả lời câu hỏi gì. Sau đó một đoạn ngắn nêu thứ tự các phần, rồi vào `## I.` ngay. Không mở bằng cảnh truyện, `scene` hay `guess`. Chuyện thật hay của bản cũ chuyển vào phần III.
+
+**Khối `theory`** trong khung này gọn: định nghĩa chính xác và cách đọc. Phần giảng dài nằm ở thân bài dưới tiêu đề `###` để người đọc tra được.
+
+**Chương ghép `p16c03` tới `p16c08`:** mục đích là phân tích một công ty bằng nhiều môn, nên các phần là `## I. Bối cảnh và câu hỏi`, `## II. Khung phân tích`, `## III. Phân tích từng bước`, `## IV. Bài học cho doanh nghiệp nhỏ`, `## V. Công cụ và biểu mẫu`, `## VI. Bài tập thực hành`, `## Phụ lục: ...`. `p00` giữ dạng ngắn, không dùng khung sáu phần.
+
+**Tiêu đề của khung cũ** viết như câu thường và nói luôn nội dung, không đánh số.
 
 ---
 
@@ -138,7 +172,7 @@ Mẫu một dòng `learn`:
 ## 4. Ví dụ, case và sự thật
 
 ### Chọn chuyện
-- Mỗi chương có **một công ty chính** mở chương và được dùng xuyên suốt, cộng **ít nhất một công ty ở phía còn lại** (chính là quốc tế thì thứ hai là Việt Nam, và ngược lại).
+- Phần III có **một công ty chính** được phân tích kỹ, cộng **ít nhất một công ty ở phía còn lại** (chính là quốc tế thì thứ hai là Việt Nam, và ngược lại).
 - Công ty chính của chương khác thì chỉ nhắc một câu kèm `[[pXXcYY]]`. Danh sách công ty đã dùng nằm ở mục 6 của `_nguon/CHUYEN-THAT.md`: xem trước để khỏi trùng.
 - Có cả thắng, thua và chưa ngã ngũ. Một câu chuyện minh hoạ chứ không chứng minh.
 - Cà phê không phải ví dụ mặc định. Phần áp dụng đổi ngành luân phiên: tạp hoá, may, cơ khí, nha khoa, vận tải, nông sản, phần mềm, tiệm tóc.
@@ -155,7 +189,7 @@ Case phải đi đủ: bối cảnh → số liệu → từng bước tính →
 - Ghi kỳ và đơn vị. Làm tròn thì nói.
 - Thứ đổi theo thời gian (luật, thuế, lãi suất, phí, số cửa hàng, giá phần mềm) phải ghi mốc trong câu, ví dụ "tính đến tháng 12/2026".
 - Luật Việt Nam: ghi số hiệu văn bản, nhắc người đọc xem bản gốc.
-- Số giả định: ghi "Số giả định" hoặc "Giả sử", đặt vào "một xưởng", "một cửa hàng". Hình thì ghi trong `note`. Tối đa một phần ba ví dụ của chương.
+- Số giả định: ghi "Số giả định" hoặc "Giả sử", đặt vào "một xưởng", "một cửa hàng". Hình thì ghi trong `note`. Ví dụ nhỏ dạy công thức ở phần I, II và bài tập được dùng số giả định; phần III phải có case thật.
 - Ô bảng không có dữ liệu thì ghi "không nêu", đừng để trống. Riêng dòng tổng được để trống ô không cộng được.
 - Kho kiến thức gốc có thể sai. Thấy sai thì viết đúng trong sách và báo lại, không sửa file gốc.
 
@@ -233,7 +267,7 @@ Bên trong không dùng markdown, công thức, ngoặc nhọn hay `|`. Không �
 
 Đợt chấm đầu tiên sách bị trừ điểm vì chương nào cũng mở bằng cảnh truyện, kết cảnh bằng dấu hỏi, chốt đoạn bằng châm ngôn.
 
-- **Đổi kiểu mở chương.** Có sẵn: chuyện thật (`scene`), bảng số lạ, câu đoán (`guess`), văn bản có thật (`doc`), vào thẳng vấn đề. Trong một phần, không quá nửa số chương mở cùng một kiểu. Không mở hai chương liền bằng "Năm XXXX, ...".
+- **Đổi kiểu mở chương** (chỉ còn áp dụng cho `p00`; chương sáu phần mở theo mục 2). Có sẵn: chuyện thật (`scene`), bảng số lạ, câu đoán (`guess`), văn bản có thật (`doc`), vào thẳng vấn đề. Trong một phần, không quá nửa số chương mở cùng một kiểu. Không mở hai chương liền bằng "Năm XXXX, ...".
 - `guess` thì trong thân bài phải quay lại chấm câu đoán.
 - "Sau chương này" ở câu dẫn: tối đa một chương mỗi phần.
 - Câu chốt kiểu châm ngôn: tối đa 2 câu mỗi chương.
@@ -379,7 +413,7 @@ Phần này nằm trong `_nguon/khung.html`, người viết chương không c�
 Mọi lệnh chạy trong `_nguon/`.
 
 ### Viết chương mới
-1. Đọc file này, `p02c01.md`, `p02c04.md` và các chương cùng phần.
+1. Đọc file này, `p01c02.md`, file kiến thức .md của chủ đề và các chương cùng phần.
 2. Thêm tên chương vào `toc.py`. Dòng `# ` đầu file phải trùng khít tên trong `toc.py`. Chèn chương vào giữa phần làm mã các chương sau đổi theo, hỏng mọi link `[[pXXcYY]]`: thêm vào cuối phần.
 3. Chọn công ty chính và công ty thứ hai, tra nguồn, rồi mới viết.
 4. Viết xong thì chạy `--check`, đọc lại từ đầu tới cuối như người mới.

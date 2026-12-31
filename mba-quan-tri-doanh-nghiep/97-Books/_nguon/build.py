@@ -17,9 +17,12 @@ def label(c):
     p,i,t=IDS[c];n=int(p[1:]);return (f'Mở đầu {i}' if n==0 else f'Chương {n}.{i}')
 GLO={};FORM=[];NAMES={'scene':'','why':'Vì sao lại thế','example':'Tính thử','case':'Chuyện thật','note':'Ghi nhớ','warn':'Dễ nhầm','try':'Tự làm thử','answer':'Xem gợi ý trả lời','summary':'Tổng kết chương','learn':'Đúc rút','theory':'Lý thuyết','sme':'Áp dụng cho doanh nghiệp nhỏ','steps':'Từng bước','quote':'','formula':'Công thức','doc':'','guess':'Đoán trước đã','after':'','task':'Việc cho tuần này','card':'Tờ giấy mang theo','ask':'Tự hỏi mình','deep':'Đào sâu','read':'Đọc tiếp'}
 BAD=[r'[—–]|(?<=\w) -- ',r'không chỉ[^.\n]{1,80}mà còn',r'đóng vai trò (quan trọng|then chốt)',r'hành trình',r'khám phá',r'bức tranh (toàn cảnh|tổng thể)',r'chìa kho[áa]',r'^(Tóm lại|Nhìn chung|Ngoài ra|Bên cạnh đó|Hơn nữa)\b',r'nhiều chuyên gia',r'minh chứng',r'bước ngoặt',r'[\U0001F300-\U0001FAFF✅❌⚠]',r'trong bối cảnh .{0,20} ngày càng',r'không thể phủ nhận']
+# Chương theo khung sáu mục (có dòng "## I. ..."): tiêu đề đánh số I, 1.1, bước; hộp ví dụ và bài tập tự đánh số
+SAU={'I':('ly','Lý thuyết'),'II':('ly','Lý thuyết'),'III':('ca','Case study'),'IV':('ap','Ứng dụng'),'V':('ap','Công cụ'),'VI':('bt','Bài tập')}
+TEN6={'theory':'Định nghĩa','why':'Tại sao','example':'Ví dụ %d','try':'Bài tập %d','answer':'Lời giải bài tập %d','steps':'Quy trình'}
 class Ch:
     def __init__(s,cid,src):
-        s.id=cid;s.src=src;s.err=[];s.st=[];s.figs=0;s.checks=0;s.math=0;s.heads=[]
+        s.id=cid;s.src=src;s.err=[];s.st=[];s.figs=0;s.checks=0;s.math=0;s.heads=[];s.muc=[];s.vd=s.bt=0;s.six=bool(re.search(r'(?m)^## I\. ',src))
     def e(s,m):s.err.append(m)
     def stash(s,h,block=False):
         k=f'\ue000{len(s.st)}\ue001';s.st.append(h);return f'\n\n{k}\n\n' if block else k
@@ -86,14 +89,19 @@ class Ch:
                 if k=='formula':
                     FORM.append([s.id,ti,h])
                     if not ti:s.e('khối formula thiếu tên')
-                if k=='answer':h=f'<details class="ans"><summary>{tt or NAMES[k]}</summary>{h}</details>'
+                if k=='answer':h=f'<details class="ans"><summary>{(s.ten(k)+(": "+tt if tt else "")) if s.six else (tt or NAMES[k])}</summary>{h}</details>'
                 elif k=='deep':h=f'<details class="deep"><summary><b>Đào sâu</b> {tt}</summary>{h}</details>'
                 elif k=='quote':h=f'<blockquote class="q">{h}</blockquote>'
                 else:
-                    lab=NAMES[k];h=f'<section class="bx-{k}">'+(f'<p class="kk">{lab}</p>' if lab else '')+(f'<h4>{tt}</h4>' if tt else '')+h+'</section>'
+                    lab=s.ten(k);h=f'<section class="bx-{k}">'+(f'<p class="kk">{lab}</p>' if lab else '')+(f'<h4>{tt}</h4>' if tt else '')+h+'</section>'
                 out.append(s.stash(h,True))
             else:s.e('khối lạ :::'+k)
         flush();return '\n\n'.join(out)
+    def ten(s,k):
+        if not s.six or k not in TEN6:return NAMES[k]
+        if k=='example':s.vd+=1;return TEN6[k]%s.vd
+        if k=='try':s.bt+=1
+        return TEN6[k]%s.bt if '%d' in TEN6[k] else TEN6[k]
     def lb(s):p,i,_=IDS[s.id];return f'{int(p[1:])}.{i}'
     def render(s):
         t=unicodedata.normalize('NFC',s.src.replace('\r',''))
@@ -114,8 +122,17 @@ class Ch:
         h=h.replace('<table>','<div class="tw"><table>').replace('</table>','</table></div>').replace('<div class="tw"><div class="tw">','<div class="tw">')
         n=[0]
         def hd(m):
-            n[0]+=1;s.heads.append(re.sub('<[^>]+>','',m[1]));return f'<h2 id="{s.id}-{n[0]}">{m[1]}</h2>'
-        h=re.sub(r'<h2>(.+?)</h2>',hd,h)
+            n[0]+=1;s.heads.append(re.sub('<[^>]+>','',m[1]));
+            q=re.match(r'(VI|IV|V|I{1,3})\. (.+)',m[1]) if s.six else None
+            if s.six:s.muc.append((1,f'{s.id}-{n[0]}',s.heads[-1]))
+            if q:return f'<h2 id="{s.id}-{n[0]}" class="l1 k-{SAU[q[1]][0]}"><em>{q[1]}.</em> <span>{q[2]}</span> <small>{SAU[q[1]][1]}</small></h2>'
+            if s.six:return f'<h2 id="{s.id}-{n[0]}" class="l1 k-pl"><span>{m[1]}</span> <small>Tra cứu</small></h2>'
+            return f'<h2 id="{s.id}-{n[0]}">{m[1]}</h2>'
+        def hd3(m):
+            if m[0].startswith('<h2'):return hd(re.match(r'<h2>(.+?)</h2>',m[0]))
+            i=f'{s.id}-{m[2].replace(".","_")}';s.muc.append((2,i,m[2]+'. '+re.sub('<[^>]+>','',m[3])))
+            return f'<h3 id="{i}" class="l2"><em>{m[2]}.</em> {m[3]}</h3>'
+        h=re.sub(r'<h2>(.+?)</h2>',hd,h) if not s.six else re.sub(r'<h2>(.+?)</h2>|<h3>(\d+\.\d+)\. (.+?)</h3>',hd3,h)
         tc=re.findall(r'<li id="fn:(\w+)"',h);co=set(re.findall(r'id="fnref:(\w+)"',h))
         def ct(m):
             k=m[1]
@@ -147,7 +164,7 @@ class Ch:
             if s.figs<2:s.warn.append('dưới 2 hình')
             if t.count('{{')<5:s.warn.append('dưới 5 thuật ngữ')
             if s.words<1300:s.warn.append(f'mới {s.words} từ')
-        return h
+        return f'<div class="six">{h}</div>' if s.six else h
 def load(only=None):
     res=[]
     for c in IDS:
@@ -182,6 +199,12 @@ if __name__=='__main__':
             if not x:continue
             assert '</script' not in x.html
             toc='<nav class="in"><b>Trong chương này</b><ol>'+''.join(f'<li><a href="#{c}-{k}">{html.escape(html.unescape(q))}</a></li>' for k,q in enumerate(x.heads,1))+'</ol></nav>' if len(x.heads)>2 else ''
+            if x.six:
+                toc='<nav class="in"><b>Trong chương này</b><ul class="m6">'
+                for j,(l,i,q) in enumerate(x.muc):
+                    if l==1:toc+=('</ul></li>' if j else '')+f'<li><a href="#{i}">{html.escape(html.unescape(q))}</a><ul>'
+                    else:toc+=f'<li><a href="#{i}">{html.escape(html.unescape(q))}</a></li>'
+                toc+='</ul></li></ul></nav>'
             store.append(f'<script type="text/plain" id="t-{c}"><header class="ch"><p class="kk">{label(c)} · {html.escape(name)}</p><h1>{html.escape(t)}</h1><p class="lede">{x.md(x.lede)[3:-4]}</p></header>{toc}{x.html}</script>')
     g=sorted(GLO.values(),key=lambda v:(norm(v[0])))
     gh='<header class="ch"><p class="kk">Phụ lục A</p><h1>Bảng thuật ngữ</h1><p class="lede">%d thuật ngữ đã được chú giải trong sách, xếp theo bảng chữ cái. Bấm số chương để về nơi thuật ngữ xuất hiện lần đầu.</p></header><dl class="glo">'%len(g)+''.join(f'<div><dt>{html.escape(a)} <a href="#{c}">{label(c).replace("Chương ","")}</a></dt><dd>{html.escape(b)}</dd></div>' for a,b,c in g)+'</dl>'

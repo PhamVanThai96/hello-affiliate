@@ -124,7 +124,7 @@ def f_line(f):
     if cat:
         n=len(xs);step=max(1,math.ceil(n*max(tw(x,12)+8 for x in xs)/(W-L-R)))
         for i in range(0,n,step):b+=text(X(i),top+ph+18,xs[i],'start' if i==0 and tw(xs[i],12)/2>L else 'middle' if i<n-1 else 'end','ax')
-    elif not hide:b+=''.join(text(X(t),top+ph+18,str(int(t)) if yr else num(t),c='ax') for t in XT)
+    elif not hide:b+=''.join(text(X(t),top+ph+18,str(int(t)) if yr else num(t),'end' if X(t)+tw(num(t),12)/2>W else 'middle','ax') for t in XT)
     b+=f'<line class="bl" x1="{L}" x2="{W-R}" y1="{Y(max(T[0],0) if T[-1]>0 else T[0]):.1f}" y2="{Y(max(T[0],0) if T[-1]>0 else T[0]):.1f}"/>'
     if hide:b+=f'<line class="bl" x1="{L}" x2="{L}" y1="{top}" y2="{top+ph}"/>'
     if f.get('ylabel'):b+=text(0,13,f['ylabel'],'start','ax')
@@ -136,7 +136,7 @@ def f_line(f):
         if v.get('label'):b+=text(X(vx)+(5 if X(vx)<W*.65 else -5),top+10,v['label'],'start' if X(vx)<W*.65 else 'end','an')
     for v in f.get('hlines',[]):
         b+=f'<line class="dl" x1="{L}" x2="{W-R}" y1="{Y(v["y"]):.1f}" y2="{Y(v["y"]):.1f}"/>'
-        if v.get('label'):b+=text(W-R,Y(v['y'])-5,v['label'],'end','an')
+        if v.get('label'):lf=v.get('side')=='left';b+=text(L+4 if lf else W-R,Y(v['y'])-5,v['label'],'start' if lf else 'end','an')
     for k,q in enumerate(P):
         d=' '.join(f'{X(a):.1f},{Y(c):.1f}' for a,c in q)
         b+=f'<polyline class="l{k+1}{" ds" if S[k].get("dash") else ""}" points="{d}"/>'
